@@ -14,10 +14,10 @@ Ta README je **vstopna točka**. Vsaka nova seja začne tukaj.
 | | |
 |---|---|
 | Datum zadnje posodobitve | 2026-12-08 |
-| Trenutna faza | **v2 po Q610: M4.14c sprejet** (Q621): [cena 50/200](docs/meritve/2026-12-08-M4.14c-cena-formacij.md), omejene prave etape sidrnega iskanja; vseh šest testov PASS na `847e41de…`. March p95 1,3107/3,4079 ms, cena celotnega pohoda kot podatek. Konstante in privzetki enaki. |
-| Naslednji korak | **M4.11** (NodeProcessor, prava diagonala; najprej preverba raziskave/pogodbe), nato M4.13 in ostali v2 paketi po `docs/10-OBSEG-V1.md` (Q610). M10.3 blokiran Q1. Controller edini zaganja. Q90/Q92/Q407: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek; obseg določa `docs/10-OBSEG-V1.md`. |
+| Trenutna faza | **v2 po Q610: M4.13 sprejet** (Q629): [mehko sledenje poti](docs/meritve/2026-12-08-M4.13-mehko-sledenje.md) `RwPathFollowSoft` (privzeto 0); sledenje 33,6 → 0,9 % ticka boja-500 (ena ponovitev, podatek). Pred tem M4.14d/c sprejeta. |
+| Naslednji korak | **M4.11** (NodeProcessor, prava diagonala; pogoj D-038 izpolnjen po M4.13, Q630; A/B z `RwPathFollowSoft=1`), nato ostali v2 paketi po `docs/10-OBSEG-V1.md` (Q610). M10.3 blokiran Q1. Controller edini zaganja. Q90/Q92/Q407: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek; obseg določa `docs/10-OBSEG-V1.md`. |
 | Build base | uradni `CustomNPCs_1.12.2-(01Oct19).jar`, SHA-256 `cafacade…00fa1` |
-| Prevedljivih razredov | 375 datotek `.java` v `src/patch` (293 rework), 134 testnih datotek; 1008 JUnit testov skupaj (957 patched + 51 original, PASS v M4.14c). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
+| Prevedljivih razredov | 376 datotek `.java` v `src/patch` (294 rework), 135 testnih datotek; 1019 JUnit testov skupaj (968 patched + 51 original, PASS v M4.13). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
 | Okolje deluje | da — `runClient` in `runServer` naložita Forge + CustomNPCs; NPC preživi save + restart (M0.5); testni svet z 8 NPC-ji in skripto preživi restart (M0.6) |
 
 **Pomembno:** jedro popravka R9 (tipno varen NBT↔JSON serializer) je implementirano in

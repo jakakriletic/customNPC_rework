@@ -611,6 +611,13 @@ Not proven, so not claimed:
   (200), including movement and chunk loading. Every member advances; the 200-member run also
   has pauses and 90 stuck events. Constants stay unchanged; this does not establish smooth
   movement, final arrival at 512 blocks, natural-terrain performance or a maximum supported size.
+- `RwPathFollowSoft` (M4.13, default 0, `/rwpath mehko 0|1`,
+  [note](meritve/2026-12-08-M4.13-mehko-sledenje.md)): walking NPCs follow their path point to
+  point as in 1.21.1 instead of cutting corners, without reading blocks; doors and danger points
+  are never skipped. In one 500-NPC fight path following dropped from 33.6 % to 0.9 % of the tick
+  (one run, not a promised speed-up). On the door course 6 of 8 NPCs got through instead of 1;
+  on the open course they arrive later (median +40 ticks) and spread wider, because vanilla paths
+  are staircase-shaped. Not tested with opening doors, swimming or long army marches.
 - `RwAnimHooks` (P7a, [note](meritve/2026-11-01-P7a-dnevnik-animacij.md)): every action start, clip
   event and stop is now reported in order, also several in one tick and a stop in the tick of an event;
   `RwAnimHooks=2` adds walk/idle/death (server-side script calls only). Tested on a packaged server with

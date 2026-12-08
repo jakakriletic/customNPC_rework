@@ -157,6 +157,10 @@
 # (preverba je tekla). Brez parametra (-1) se stikala ne dotakne in odtis ostane enak M4.16b.
 #     .\ponovitve-run.ps1 -Scenarij perf -Dodatno @('-Variants','leteci','-Counts','200','-RwVidno','1')
 #
+# -RwMehko N (M4.13, S15): po postavitvi sveta poslje '/rwpath mehko N' (stikalo RwPathFollowSoft,
+# mehko sledenje poti kopenskih). Odtis dobi kljuc rwmehko, celica velicine rwmehko.*; pri N = 1
+# merilo MS1 (mehko sledenje je teklo), pri 0 ni teklo. Cena: mehko-cost-run.ps1 (boj-500, par 0/1).
+#
 # M4.15a: -NavBackend 0/1 loads the same optional library on both sides and selects it
 # in disposable PERF clone copies. Reports actual attachments and library main-thread,
 # snapshot/search/queue counters, with unchanged configs/runtime SHA-256 in the record.
@@ -193,7 +197,7 @@ param([string[]]$Variants = @('idle', 'boj', 'skripte'), [Alias('Counts')][strin
       [switch]$AcceptEula, [string]$JsonPath = '', [switch]$Razprseno, [string]$SerijaDir = '',
       [switch]$DovoliTuje, [int]$RwTarget = -1, [switch]$Jfr, [int]$RwPath = -1,
       [switch]$RwPathCas, [Alias('RwPathAB')][string]$RwPathABNiz = '', [int]$RwPathOkno = 15, [int]$RwCollide = -1,
-      [switch]$RwPathIskanje, [int]$RwPathNeg = -1, [int]$RwPathNegTtl = 0, [switch]$RwPathNegDelne, [int]$RwPathMemo = -1, [int]$RwData = -1, [int]$RwMove = -1, [int]$RwBlink = -1, [switch]$RwBlinkCas, [Alias('RwBlinkAB')][string]$RwBlinkABNiz = '', [int]$RwBlinkOkno = 15, [int]$RwVidno = -1,
+      [switch]$RwPathIskanje, [int]$RwPathNeg = -1, [int]$RwPathNegTtl = 0, [switch]$RwPathNegDelne, [int]$RwPathMemo = -1, [int]$RwData = -1, [int]$RwMove = -1, [int]$RwBlink = -1, [switch]$RwBlinkCas, [Alias('RwBlinkAB')][string]$RwBlinkABNiz = '', [int]$RwBlinkOkno = 15, [int]$RwVidno = -1, [ValidateSet(-1, 0, 1)][int]$RwMehko = -1,
       [ValidateSet(-1, 0, 1, 2)][int]$FlightMode = -1,
       [ValidateSet(-1, 0, 1)][int]$NavBackend = -1, [string]$BaritoneRoot = '',
       [ValidateSet(25, 50)][int]$MrezaSirina = 25, [switch]$ZiviHeap,
@@ -382,6 +386,13 @@ function Send-RwPath($Srv, [string]$Cmd) {
         $u = $vd[$vd.Count - 1].Groups
         $r['vidno'] = [int]$u[1].Value; $r['vidKlicev'] = [long]$u[2].Value; $r['vidDalec'] = [long]$u[3].Value
         $r['vidZaprtih'] = [long]$u[4].Value; $r['vidProstih'] = [long]$u[5].Value
+    }
+    # M4.13: stevci mehkega sledenja (starejsi build teh polj ne izpise)
+    $mh = [regex]::Matches((Get-MarkerText $Srv.Log), 'RWPATH nacin=\d+ .*? mehko=(\d) mehSledenj=(\d+) mehDoseglo=(\d+) mehPreslo=(\d+) mehBrezRezanja=(\d+)')
+    if ($mh.Count -gt 0) {
+        $u = $mh[$mh.Count - 1].Groups
+        $r['mehko'] = [int]$u[1].Value; $r['mehSledenj'] = [long]$u[2].Value; $r['mehDoseglo'] = [long]$u[3].Value
+        $r['mehPreslo'] = [long]$u[4].Value; $r['mehBrezRezanja'] = [long]$u[5].Value
     }
     # M5.11: stevci po nacinu "m:tickov:sledenj:sledenjNs:kandidatov:kandidatNs;..."
     $pn = [regex]::Matches((Get-MarkerText $Srv.Log), 'RWPATH nacin=\d+ .*? poNacinu=([\d:;]*)')
@@ -953,6 +964,10 @@ try {
         $rv = Send-RwPath $srv ("rwpath vidno {0}" -f $RwVidno)
         Check ("stikalo RwFlyLineOfSight je {0}" -f $RwVidno) (($null -ne $rv) -and ($rv['vidno'] -eq $RwVidno))
     }
+    if ($RwMehko -ge 0) {
+        $rv = Send-RwPath $srv ("rwpath mehko {0}" -f $RwMehko)
+        Check ("stikalo RwPathFollowSoft je {0}" -f $RwMehko) (($null -ne $rv) -and ($rv['mehko'] -eq $RwMehko))
+    }
     if ($RwPath -ge 0) {
         $rp = Send-RwPath $srv ("rwpath {0}" -f $RwPath)
         Check ("stikalo RwPath je {0}" -f $RwPath) (($null -ne $rp) -and ($rp.nacin -eq $RwPath))
@@ -1142,7 +1157,7 @@ try {
         if ($RwTarget -ge 0) { $null = Send-RwTarget $srv 'rwtarget reset' }
         # M5.11: A/B v istem boju zacne vsako celico v prvem nacinu (prejsnja je lahko koncala v drugem).
         if ($RwPathAB.Count -gt 0) { $null = Send-RwPath $srv ("rwpath {0}" -f $RwPathAB[0]) }
-        if (($RwPath -ge 0) -or ($RwVidno -ge 0)) { $null = Send-RwPath $srv 'rwpath reset' }
+        if (($RwPath -ge 0) -or ($RwVidno -ge 0) -or ($RwMehko -ge 0)) { $null = Send-RwPath $srv 'rwpath reset' }
         if ($RwCollide -ge 0) { $null = Send-RwCollide $srv 'rwcollide reset' }
         if ($RwData -ge 0) { $null = Send-RwData $srv 'rwdata reset' }
         if ($RwMove -ge 0) { $null = Send-RwMove $srv 'rwmove reset' }
@@ -1214,6 +1229,21 @@ try {
                 }
             } else {
                 Check 'stevci RwFlyLineOfSight so berljivi' $false
+            }
+        }
+        $rwMehkoStevci = $null
+        if ($RwMehko -ge 0) {
+            $rwMehkoStevci = Send-RwPath $srv 'rwpath'
+            if (($null -ne $rwMehkoStevci) -and $rwMehkoStevci.ContainsKey('mehko')) {
+                Write-Host ("  RwMehko={0}: mehkih sledenj {1}, doseglo {2}, preslo {3}, brez rezanja {4}" -f $RwMehko, $rwMehkoStevci['mehSledenj'], $rwMehkoStevci['mehDoseglo'], $rwMehkoStevci['mehPreslo'], $rwMehkoStevci['mehBrezRezanja'])
+                Check ("stikalo RwPathFollowSoft je bilo do konca {0}" -f $RwMehko) ($rwMehkoStevci['mehko'] -eq $RwMehko)
+                if ($RwMehko -eq 1) {
+                    Check ("MS1: mehko sledenje je teklo ({0} klicev)" -f $rwMehkoStevci['mehSledenj']) ($rwMehkoStevci['mehSledenj'] -gt 0)
+                } else {
+                    Check ("MS1: pri 0 mehko sledenje ni teklo ({0} klicev)" -f $rwMehkoStevci['mehSledenj']) ($rwMehkoStevci['mehSledenj'] -eq 0)
+                }
+            } else {
+                Check 'stevci RwPathFollowSoft so berljivi' $false
             }
         }
         $rwPathStevci = $null
@@ -1593,6 +1623,13 @@ try {
             $odtis['rwpath'] = $RwPath
             if ($null -ne $rwPathStevci) {
                 foreach ($k in @('klicev', 'ocen', 'izracunov', 'primerjav', 'neujemanj')) { $vel['rwpath.' + $k] = $rwPathStevci[$k] }
+            }
+        }
+        if ($RwMehko -ge 0) {
+            $odtis['rwmehko'] = $RwMehko
+            if (($null -ne $rwMehkoStevci) -and $rwMehkoStevci.ContainsKey('mehko')) {
+                $vel['rwmehko.sledenj'] = $rwMehkoStevci['mehSledenj']; $vel['rwmehko.doseglo'] = $rwMehkoStevci['mehDoseglo']
+                $vel['rwmehko.preslo'] = $rwMehkoStevci['mehPreslo']; $vel['rwmehko.brezRezanja'] = $rwMehkoStevci['mehBrezRezanja']
             }
         }
         if ($RwVidno -ge 0) {

@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 263 → 1)
+# Arhiv: dnevnik sej (vnosi 264 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,18 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-12-08 (264) — M4.14d: člani sledijo skupni poti, potrditev
+
+**Paket:** M4.14d (Q610–Q612) · **Stanje:** sprejet.
+Brez spremembe produkcije: sledenje skupni poti iz P4 (Q258–Q262) na
+`c6372669…` izpolni merila M4.14d (FA5 G 1 ≤ 1, G DONE 100–102 ≤ 246,
+obtičanja G 0), ki sta jih poskusa 1/2 kršila. Unit/build/package PASS;
+`m414d-formacije-v1` padel samo na SHA configa, ker je mod ob prvem zagonu
+`dev/run` po 18. 11. enkrat dopisal nove privzete ključe (Q611); v2 na isti
+kodi PASS z vsemi vrati. FA1/2 in premer FA4 NOTE (Q257). Samo controller je
+zaganjal; nepovezano ohranjeno. Naslednji M4.14c.
+[Dokaz in meje](../meritve/2026-12-08-M4.14d-potrditev.md).
 
 ### 2026-12-08 (263) — M12.6: zapakiran Forge/OptiFine/BSL sprejem, M12 zaključen
 

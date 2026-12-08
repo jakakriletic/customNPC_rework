@@ -352,6 +352,8 @@ task testOriginal(type: Test) {
     // M4.10: nadaljevanje poti (rework/nav/PathResume); M4.17: vidna crta (FlightFollow).
     exclude '**/PathResumeTest.class'
     exclude '**/FlightFollowTest.class'
+    // M4.13: mehko sledenje poti (rework/nav/PathFollowSoft) je novo.
+    exclude '**/PathFollowSoftTest.class'
     exclude '**/RwPathFinderTest.class'
     // M4.2: flight selection and its NBT schema are new (no original counterpart).
     exclude '**/FlightModeTest.class'

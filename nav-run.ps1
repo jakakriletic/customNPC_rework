@@ -47,13 +47,19 @@
 # M4.10 (D-084): -Nadaljevanje 1 pred krmilnikom poslje 'rwpath nadaljuj 1' (stikalo RwPathResume
 # med tekom, config se ne spremeni); odtis dobi nadaljuj=1. Brez parametra velja config.
 #     .ponovitve-run.ps1 -Scenarij nav -Dodatno @('-Nadaljevanje','1')
+#
+# M4.13 (S15): -Mehko 0|1 pred krmilnikom poslje 'rwpath mehko N' (stikalo RwPathFollowSoft med
+# tekom, config se ne spremeni); po NAV-SUM zapise stevce mehkega sledenja (merilo MS1: pri 1 je
+# teklo, pri 0 ni teklo). Odtis dobi mehko=N, velicine mehko.*. Brez parametra velja config.
+#     .ponovitve-run.ps1 -Scenarij nav -Dodatno @('-Mehko','1')
 
 param([switch]$AcceptEula, [int]$ChunkRadius = 2, [int]$WarmupSeconds = 10,
       [int]$ScenarioTimeoutSec = 180, [int]$SweepRepeats = 8, [int]$OgrevalnihPometanj = 2,
       [string]$JsonPath = '',
       [ValidateSet('vanilla', 'baritone')][string]$Ozadje = 'vanilla',
       [string]$BaritoneRoot = '',
-      [switch]$Sled, [switch]$Umik, [ValidateSet(-1, 0, 1)][int]$Nadaljevanje = -1)
+      [switch]$Sled, [switch]$Umik, [ValidateSet(-1, 0, 1)][int]$Nadaljevanje = -1,
+      [ValidateSet(-1, 0, 1)][int]$Mehko = -1)
 
 $ErrorActionPreference = 'Stop'
 $root   = $PSScriptRoot
@@ -802,6 +808,10 @@ try {
         Send-Command $s ("rwpath nadaljuj {0}" -f $Nadaljevanje)
         Check ("M4.10: stikalo RwPathResume={0} je vklopljeno med tekom" -f $Nadaljevanje) (Wait-ForMarker $s (" nadaljuj={0} " -f $Nadaljevanje) 30)
     }
+    if ($Mehko -ge 0) {
+        Send-Command $s ("rwpath mehko {0}" -f $Mehko)
+        Check ("M4.13: stikalo RwPathFollowSoft={0} je vklopljeno med tekom" -f $Mehko) (Wait-ForMarker $s (" mehko={0} " -f $Mehko) 30)
+    }
     if ($baritone) {
         # M7.6: stevci knjiznice od tu naprej = samo fazi A in B (brez pometanj sonde)
         Send-Command $s 'npcb perf reset'
@@ -847,6 +857,29 @@ try {
     Check 'faza B se je zacela' (Wait-ForMarker $s 'NAV-B-START' $ScenarioTimeoutSec)
     Check 'faza B se je koncala' (Wait-ForMarker $s 'NAV-B-END' $ScenarioTimeoutSec)
     Check 'N1: scenarij je prisel do konca (NAV-SUM)' (Wait-ForMarker $s 'NAV-SUM' 60)
+    $mehkoStevci = $null
+    if ($Mehko -ge 0) {
+        $predRw = ([regex]::Matches((Get-MarkerText $s.Log), 'RWPATH nacin=')).Count
+        Send-Command $s 'rwpath'
+        $okRw = Wait-ForCount $s 'RWPATH nacin=' ($predRw + 1) 30
+        $mm = [regex]::Matches((Get-MarkerText $s.Log), ' mehko=(\d) mehSledenj=(\d+) mehDoseglo=(\d+) mehPreslo=(\d+) mehBrezRezanja=(\d+)')
+        if ($okRw -and $mm.Count -gt 0) {
+            $g = $mm[$mm.Count - 1].Groups
+            $mehkoStevci = [ordered]@{ nacin = [int]$g[1].Value; sledenj = [long]$g[2].Value; doseglo = [long]$g[3].Value
+                                       preslo = [long]$g[4].Value; brezRezanja = [long]$g[5].Value }
+            Write-Host ("  RwPathFollowSoft={0}: mehkih sledenj {1}, doseglo {2}, preslo {3}, brez rezanja (vrata/nevarnost) {4}" -f `
+                $mehkoStevci.nacin, $mehkoStevci.sledenj, $mehkoStevci.doseglo, $mehkoStevci.preslo, $mehkoStevci.brezRezanja)
+            Check ("M4.13: stikalo RwPathFollowSoft je bilo do konca {0}" -f $Mehko) ($mehkoStevci.nacin -eq $Mehko)
+            if ($Mehko -eq 1) {
+                Check ("MS1: mehko sledenje je teklo ({0} klicev, {1} napredovanj)" -f $mehkoStevci.sledenj, ($mehkoStevci.doseglo + $mehkoStevci.preslo)) `
+                    (($mehkoStevci.sledenj -gt 0) -and (($mehkoStevci.doseglo + $mehkoStevci.preslo) -gt 0))
+            } else {
+                Check ("MS1: pri 0 mehko sledenje ni teklo ({0} klicev)" -f $mehkoStevci.sledenj) ($mehkoStevci.sledenj -eq 0)
+            }
+        } else {
+            Check 'M4.13: stevci mehkega sledenja so berljivi' $false
+        }
+    }
 
     Step 9 'Posnetek meritve in ustavitev'
     $perf = $null
@@ -1143,7 +1176,11 @@ try {
                           -Perf $perf -Ozadje $ozadjeOdtis -PathSamples $pathSamples
     $odtis = $zapis.Odtis
     if ($Nadaljevanje -ge 0) { $odtis['nadaljuj'] = $Nadaljevanje }
+    if ($Mehko -ge 0) { $odtis['mehko'] = $Mehko }
     $vel   = $zapis.Velicine
+    if ($null -ne $mehkoStevci) {
+        foreach ($k in @('sledenj', 'doseglo', 'preslo', 'brezRezanja')) { $vel['mehko.' + $k] = $mehkoStevci[$k] }
+    }
 
     $zapisPot = Write-MeritevJson -Path $JsonPath -Paket 'M2.7' -Scenarij 'nav' `
                     -Odtis $odtis -Velicine $vel -Uspeh ($failures.Count -eq 0) -Padle $failures

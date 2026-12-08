@@ -268,8 +268,13 @@ obtičanja G 0) brez nove produkcijske spremembe.
 **M4.14c sprejet (8. 12., Q621):** [cena 50/200](meritve/2026-12-08-M4.14c-cena-formacij.md),
 vseh šest testov PASS na `847e41de…`. Sidrno iskanje uporablja omejene prave etape;
 en idle/march par na velikost, march p95 1,3107/3,4079 ms. Cena celotnega pohoda je
-podatek, ne optimizacijski gate; konstante §6 in privzetki isti. Naslednji **M4.11**,
-nato M4.13 in ostali paketi v zgornjem vrstnem redu (Q610).
+podatek, ne optimizacijski gate; konstante §6 in privzetki isti.
+
+**M4.13 sprejet (8. 12., Q622–Q630)** pred M4.11, ker je M4.11 pogojen z njim (D-038, Q622):
+[mehko sledenje](meritve/2026-12-08-M4.13-mehko-sledenje.md) `RwPathFollowSoft` (privzeto 0),
+sledenje 33,6 → 0,9 % ticka boja-500. Brez rezanja vogalov je prihod na odprti progi počasnejši,
+zato je pogoj M4.11 izpolnjen (Q630). Naslednji **M4.11**, nato ostali paketi v zgornjem
+vrstnem redu (Q610).
 
 ## Ocena
 

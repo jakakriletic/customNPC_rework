@@ -12,12 +12,20 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**8. 12. — M4.13 sprejet (Q622–Q630): mehkejše sledenje poti (S15).**
+`RwPathFollowSoft` (privzeto 0, `/rwpath mehko`): kopenski NPC napreduje po 1.21.1
+brez branja blokov, vrata/nevarnost se ne preskočijo. Unit (1019 JUnit), build,
+package, M2.7 3+3 in boj-500 par PASS. Sledenje 33,6 % → 0,9 % ticka, MSPT p50/p95
+6,03/7,60 → 4,19/5,77 ms (ena ponovitev, podatek). Na progi G pride skozi vrata 6/8
+namesto 1/8; na odprti progi O prihod faze B +40/+60 tickov. Pogoj D-038 izpolnjen →
+naslednji **M4.11** (Q630). [Dokaz](meritve/2026-12-08-M4.13-mehko-sledenje.md).
+
 **8. 12. — M4.14c sprejet (Q613–Q621): cena formacij 50/200.**
 Omejene prave etape odpravijo blokirajoče oddaljeno sidrno iskanje;
 vseh šest controller testov PASS na `847e41de…` (1008 JUnit, build/package,
 P4 regresija in oba para). March p95 1,3107/3,4079 ms; vsak član napreduje,
 pri 200 tudi čakanje in 90 obtičanj. Cena celotnega pohoda je podatek,
-konstante/privzetki enaki. Naslednji **M4.11**, nato M4.13 po Q610.
+konstante/privzetki enaki. Nato M4.13 pred M4.11 (Q622).
 [Dokaz in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).
 
 **8. 12. — M4.14d sprejet (Q611–Q612): člani sledijo skupni poti enote.**
@@ -271,7 +279,7 @@ Polna različica te tabele pred skrajšanjem (vključno s povzetki ~20 starejši
 | M1 Integriteta podatkov | **zaključeno** | M1.1–M1.3, M1.5, M1.6 in M1.9 narejeni; M1.4/M1.7/M1.8 zavestno odloženi |
 | M2 Diagnostika | **zaključeno 5. 10.** (razen M2.4r render, prestavljen v M5-K) | M2.1–M2.7 preverjeni v svetu; baseline M2.6 zelen 5. 10. — [baseline](meritve/baseline-2026-10-05.md) |
 | M3 Jedro entitete | **zaključeno do M3.9, M3.8b GUI potrjen** | [M3.8b](meritve/2026-10-29-M3.8b-gui.md) 216/216, clone/restart in 18 PNG potrjeni; fizično gibanje igralca med dvema SOLID ostane nepokrito, celoten M3 izhodni kriterij ni potrjen. Q15 → D-028 |
-| M4 Gibanje | **v2: M4.14d/c sprejeta, naslednji M4.11** | [M4.14c](meritve/2026-12-08-M4.14c-cena-formacij.md): šest testov PASS, cena 50/200 kot podatek, konstante iste; P4 regresija zelena po Q257. F1–F12 in celoten M4 izhod odprti. |
+| M4 Gibanje | **v2: M4.14d/c in M4.13 sprejeti, naslednji M4.11** | [M4.13](meritve/2026-12-08-M4.13-mehko-sledenje.md): `RwPathFollowSoft` 0, sledenje 33,6 → 0,9 % ticka boja-500; [M4.14c](meritve/2026-12-08-M4.14c-cena-formacij.md) cena 50/200 kot podatek. F1–F12 in celoten M4 izhod odprti. |
 | M5 Performance | **zaključeno 22. 10. (D-055)** | M5-S: kapaciteta M5.8; M5-K: sprejem M5-K.2; M5-V: sprejem M5-V.8 in privzeti vklop V.8b; M5.Z: obe matriki in sled zeleni. [Regresija](meritve/2026-10-22-M5.Z-regresija.md); nepokrita release preverjanja ostanejo M10 |
 | M6 Scripting | **v1 zaključen (M6.0–M6.12)** | [Player/world](meritve/2026-10-29-M6.11-player-world.md) m611 12/12, `IPlayer`/`IWorld` v API (Q191); [izbira jezika](meritve/2026-10-29-M6.12-izbira-jezika.md) 101 trditev (Q187); P5: Java v vseh skriptnih GUI-jih, `RwJavaClasspath=auto` (Q265); item/block/quest/dialog/faction API v2 |
 | M7 Animacije | **jedro narejeno v ločenem modu** `customNPC_entities_mod` (v0.7.0, D-024) | [M7.0 raziskava](raziskave/M7.0-animacije-integracija.md) (D-095); [M7.V zagon](meritve/2026-10-29-M7.V-entities-zagon.md) 37/37 klipov (Q199); [M7.9 `Animators`](meritve/2026-10-29-M7.9-animator-api.md) (Q202); [M7.5 hooki](meritve/2026-10-29-M7.5-animacijski-hooki.md) (Q206); prvotni v1 zaključen; P7.0 raziskava (D-098); [P7a strežniški hooki](meritve/2026-11-01-P7a-dnevnik-animacij.md) sprejeti (Q281); [P7b `blendTo`](meritve/2026-11-01-P7b-blendto.md) sprejet (Q286); [P7c reload](meritve/2026-11-01-P7c-reload.md) sprejet (Q291) |
@@ -292,7 +300,20 @@ Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih
 ## Dnevnik sej
 
 *V tej datoteki ostaneta samo zadnja 2 vnosa (novejši zgoraj). Starejši:
-[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 263 → 1, novejši zgoraj).*
+[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 264 → 1, novejši zgoraj).*
+
+### 2026-12-08 (266) — M4.13: mehkejše sledenje poti sprejeto
+
+**Paket:** M4.13 (Q622–Q630) · **Stanje:** sprejet, stikalo privzeto 0.
+`PathFollowSoft` v `RwPathNavigateGround`: napredovanje po 1.21.1 brez
+`isDirectPathBetweenPoints`, doseg točke kot 1.12, vrata/nevarnost brez preskoka.
+Unit 1019 (11 novih), build, package, `m413-nav-orig/mehko-v1` (M2.7 3+3, MS1)
+in `m413-cost-v2` PASS. Cena (podatek): sledenje 33,6 → 0,9 % ticka, MSPT p50
+−30 %, alokacija 53,3 → 34,8 MB/s. Kakovost: G 6/8 skozi vrata namesto 1/8,
+O faza B mediana/zadnji +40/+60 tickov, večji razpon. Harness cene: veji v
+podprocesih zaradi zaklepa (Q628). Q630: pogoj D-038 izpolnjen, naslednji M4.11
+(A/B z `mehko 1`). Samo controller je zaganjal; nepovezano ohranjeno.
+[Dokaz in meje](meritve/2026-12-08-M4.13-mehko-sledenje.md).
 
 ### 2026-12-08 (265) — M4.14c: cena formacij 50/200 sprejeta
 
@@ -307,15 +328,3 @@ Konstante §6/privzetki isti. Zavrženi poskusi in diagnoze v enem zapisu;
 nespremenjeni samotest-v5 se po Q90 ne ponavlja. Samo controller je zaganjal;
 nepovezano ohranjeno. Naslednji M4.11, najprej preverba raziskave/pogodbe.
 [Dokaz in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).
-
-### 2026-12-08 (264) — M4.14d: člani sledijo skupni poti, potrditev
-
-**Paket:** M4.14d (Q610–Q612) · **Stanje:** sprejet.
-Brez spremembe produkcije: sledenje skupni poti iz P4 (Q258–Q262) na
-`c6372669…` izpolni merila M4.14d (FA5 G 1 ≤ 1, G DONE 100–102 ≤ 246,
-obtičanja G 0), ki sta jih poskusa 1/2 kršila. Unit/build/package PASS;
-`m414d-formacije-v1` padel samo na SHA configa, ker je mod ob prvem zagonu
-`dev/run` po 18. 11. enkrat dopisal nove privzete ključe (Q611); v2 na isti
-kodi PASS z vsemi vrati. FA1/2 in premer FA4 NOTE (Q257). Samo controller je
-zaganjal; nepovezano ohranjeno. Naslednji M4.14c.
-[Dokaz in meje](meritve/2026-12-08-M4.14d-potrditev.md).

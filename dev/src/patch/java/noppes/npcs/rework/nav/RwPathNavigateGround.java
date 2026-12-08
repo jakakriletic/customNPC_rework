@@ -23,6 +23,9 @@ import noppes.npcs.LogWriter;
  * {@link PathFollowCache#VERIFY_NODE} primerja z originalom. S14 (bloki prek predpomnilnika
  * chunkov, prepis vanilla metode) je bil z A/B 9. 10. v sumu in je odstranjen.
  *
+ * <p>M4.13 (S15): pri {@link PathFollowSoft#ON} {@link #pathFollow} namesto vanilla poti sledi po
+ * 1.21.1 ({@link #softFollow}), brez {@link #isDirectPathBetweenPoints}.
+ *
  * <p>Razred je navigator vsakega kopenskega NPC-ja ne glede na stikalo; pri nacinu 0 (privzeto)
  * se klice {@code super}, torej original. {@code instanceof PathNavigateGround} ostane resnicen.
  */
@@ -266,14 +269,58 @@ public class RwPathNavigateGround extends PathNavigateGround {
     @Override
     protected void pathFollow() {
         if (!PathFollowCache.timing()) {
-            super.pathFollow();
+            this.followByMode();
             return;
         }
         this.candidates = 0;
         int mode = PathFollowCache.mode();
         long t0 = System.nanoTime();
-        super.pathFollow();
+        this.followByMode();
         PathFollowCache.recordFollow(mode, System.nanoTime() - t0, this.candidates);
+    }
+
+    /** M4.13 (S15): pri {@link PathFollowSoft#ON} mehko sledenje, sicer vanilla {@code pathFollow}. */
+    private void followByMode() {
+        if (PathFollowSoft.on()) {
+            this.softFollow();
+        } else {
+            super.pathFollow();
+        }
+    }
+
+    /**
+     * M4.13 (S15): 1.21.1 {@code followThePath}. Dosezena tocka kot vanilla 1.12 (ista meja
+     * {@code maxDistanceToWaypoint}), sicer naslednja, ce jo dovoli {@link PathFollowSoft#passedCurrent}.
+     * Brez povratnega iskanja z {@code isDirectPathBetweenPoints}, zato brez branja blokov; zastoj
+     * kot vanilla.
+     */
+    private void softFollow() {
+        ++PathFollowSoft.follows;
+        Vec3d pos = this.getEntityPosition();
+        this.maxDistanceToWaypoint = this.entity.width > 0.75F ? this.entity.width / 2.0F : 0.75F - this.entity.width / 2.0F;
+        Vec3d cur = this.currentPath.getCurrentPos();
+        if (MathHelper.abs((float) (this.entity.posX - (cur.x + 0.5D))) < this.maxDistanceToWaypoint
+                && MathHelper.abs((float) (this.entity.posZ - (cur.z + 0.5D))) < this.maxDistanceToWaypoint
+                && Math.abs(this.entity.posY - cur.y) < 1.0D) {
+            this.currentPath.incrementPathIndex();
+            ++PathFollowSoft.reached;
+        } else {
+            int index = this.currentPath.getCurrentPathIndex();
+            if (index + 1 < this.currentPath.getCurrentPathLength()) {
+                PathPoint point = this.currentPath.getPathPointFromIndex(index);
+                if (!PathFollowSoft.canCutCorner(point.nodeType)) {
+                    ++PathFollowSoft.noCut;
+                } else {
+                    PathPoint next = this.currentPath.getPathPointFromIndex(index + 1);
+                    if (PathFollowSoft.passedCurrent(pos.x, pos.y, pos.z, point.x + 0.5D, point.y, point.z + 0.5D,
+                            next.x + 0.5D, next.y, next.z + 0.5D)) {
+                        this.currentPath.incrementPathIndex();
+                        ++PathFollowSoft.passed;
+                    }
+                }
+            }
+        }
+        this.checkForStuck(pos);
     }
 
     @Override

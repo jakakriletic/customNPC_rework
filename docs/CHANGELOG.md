@@ -2,6 +2,12 @@
 
 ## v2 development
 
+- M4.13 adds opt-in `RwPathFollowSoft` (`/rwpath mehko`): walking NPCs advance along their
+  path as in 1.21.1 without reading blocks and no longer cut corners; doors and danger points
+  are never skipped. In a 500-NPC fight path following fell from 33.6 % to 0.9 % of the tick
+  (one run). More NPCs get through a door; on open ground arrival is slower. Default stays 0.
+  [Measurements and limits](meritve/2026-12-08-M4.13-mehko-sledenje.md).
+
 - M4.14c fixes distant squad anchor requests by asking the real navigator for bounded
   legs while keeping the final goal. All six controller tests pass, including the door
   regression and one cost pair for 50/200 members; constants and defaults stay unchanged.
