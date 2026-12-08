@@ -431,6 +431,9 @@ task testOriginal(type: Test) {
     exclude '**/LinkedRemoveTest.class'
     exclude '**/ReadableCloneTest.class'
     exclude '**/CloneWorkspaceTest.class'
+    // M12.2: the bounded URL loader/upload budget do not exist in the original binary.
+    // Keep these tests in :test, whose classpath includes the patch implementation.
+    exclude '**/rework/skin/**'
     // M14.2: part geometry, CPU part matrices and the combined mesh are new.
     exclude '**/PartGeometryTest.class'
     exclude '**/NpcBatchPoseTest.class'

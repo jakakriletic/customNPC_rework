@@ -140,6 +140,19 @@ public final class ImpostorBaker {
         return atlas == null ? 0 : atlas.count();
     }
 
+    /** M12.2: upload notification on the render thread, once per generation.
+     * Descriptions cover L2 and L3; no retained entity or global atlas clear. */
+    public static void skinUploaded(String url) {
+        for (Map.Entry<Long, NBTTagCompound> entry : FarClient.DESCS.entrySet()) {
+            NBTTagCompound desc = entry.getValue();
+            if (desc.getByte("UsingSkinUrl") != 2 || !url.equals(desc.getString("SkinUrl"))) { continue; }
+            long hash = entry.getKey();
+            if (atlas != null) { atlas.invalidate(hash); }
+            FAILED.remove(hash); WAITS.remove(hash); DOWNLOAD_SINCE.remove(hash); BAKED_RGB.remove(hash);
+            QUEUE.add(hash);
+        }
+    }
+
     public static long evictions() {
         return atlas == null ? 0L : atlas.slots.evictions;
     }

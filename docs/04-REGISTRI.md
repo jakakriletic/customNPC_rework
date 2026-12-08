@@ -24,6 +24,7 @@ Prenos zgoraj je del obstoječe build osnove D-001. `NbtJson` je napisan na novo
 
 | Datum | Sprememba | Zahteva / bug | Stikalo | Privzeto |
 |---|---|---|---|---|
+| 2026-12-08 | M12.2: omejen asinhron URL loader, 4 delavci/FIFO, HTTP roki/retry, varovala pred decode, omejen GPU upload in odpust rasterjev; reload/delete/disconnect ter ciljna pozna L2/L3 obnova. Disk/profil nista vključena | R5, D-110/Q582 | `RwSkinPipeline` (klient; obstoječi objekti obdržijo pot do restarta) | 0 = originalni ImageDownloadAlt |
 | 2026-11-19 | Workspace marker v startup/reload/spawn/deploy; kopija združenega NBT ohrani vse kartice/jezik/enabled/rig, slab reload ohrani celotno prejšnjo revizijo, navadni M15 nespremenjen | R4, M16.7c2, Q554/D-108 | izrecna workspace mapa; obstoječi `RwAnimCore` | globalni privzetki enaki |
 | 2026-11-19 | Diskovna urejevalna mapa klona z vsemi karticami, točnim besedilom in konflikti; `/rwcreature unpack clone/npc` ter `pack` zahtevajo level 4 in nov cilj | R4, M16.7c1, Q550/D-108 | izrecni ukaz; pack sledi `RwReadableClones` | živo nalaganje dodano v c2; globalni privzetki enaki |
 | 2026-11-18 | Privzeti vklop optimizacij po naročilu lastnika. Izris navadnega modela v enem klicu, poenostavljene plasti L1 onkraj 32 blokov, največ 64 zadetkov v NPC-jevem combat trackerju | M14.4b, K5, M10.4, Q545/D-109 | `RwNpcInstancing`, `RwLodStart`, `RwCombatEntryCap` | **1 / 32 / 64** |
@@ -120,6 +121,7 @@ prebrati.
 
 | Datum | Scenarij | Rezultat | Zapis |
 |---|---|---|---|
+| 2026-12-08 | M12.2: JUnit, faults/obremenitve, lifecycle-v3, late-l2-l3-v1 in končni unique500-pair-v2 | Končnih pet testov PASS na `b3504e35…`, 933+51 JUnit; lifecycle 38/38, late 14/14, par 1009+1512. 500 → 4 delavci, max uploadov 196 → 2; loading p95 9,1397 → 9,3860 ms (+2,69 %), drain 2,195 → 188,703 s. Stikalo 0; stare serije na svojih odtisih, brez trditve pohitritve | [zapis](meritve/2026-11-21-M12.2-omejen-loader.md) |
 | 2026-11-21 | M12.1: originalni URL baseline, 50/200/500 različnih, 500 istih in faults; vsak cold/warm | Štiri v4 obremenitve/build/package na `fa0b81e4…`, faults-v5 na `3614002d…` PASS, 3168 preverb. Original 500 niti, max 197 uploadov/sličico; brez timeouta/velikostnih varoval. 10 world/112 funkcionalnih PNG pregledanih; brez novega loaderja ali trditve izboljšanja | [zapis](meritve/2026-11-19-M12.1-url-baseline.md) |
 | 2026-11-19 | M16.7c2: `clone-workspace-live-run.ps1`, dva klienta/restart, Java/JS, rig/brez/disabled in M15 regresija | V2 na `5615bb49…` 222/222, 51+31 strežniških in 20+20+12 klientskih preverb, pet pregledanih PNG; unit 917+51, build/package na `b6d0c4ea…`, bajtno isti vhodi razen sonde JS. Brez nove cene | [zapis](meritve/2026-11-19-M16.7c2-ziva-mapa.md) |
 | 2026-11-19 | M16.7c1: korpus/JUnit in dedicated `clone-workspace-run.ps1`, Java/JS dve kartici, formata 0/1/restart | Unit 910+51, build/package PASS na `471bc049…`; v4 na `be9add35…` 178 preverb, 35/35/13, nespremenjenih 41 datotek. Produkcija/JUnit med odtisoma enaka; unpack/merge 39,6724/23,4234 ms enkrat kot podatek | [zapis](meritve/2026-11-19-M16.7c1-disk-ukazi.md) |

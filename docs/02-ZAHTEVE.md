@@ -630,9 +630,12 @@ Profilni cache `RwSkinProfileCache=0` je ločen: vanilla miss lahko sinhrono pri
 teksture, prazni rezultat pa se z `expireAfterAccess` ob dostopih ne izteče.
 [M12.1 baseline sprejet 21. 11.](meritve/2026-11-19-M12.1-url-baseline.md): pet
 cold/warm parov, 3168 preverb, 500 niti pri 500 različnih in en prenos pri 500 istih
-URL-jih; viseče in prevelike poti potrdijo odsotnost varoval originala. Naslednji M12.2
-po zamrznjenih začetnih mejah Q567; novega loaderja ali dokaza pospešitve še ni.
-Predlagani stikali ostaneta privzeto 0 do ločenega sprejema D-032.
+URL-jih; viseče in prevelike poti potrdijo odsotnost varoval originala.
+[M12.2 sprejet 8. 12.](meritve/2026-11-21-M12.2-omejen-loader.md) (Q582): štirje
+delavci, zamrznjene meje Q567 pred decode/uploadom, HTTP konec/retry, reload/delete,
+disconnect in pozna L2/L3 peka ter M16 player rig. Končni 500-URL par p95 +2,69 %,
+brez dokaza pospešitve; `RwSkinPipeline=0`. Naslednji M12.3 diskovni cache;
+profil in končna zapakirana matrika ostajata odprta. Privzeti vklop zahteva D-032.
 
 ### Izrecno prepovedano brez ločenega projekta
 

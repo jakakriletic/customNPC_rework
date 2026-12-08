@@ -193,6 +193,8 @@ public final class ClientHarness {
     /** Klice {@code CustomNpcs} prek refleksije, samo na klientu in samo z lastnostjo. */
     public static void install(String path) {
         try {
+            if (UrlSkinIntegrationHarness.installIfRequested(path)) { return; }
+            if (UrlSkinPipelineHarness.installIfRequested(path)) { return; }
             if (UrlSkinBaselineHarness.installIfRequested(path)) { return; }
             if (NpcBatchCompatHarness.installIfRequested(path)) { return; }
             if (NpcBatchL2Harness.installIfRequested(path)) { return; }

@@ -33,6 +33,9 @@ public final class SkinDownload {
         if (tex == null) {
             return false;
         }
+        if (tex instanceof noppes.npcs.rework.skin.ManagedSkin) {
+            return ((noppes.npcs.rework.skin.ManagedSkin) tex).pending();
+        }
         Field[] f = fields(tex.getClass());
         if (f == null) {
             return false;

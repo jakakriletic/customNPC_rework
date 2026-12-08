@@ -243,6 +243,8 @@ public class CustomNpcs {
     public static int RwReadableClones = 1;
     @ConfigProp(info="Rework M14 (client): draw the twelve main parts of an ordinary CNPC player model in one draw call. Requires OpenGL 3.2 compatibility and ARB_gpu_shader5. Uses the original renderer with OptiFine, unsupported render states or NPC models, and on batch failure. 0 = original renderer. Default 1")
     public static int RwNpcInstancing = 1;
+    @ConfigProp(info="Rework M12 (client): bounded asynchronous HTTP/HTTPS URL skins, four workers, size/time limits and bounded GPU uploads. 0 = original ImageDownloadAlt. Existing texture objects keep their loader until restart. Default 0")
+    public static int RwSkinPipeline = 0;
     @ConfigProp(info="Rework M11.1 (Q297, Q299): armies. With 1 the server has the command /rwarmy (create, assign, unassign, list, info, remove; operators) and the script API noppes.npcs.rework.army.ArmyApi; the army register is saved with the world in data/rwarmies.dat and an NPC stores its army name in NBT RwArmy. An army is owned by a player (UUID) or a CustomNPCs faction. The channel rwarmy only answers snapshot requests. M11.3 adds move/stop/status: saved orders, companies of RwArmyCompany ground members sharing one army path, and join orders for stragglers. Long paths and chunk tickets are later packages. Read at startup. 0 = original: no command, the API changes nothing, the register is not loaded; an RwArmy name already on an NPC is kept unchanged. Default 0")
     public static int RwArmies = 0;
     @ConfigProp(info="Enable the Command Staff for selecting NPCs, issuing formation moves and setting their orders. Match on client and server. Default 0")

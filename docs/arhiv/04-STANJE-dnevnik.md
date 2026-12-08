@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 256 → 1)
+# Arhiv: dnevnik sej (vnosi 257 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,17 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-11-19 (257) — M12.0: raziskava URL skinov
+
+**Paket:** M12.0 (Q555–Q558/D-110) · **Stanje:** raziskava zaključena.
+Preverjen osnutek po prekinitvi, koda/originalna bajtkoda, vanilla/Forge in primarni
+spletni viri; omejen loader s predhodnim preverjanjem slike, asinhron cache,
+reload/delete in pozni uspeh L2/L3. Popravljeni vsi paketi in izhodna merila.
+Samo dokumentacija, produkcija/testni vhodi in `5615bb49…` nespremenjeni;
+brez novih testov, builda ali meritev (Q90), noben zahtevani test ne čaka.
+Privzetki enaki. Naslednji M12.1 harness/baseline originala; celoten M12 ostaja
+odprt, M10.3 blokiran Q1. [Raziskava in meje](../raziskave/M12.0-url-skini.md).
 
 ### 2026-11-19 (256) — M16.7c2: živa mapa sprejeta
 

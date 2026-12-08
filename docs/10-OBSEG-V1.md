@@ -201,6 +201,16 @@ brez timeouta/velikostnih varoval. Naslednji **M12.2**, omejen loader z varovali
 pred decode po zamrznjenih začetnih mejah Q567. Celoten M12 odprt, privzetki enaki;
 M10.3 blokiran Q1. Q90/Q92/Q407 veljajo.
 
+**M12.2 sprejet (8. 12., Q568–Q582):**
+[omejen URL loader](meritve/2026-11-21-M12.2-omejen-loader.md), končnih pet
+controller testov PASS na `b3504e35…`: build/package, lifecycle-v3 38/38,
+late-l2-l3-v1 14/14 in unique500-pair-v2 1009+1512. 4 delavci, HTTP/decode/upload
+varovala, odpust rasterjev, reload/delete/disconnect, M16 in pozna L2/L3 obnova.
+Aktualni loading p95 +2,69 % v enem paru kot podatek po Q92; brez trditve
+pohitritve, `RwSkinPipeline=0`. Naslednji **M12.3 asinhron diskovni cache**,
+nato M12.4/M12.5/M12.6; celoten M12 odprt, M10.3 blokiran Q1.
+Q90/Q92/Q407 veljajo; uspešnih nespremenjenih vhodov ne ponavljamo.
+
 ## Ocena
 
 ~29 paketov (okoli 12 S, 15 M, 2 L). Ob pravilih zgoraj: S ~1,5 h, M ~3–4 h, L ~8 h dela

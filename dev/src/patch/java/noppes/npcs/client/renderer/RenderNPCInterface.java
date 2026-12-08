@@ -298,6 +298,14 @@ extends RenderLiving<T> {
     private void loadSkin(File file, ResourceLocation resource, String par1Str) {
         TextureManager texturemanager = Minecraft.getMinecraft().getTextureManager();
         if (texturemanager.getTexture(resource) != null) {
+            ITextureObject existing = texturemanager.getTexture(resource);
+            if (existing instanceof noppes.npcs.rework.skin.ManagedSkin) {
+                ((noppes.npcs.rework.skin.ManagedSkin) existing).request();
+            }
+            return;
+        }
+        if (noppes.npcs.CustomNpcs.RwSkinPipeline == 1) {
+            texturemanager.loadTexture(resource, new noppes.npcs.rework.skin.ManagedSkin(par1Str, resource));
             return;
         }
         ImageDownloadAlt object = new ImageDownloadAlt(file, par1Str, DefaultPlayerSkin.getDefaultSkinLegacy(), (IImageBuffer)new ImageBufferDownloadAlt());

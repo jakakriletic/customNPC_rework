@@ -83,6 +83,7 @@ existing installation, set `RwNpcInstancing=1` and `RwLodStart=32` on the client
 
 | Key | Default | What 1 does |
 |---|---|---|
+| `RwSkinPipeline` | 0 | client-only bounded HTTP/HTTPS NPC URL skins: four workers, timeout/retry and image-size limits, at most two GPU uploads per frame. Restart the client when changing modes; existing texture objects retain their loader. Disk caching is not included |
 | `RwMountSteering` | 0 | NPC mount with NPC rider steers itself (2 = always) |
 | `RwAttackPriority` | 0 | melee attack starts before finishing a wander/move path |
 | `RwHitbox` | 0 | honours per-NPC `RwHitboxMode`; also `RwHitboxShieldWeight` (200), `RwHitboxShieldItems` |
@@ -493,6 +494,17 @@ Not proven, so not claimed:
   with six reviewed PNGs on one RTX 3080 dev client. Full NPCs, layers, world lighting and shader/mod
   compatibility require the later M14 packages. A per-part VBO (M14.1b) was rejected: identical images, but idle-500 p95 10.0 → 18.7 ms ([evidence](meritve/2026-11-16-M14.1b-vbo.md)); instancing follows in M14.2.
   [Evidence and scope](meritve/2026-11-16-M14.1a-baseline.md).
+- **Bounded URL skins (`RwSkinPipeline=0`, M12.2):** opt-in client path with four workers,
+  FIFO 64/register 1024, 5 s connect/read and 15 s attempt/25 s active URL limits,
+  one transient retry, 8 MiB body/2048 per side before decode, 64 MiB image reservations
+  and at most two/32 MiB uploads per frame. Supported images match the original parser.
+  Reload keeps the last good GPU skin; delete/disconnect cancel pending work, and late
+  success repairs dependent L2/L3 fallbacks. One dev-client 500-URL pair gave loading
+  p95 9.1397 → 9.3860 ms (+2.69%); final display 2.195 → 188.703 s with a 1.5 s response
+  per URL. This bounds resources and can load more slowly. DNS and third-party ImageIO
+  plugins are not proven interruptible; reservations are not a total heap/VRAM cap.
+  Disk cache, profile changes, repeated lifecycle and packaged/OptiFine/BSL acceptance
+  remain later M12 packages. [Evidence and limits](meritve/2026-11-21-M12.2-omejen-loader.md).
 - **Clone editing folders (M16.7c)**: c1 passed 178 disk/command checks; c2 passed 222
   live checks on one dev dedicated server with two clients and a fresh restart client,
   Java/JS two-tab execution, reload/deploy, invalid input and ordinary M15 regression.

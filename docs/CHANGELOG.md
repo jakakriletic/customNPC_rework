@@ -2,6 +2,13 @@
 
 ## v2 development
 
+- M12.2 adds opt-in bounded NPC URL skin loading (`RwSkinPipeline=0`): four workers,
+  timeout/retry and pre-decode image limits, bounded GPU uploads, cancellation and
+  late L2/L3 fallback repair. Reload keeps the last good skin; M16 player rigs use
+  the same URL texture. One 500-URL pair gave loading p95 +2.69%, with slower final
+  loading through four workers. Disk caching and the final compatibility matrix
+  remain later packages. [Coverage and limits](meritve/2026-11-21-M12.2-omejen-loader.md).
+
 - M16.7c2 loads clone editing folders at startup and through `/rwcreature reload`.
   Spawn/deploy preserve every script tab, language, enabled state and rig. Existing NPCs
   keep their clone data; invalid reloads keep the previous revision. Ordinary M15 packs

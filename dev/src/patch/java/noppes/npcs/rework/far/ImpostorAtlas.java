@@ -87,6 +87,12 @@ public final class ImpostorAtlas {
         return this.entries.containsKey(hash);
     }
 
+    /** Invalidate only a changed appearance, preserving unrelated atlas slots. */
+    public void invalidate(long hash) {
+        this.entries.remove(hash);
+        this.slots.release(hash);
+    }
+
     /** Pecen videz ali {@code null}; steje kot uporaba (LRU). */
     public Entry get(long hash) {
         Entry e = this.entries.get(hash);
