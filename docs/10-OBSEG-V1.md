@@ -207,9 +207,16 @@ controller testov PASS na `b3504e35…`: build/package, lifecycle-v3 38/38,
 late-l2-l3-v1 14/14 in unique500-pair-v2 1009+1512. 4 delavci, HTTP/decode/upload
 varovala, odpust rasterjev, reload/delete/disconnect, M16 in pozna L2/L3 obnova.
 Aktualni loading p95 +2,69 % v enem paru kot podatek po Q92; brez trditve
-pohitritve, `RwSkinPipeline=0`. Naslednji **M12.3 asinhron diskovni cache**,
-nato M12.4/M12.5/M12.6; celoten M12 odprt, M10.3 blokiran Q1.
-Q90/Q92/Q407 veljajo; uspešnih nespremenjenih vhodov ne ponavljamo.
+pohitritve, `RwSkinPipeline=0`.
+
+**M12.3 sprejet (8. 12., Q583–Q590):**
+[diskovni cache](meritve/2026-12-08-M12.3-diskovni-cache.md), sedem controller
+testov PASS na `4caa34c2…`: 998 JUnit, build/package, cache 139/139 (hladen,
+topel restart + F3+T, neuporabna mapa), faults 164/164, lifecycle 73/73 in
+500-URL par (p95 +2,67 %, podatek). `RwSkinDiskCacheMiB=256` velja samo pri
+`RwSkinPipeline=1`. Naslednji **M12.4**, nato M12.5/M12.6; celoten M12 odprt,
+M10.3 blokiran Q1. Q90/Q92/Q407 veljajo; uspešnih nespremenjenih vhodov ne
+ponavljamo.
 
 ## Ocena
 

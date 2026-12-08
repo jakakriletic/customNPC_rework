@@ -2,6 +2,12 @@
 
 ## v2 development
 
+- M12.3 adds a disk cache for opt-in URL skins (`RwSkinPipeline=1`, limit
+  `RwSkinDiskCacheMiB=256`): restart loads fresh skins from disk, HTTP freshness/ETag/304
+  and `no-store` are honoured, server errors show the cached skin, damaged entries are
+  repaired and an unusable folder falls back to memory. F3+T revalidates. No speed-up is
+  claimed. [Coverage and limits](meritve/2026-12-08-M12.3-diskovni-cache.md).
+
 - M12.2 adds opt-in bounded NPC URL skin loading (`RwSkinPipeline=0`): four workers,
   timeout/retry and pre-decode image limits, bounded GPU uploads, cancellation and
   late L2/L3 fallback repair. Reload keeps the last good skin; M16 player rigs use

@@ -634,8 +634,11 @@ URL-jih; viseče in prevelike poti potrdijo odsotnost varoval originala.
 [M12.2 sprejet 8. 12.](meritve/2026-11-21-M12.2-omejen-loader.md) (Q582): štirje
 delavci, zamrznjene meje Q567 pred decode/uploadom, HTTP konec/retry, reload/delete,
 disconnect in pozna L2/L3 peka ter M16 player rig. Končni 500-URL par p95 +2,69 %,
-brez dokaza pospešitve; `RwSkinPipeline=0`. Naslednji M12.3 diskovni cache;
-profil in končna zapakirana matrika ostajata odprta. Privzeti vklop zahteva D-032.
+brez dokaza pospešitve; `RwSkinPipeline=0`.
+[M12.3 sprejet 8. 12.](meritve/2026-12-08-M12.3-diskovni-cache.md) (Q590): diskovni
+cache po RFC 9111 (svežina, ETag/304, no-store, stale ob 5xx), varni zapisi,
+popravilo poškodb, neuporabna mapa → pomnilnik, LRU 256 MiB; restart bere z diska,
+F3+T revalidira. Naslednji M12.4; profil in končna zapakirana matrika ostajata odprta. Privzeti vklop zahteva D-032.
 
 ### Izrecno prepovedano brez ločenega projekta
 

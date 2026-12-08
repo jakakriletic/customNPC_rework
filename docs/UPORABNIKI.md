@@ -83,7 +83,8 @@ existing installation, set `RwNpcInstancing=1` and `RwLodStart=32` on the client
 
 | Key | Default | What 1 does |
 |---|---|---|
-| `RwSkinPipeline` | 0 | client-only bounded HTTP/HTTPS NPC URL skins: four workers, timeout/retry and image-size limits, at most two GPU uploads per frame. Restart the client when changing modes; existing texture objects retain their loader. Disk caching is not included |
+| `RwSkinPipeline` | 0 | client-only bounded HTTP/HTTPS NPC URL skins: four workers, timeout/retry and image-size limits, at most two GPU uploads per frame. Restart the client when changing modes; existing texture objects retain their loader. Also keeps a disk cache in `customnpcs/cache/url-skins/v1` (see `RwSkinDiskCacheMiB`) |
+| `RwSkinDiskCacheMiB` | 256 | only with `RwSkinPipeline=1`: disk limit for cached URL skins (least recently used are removed first); 0 = no disk cache |
 | `RwMountSteering` | 0 | NPC mount with NPC rider steers itself (2 = always) |
 | `RwAttackPriority` | 0 | melee attack starts before finishing a wander/move path |
 | `RwHitbox` | 0 | honours per-NPC `RwHitboxMode`; also `RwHitboxShieldWeight` (200), `RwHitboxShieldItems` |
@@ -503,8 +504,17 @@ Not proven, so not claimed:
   p95 9.1397 → 9.3860 ms (+2.69%); final display 2.195 → 188.703 s with a 1.5 s response
   per URL. This bounds resources and can load more slowly. DNS and third-party ImageIO
   plugins are not proven interruptible; reservations are not a total heap/VRAM cap.
-  Disk cache, profile changes, repeated lifecycle and packaged/OptiFine/BSL acceptance
+  Profile changes, repeated lifecycle and packaged/OptiFine/BSL acceptance
   remain later M12 packages. [Evidence and limits](meritve/2026-11-21-M12.2-omejen-loader.md).
+- **URL skin disk cache (M12.3, only with `RwSkinPipeline=1`):** fresh skins load from disk
+  after a restart without a request; stale ones are revalidated (304 without a body).
+  `no-store` is not cached, 404/410 removes the entry, and a 5xx/timeout shows the cached skin
+  unless the server sent `no-cache`/`must-revalidate`. F3+T always revalidates. Damaged entries
+  are replaced from the network; an unusable folder falls back to memory only. Responses without
+  freshness headers (including a bare 304) are treated as fresh for 24 h, explicit freshness at
+  most 7 days. Tested on one dev client and disk with a synthetic server (139 checks); one
+  500-URL pair with a cold cache gave loading p95 +2.67%, so no speed-up is claimed.
+  [Evidence and limits](meritve/2026-12-08-M12.3-diskovni-cache.md).
 - **Clone editing folders (M16.7c)**: c1 passed 178 disk/command checks; c2 passed 222
   live checks on one dev dedicated server with two clients and a fresh restart client,
   Java/JS two-tab execution, reload/deploy, invalid input and ordinary M15 regression.

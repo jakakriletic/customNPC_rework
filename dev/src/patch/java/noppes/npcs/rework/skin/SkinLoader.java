@@ -28,12 +28,18 @@ public final class SkinLoader implements AutoCloseable {
     public static final long MAX_PIXELS = 4194304L, MEMORY = 64L * 1024 * 1024;
     public static final long ATTEMPT_NS = 15000000000L, TOTAL_NS = 25000000000L;
     public enum State { QUEUED, DOWNLOADING, DECODED, UPLOADED, FAILED, CANCELLED }
+    /** M12.3: where the decoded bytes came from. */
+    public enum Source { NETWORK, DISK, REVALIDATED, STALE }
 
     public static final class Ticket {
         public final String url;
         public final long admittedNs = System.nanoTime();
         public volatile State state = State.QUEUED;
+        public volatile Source source;
         public volatile String failure = "";
+        /** A resource reload asks the server even for a fresh disk entry (Q587). */
+        public final boolean revalidate;
+        private SkinDiskCache.Meta meta; // worker only
         public volatile int attempts, width, height;
         public volatile long startedNs, decodedNs, bytesRead;
         private volatile BufferedImage image;
@@ -42,7 +48,7 @@ public final class SkinLoader implements AutoCloseable {
         private volatile boolean cancelled;
         private boolean dispatched, running;
         private long reserved;
-        private Ticket(String url) { this.url = url; }
+        private Ticket(String url, boolean revalidate) { this.url = url; this.revalidate = revalidate; }
         public boolean pending() { return state == State.QUEUED || state == State.DOWNLOADING || state == State.DECODED; }
     }
 
@@ -56,16 +62,21 @@ public final class SkinLoader implements AutoCloseable {
     private long reserved, peakReserved;
     private int peakActive, peakQueue, working, peakWorking;
     private static final AtomicInteger IDS = new AtomicInteger();
-    public SkinLoader(Proxy proxy) { this.proxy = proxy == null ? Proxy.NO_PROXY : proxy; }
+    private final SkinDiskCache cache;
+    public SkinLoader(Proxy proxy) { this(proxy, null); }
+    /** A null cache is the M12.2 memory-only path. */
+    public SkinLoader(Proxy proxy, SkinDiskCache cache) { this.proxy = proxy == null ? Proxy.NO_PROXY : proxy; this.cache = cache; }
+    public SkinDiskCache cache() { return cache; }
 
+    public Ticket admit(String url) { return admit(url, false); }
     /** Null is backpressure, not failure. The texture retries on later frames.
      * The active register never evicts queued requests in favour of new ones. */
-    public synchronized Ticket admit(String url) {
+    public synchronized Ticket admit(String url, boolean revalidate) {
         if (closed) { return null; }
         Ticket old = active.get(url);
         if (old != null) { return old.cancelled ? null : old; }
         if (active.size() >= CAPACITY) { return null; }
-        Ticket t = new Ticket(url); active.put(url, t);
+        Ticket t = new Ticket(url, revalidate); active.put(url, t);
         peakActive = Math.max(peakActive, active.size());
         if (!started) { start(); }
         pump(); return t;
@@ -109,22 +120,42 @@ public final class SkinLoader implements AutoCloseable {
     }
     private void run(Ticket t) {
         long total = t.startedNs + TOTAL_NS;
+        if (cache != null) {
+            // M12.3: disk work on this worker only, inside the same active deadline.
+            t.deadline = total;
+            try {
+                SkinDiskCache.Meta m = cache.head(t.url);
+                if (m != null && !t.revalidate && m.fresh(cache.now())) {
+                    Stored stored = cached(t, m);
+                    if (stored != null) { t.source = Source.DISK; decoded(t, stored.image); cache.counted("hit"); return; }
+                    m = null;
+                }
+                t.meta = m;
+            } catch (IOException | RuntimeException e) {
+                synchronized (this) { release(t); if (!t.cancelled) { t.failure = e.getClass().getSimpleName() + ": " + e.getMessage(); t.state = State.FAILED; } }
+                return;
+            }
+        }
         for (int attempt = 0; attempt < 2; attempt++) {
             t.attempts = attempt + 1;
             t.deadline = Math.min(total, System.nanoTime() + ATTEMPT_NS);
             try {
-                BufferedImage image = fetch(t);
-                synchronized (this) {
-                    check(t);
-                    t.image = image; resizeReservation(t, 4L * image.getWidth() * image.getHeight());
-                    t.width = image.getWidth(); t.height = image.getHeight();
-                    t.decodedNs = System.nanoTime(); t.state = State.DECODED;
-                }
+                decoded(t, fetch(t));
                 return;
             } catch (IOException | RuntimeException e) {
                 synchronized (this) { release(t); }
                 if (t.cancelled) { return; }
+                if (e instanceof Gone && cache != null) { cache.remove(t.url); t.meta = null; }
                 if (e instanceof Permanent || attempt == 1 || System.nanoTime() + 1000000000L >= total) {
+                    // RFC 9111 §4.2.4: a stored response may be served stale when the
+                    // origin cannot be reached, unless it forbade that (Q586).
+                    if (!(e instanceof Permanent) && t.meta != null && t.meta.staleOnError) {
+                        t.deadline = System.nanoTime() + ATTEMPT_NS;
+                        try {
+                            Stored stored = cached(t, t.meta);
+                            if (stored != null) { t.source = Source.STALE; decoded(t, stored.image); cache.counted("stale"); return; }
+                        } catch (IOException | RuntimeException ignored) { synchronized (this) { release(t); } }
+                    }
                     synchronized (this) {
                         if (!t.cancelled) { t.failure = e.getClass().getSimpleName() + ": " + e.getMessage(); t.state = State.FAILED; }
                     }
@@ -161,7 +192,21 @@ public final class SkinLoader implements AutoCloseable {
                 // Use a nonpersistent response for this bounded URL job only;
                 // leave Minecraft's other HTTP users and global properties alone.
                 c.setRequestProperty("Connection", "close");
+                SkinDiskCache.Meta m = t.meta;
+                if (m != null) {
+                    if (!m.etag.isEmpty()) { c.setRequestProperty("If-None-Match", m.etag); }
+                    if (!m.lastModified.isEmpty()) { c.setRequestProperty("If-Modified-Since", m.lastModified); }
+                }
                 int status = c.getResponseCode(); check(t);
+                if (status == 304) {
+                    if (m == null) { throw new Permanent("unexpected 304"); }
+                    SkinDiskCache.Policy policy = policy(c);
+                    Stored stored = cached(t, m);
+                    // Damaged stored body: the next attempt asks without validators.
+                    if (stored == null) { t.meta = null; throw new IOException("cache entry"); }
+                    cache.refresh(m, policy, stored.body, this::keep);
+                    t.source = Source.REVALIDATED; cache.counted("revalidated"); return stored.image;
+                }
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     String location = c.getHeaderField("Location");
                     if (redirects >= 5 || location == null) { throw new Permanent("redirect limit/location"); }
@@ -169,6 +214,7 @@ public final class SkinLoader implements AutoCloseable {
                 }
                 if (status / 100 != 2) {
                     if (status == 408 || status == 429 || status >= 500) { throw new IOException("HTTP " + status); }
+                    if (status == 404 || status == 410) { throw new Gone("HTTP " + status); }
                     throw new Permanent("HTTP " + status);
                 }
                 long declared = c.getContentLengthLong();
@@ -190,9 +236,58 @@ public final class SkinLoader implements AutoCloseable {
                 check(t);
                 // One decoder at a time prevents four encoded-body reservations from
                 // deadlocking while all request two 16 MiB rasters. Upload releases ready memory.
-                synchronized (decodeLock) { check(t); return decode(t, body, length); }
+                BufferedImage image;
+                synchronized (decodeLock) { check(t); image = decode(t, body, length); }
+                // Only bytes that passed every limit and decoded are published (Q584).
+                if (cache != null && status == 200) { cache.store(t.url, policy(c), body, length, this::keep); }
+                t.source = Source.NETWORK; return image;
             } finally { t.connection = null; c.disconnect(); }
         }
+    }
+    private void decoded(Ticket t, BufferedImage image) throws IOException {
+        synchronized (this) {
+            check(t);
+            t.image = image; resizeReservation(t, 4L * image.getWidth() * image.getHeight());
+            t.width = image.getWidth(); t.height = image.getHeight();
+            t.decodedNs = System.nanoTime(); t.state = State.DECODED;
+        }
+    }
+    private static final class Stored {
+        final BufferedImage image; final byte[] body;
+        Stored(BufferedImage image, byte[] body) { this.image = image; this.body = body; }
+    }
+    /** Verified stored bytes through the same limits/decoder; null means the
+     * entry was bad, removed, and its reservation released. */
+    private Stored cached(Ticket t, SkinDiskCache.Meta m) throws IOException {
+        reserve(t, m.length());
+        byte[] body = cache.body(m);
+        if (body == null) { synchronized (this) { release(t); } return null; }
+        try {
+            synchronized (decodeLock) { check(t); return new Stored(decode(t, body, body.length), body); }
+        } catch (Permanent e) {
+            if (closed || t.cancelled) { throw e; }
+            cache.rejected(m); synchronized (this) { release(t); } return null;
+        }
+    }
+    private SkinDiskCache.Policy policy(HttpURLConnection c) {
+        return SkinDiskCache.Policy.of(joined(c, "Cache-Control"), c.getHeaderField("Expires"), c.getHeaderField("Date"),
+            c.getHeaderField("Age"), joined(c, "Vary"), c.getHeaderField("ETag"), c.getHeaderField("Last-Modified"), cache.now());
+    }
+    private static String joined(HttpURLConnection c, String name) {
+        List<String> values = null;
+        for (Map.Entry<String, List<String>> e : c.getHeaderFields().entrySet()) {
+            if (name.equalsIgnoreCase(e.getKey())) { values = e.getValue(); }
+        }
+        if (values == null || values.isEmpty()) { return null; }
+        StringBuilder b = new StringBuilder();
+        for (String v : values) { if (b.length() > 0) { b.append(','); } b.append(v); }
+        return b.toString();
+    }
+    /** Cache files of URLs that are queued or in flight are never evicted. */
+    private synchronized java.util.Set<String> keep() {
+        java.util.Set<String> names = new java.util.HashSet<String>();
+        for (String url : active.keySet()) { names.add(SkinDiskCache.name(url)); }
+        return names;
     }
     private BufferedImage decode(Ticket t, byte[] body, int length) throws IOException {
         try (ByteImageInput in = new ByteImageInput(body, length)) {
@@ -283,10 +378,12 @@ public final class SkinLoader implements AutoCloseable {
         for (Ticket t : new ArrayList<Ticket>(active.values())) { cancel(t); }
         closed = true; notifyAll(); for (Thread t : threads) { t.interrupt(); }
     }
-    private static final class Permanent extends IOException {
+    private static class Permanent extends IOException {
         Permanent(String message) { super(message); }
         Permanent(String message, Throwable cause) { super(message, cause); }
     }
+    /** 404/410: the stored entry is no longer valid either. */
+    private static final class Gone extends Permanent { Gone(String message) { super(message); } }
     /** Bounded encoded bytes without ImageIO's second encoded-body memory/disk cache. */
     private static final class ByteImageInput extends ImageInputStreamImpl {
         private final byte[] data; private final int length;

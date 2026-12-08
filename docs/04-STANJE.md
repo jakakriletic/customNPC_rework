@@ -12,14 +12,23 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**8. 12. — M12.3 diskovni cache sprejet (Q583–Q590), `RwSkinPipeline=0`.**
+`SkinDiskCache` na delavcih loaderja: SHA-256 URL datoteke, atomski zapis,
+RFC 9111 svežina, ETag/304, no-store, stale ob 5xx, popravilo poškodb,
+LRU 256 MiB (`RwSkinDiskCacheMiB`), F3+T revalidira. Vseh sedem testov PASS
+na `4caa34c2…`: 998 JUnit, build/package, cache 139/139 (hladen, topel
+restart + F3+T, neuporabna mapa), faults 164/164, lifecycle 73/73,
+500-URL par 5065 preverb. Cena p95 +2,67 % kot podatek, brez trditve
+pohitritve. Naslednji **M12.4** (CPU kopije/ponavljajoč cikel); celoten
+M12 odprt, M10.3 blokiran Q1. [Zapis](meritve/2026-12-08-M12.3-diskovni-cache.md).
+
 **8. 12. — M12.2 sprejet (Q568–Q582), `RwSkinPipeline=0`.**
 Vseh pet končnih controller testov PASS na `b3504e35…`: build/package,
 lifecycle-v3 (38/38), late-l2-l3-v1 (14/14) in unique500-pair-v2
 (1009+1512). Omejen loader, HTTP konec, reload/delete/disconnect, M16
 in pozna L2/L3 peka potrjeni; vseh osem novih PNG pregledanih.
 Aktualni en par loading p95 9,1397 → 9,3860 ms (+2,69 %), samo podatek,
-brez trditve pohitritve. Naslednji **M12.3 diskovni cache**; celoten M12
-odprt. Q90/Q92/Q407: brez nepotrebnih ponovitev, pri privzeto 0 cena ni
+brez trditve pohitritve. Q90/Q92/Q407: brez nepotrebnih ponovitev, pri privzeto 0 cena ni
 gate; controller edini zaganja. 369 Java (287 rework), 132 testnih datotek,
 933+51 JUnit; package 737 razredov, 90 pričakovanih sprememb.
 [Dokaz in meje](meritve/2026-11-21-M12.2-omejen-loader.md).
@@ -239,7 +248,7 @@ Polna različica te tabele pred skrajšanjem (vključno s povzetki ~20 starejši
 | M13 Povezani NPC-ji | **M13.0–M13.5 zaključeni pod stikali** (v2, Q433) | Lastna polja (`RwLinkedOwnFields`), kategorije/undo/proračun, GUI, seznam palice, kloner (`RwLinkedGroups`); obe stikali privzeto 0. [M13.5](meritve/2026-11-04-M13.5-sto.md): 100 z eno izbiro in sprememba do vseh. Izhod pokrit z ločenimi scenariji, ne z enim skupnim. |
 | M16 Vgrajeno animacijsko jedro | **M16.7c zaključen** (Q554/D-108) | C1 disk/ukazi sprejet; [c2 živa mapa](meritve/2026-11-19-M16.7c2-ziva-mapa.md) 222/222, dva klienta/restart, pet PNG. Unit 917+51, build/package PASS; privzetki nespremenjeni. |
 | M14 Izris bližnjih NPC-jev | **M14.4b sprejet** (Q545) | `RwNpcInstancing=1`. [3+3 dokaz](meritve/2026-11-18-M14.4a-3plus3.md): idle-500 p95 −19,13 %, ločena razpona, brez regresije p95 drugje. [Zaključna regresija](meritve/2026-11-18-M14.4b-privzeti-rezimi.md). |
-| M12 URL skini | **M12.2 sprejet** (Q582/D-110) | [Omejen loader](meritve/2026-11-21-M12.2-omejen-loader.md), lifecycle/pozna L2/L3 peka/M16 in 500 URL potrjeni. Stikalo 0, cena +2,69 % kot podatek; naslednji M12.3 cache, celoten M12 odprt. |
+| M12 URL skini | **M12.3 sprejet** (Q590/D-110) | [Omejen loader](meritve/2026-11-21-M12.2-omejen-loader.md) in [diskovni cache](meritve/2026-12-08-M12.3-diskovni-cache.md): restart/304/stale/poškodbe/neuporabna mapa potrjeni. Stikalo 0, cena +2,67 % kot podatek; naslednji M12.4, celoten M12 odprt. |
 
 Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih**:
 [`arhiv/04-STANJE-tabele.md`](arhiv/04-STANJE-tabele.md) §2–§3.
@@ -249,7 +258,20 @@ Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih
 ## Dnevnik sej
 
 *V tej datoteki ostaneta samo zadnja 2 vnosa (novejši zgoraj). Starejši:
-[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 257 → 1, novejši zgoraj).*
+[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 258 → 1, novejši zgoraj).*
+
+### 2026-12-08 (260) — M12.3: diskovni cache URL skinov sprejet
+
+**Paket:** M12.3 (Q583–Q590/D-110) · **Stanje:** sprejet.
+`SkinDiskCache` na štirih delavcih loaderja, SHA-256 URL datoteka z
+atomskim zapisom, RFC 9111 svežina, ETag/304, no-store, stale ob 5xx,
+popravilo poškodb, LRU `RwSkinDiskCacheMiB=256`; samo pri
+`RwSkinPipeline=1` (privzeto 0). Vseh sedem testov PASS na `4caa34c2…`:
+998 JUnit, build/package, `m123-cache-v1` 139/139 (štiri PNG pregledane),
+faults 164/164, lifecycle 73/73, 500-URL par 5065 preverb; cena p95
++2,67 % kot podatek. Pot pri 0 nespremenjena, brez ponovitve (Q90).
+Samo controller je zaganjal; nepovezano delo ohranjeno. Naslednji M12.4.
+[Dokaz in meje](meritve/2026-12-08-M12.3-diskovni-cache.md).
 
 ### 2026-12-08 (259, nadaljevanje od 21. 11.) — M12.2: omejeni loader sprejet
 
@@ -265,16 +287,3 @@ max uploadov 196 → 2; brez dokaza pohitritve. Samo controller je zaganjal.
 Dokumentacija zaključena za commit/push tega paketa; nepovezano delo ohranjeno.
 Naslednji M12.3 diskovni cache; celoten M12 ostaja odprt.
 [Dokazi, neuspešni poskusi in meje](meritve/2026-11-21-M12.2-omejen-loader.md).
-
-### 2026-11-21 (258) — M12.1: originalni URL baseline sprejet
-
-**Paket:** M12.1 (Q559–Q567/D-110) · **Stanje:** sprejet.
-Build/package in štiri v4 obremenitve PASS na `fa0b81e4…`; faults-v5
-na trenutnem `3614002d…` 47/47 ×2. Skupaj 3168 preverb, 10 world in 112
-funkcionalnih PNG pregledanih. 500 različnih: 500 niti, max sličica 679/626 ms;
-500 istih: en prenos/JVM. Viseče/prevelike poti potrdijo odsotnost varoval;
-cleanup vira po 30 s ni timeout loaderja. Odtisa/veljavnost dokazov ločena,
-uspešnih istih poti nismo ponavljali (Q90). Naslednji M12.2 po zamrznjenih
-mejah Q567; novi loader/celoten M12 odprta, privzetki enaki. Dokumentacija
-zaključena za commit/push samo paketa, nepovezano delo ohranjeno.
-[Dokaz, neuspešni poskusi in meje](meritve/2026-11-19-M12.1-url-baseline.md).

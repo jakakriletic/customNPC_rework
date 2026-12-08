@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 257 → 1)
+# Arhiv: dnevnik sej (vnosi 258 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,19 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-11-21 (258) — M12.1: originalni URL baseline sprejet
+
+**Paket:** M12.1 (Q559–Q567/D-110) · **Stanje:** sprejet.
+Build/package in štiri v4 obremenitve PASS na `fa0b81e4…`; faults-v5
+na trenutnem `3614002d…` 47/47 ×2. Skupaj 3168 preverb, 10 world in 112
+funkcionalnih PNG pregledanih. 500 različnih: 500 niti, max sličica 679/626 ms;
+500 istih: en prenos/JVM. Viseče/prevelike poti potrdijo odsotnost varoval;
+cleanup vira po 30 s ni timeout loaderja. Odtisa/veljavnost dokazov ločena,
+uspešnih istih poti nismo ponavljali (Q90). Naslednji M12.2 po zamrznjenih
+mejah Q567; novi loader/celoten M12 odprta, privzetki enaki. Dokumentacija
+zaključena za commit/push samo paketa, nepovezano delo ohranjeno.
+[Dokaz, neuspešni poskusi in meje](../meritve/2026-11-19-M12.1-url-baseline.md).
 
 ### 2026-11-19 (257) — M12.0: raziskava URL skinov
 

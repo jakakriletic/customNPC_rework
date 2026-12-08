@@ -19,7 +19,7 @@ public final class ManagedSkin extends SimpleTexture {
     public final String url;
     private final ResourceLocation key;
     private SkinLoader.Ticket ticket;
-    private boolean fallbackLoaded, validUpload, deleted, suspended, loading;
+    private boolean fallbackLoaded, validUpload, deleted, suspended, loading, revalidate;
     public long generation, uploadNs, uploadedBytes;
 
     public ManagedSkin(String url, ResourceLocation key) {
@@ -33,14 +33,21 @@ public final class ManagedSkin extends SimpleTexture {
         // TextureManager registers the key only AFTER loadTexture returns.
         // SimpleTexture calls our virtual delete/get ID while loading Steve.
         loading = true;
+        boolean reload = fallbackLoaded;
         try {
             if (!fallbackLoaded) { super.loadTexture(resources); fallbackLoaded = true; }
         } finally { loading = false; }
         SkinClient.loader().cancel(ticket); ticket = null; deleted = false; suspended = false; generation++;
+        // M12.3 (Q587): like the original re-download on F3+T, a resource reload
+        // asks the server; a still valid disk entry costs only a 304.
+        revalidate = reload;
         admit();
     }
     private void admit() {
-        if (!deleted && ticket == null) { ticket = SkinClient.loader().admit(url); }
+        if (!deleted && ticket == null) {
+            ticket = SkinClient.loader().admit(url, revalidate);
+            if (ticket != null) { revalidate = false; }
+        }
     }
     /** A new NPC/world can reuse the TextureManager key without binding it yet (L3). */
     public void request() { thread(); suspended = false; admit(); }

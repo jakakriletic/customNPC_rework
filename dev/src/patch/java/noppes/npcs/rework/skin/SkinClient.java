@@ -1,5 +1,6 @@
 package noppes.npcs.rework.skin;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Set;
@@ -23,7 +24,11 @@ public final class SkinClient {
     private SkinClient() { }
     public static SkinLoader loader() {
         if (loader == null) {
-            loader = new SkinLoader(Minecraft.getMinecraft().getProxy());
+            // M12.3: the directory is first touched by a worker, never here.
+            int mib = Math.max(0, noppes.npcs.CustomNpcs.RwSkinDiskCacheMiB);
+            SkinDiskCache cache = mib == 0 ? null
+                : new SkinDiskCache(new File(Minecraft.getMinecraft().mcDataDir, "customnpcs/cache/url-skins/v1"), mib * 1024L * 1024L);
+            loader = new SkinLoader(Minecraft.getMinecraft().getProxy(), cache);
             MinecraftForge.EVENT_BUS.register(new SkinClient());
         }
         return loader;
