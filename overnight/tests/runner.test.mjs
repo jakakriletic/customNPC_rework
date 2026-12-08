@@ -97,6 +97,21 @@ test('quota pauses one profile, another profile is selected, and the first recov
   assert.ok(selectProfile(config, s).nextAt > Date.now());
   assert.equal(selectProfile(config, s, Date.parse('2099-01-01T00:00:01Z')).profile.id, 'claude-1');
 });
+test('new packages alternate between profiles and a package stays with its profile', () => {
+  const config = { ...c, profiles: [{ id: 'claude-1', enabled: true, executable: process.execPath }, { id: 'codex', enabled: true, executable: process.execPath }] };
+  const s = newState(); const first = makeTask('first', 'goal'); const second = makeTask('second', 'goal');
+  const pick = task => { const r = selectProfile(config, s, Date.now(), task); if (r.newPackage) s.lastPackageProfileId = r.profile.id; task.profileId = r.profile.id; return r.profile.id; };
+  assert.equal(pick(first), 'claude-1'); assert.equal(pick(first), 'claude-1');
+  assert.equal(pick(second), 'codex'); assert.equal(pick(second), 'codex');
+  assert.equal(pick(makeTask('third', 'goal')), 'claude-1');
+  // Quota on the owner hands the package over without moving the rotation.
+  s.profiles.codex = { until: '2099-01-01T00:00:00Z' };
+  assert.equal(pick(second), 'claude-1'); assert.equal(s.lastPackageProfileId, 'claude-1');
+  assert.equal(pick(makeTask('fourth', 'goal')), 'claude-1');
+  // A disabled profile is skipped by the rotation.
+  s.profiles.codex = { disabled: true }; s.lastPackageProfileId = 'claude-1';
+  assert.equal(pick(makeTask('fifth', 'goal')), 'claude-1');
+});
 test('auth failures disable only their profile', () => {
   const s = activeState(); const task = makeTask('test', 'goal');
   applyAgentResult(c, s, task, { kind: 'auth', message: 'login required' }, 'v1');

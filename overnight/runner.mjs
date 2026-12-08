@@ -60,15 +60,25 @@ export function agentPrompt(c, task, s = newState()) {
     'questions, testDefinitions and evidence are arrays (empty if unused); verification is tests or research. Every returned question must contain your chosen decision and rationale; it is not a request to wait for a human.'
   ].join('\n\n');
 }
-export function selectProfile(c, s, time = Date.now()) {
+// Owner request (8. 12. 2026): share the work between Claude and Codex instead of the first
+// profile taking everything until its quota runs out. A package stays with the profile that last
+// worked on it while that profile is ready; a new package goes to the next ready profile after the
+// one that started the previous package (round robin). Quota or login problems still fall over.
+export function selectProfile(c, s, time = Date.now(), task = null) {
   const eligible = [];
   for (const p of c.profiles) {
     const health = s.profiles[p.id] || {};
     if (!(p.enabled || health.enabledOverride) || health.disabled || !executable(p.executable)) continue;
     eligible.push({ profile: p, health });
   }
-  const ready = eligible.find(e => !e.health.until || Date.parse(e.health.until) <= time);
-  return { profile: ready?.profile, nextAt: eligible.length ? Math.min(...eligible.map(e => e.health.until ? Date.parse(e.health.until) : time)) : null };
+  const nextAt = eligible.length ? Math.min(...eligible.map(e => e.health.until ? Date.parse(e.health.until) : time)) : null;
+  const ready = eligible.filter(e => !e.health.until || Date.parse(e.health.until) <= time);
+  const owner = task?.profileId && ready.find(e => e.profile.id === task.profileId);
+  if (owner) return { profile: owner.profile, nextAt, newPackage: false };
+  const last = eligible.findIndex(e => e.profile.id === s.lastPackageProfileId);
+  const order = [...eligible.slice(last + 1), ...eligible.slice(0, last + 1)];
+  const next = order.find(e => ready.includes(e));
+  return { profile: next?.profile, nextAt, newPackage: !task?.profileId };
 }
 export function applyAgentResult(c, s, task, result, currentFingerprint) {
   if (result.kind === 'quota') {
@@ -218,12 +228,14 @@ export async function tick(c, s, services = {}) {
     launch(c, s, task, { type: 'test', testId, test, cwd: c.projectRoot, command: 'powershell.exe', timeoutSeconds: test.timeoutSeconds, sourceFingerprint: currentFingerprint, beforeDesktop, fingerprintConfig: { projectRoot: c.projectRoot, fingerprintPaths: c.fingerprintPaths, tests: c.tests } });
   } else {
     if (!c.autonomy?.enabled && task.iteration >= c.maximumIterations) { task.status = 'blocked'; task.summary = 'Dosezena meja AI iteracij'; return; }
-    const selected = selectProfile(c, s);
+    const selected = selectProfile(c, s, Date.now(), task);
     if (!selected.profile) {
       if (selected.nextAt === null) { s.message = 'Cakam na razpolozljivo native narocnisko prijavo (gumb Prijava)'; if (!s.continuous) { task.status = 'blocked'; task.summary = s.message; } }
       else s.message = `Vse kvote porabljene; cakam do ${new Date(selected.nextAt).toISOString()}`;
       return;
     }
+    if (selected.newPackage) s.lastPackageProfileId = selected.profile.id;
+    task.profileId = selected.profile.id;
     launch(c, s, task, { type: 'agent', profile: selected.profile, command: executable(selected.profile.executable), cwd: c.projectRoot, timeoutSeconds: c.agentTimeoutSeconds, retryMinutes: c.unknownQuotaRetryMinutes, prompt: agentPrompt(c, task, s), sourceFingerprint: currentFingerprint });
   }
 }
