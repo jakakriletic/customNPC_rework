@@ -12,6 +12,14 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**8. 12. — M4.11.0 raziskava zaključena (Q631–Q634/D-112).**
+Lokalna bajtkoda potrdi: vanilla na ravnem `WALKABLE` brez kazni ne ponudi
+diagonal; cena je v `PathFinder`. Popravljena pogodba: varni sosedi in metrika
+skupaj, sonda/AI isti iskalnik, prioritete/domet/proračun ohranjeni.
+Samo dokumentacija na nespremenjenem `d2511f2…`, brez novih testov ali meritev.
+Naslednji **M4.11.1 izvedba in sprejem**; celoten M4.11 ostaja odprt.
+[Raziskava in merila](raziskave/M4.11.0-kopenske-diagonale.md).
+
 **8. 12. — M4.13 sprejet (Q622–Q630): mehkejše sledenje poti (S15).**
 `RwPathFollowSoft` (privzeto 0, `/rwpath mehko`): kopenski NPC napreduje po 1.21.1
 brez branja blokov, vrata/nevarnost se ne preskočijo. Unit (1019 JUnit), build,
@@ -255,12 +263,12 @@ teksture in klipov klientom ter izbira modela v Display. [Zapis](meritve/2026-11
 
 | | |
 |---|---|
-| Zadnja posodobitev | **2026-12-08** (seja 265) — M4.14c sprejet: vseh šest testov PASS na `847e41de…`; omejene prave sidrne etape, march p95 1,3107/3,4079 ms pri 50/200. Konstante in privzetki isti; cena kot podatek, meje 200 članov zapisane. [Dokaz](meritve/2026-12-08-M4.14c-cena-formacij.md). |
-| Trenutni milestone | **v2 gibanje za vojske (Q610).** M4.14d/c sprejeta (Q612/Q621); naslednji M4.11. Privzetki enaki. |
-| Naslednji paketi | **Q610 (lastnik 8. 12.): naprej v2** po vrstnem redu v `10-OBSEG-V1.md` »Nadaljevanje v2 po M12«: M4.14d/c sprejeta, naslednji **M4.11** (najprej preverba raziskave/pogodbe), nato M4.13, M5.10, letenje (M4.8, M4.5, M4.6, M4.7), M9, M1.4/M1.7/M1.8, M3.10, M7.11, K1/K6–K9. M10.3 blokiran Q1. Q90/Q92/Q407 ostajajo. Obseg `10-OBSEG-V1.md`. |
+| Zadnja posodobitev | **2026-12-08** (seja 267) — M4.11.0 raziskava zaključena: varni diagonalni sosedi in cena/hevristika morajo biti popravljeni skupaj (D-112). Produkcija/testni vhodi isti `d2511f2…`; brez novih zagonov. [Pogodba](raziskave/M4.11.0-kopenske-diagonale.md). |
+| Trenutni milestone | **v2 gibanje za vojske (Q610).** M4.14d/c in M4.13 sprejeti; M4.11.0 zaključen, naslednji M4.11.1. Funkcija M4.11 še odprta, privzetki enaki. |
+| Naslednji paketi | **Q610:** **M4.11.1** izvedba/sprejem po pogodbi M4.11.0, nato M5.10, letenje (M4.8, M4.5, M4.6, M4.7), M9, M1.4/M1.7/M1.8, M3.10, M7.11, K1/K6–K9. M10.3 blokiran Q1. Q90/Q92/Q407 ostajajo; uspešnih nespremenjenih testov ne ponavljamo, pri novem stikalu 0 cena samo podatek, kratka dokumentacija. Obseg `10-OBSEG-V1.md`. |
 | Baritone (M7, izven vrstnega reda) | **V4 sprejet 28. 9.** (M7.10c): z `crowdYield` 8/8 na obeh grlih (vanilla 1/8, 6/8) in odprtem, razpon 0; izbirno ozadje, privzeto izklopljeno (`RwNavBackend=0`). [meritev](meritve/2026-09-28-M7.10-cakanje-v-gneci.md) |
-| Prevedljivih razredov | **375** datotek `.java` v `src/patch`, od tega **293** rework. Build/package M4.14c PASS na `847e41de…`, 751 class datotek, 1716 originalnih vnosov in 90 pričakovanih sprememb. |
-| Testi | **957** patched + **51** original = **1008**; controller unit PASS na `847e41de…` (M4.14c), vključno s petimi novimi adapterjevimi primeri. **134** testnih datotek. |
+| Prevedljivih razredov | **376** datotek `.java` v `src/patch`, od tega **294** rework (prešteto brez gradnje). Build/package M4.13 PASS na `4985085…`, 1716 originalnih vnosov in 90 pričakovanih sprememb. |
+| Testi | **968** patched + **51** original = **1019**; obstoječi controller unit PASS na `4985085…` (M4.13), **135** testnih datotek. M4.11.0 ne spreminja testov in ne zahteva ponovitve. |
 | Odprti pojavi | nobenega blokirnega; Q84 odpravljen 16. 11. (Q457); P1 (ovržen 21. 9., ostane R-P1b) in P2 — glej razdelek spodaj |
 | Blokade | Q1 je **trajna blokada do M10** (uporabnik nima dostopa do modpacka/sveta); Q8, Q10 in Q12 odprta; Q14 odločen (Q296); Q6/Q31 razrešeni v D-086. Specifična R9 forenzika odložena, ne blokirana |
 | Omejitev orodij | Windows (DESKTOP-SN494C0), PowerShell, Gradle in JDK 8; **v avtonomni izmeni teste, build in Minecraft zaganja samo upravljalnik** (DIRECT OWNER INSTRUCTION). Seja ureja datoteke in zahteva test ID-je. Python ni nameščen (node je) |
@@ -279,7 +287,7 @@ Polna različica te tabele pred skrajšanjem (vključno s povzetki ~20 starejši
 | M1 Integriteta podatkov | **zaključeno** | M1.1–M1.3, M1.5, M1.6 in M1.9 narejeni; M1.4/M1.7/M1.8 zavestno odloženi |
 | M2 Diagnostika | **zaključeno 5. 10.** (razen M2.4r render, prestavljen v M5-K) | M2.1–M2.7 preverjeni v svetu; baseline M2.6 zelen 5. 10. — [baseline](meritve/baseline-2026-10-05.md) |
 | M3 Jedro entitete | **zaključeno do M3.9, M3.8b GUI potrjen** | [M3.8b](meritve/2026-10-29-M3.8b-gui.md) 216/216, clone/restart in 18 PNG potrjeni; fizično gibanje igralca med dvema SOLID ostane nepokrito, celoten M3 izhodni kriterij ni potrjen. Q15 → D-028 |
-| M4 Gibanje | **v2: M4.14d/c in M4.13 sprejeti, naslednji M4.11** | [M4.13](meritve/2026-12-08-M4.13-mehko-sledenje.md): `RwPathFollowSoft` 0, sledenje 33,6 → 0,9 % ticka boja-500; [M4.14c](meritve/2026-12-08-M4.14c-cena-formacij.md) cena 50/200 kot podatek. F1–F12 in celoten M4 izhod odprti. |
+| M4 Gibanje | **v2: M4.14d/c in M4.13 sprejeti; M4.11.0 zaključen** | [Raziskava diagonal](raziskave/M4.11.0-kopenske-diagonale.md): naslednji M4.11.1, varni sosedi in metrika skupaj pod stikalom 0. F1–F12 in celoten M4 izhod odprti. |
 | M5 Performance | **zaključeno 22. 10. (D-055)** | M5-S: kapaciteta M5.8; M5-K: sprejem M5-K.2; M5-V: sprejem M5-V.8 in privzeti vklop V.8b; M5.Z: obe matriki in sled zeleni. [Regresija](meritve/2026-10-22-M5.Z-regresija.md); nepokrita release preverjanja ostanejo M10 |
 | M6 Scripting | **v1 zaključen (M6.0–M6.12)** | [Player/world](meritve/2026-10-29-M6.11-player-world.md) m611 12/12, `IPlayer`/`IWorld` v API (Q191); [izbira jezika](meritve/2026-10-29-M6.12-izbira-jezika.md) 101 trditev (Q187); P5: Java v vseh skriptnih GUI-jih, `RwJavaClasspath=auto` (Q265); item/block/quest/dialog/faction API v2 |
 | M7 Animacije | **jedro narejeno v ločenem modu** `customNPC_entities_mod` (v0.7.0, D-024) | [M7.0 raziskava](raziskave/M7.0-animacije-integracija.md) (D-095); [M7.V zagon](meritve/2026-10-29-M7.V-entities-zagon.md) 37/37 klipov (Q199); [M7.9 `Animators`](meritve/2026-10-29-M7.9-animator-api.md) (Q202); [M7.5 hooki](meritve/2026-10-29-M7.5-animacijski-hooki.md) (Q206); prvotni v1 zaključen; P7.0 raziskava (D-098); [P7a strežniški hooki](meritve/2026-11-01-P7a-dnevnik-animacij.md) sprejeti (Q281); [P7b `blendTo`](meritve/2026-11-01-P7b-blendto.md) sprejet (Q286); [P7c reload](meritve/2026-11-01-P7c-reload.md) sprejet (Q291) |
@@ -300,7 +308,19 @@ Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih
 ## Dnevnik sej
 
 *V tej datoteki ostaneta samo zadnja 2 vnosa (novejši zgoraj). Starejši:
-[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 264 → 1, novejši zgoraj).*
+[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 265 → 1, novejši zgoraj).*
+
+### 2026-12-08 (267) — M4.11.0: raziskava kopenskih diagonal
+
+**Paket:** M4.11.0 (Q631–Q634/D-112) · **Stanje:** raziskava zaključena.
+Lokalni Forge viri in `javap` potrdijo, da vanilla na ravnem `WALKABLE`
+brez kazni ne ponudi diagonal; metrika je v `PathFinder`. Sam popravek
+cene 2 → √2 ne bi zadoščal. Pogodba določi varne sosede, skladno hevristiko,
+pregled/ohranitev prioritet, skupno izbiro iskalnika v AI/sondi in merila
+M2.7 z `mehko 1`. Pred/po isti SHA manifest 1697 merilnih vhodov; produkcija,
+harnessi in okolje nespremenjeni, brez novih testov/meritev. Nepovezano ohranjeno.
+Naslednji **M4.11.1 izvedba in sprejem**; celoten M4.11 še ni sprejet.
+[Raziskava in merila](raziskave/M4.11.0-kopenske-diagonale.md).
 
 ### 2026-12-08 (266) — M4.13: mehkejše sledenje poti sprejeto
 
@@ -314,17 +334,3 @@ O faza B mediana/zadnji +40/+60 tickov, večji razpon. Harness cene: veji v
 podprocesih zaradi zaklepa (Q628). Q630: pogoj D-038 izpolnjen, naslednji M4.11
 (A/B z `mehko 1`). Samo controller je zaganjal; nepovezano ohranjeno.
 [Dokaz in meje](meritve/2026-12-08-M4.13-mehko-sledenje.md).
-
-### 2026-12-08 (265) — M4.14c: cena formacij 50/200 sprejeta
-
-**Paket:** M4.14c (Q613–Q621) · **Stanje:** sprejet.
-Izoliran idle/march par po 60 s ogrevanja in ≥180 s meritve na velikost;
-omejene prave etape popravijo blokirajoče oddaljeno sidrno iskanje (Q619–Q620).
-Vseh šest testov PASS na `847e41de…`: 1008 JUnit, build/package, P4 regresija
-(G DONE 102, 1 iskanje, 0 obtičanj), oba para 18/18. March p95 1,3107/3,4079 ms,
-vsi člani tikajo in napredujejo; 200 ima tudi čakanje in 90 dogodkov obtičanja.
-Cena vključuje hojo in širjenje chunkov, ni dokaz pohitritve ali optimalnosti.
-Konstante §6/privzetki isti. Zavrženi poskusi in diagnoze v enem zapisu;
-nespremenjeni samotest-v5 se po Q90 ne ponavlja. Samo controller je zaganjal;
-nepovezano ohranjeno. Naslednji M4.11, najprej preverba raziskave/pogodbe.
-[Dokaz in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).

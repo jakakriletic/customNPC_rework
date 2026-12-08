@@ -341,6 +341,18 @@ ovire ostanejo omejitev, celoten M4 izhodni kriterij ni izpolnjen. [Dokazila](me
 
 ---
 
+### Kopenska podlaga M4 — diagonale (8. 12., D-112)
+
+M4.13 je izpolnil vhodni pogoj M4.11 (počasnejši prihod brez rezanja vogalov).
+[Raziskava M4.11.0](raziskave/M4.11.0-kopenske-diagonale.md) popravi premiso:
+vanilla na običajnih ravnih tleh ne ponudi diagonalnih sosedov, cena pa je v
+`PathFinder`. Naslednji M4.11.1 poveže varne sosede in √2/skladno hevristiko,
+pod novim stikalom privzeto 0; pregledane prioritete `PathNodeType` ostanejo.
+Sonda mora uporabljati isti iskalnik kot AI, A/B M2.7 ima `RwPathFollowSoft=1`.
+Funkcija še ni izvedena, izboljšava prihoda ni izmerjena; letenje ostane ločeno.
+
+---
+
 ## R3 — Migracija funkcij iz CustomNPC+ (1.7.10) na 1.12.2
 
 > *"V CustomNPC 1.7.10+ je ful ful več funkcij ki bi jih rad migriral na 1.12.2."*

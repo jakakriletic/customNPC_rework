@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 264 → 1)
+# Arhiv: dnevnik sej (vnosi 265 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,20 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-12-08 (265) — M4.14c: cena formacij 50/200 sprejeta
+
+**Paket:** M4.14c (Q613–Q621) · **Stanje:** sprejet.
+Izoliran idle/march par po 60 s ogrevanja in ≥180 s meritve na velikost;
+omejene prave etape popravijo blokirajoče oddaljeno sidrno iskanje (Q619–Q620).
+Vseh šest testov PASS na `847e41de…`: 1008 JUnit, build/package, P4 regresija
+(G DONE 102, 1 iskanje, 0 obtičanj), oba para 18/18. March p95 1,3107/3,4079 ms,
+vsi člani tikajo in napredujejo; 200 ima tudi čakanje in 90 dogodkov obtičanja.
+Cena vključuje hojo in širjenje chunkov, ni dokaz pohitritve ali optimalnosti.
+Konstante §6/privzetki isti. Zavrženi poskusi in diagnoze v enem zapisu;
+nespremenjeni samotest-v5 se po Q90 ne ponavlja. Samo controller je zaganjal;
+nepovezano ohranjeno. Naslednji M4.11, najprej preverba raziskave/pogodbe.
+[Dokaz in meje](../meritve/2026-12-08-M4.14c-cena-formacij.md).
 
 ### 2026-12-08 (264) — M4.14d: člani sledijo skupni poti, potrditev
 

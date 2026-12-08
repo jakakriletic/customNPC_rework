@@ -1198,3 +1198,18 @@ Velja obstoječi opt-in D-021 (`/rwsquad`/FormationApi); brez ukaza ni taska
 ali spremembe obnašanja. Vseh šest testov PASS na `847e41de…`, P4 regresija
 in fizični pohodi 50/200 potrjeni; konstante ostanejo, brez trditve optimalnosti.
 [Pogodba, podatki in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).
+
+### D-112 — M4.11: sosedi in metrika skupaj, ne samo cena (2026-12-08, Q631–Q634)
+
+Preverba M4.0 odkrije nepopolno premiso: vanilla `WalkNodeProcessor` na ravnih
+tleh pri `WALKABLE` brez kazni ne ponudi diagonal (potrjeno z lokalnim
+`javap`, ne samo dekompilacijo); ceno računa `PathFinder`. Po protokolu §1a
+najprej ločena raziskava M4.11.0, brez produkcijskih sprememb. Naslednji
+M4.11.1 doda varne ravne diagonale in kopensko metriko √2 z usklajeno
+hevristiko pod novim stikalom privzeto 0. Kardinalne preverbe, prioritete
+entitete/Forge hooki, manhattanska meja dometa in proračun 200 ostanejo;
+ni novega splošnega coremod posega ali spremembe letečega P3. Izbor
+iskalnika mora biti skupen navigatorju (oba javna overload-a) in sondi,
+sicer bi M2.7 meril napačen algoritem. Sledi unit/živa varnost, M2.7 3+3
+z `mehko 1` ter en par cene kot podatek (Q92); izboljšava še ni dokazana.
+[Raziskava, kritika in sprejemna pogodba](raziskave/M4.11.0-kopenske-diagonale.md).

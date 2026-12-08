@@ -2,6 +2,10 @@
 
 ## v2 development
 
+- M4.11.0 research is complete: flat-ground diagonals require changes to both
+  neighbours and search costs. M4.11 remains unimplemented; runtime behaviour and
+  defaults are unchanged. [Implementation contract](raziskave/M4.11.0-kopenske-diagonale.md).
+
 - M4.13 adds opt-in `RwPathFollowSoft` (`/rwpath mehko`): walking NPCs advance along their
   path as in 1.21.1 without reading blocks and no longer cut corners; doors and danger points
   are never skipped. In a 500-NPC fight path following fell from 33.6 % to 0.9 % of the tick

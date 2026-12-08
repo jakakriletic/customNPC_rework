@@ -87,7 +87,9 @@ pakete po tem vrstnem redu (vsak po svojem vhodnem pogoju v `03-FAZE.md`; če od
 pravi, da se paket ne izvede, to zapiše in gre na naslednjega):
 
 1. **Gibanje za vojske:** M4.14d (člani sledijo skupni poti enote), M4.14c (cena formacij na
-   tick pri 50/200), M4.11 (lasten `NodeProcessor`, prava diagonala), M4.13 (mehkejše sledenje poti).
+   tick pri 50/200), M4.13 (mehkejše sledenje poti; vhod D-038 za M4.11), M4.11
+   (varni diagonalni sosedi in usklajen iskalnik; M4.11.0 raziskava zaključena,
+   naslednji M4.11.1 po D-112).
 2. **M5.10** odločilni poskus za boj (`pathFollow`).
 3. **Letenje:** M4.8 (vrata/voda za leteče), M4.5 (odločitvena točka D-038), M4.6 (inercija), M4.7 (nagib telesa).
 4. **M9 chatbot** (M9.1–M9.10): najprej raziskava. Sprejem z lokalnim/lažnim OpenAI-kompatibilnim
@@ -275,6 +277,14 @@ podatek, ne optimizacijski gate; konstante §6 in privzetki isti.
 sledenje 33,6 → 0,9 % ticka boja-500. Brez rezanja vogalov je prihod na odprti progi počasnejši,
 zato je pogoj M4.11 izpolnjen (Q630). Naslednji **M4.11**, nato ostali paketi v zgornjem
 vrstnem redu (Q610).
+
+**M4.11.0 raziskava zaključena (8. 12., Q631–Q634/D-112):**
+[popravljena premisa in pogodba](raziskave/M4.11.0-kopenske-diagonale.md).
+Vanilla na ravnem `WALKABLE` brez kazni ne ponudi diagonal; metrika je v
+`PathFinder`. M4.11 zato ostaja odprt: naslednji M4.11.1 izvede varne sosede,
+√2/skladno hevristiko in enako izbiro iskalnika v AI ter sondi M2.7.
+Malusi/domet/privzetki enaki, novo stikalo bo 0. Samo dokumentacija,
+produkcijski/testni vhodi isti, novih zagonov ni. Nato M5.10 (Q610).
 
 ## Ocena
 

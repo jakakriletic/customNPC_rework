@@ -14,8 +14,8 @@ Ta README je **vstopna točka**. Vsaka nova seja začne tukaj.
 | | |
 |---|---|
 | Datum zadnje posodobitve | 2026-12-08 |
-| Trenutna faza | **v2 po Q610: M4.13 sprejet** (Q629): [mehko sledenje poti](docs/meritve/2026-12-08-M4.13-mehko-sledenje.md) `RwPathFollowSoft` (privzeto 0); sledenje 33,6 → 0,9 % ticka boja-500 (ena ponovitev, podatek). Pred tem M4.14d/c sprejeta. |
-| Naslednji korak | **M4.11** (NodeProcessor, prava diagonala; pogoj D-038 izpolnjen po M4.13, Q630; A/B z `RwPathFollowSoft=1`), nato ostali v2 paketi po `docs/10-OBSEG-V1.md` (Q610). M10.3 blokiran Q1. Controller edini zaganja. Q90/Q92/Q407: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek; obseg določa `docs/10-OBSEG-V1.md`. |
+| Trenutna faza | **v2 po Q610: M4.11.0 raziskava zaključena** (Q631–Q634/D-112): [pogodba diagonal](docs/raziskave/M4.11.0-kopenske-diagonale.md). Na ravnem vanilla ne ponudi diagonalnih sosedov; sama cena 1,41 ne zadostuje. Produkcija in testi nespremenjeni, brez novih meritev. M4.13 in M4.14d/c sprejeti. |
+| Naslednji korak | **M4.11.1**: varne kopenske diagonale + usklajena cena/hevristika, stikalo privzeto 0 in ista izbira iskalnika v sondi/AI; A/B z `RwPathFollowSoft=1` po pogodbi M4.11.0. Nato M5.10 in ostali v2 paketi po `docs/10-OBSEG-V1.md` (Q610). M10.3 blokiran Q1. Controller edini zaganja. Q90/Q92/Q407: brez ponavljanja uspešnih nespremenjenih serij, pri privzeto 0 cena samo podatek; obseg določa `docs/10-OBSEG-V1.md`. |
 | Build base | uradni `CustomNPCs_1.12.2-(01Oct19).jar`, SHA-256 `cafacade…00fa1` |
 | Prevedljivih razredov | 376 datotek `.java` v `src/patch` (294 rework), 135 testnih datotek; 1019 JUnit testov skupaj (968 patched + 51 original, PASS v M4.13). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
 | Okolje deluje | da — `runClient` in `runServer` naložita Forge + CustomNPCs; NPC preživi save + restart (M0.5); testni svet z 8 NPC-ji in skripto preživi restart (M0.6) |

@@ -618,6 +618,11 @@ Not proven, so not claimed:
   (one run, not a promised speed-up). On the door course 6 of 8 NPCs got through instead of 1;
   on the open course they arrive later (median +40 ticks) and spread wider, because vanilla paths
   are staircase-shaped. Not tested with opening doors, swimming or long army marches.
+- **Ground diagonals (M4.11)** are still unimplemented. The
+  [completed research](raziskave/M4.11.0-kopenske-diagonale.md) shows that vanilla
+  does not offer diagonal neighbours on ordinary flat ground; changing the cost alone
+  would leave those paths unchanged. Safe neighbours and a matching search metric are
+  planned behind a new switch defaulting to 0; no new setting is available yet.
 - `RwAnimHooks` (P7a, [note](meritve/2026-11-01-P7a-dnevnik-animacij.md)): every action start, clip
   event and stop is now reported in order, also several in one tick and a stop in the tick of an event;
   `RwAnimHooks=2` adds walk/idle/death (server-side script calls only). Tested on a packaged server with
