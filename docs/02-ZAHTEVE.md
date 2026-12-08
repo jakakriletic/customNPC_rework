@@ -641,7 +641,9 @@ popravilo poškodb, neuporabna mapa → pomnilnik, LRU 256 MiB; restart bere z d
 F3+T revalidira. [M12.4 sprejet 8. 12.](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md)
 (Q594): 345/345, štirje živi cikli, GPU max 2/32 MiB na sličico in odpust vseh
 opazovanih CPU slik/rastrov ob zadržanih ticketih; brez nove produkcijske spremembe.
-Profil M12.5 in končna zapakirana matrika M12.6 ostajata odprta. Privzeti vklop zahteva D-032.
+[M12.5 sprejet 8. 12.](meritve/2026-12-08-M12.5-profilni-cache.md) (Q600): profilni
+cache `RwSkinProfileCache` s payload ključem in ponovnim poskusom ≤15 s, 30/30.
+Končna zapakirana matrika M12.6 ostaja odprta. Privzeti vklop zahteva D-032.
 
 ### Izrecno prepovedano brez ločenega projekta
 

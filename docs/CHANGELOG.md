@@ -2,6 +2,11 @@
 
 ## v2 development
 
+- M12.5 adds opt-in `RwSkinProfileCache` for NPCs with a player-profile skin: profile
+  textures are keyed by id, name and payload, so a changed profile shows its new skin at
+  once, and a profile without a skin is retried within 15 s while in view. Vanilla
+  behavior is unchanged at 0. [Coverage and limits](meritve/2026-12-08-M12.5-profilni-cache.md).
+
 - M12.4 verifies existing opt-in URL skin CPU/GPU ownership across four real
   reload/delete/disconnect/reconnect cycles: 345 checks, 68 bounded uploads and
   collection of observed CPU images and raster arrays. No production behavior or

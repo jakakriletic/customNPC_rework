@@ -268,7 +268,10 @@ extends RenderLiving<T> {
                 }
                 if (((EntityNPCInterface)((Object)npc)).display.skinType == 1 && ((EntityNPCInterface)((Object)npc)).display.playerProfile != null) {
                     Minecraft minecraft = Minecraft.getMinecraft();
-                    Map map = minecraft.getSkinManager().loadSkinFromCache(((EntityNPCInterface)((Object)npc)).display.playerProfile);
+                    // M12.5: own profile cache with payload key and a 15 s retry of empty results.
+                    Map map = noppes.npcs.CustomNpcs.RwSkinProfileCache == 1
+                        ? noppes.npcs.rework.skin.ProfileSkinCache.client().lookup(((EntityNPCInterface)((Object)npc)).display.playerProfile)
+                        : minecraft.getSkinManager().loadSkinFromCache(((EntityNPCInterface)((Object)npc)).display.playerProfile);
                     if (map.containsKey(MinecraftProfileTexture.Type.SKIN)) {
                         ((EntityNPCInterface)((Object)npc)).textureLocation = minecraft.getSkinManager().loadSkin((MinecraftProfileTexture)map.get(MinecraftProfileTexture.Type.SKIN), MinecraftProfileTexture.Type.SKIN);
                     }

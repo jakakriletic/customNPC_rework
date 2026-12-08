@@ -84,6 +84,7 @@ existing installation, set `RwNpcInstancing=1` and `RwLodStart=32` on the client
 | Key | Default | What 1 does |
 |---|---|---|
 | `RwSkinPipeline` | 0 | client-only bounded HTTP/HTTPS NPC URL skins: four workers, timeout/retry and image-size limits, at most two GPU uploads per frame. Restart the client when changing modes; existing texture objects retain their loader. Also keeps a disk cache in `customnpcs/cache/url-skins/v1` (see `RwSkinDiskCacheMiB`) |
+| `RwSkinProfileCache` | 0 | client-only: NPCs with skin type Player cache profile textures by id, name and textures payload; a changed profile shows its new skin at once and a profile without a skin is retried at most 15 s later even while in view. Skin images still use the vanilla downloader |
 | `RwSkinDiskCacheMiB` | 256 | only with `RwSkinPipeline=1`: disk limit for cached URL skins (least recently used are removed first); 0 = no disk cache |
 | `RwMountSteering` | 0 | NPC mount with NPC rider steers itself (2 = always) |
 | `RwAttackPriority` | 0 | melee attack starts before finishing a wander/move path |
@@ -523,6 +524,13 @@ Not proven, so not claimed:
   eight screenshots reviewed. This proves the existing bounds and ownership, not total
   heap/VRAM usage or a maximum render-thread time. Default stays 0; profile and packaged
   compatibility acceptance remain open. [Evidence](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md).
+- **Player-profile NPC skins (M12.5, `RwSkinProfileCache=0`):** with 0 (vanilla) an NPC kept
+  in view keeps an empty or outdated profile skin indefinitely. With 1 a changed textures
+  payload shows at once and an empty result is retried after 15 s (measured 15.003 s).
+  Proven on one RTX 3080 dev client with locally registered skins (30 checks, four
+  screenshots); real Mojang downloads, signed profiles and packaged/OptiFine/BSL are
+  untested (M12.6). A miss costs about 52 µs on the render thread (vanilla 57 µs).
+  [Evidence and limits](meritve/2026-12-08-M12.5-profilni-cache.md).
 - **Clone editing folders (M16.7c)**: c1 passed 178 disk/command checks; c2 passed 222
   live checks on one dev dedicated server with two clients and a fresh restart client,
   Java/JS two-tab execution, reload/deploy, invalid input and ordinary M15 regression.

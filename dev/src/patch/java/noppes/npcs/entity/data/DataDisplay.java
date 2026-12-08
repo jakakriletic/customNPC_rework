@@ -103,6 +103,7 @@ implements INPCDisplay {
         String prevTexture = this.texture;
         String prevUrl = this.url;
         String prevPlayer = this.getSkinPlayer();
+        String prevPayload = this.rwProfilePayload();
         this.url = nbttagcompound.getString("SkinUrl");
         this.skinType = nbttagcompound.getByte("UsingSkinUrl");
         this.texture = nbttagcompound.getString("Texture");
@@ -132,12 +133,21 @@ implements INPCDisplay {
         }
         this.setBossbar(nbttagcompound.getByte("BossBar"));
         this.setBossColor(nbttagcompound.getInteger("BossColor"));
-        if (!(prevSkinType == this.skinType && this.texture.equals(prevTexture) && this.url.equals(prevUrl) && this.getSkinPlayer().equals(prevPlayer))) {
+        if (!(prevSkinType == this.skinType && this.texture.equals(prevTexture) && this.url.equals(prevUrl) && this.getSkinPlayer().equals(prevPlayer)) || noppes.npcs.CustomNpcs.RwSkinProfileCache == 1 && !this.rwProfilePayload().equals(prevPayload)) {
             this.npc.textureLocation = null;
         }
         this.npc.textureGlowLocation = null;
         this.npc.textureCloakLocation = null;
         this.npc.updateHitbox();
+    }
+
+    /** M12.5: textures payload of the profile; a change shows the new skin. */
+    private String rwProfilePayload() {
+        if (this.playerProfile == null) {
+            return "";
+        }
+        Property t = (Property)Iterables.getFirst((Iterable)this.playerProfile.getProperties().get("textures"), null);
+        return t == null ? "" : t.getValue() + "|" + t.getSignature();
     }
 
     public void loadProfile() {

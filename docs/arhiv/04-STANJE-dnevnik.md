@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 258 → 1)
+# Arhiv: dnevnik sej (vnosi 260 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,19 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-12-08 (260) — M12.3: diskovni cache URL skinov sprejet
+
+**Paket:** M12.3 (Q583–Q590/D-110) · **Stanje:** sprejet.
+`SkinDiskCache` na štirih delavcih loaderja, SHA-256 URL datoteka z
+atomskim zapisom, RFC 9111 svežina, ETag/304, no-store, stale ob 5xx,
+popravilo poškodb, LRU `RwSkinDiskCacheMiB=256`; samo pri
+`RwSkinPipeline=1` (privzeto 0). Vseh sedem testov PASS na `4caa34c2…`:
+998 JUnit, build/package, `m123-cache-v1` 139/139 (štiri PNG pregledane),
+faults 164/164, lifecycle 73/73, 500-URL par 5065 preverb; cena p95
++2,67 % kot podatek. Pot pri 0 nespremenjena, brez ponovitve (Q90).
+Samo controller je zaganjal; nepovezano delo ohranjeno. Naslednji M12.4.
+[Dokaz in meje](../meritve/2026-12-08-M12.3-diskovni-cache.md).
 
 ### 2026-12-08 (259, nadaljevanje od 21. 11.) — M12.2: omejeni loader sprejet
 

@@ -227,6 +227,14 @@ M12.2/M12.3; nobenega novega privzetka ali cenovne trditve. Naslednji **M12.5
 profilni cache**, nato M12.6 zapakiran Forge/OptiFine/BSL; celoten M12 odprt.
 Uspešnih serij na nespremenjenih vhodih ne ponavljamo (Q90).
 
+**M12.5 sprejet (8. 12., Q595–Q600):**
+[profilni cache](meritve/2026-12-08-M12.5-profilni-cache.md) pod
+`RwSkinProfileCache=0`: ključ id+ime+payload, ponovni poskus praznega rezultata
+≤15 s tudi v pogledu. Unit 1003, build/package in živi v2 PASS na `c1331475…`:
+30/30, vanilla kontrola, ponovni poskus po 15,003 s, štiri pregledane PNG; miss
+51,8 µs kot podatek. Naslednji **M12.6** zapakiran Forge/OptiFine/BSL (končni
+sprejem M12); M10.3 blokiran Q1.
+
 ## Ocena
 
 ~29 paketov (okoli 12 S, 15 M, 2 L). Ob pravilih zgoraj: S ~1,5 h, M ~3–4 h, L ~8 h dela
