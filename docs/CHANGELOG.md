@@ -2,6 +2,11 @@
 
 ## v2 development
 
+- M4.14d confirms that squad members follow the squad's shared path: on the walled door
+  course an 8-member legion needs one path search, has no stuck members and finishes in
+  100 ticks (limit 246). No code change; the behavior comes from P4.
+  [Coverage and limits](meritve/2026-12-08-M4.14d-potrditev.md).
+
 - M12.6 completes M12: URL skins, the disk cache and profile skins pass the final
   matrix on the packaged Forge client without OptiFine, with OptiFine HD U G5 and with
   BSL v7.1.04 (15 cells). Only test harnesses changed; switches stay 0.

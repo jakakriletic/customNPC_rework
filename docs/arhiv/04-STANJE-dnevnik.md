@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 261 → 1)
+# Arhiv: dnevnik sej (vnosi 262 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,19 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-12-08 (262) — M12.5: profilni cache sprejet
+
+**Paket:** M12.5 (Q595–Q600/D-110) · **Stanje:** sprejet.
+`ProfileSkinCache` pod `RwSkinProfileCache=1` (privzeto 0): ključ id+ime+payload,
+LRU 256, prazen rezultat ponovno poskušen ≤15 s; `DataDisplay` ob spremembi
+payloada počisti teksturo. Unit 1003 (5 novih), build/package in
+`m125-profile-v2` PASS na `c1331475…`: 30/30, vanilla kontrola zadrži prazen in
+star skin, način 1 šest dekodiranj in ponovni poskus po 15,003 s; štiri PNG
+pregledane, 0 GL napak. Miss 51,8 µs (podatek). V1 padel na harnessovem pragu
+pikslov (Q599), produkcija nespremenjena. Samo controller je zaganjal;
+nepovezano ohranjeno. Naslednji M12.6.
+[Dokaz in meje](../meritve/2026-12-08-M12.5-profilni-cache.md).
 
 ### 2026-12-08 (261) — M12.4: upload/CPU življenjski cikel sprejet
 

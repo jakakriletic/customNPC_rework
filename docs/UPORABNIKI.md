@@ -602,7 +602,9 @@ Not proven, so not claimed:
   open 40), one path search per squad, no stuck members, member lag ≤ 1.1 blocks. Members do not
   all end within 2 blocks of the goal and the squad is wider than 6 blocks at a 1-block door; this
   is the legion shape, not a fault. One test run, one scene; the manual in-game checks (F1–F12)
-  were not done.
+  were not done. M4.14d (8. 12., [note](meritve/2026-12-08-M4.14d-potrditev.md)) confirms on the
+  current code that members follow the squad's shared path through the door: one search, no
+  stuck members, done in 100 ticks (limit 246). Same scene and squad size (8) only.
 - `RwAnimHooks` (P7a, [note](meritve/2026-11-01-P7a-dnevnik-animacij.md)): every action start, clip
   event and stop is now reported in order, also several in one tick and a stop in the tick of an event;
   `RwAnimHooks=2` adds walk/idle/death (server-side script calls only). Tested on a packaged server with

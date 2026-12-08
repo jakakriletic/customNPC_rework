@@ -261,6 +261,10 @@ zadnja `m126-bsl-profile-v3` na `c6372669…`. Neuspehi samo v harnessu; produkc
 in privzetki (`RwSkinPipeline=0`, `RwSkinProfileCache=0`) enaki. Odobren načrt nima
 več izvedljivega paketa; M10.3 blokiran Q1, odloženi paketi samo na zahtevo lastnika.
 
+**M4.14d sprejet (8. 12., Q611–Q612):** [potrditev](meritve/2026-12-08-M4.14d-potrditev.md)
+na `c6372669…`: sledenje skupni poti iz P4 izpolni merila (FA5 G 1 ≤ 1, G DONE 100 ≤ 246,
+obtičanja G 0) brez nove produkcijske spremembe. Naslednji **M4.14c** (Q610).
+
 ## Ocena
 
 ~29 paketov (okoli 12 S, 15 M, 2 L). Ob pravilih zgoraj: S ~1,5 h, M ~3–4 h, L ~8 h dela
