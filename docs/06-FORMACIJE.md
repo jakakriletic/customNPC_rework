@@ -9,8 +9,8 @@ Zasnova paketa `noppes.npcs.rework.formation`. Dokument opisuje, **zakaj** paket
 | Zahteva | ni R1–R9; najbližje R5 (performance pri veliko NPC-jih) in kopenski del M4 |
 | Odločitev | [D-021](01-ARHITEKTURA.md) |
 | Koda | `dev/src/patch/java/noppes/npcs/rework/formation/` (15 datotek) |
-| Testi | `FormationGeometryTest` (14), `SquadPlannerTest` (13), `SquadAdapterTest` (16). Na c9edad1b… harness/unit/build/package uspejo, vseh 16 adapterjevih testov zelenih. A/B še pade: FA1/2, FA4 G/O 9,564/6,416 >6, FA5 G 29 >5. D-073: trace-v1 popoln (1.664), sprejem še pade; manjkajoča recovery harness/trace pred novim posegom; FA pogoji/pragovi isti, F1–F12 odprti |
-| Stanje | **M4.14a v kodi; M4.14b delno (22. 10.): A/B neuspešen, F1–F12 odprti**. [Meritev in reprodukciji](meritve/2026-10-22-M4.14b-formacije.md) |
+| Testi | M4.14c: 1008 JUnit skupaj, vseh 24 `SquadAdapterTest` zelenih (pet novih); build/package/P4 regresija in para 50/200 PASS na `847e41de…`. [Dokaz](meritve/2026-12-08-M4.14c-cena-formacij.md) |
+| Stanje | **P4/M4.14d in M4.14c sprejeti**. P4 regresija: G DONE 102 ≤246, 8/8 mest, 1 pravo iskanje, 0 obtičanj. FA1/2 in premer FA4 NOTE po Q257; F1–F12 še odprti. |
 
 ---
 
@@ -27,7 +27,7 @@ Ugotovitve iz kode, ne iz občutka:
 | 1 | Vsak NPC išče svojo pot. N NPC-jev = N neodvisnih A\* iskanj | `EntityLivingWrapper.navigateTo` → `tryMoveToXYZ` | pri vratih vsak izbere malo drugo pot, formacija razpade; cena raste linearno z N |
 | 2 | Timerji so **odprta zanka**: čas med točkami je izračunan vnaprej iz ocenjene hitrosti | skripta, `schedule_move` | kdor se zatakne, dobi naslednjo točko vseeno; nihče ne počaka, nihče ne pohiti |
 | 3 | Vmesne točke so linearna interpolacija, tudi `y` | skripta | na hribu so točke v zraku ali v zemlji; pathfinder jih nekako popravlja |
-| 4 | `navigateTo` čez več kot `NpcNavRange` (32) vrne **delno** pot | `PathFinder.findPath:65`, `EntityNPCInterface:334` (glej M4.10) | NPC obstane na koncu delne poti |
+| 4 | `navigateTo` čez več kot `NpcNavRange` (32) lahko vrne **brez** poti, ne delne | `WalkNodeProcessor.findPathOptions` zavrne sosede zunaj dometa do cilja (M4.14c/Q619) | sidrno iskanje zato potrebuje omejene cilje; končni cilj ukaza ostane |
 | 5 | `setMovingType(0)` pusti `EntityAIReturn` aktiven: ko NPC nima poti in ni na domu, gre **domov** | `EntityAIReturn.shouldExecute` (movingType 0 → `!isVeryNearAssignedPlace()`) | NPC se po prihodu vrne na staro mesto, razen če ima izklopljen "return to start" |
 | 6 | Do 360 timerjev in `tempdata` ključev, vse na igralcu | skripta | ob odjavi igralca premik obvisi |
 
@@ -37,8 +37,12 @@ Tega se v JavaScriptu s timerji ne da popraviti, v Javi pa je to nekaj vrstic.
 ## 2. Kaj paket naredi drugače
 
 1. **Ena pot za celo enoto.** Pot izračuna en sam član (vodja, najbližji središču) z
-   vanilla navigatorjem. Ostali poti ne iščejo, ampak sledijo svojemu **mestu** v
-   formaciji. To je M5.6 (deljenje poti), omejeno na eno enoto in brez predpomnilnika.
+   vanilla navigatorjem. Ostali sledijo skupni poti ali svojemu **mestu**;
+   izjeme pri ovirah/obtičanju sprožijo pravo iskanje (P4/M4.14d).
+   Od M4.14c samostojna enota zahteva največ 24 Manhattan blokov dolgo etapo,
+   omejeno še z manjšim config/dejanskim dometom minus 8; vsako poišče pravi
+   navigator po odstranitvi stare članske poti. Končni cilj in omejitev 30 obnov
+   ostaneta. Vojske s podano skupno potjo uporabljajo svoje obstoječe etape.
 2. **Sidro in mesta.** Formacija ima sidro, ki potuje po skupni poti. Mesto člana je sidro +
    odmik (`Slot`), zasukan za smer formacije. Smer sledi poti z največ 4° na tick, zato se
    široka formacija na zavoju zasuka kot celota, namesto da bi drsela.
@@ -137,8 +141,11 @@ enako originalu in cena nič (D-007).
 
 ## 6. Parametri
 
-Vsi so konstante v `SquadPlanner` in `Squad`. Izbrani so po presoji, **ne po meritvi**;
-M4.14b jih mora potrditi ali popraviti.
+Vsi so konstante v `SquadPlanner` in `Squad`. **M4.14c/Q621 jih ohrani** po
+meritvi ene legije 50/200 (širina 10, nav_speed 1): march p95 1,3107/3,4079 ms,
+vsi člani napredujejo. Pri 200 so tudi zaustavitve in obtičanja; ta cenovni
+par ne izolira vzrokov ali dokaže boljših nastavitev za gnečo, grlo ali zasuk.
+Vrednosti niso izmerjeni optimumi. [Pogodba, podatki in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).
 
 | Parameter | Vrednost | Pomen |
 |---|---|---|
@@ -170,15 +177,18 @@ M4.14b jih mora potrditi ali popraviti.
   nadaljevanja končajo s `cilj_nedosegljiv`; končna mesta so na sredini blokov in unikatna;
   krog na koncu gleda ven (7 testov).
 
-**Ni preverjeno** (to je M4.14b in ga poganja uporabnik):
+**Poznejši dokazi:** P4/M4.14d potrdita ukaz, hojo, sidranje in skupno pot na
+obeh kratkih progah; M4.14c izmeri 50/200 na ravnih tleh z dejanskimi etapami
+in vsemi NPC ticki. To ne nadomesti ročnih F1–F12 ali širše matrike.
 
-- nalaganje moda z novim ukazom in dejansko obnašanje v svetu;
+**Ni preverjeno** (ročni F1–F12 in širše okolje):
+
 - ali pot z eno točko res da gladko hojo brez trzanja (`pathFollow` konča točko pri
   ~0,45 bloka; `LEAD` 2 to naj bi preprečil);
 - ali formula za hitrost drži za NPC-je CustomNPCs (atribut = `walkingSpeed / 20`);
 - leteči in plavajoči NPC-ji (drug navigator in move helper) — **niso testirani**;
 - interakcija z `EntityAIReturn` po sidranju pri NPC-jih z `bodyOffset` ≠ 5;
-- cena na tick pri 50/200 članih (brez M2.4 ni primerjave).
+- cena na naravnem terenu, pri grlu z 200 člani ali z igralci;
 
 ## 8. Preverjanje v svetu — scenarij M4.14b
 

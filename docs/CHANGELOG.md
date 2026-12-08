@@ -2,6 +2,11 @@
 
 ## v2 development
 
+- M4.14c fixes distant squad anchor requests by asking the real navigator for bounded
+  legs while keeping the final goal. All six controller tests pass, including the door
+  regression and one cost pair for 50/200 members; constants and defaults stay unchanged.
+  [Measurements and limits](meritve/2026-12-08-M4.14c-cena-formacij.md).
+
 - M4.14d confirms that squad members follow the squad's shared path: on the walled door
   course an 8-member legion needs one path search, has no stuck members and finishes in
   100 ticks (limit 246). No code change; the behavior comes from P4.

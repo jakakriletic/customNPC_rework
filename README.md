@@ -14,10 +14,10 @@ Ta README je **vstopna točka**. Vsaka nova seja začne tukaj.
 | | |
 |---|---|
 | Datum zadnje posodobitve | 2026-12-08 |
-| Trenutna faza | **v2 po Q610: M4.14d sprejet** (Q612): [potrditev](docs/meritve/2026-12-08-M4.14d-potrditev.md), člani sledijo skupni poti (FA5 G 1 ≤ 1, G DONE 100 ≤ 246) na `c6372669…`. M11–M16 in M12 zaključeni; privzetki enaki. |
-| Naslednji korak | **M4.14c** (cena formacij na tick pri 50/200), nato M4.11, M4.13 in ostali v2 paketi po `docs/10-OBSEG-V1.md` (Q610). M10.3 blokiran Q1. Controller edini zaganja. Q90/Q92/Q407: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek; obseg določa `docs/10-OBSEG-V1.md`. |
+| Trenutna faza | **v2 po Q610: M4.14c sprejet** (Q621): [cena 50/200](docs/meritve/2026-12-08-M4.14c-cena-formacij.md), omejene prave etape sidrnega iskanja; vseh šest testov PASS na `847e41de…`. March p95 1,3107/3,4079 ms, cena celotnega pohoda kot podatek. Konstante in privzetki enaki. |
+| Naslednji korak | **M4.11** (NodeProcessor, prava diagonala; najprej preverba raziskave/pogodbe), nato M4.13 in ostali v2 paketi po `docs/10-OBSEG-V1.md` (Q610). M10.3 blokiran Q1. Controller edini zaganja. Q90/Q92/Q407: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek; obseg določa `docs/10-OBSEG-V1.md`. |
 | Build base | uradni `CustomNPCs_1.12.2-(01Oct19).jar`, SHA-256 `cafacade…00fa1` |
-| Prevedljivih razredov | 375 datotek `.java` v `src/patch` (293 rework), 134 testnih datotek; 1003 JUnit testov skupaj (952 patched + 51 original, PASS v M12.5). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
+| Prevedljivih razredov | 375 datotek `.java` v `src/patch` (293 rework), 134 testnih datotek; 1008 JUnit testov skupaj (957 patched + 51 original, PASS v M4.14c). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
 | Okolje deluje | da — `runClient` in `runServer` naložita Forge + CustomNPCs; NPC preživi save + restart (M0.5); testni svet z 8 NPC-ji in skripto preživi restart (M0.6) |
 
 **Pomembno:** jedro popravka R9 (tipno varen NBT↔JSON serializer) je implementirano in

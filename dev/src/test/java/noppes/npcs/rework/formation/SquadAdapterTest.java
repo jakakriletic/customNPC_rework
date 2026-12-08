@@ -51,6 +51,9 @@ public class SquadAdapterTest {
         public Path searchResult;
         public BlockPos searchedTarget;
         public int requests;
+        public float searchRange;
+        public boolean requireBoundedTarget;
+        public boolean pathPresentAtSearch;
 
         public RecordingNavigator() {
             super(null, null);
@@ -60,8 +63,18 @@ public class SquadAdapterTest {
         public Path getPathToPos(BlockPos target) {
             requests++;
             searchedTarget = target;
+            pathPresentAtSearch = getPath() != null;
+            // The real WalkNodeProcessor rejects neighbours farther than its
+            // range from the target (M4.14c 50-v4). This shell records requests;
+            // it does not pretend to run a terrain search or world physics.
+            if (requireBoundedTarget && (Math.abs(target.getX() + 0.5 - entity.posX)
+                    + Math.abs(target.getY() - entity.posY)
+                    + Math.abs(target.getZ() + 0.5 - entity.posZ)) >= searchRange) { return null; }
             return searchResult;
         }
+
+        @Override
+        public float getPathSearchRange() { return searchRange; }
 
         @Override
         public boolean setPath(Path path, double speed) {
@@ -85,6 +98,8 @@ public class SquadAdapterTest {
         npc.posZ = 71.698005;
         helper = new EntityMoveHelper(npc);
         nav = allocate(RecordingNavigator.class);
+        nav.searchRange = 32;
+        field(PathNavigate.class, "entity").set(nav, npc);
         field(EntityLiving.class, "navigator").set(npc, nav);
         field(EntityLiving.class, "moveHelper").set(npc, helper);
 
@@ -132,6 +147,81 @@ public class SquadAdapterTest {
         npc.motionX = 0.012;
         npc.motionY = -0.0784;
         npc.motionZ = 0.146174;
+    }
+
+    private SquadOrder anchorOrder(double x, double y, double z) {
+        return new SquadOrder(SquadOrder.Shape.LEGIJA, 1, x, y, z, 0, 1, true, true, true);
+    }
+
+    @Test
+    public void distantAnchorRequestsRealBoundedPathAndKeepsFinalGoal() {
+        npc.posX = 60.5; npc.posY = 4; npc.posZ = 0.5;
+        nav.requireBoundedTarget = true;
+        nav.searchResult = new Path(new PathPoint[] {new PathPoint(60, 4, 0), new PathPoint(60, 4, 24)});
+        SquadOrder order = anchorOrder(60.5, 4, 512.5);
+        // The rejected direct request reproduces the range boundary, without
+        // claiming that this recording navigator is the vanilla pathfinder.
+        assertSame(null, nav.getPathToXYZ(order.x, order.y, order.z));
+        nav.requests = 0;
+        assertSame(nav.searchResult, Squad.findAnchorPath(npc, order, 32));
+        assertEquals(new BlockPos(60, 4, 24), nav.searchedTarget);
+        assertEquals(1, nav.requests);
+        assertEquals("the waypoint is not the final order", 512.5, order.z, 0);
+    }
+
+    @Test
+    public void shortAnchorKeepsExactGoalAndDiscardsOldSteeringRoute() {
+        npc.posX = 60.5; npc.posY = 4; npc.posZ = 0.5;
+        Path steering = new Path(new PathPoint[] {new PathPoint(60, 4, 2)});
+        nav.setPath(steering, 1);
+        nav.searchResult = new Path(new PathPoint[] {new PathPoint(60, 4, 0), new PathPoint(61, 4, 18)});
+        assertSame(nav.searchResult, Squad.findAnchorPath(npc, anchorOrder(61.5, 4, 18.5), 32));
+        assertEquals(new BlockPos(61, 4, 18), nav.searchedTarget);
+        assertFalse("anchor search must not reuse a one-point member route", nav.pathPresentAtSearch);
+        assertEquals(1, nav.requests);
+    }
+
+    @Test
+    public void anchorRespectsBothRangesAndManhattanRoundingMargin() {
+        npc.posX = 0.5; npc.posY = 4; npc.posZ = 0.5;
+        nav.searchRange = 20;
+        nav.requireBoundedTarget = true;
+        nav.searchResult = new Path(new PathPoint[] {new PathPoint(0, 4, 0), new PathPoint(4, 8, 4)});
+        assertSame(nav.searchResult, Squad.findAnchorPath(npc, anchorOrder(512.5, 516, 512.5), 32));
+        assertEquals(new BlockPos(4, 8, 4), nav.searchedTarget);
+        assertSame(nav.searchResult, Squad.findAnchorPath(npc, anchorOrder(0.5, 4, -511.5), 16));
+        assertEquals(new BlockPos(0, 4, -8), nav.searchedTarget);
+    }
+
+    @Test
+    public void failedAnchorSearchNeverInventsAPath() {
+        nav.searchResult = null;
+        assertSame(null, Squad.findAnchorPath(npc, anchorOrder(60.5, 4, 512.5), 32));
+        assertEquals(1, nav.requests);
+        nav.searchRange = 8;
+        assertSame(null, Squad.findAnchorPath(npc, anchorOrder(60.5, 4, 512.5), 32));
+        assertEquals("invalid range must not issue an unbounded retry", 1, nav.requests);
+    }
+
+    @Test
+    public void distantReplanUsesBoundedPathAndRemainsAnIntermediateLeg() throws Exception {
+        npc.posX = -9.5; npc.posZ = 60.5;
+        ((double[]) field(Squad.class, "px").get(squad))[0] = npc.posX;
+        ((double[]) field(Squad.class, "py").get(squad))[0] = npc.posY;
+        ((double[]) field(Squad.class, "pz").get(squad))[0] = npc.posZ;
+        field(Squad.class, "order").set(squad, anchorOrder(-9.5, 4, 512.5));
+        nav.requireBoundedTarget = true;
+        nav.searchResult = new Path(new PathPoint[] {new PathPoint(-10, 4, 60), new PathPoint(-10, 4, 84)});
+        Method replan = Squad.class.getDeclaredMethod("replan", int.class);
+        replan.setAccessible(true);
+        replan.invoke(squad, 32);
+        assertEquals(new BlockPos(-10, 4, 84), nav.searchedTarget);
+        assertEquals(1, nav.requests);
+        assertEquals(1, field(Squad.class, "pathRequests").getInt(squad));
+        assertEquals(1, planner.replans());
+        assertEquals(84.5, ((PathTrack) field(SquadPlanner.class, "track").get(planner)).endZ(), 0);
+        assertFalse(field(SquadPlanner.class, "reachesGoal").getBoolean(planner));
+        assertFalse(planner.goalUnreachable());
     }
 
     private void assertStoppedAtSamePosition(double x, double y, double z) {

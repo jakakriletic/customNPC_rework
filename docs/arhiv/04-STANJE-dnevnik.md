@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 262 → 1)
+# Arhiv: dnevnik sej (vnosi 263 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,22 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-12-08 (263) — M12.6: zapakiran Forge/OptiFine/BSL sprejem, M12 zaključen
+
+**Paket:** M12.6 (Q601–Q609/D-110) · **Stanje:** sprejet.
+Štirje novi PowerShell adapterji in skupni SRG launcher ohranijo stare
+funkcionalne preverbe na pravem Forge klientu z zapakiranim jarom; opt-in
+`PackagedSkinProbe` potrdi dejansko okolje in bitne GPU piksle datotečnega
+skina pri 0/1/0. Lastnikova OptiFine G5/BSL v7.1.04 samo brana, hashi enaki.
+Vseh 15 celic PASS (Forge 6, OptiFine 4, BSL 5), zadnja `m126-bsl-profile-v3`
+na `c6372669…`; ostali odtisi veljavni po Q90, ker so se spreminjali le
+harnessi drugih jobov. Neuspehi so bili samo v harnessu: polni reload preživi
+3,5 s odgovor (Q603), OptiFine `getMultiTexID` v p0 ovoju (Q605), BSL dvojni
+izris riga (Q606), BSL megla/premik osvetlitve pri pikslih (Q607–Q608).
+Produkcija, JUnit in privzetki enaki; brez cenovne trditve. Samo controller je
+zaganjal; nepovezano ohranjeno. Odobren načrt nima več izvedljivega paketa.
+[Dokaz in meje](../meritve/2026-12-08-M12.6-zapakiran-sprejem.md).
 
 ### 2026-12-08 (262) — M12.5: profilni cache sprejet
 

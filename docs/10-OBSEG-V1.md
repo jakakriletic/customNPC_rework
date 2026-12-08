@@ -263,7 +263,13 @@ več izvedljivega paketa; M10.3 blokiran Q1, odloženi paketi samo na zahtevo la
 
 **M4.14d sprejet (8. 12., Q611–Q612):** [potrditev](meritve/2026-12-08-M4.14d-potrditev.md)
 na `c6372669…`: sledenje skupni poti iz P4 izpolni merila (FA5 G 1 ≤ 1, G DONE 100 ≤ 246,
-obtičanja G 0) brez nove produkcijske spremembe. Naslednji **M4.14c** (Q610).
+obtičanja G 0) brez nove produkcijske spremembe.
+
+**M4.14c sprejet (8. 12., Q621):** [cena 50/200](meritve/2026-12-08-M4.14c-cena-formacij.md),
+vseh šest testov PASS na `847e41de…`. Sidrno iskanje uporablja omejene prave etape;
+en idle/march par na velikost, march p95 1,3107/3,4079 ms. Cena celotnega pohoda je
+podatek, ne optimizacijski gate; konstante §6 in privzetki isti. Naslednji **M4.11**,
+nato M4.13 in ostali paketi v zgornjem vrstnem redu (Q610).
 
 ## Ocena
 

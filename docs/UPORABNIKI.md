@@ -605,6 +605,12 @@ Not proven, so not claimed:
   were not done. M4.14d (8. 12., [note](meritve/2026-12-08-M4.14d-potrditev.md)) confirms on the
   current code that members follow the squad's shared path through the door: one search, no
   stuck members, done in 100 ticks (limit 246). Same scene and squad size (8) only.
+  M4.14c (8. 12., [note](meritve/2026-12-08-M4.14c-cena-formacij.md)) fixes distant anchor
+  requests with bounded legs found by the real navigator; the final command goal stays unchanged.
+  One flat-world idle/march pair per size gives march p95 1.3107 ms (50 members) and 3.4079 ms
+  (200), including movement and chunk loading. Every member advances; the 200-member run also
+  has pauses and 90 stuck events. Constants stay unchanged; this does not establish smooth
+  movement, final arrival at 512 blocks, natural-terrain performance or a maximum supported size.
 - `RwAnimHooks` (P7a, [note](meritve/2026-11-01-P7a-dnevnik-animacij.md)): every action start, clip
   event and stop is now reported in order, also several in one tick and a stop in the tick of an event;
   `RwAnimHooks=2` adds walk/idle/death (server-side script calls only). Tested on a packaged server with

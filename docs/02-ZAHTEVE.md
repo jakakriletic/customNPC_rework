@@ -1098,8 +1098,11 @@ ubežnih narekovajev v ključu.
 
 ### Kaj že obstaja (stanje 6. 10.)
 
-- **Skupina kot enota:** M4.14a (`rework/formation`: `Squad`, `SquadPlanner`, dodelitev mest,
-  pot sidra) — ena pot za vso skupino namesto ene na člana. V svetu še ni pognano (M4.14b).
+- **Skupina kot enota:** `rework/formation`: skupna pot, dodelitev mest in pot sidra;
+  P4/M4.14d potrjena na progah vrat/odprtega. M4.14c popravi oddaljene sidrne zahteve
+  z omejenimi pravimi etapami in izmeri eno legijo 50/200: march p95 1,3107/3,4079 ms,
+  celotna cena pohoda kot podatek; pri 200 tudi čakanje/obtičanja. Konstante isti.
+  [Dokaz in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).
 - **Cena pri 200–500 NPC-jih:** baseline M2.6 (50/200/500) in M5-S S1.
 - **Držanje chunkov:** `rework/diag/DiagChunkLoader` (M2.1d) s ForgeChunkManager ticketom.
 

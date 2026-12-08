@@ -11,7 +11,9 @@ import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.pathfinding.RwNavigatorAccess;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import noppes.npcs.CustomNpcs;
 import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.rework.army.ArmyWaypoints;
 
 /**
  * Enota v svetu: povezava med {@link SquadPlanner} in NPC-ji.
@@ -170,7 +172,7 @@ public final class Squad {
         }
 
         EntityNPCInterface lead = members[leader];
-        Path path = shared == null ? lead.getNavigator().getPathToXYZ(order.x, order.y, order.z) : null;
+        Path path = shared == null ? findAnchorPath(lead, order, CustomNpcs.NpcNavRange) : null;
         PathTrack track = shared == null ? toTrack(path) : shared;
         boolean pathless = track == null;
         boolean reaches;
@@ -236,6 +238,26 @@ public final class Squad {
         Squad squad = new Squad(id, world, label, order, members, planner, attr, pathless);
         squad.armyPath = shared != null;
         return squad;
+    }
+
+    /**
+     * Vanilla WalkNodeProcessor rejects neighbours farther than FOLLOW_RANGE from
+     * the requested goal, so a distant goal returns null rather than a partial path.
+     * Reuse the proven M11.5 waypoint geometry, but let the real navigator find
+     * every leg. The order retains its final goal; reachesGoal/replaceTrack keep
+     * requesting continuations. A waypoint is never a fabricated straight route.
+     * The caller supplies the current config range, keeping this adapter independent
+     * of mod initialization; the navigator still supplies its actual search range.
+     */
+    static Path findAnchorPath(EntityNPCInterface npc, SquadOrder order, int configuredRange) {
+        PathNavigate nav = npc.getNavigator();
+        double[] target = ArmyWaypoints.next(npc.posX, npc.posY, npc.posZ,
+                order.x, order.y, order.z, configuredRange, nav.getPathSearchRange());
+        if (target == null) { return null; }
+        // A member may still hold a one-point steering path. Never accept it as
+        // the next anchor leg through PathNavigate's cached-target shortcut.
+        nav.clearPath();
+        return nav.getPathToXYZ(target[0], target[1], target[2]);
     }
 
     public static PathTrack toTrack(Path path) {
@@ -315,7 +337,7 @@ public final class Squad {
         }
         if (planner.needsReplan() && replanCooldown == 0) {
             if (armyPath) { planner.giveUp(); }
-            else { replan(); }
+            else { replan(CustomNpcs.NpcNavRange); }
             replanCooldown = REPLAN_INTERVAL;
         }
         if (planner.phase() == SquadPlanner.Phase.DONE) {
@@ -327,7 +349,7 @@ public final class Squad {
      * Nadaljevanje delne poti. Isce clan, ki je sidru najblizji, ker iskanje poti vedno
      * zacne pri entiteti; zacetek poti za sidrom se odreze ({@link PathTrack#fromAnchor}).
      */
-    private void replan() {
+    private void replan(int configuredRange) {
         double ax = planner.anchorX();
         double ay = planner.anchorY();
         double az = planner.anchorZ();
@@ -346,7 +368,7 @@ public final class Squad {
         if (best < 0) {
             return;
         }
-        Path path = members[best].getNavigator().getPathToXYZ(order.x, order.y, order.z);
+        Path path = findAnchorPath(members[best], order, configuredRange);
         pathRequests++;
         PathTrack raw = toTrack(path);
         if (raw == null) {

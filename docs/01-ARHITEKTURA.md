@@ -1184,3 +1184,17 @@ Pred M12.2 zamrznjene začetne meje delavcev/sprejema, HTTP, slike, CPU in GPU
 v zadnjem razdelku zapisa; to so merila izvedbe, ne izmerjeni optimumi. Celotni
 aktivni rok URL z retry 25 s konča pred 30 s cleanup vira. Produkcija/privzetki
 nespremenjeni, novi loader in celoten M12 še odprta.
+
+### D-111 — Omejene sidrne zahteve samostojnih formacij (2026-12-08, Q619–Q621)
+
+`Squad.create/replan` ponovno uporabita geometrijo `ArmyWaypoints.next`,
+ne izmišljene ravne poti: največ 24 Manhattan blokov, dodatno omejeno z
+manjšim config/dejanskim dometom minus 8. Vsako etapo poišče pravi navigator
+po odstranitvi stare članske poti. Končni cilj ukaza, omejitev 30 obnov in
+skupne poti vojsk ostanejo; config se prebere na produkcijski meji in poda
+adapterju, da unit testi ne inicializirajo moda. To je popravek blokirajočega
+`null` iskanja pri 512-blokovnem cilju M4.14c, ne nov gibalni sklad.
+Velja obstoječi opt-in D-021 (`/rwsquad`/FormationApi); brez ukaza ni taska
+ali spremembe obnašanja. Vseh šest testov PASS na `847e41de…`, P4 regresija
+in fizični pohodi 50/200 potrjeni; konstante ostanejo, brez trditve optimalnosti.
+[Pogodba, podatki in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).

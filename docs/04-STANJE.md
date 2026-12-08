@@ -12,6 +12,14 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**8. 12. — M4.14c sprejet (Q613–Q621): cena formacij 50/200.**
+Omejene prave etape odpravijo blokirajoče oddaljeno sidrno iskanje;
+vseh šest controller testov PASS na `847e41de…` (1008 JUnit, build/package,
+P4 regresija in oba para). March p95 1,3107/3,4079 ms; vsak član napreduje,
+pri 200 tudi čakanje in 90 obtičanj. Cena celotnega pohoda je podatek,
+konstante/privzetki enaki. Naslednji **M4.11**, nato M4.13 po Q610.
+[Dokaz in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).
+
 **8. 12. — M4.14d sprejet (Q611–Q612): člani sledijo skupni poti enote.**
 Produkcija nespremenjena; sledenje iz P4 (Q258–Q262) na `c6372669…` izpolni
 merila poskusov 1/2: FA5 G 1 ≤ 1, G DONE 100–102 ≤ 246 (poskus 2: 288),
@@ -239,12 +247,12 @@ teksture in klipov klientom ter izbira modela v Display. [Zapis](meritve/2026-11
 
 | | |
 |---|---|
-| Zadnja posodobitev | **2026-12-08** (seja 264) — M4.14d sprejet: unit/build/package in `m414d-formacije-v2` PASS na `c6372669…` (FA5 G 1 ≤ 1, G DONE 100 ≤ 246, obtičanja 0); v1 padel samo na enkratni migraciji configa (Q611). [Dokaz](meritve/2026-12-08-M4.14d-potrditev.md). |
-| Trenutni milestone | **v2 gibanje za vojske (Q610).** M4.14d sprejet (Q612); M12 zaključen (Q609). Privzetki enaki. |
-| Naslednji paketi | **Q610 (lastnik 8. 12.): naprej v2** po vrstnem redu v `10-OBSEG-V1.md` »Nadaljevanje v2 po M12«: M4.14d sprejet (Q612), naslednji **M4.14c**, nato M4.11, M4.13, M5.10, letenje (M4.8, M4.5, M4.6, M4.7), M9, M1.4/M1.7/M1.8, M3.10, M7.11, K1/K6–K9. M10.3 blokiran Q1. Q90/Q92/Q407 ostajajo. Obseg `10-OBSEG-V1.md`. |
+| Zadnja posodobitev | **2026-12-08** (seja 265) — M4.14c sprejet: vseh šest testov PASS na `847e41de…`; omejene prave sidrne etape, march p95 1,3107/3,4079 ms pri 50/200. Konstante in privzetki isti; cena kot podatek, meje 200 članov zapisane. [Dokaz](meritve/2026-12-08-M4.14c-cena-formacij.md). |
+| Trenutni milestone | **v2 gibanje za vojske (Q610).** M4.14d/c sprejeta (Q612/Q621); naslednji M4.11. Privzetki enaki. |
+| Naslednji paketi | **Q610 (lastnik 8. 12.): naprej v2** po vrstnem redu v `10-OBSEG-V1.md` »Nadaljevanje v2 po M12«: M4.14d/c sprejeta, naslednji **M4.11** (najprej preverba raziskave/pogodbe), nato M4.13, M5.10, letenje (M4.8, M4.5, M4.6, M4.7), M9, M1.4/M1.7/M1.8, M3.10, M7.11, K1/K6–K9. M10.3 blokiran Q1. Q90/Q92/Q407 ostajajo. Obseg `10-OBSEG-V1.md`. |
 | Baritone (M7, izven vrstnega reda) | **V4 sprejet 28. 9.** (M7.10c): z `crowdYield` 8/8 na obeh grlih (vanilla 1/8, 6/8) in odprtem, razpon 0; izbirno ozadje, privzeto izklopljeno (`RwNavBackend=0`). [meritev](meritve/2026-09-28-M7.10-cakanje-v-gneci.md) |
-| Prevedljivih razredov | **375** datotek `.java` v `src/patch`, od tega **293** rework (nova diagnostična `PackagedSkinProbe`). Build/package M12.6 PASS na `c6372669…`, 1716 originalnih vnosov in 90 pričakovanih sprememb. |
-| Testi | **952** patched + **51** original = **1003**; controller unit PASS na `c6372669…` (M4.14d). **134** testnih datotek; živi M12.5 30/30. |
+| Prevedljivih razredov | **375** datotek `.java` v `src/patch`, od tega **293** rework. Build/package M4.14c PASS na `847e41de…`, 751 class datotek, 1716 originalnih vnosov in 90 pričakovanih sprememb. |
+| Testi | **957** patched + **51** original = **1008**; controller unit PASS na `847e41de…` (M4.14c), vključno s petimi novimi adapterjevimi primeri. **134** testnih datotek. |
 | Odprti pojavi | nobenega blokirnega; Q84 odpravljen 16. 11. (Q457); P1 (ovržen 21. 9., ostane R-P1b) in P2 — glej razdelek spodaj |
 | Blokade | Q1 je **trajna blokada do M10** (uporabnik nima dostopa do modpacka/sveta); Q8, Q10 in Q12 odprta; Q14 odločen (Q296); Q6/Q31 razrešeni v D-086. Specifična R9 forenzika odložena, ne blokirana |
 | Omejitev orodij | Windows (DESKTOP-SN494C0), PowerShell, Gradle in JDK 8; **v avtonomni izmeni teste, build in Minecraft zaganja samo upravljalnik** (DIRECT OWNER INSTRUCTION). Seja ureja datoteke in zahteva test ID-je. Python ni nameščen (node je) |
@@ -263,7 +271,7 @@ Polna različica te tabele pred skrajšanjem (vključno s povzetki ~20 starejši
 | M1 Integriteta podatkov | **zaključeno** | M1.1–M1.3, M1.5, M1.6 in M1.9 narejeni; M1.4/M1.7/M1.8 zavestno odloženi |
 | M2 Diagnostika | **zaključeno 5. 10.** (razen M2.4r render, prestavljen v M5-K) | M2.1–M2.7 preverjeni v svetu; baseline M2.6 zelen 5. 10. — [baseline](meritve/baseline-2026-10-05.md) |
 | M3 Jedro entitete | **zaključeno do M3.9, M3.8b GUI potrjen** | [M3.8b](meritve/2026-10-29-M3.8b-gui.md) 216/216, clone/restart in 18 PNG potrjeni; fizično gibanje igralca med dvema SOLID ostane nepokrito, celoten M3 izhodni kriterij ni potrjen. Q15 → D-028 |
-| M4 Gibanje | **Paketi v1.0 obravnavani z omejitvami** | [M4.15c](meritve/2026-10-29-M4.15c-klient.md) GUI/restart zelen; M4.15a potrditev 2000 nedosegljivih odložena. Celoten M4 izhodni kriterij ni izpolnjen; M4.14b brez FA sprejema (D-079); P4 FA sprejet po Q257 ([zapis](meritve/2026-10-30-P4-formacije.md)), F1–F12 odprti. |
+| M4 Gibanje | **v2: M4.14d/c sprejeta, naslednji M4.11** | [M4.14c](meritve/2026-12-08-M4.14c-cena-formacij.md): šest testov PASS, cena 50/200 kot podatek, konstante iste; P4 regresija zelena po Q257. F1–F12 in celoten M4 izhod odprti. |
 | M5 Performance | **zaključeno 22. 10. (D-055)** | M5-S: kapaciteta M5.8; M5-K: sprejem M5-K.2; M5-V: sprejem M5-V.8 in privzeti vklop V.8b; M5.Z: obe matriki in sled zeleni. [Regresija](meritve/2026-10-22-M5.Z-regresija.md); nepokrita release preverjanja ostanejo M10 |
 | M6 Scripting | **v1 zaključen (M6.0–M6.12)** | [Player/world](meritve/2026-10-29-M6.11-player-world.md) m611 12/12, `IPlayer`/`IWorld` v API (Q191); [izbira jezika](meritve/2026-10-29-M6.12-izbira-jezika.md) 101 trditev (Q187); P5: Java v vseh skriptnih GUI-jih, `RwJavaClasspath=auto` (Q265); item/block/quest/dialog/faction API v2 |
 | M7 Animacije | **jedro narejeno v ločenem modu** `customNPC_entities_mod` (v0.7.0, D-024) | [M7.0 raziskava](raziskave/M7.0-animacije-integracija.md) (D-095); [M7.V zagon](meritve/2026-10-29-M7.V-entities-zagon.md) 37/37 klipov (Q199); [M7.9 `Animators`](meritve/2026-10-29-M7.9-animator-api.md) (Q202); [M7.5 hooki](meritve/2026-10-29-M7.5-animacijski-hooki.md) (Q206); prvotni v1 zaključen; P7.0 raziskava (D-098); [P7a strežniški hooki](meritve/2026-11-01-P7a-dnevnik-animacij.md) sprejeti (Q281); [P7b `blendTo`](meritve/2026-11-01-P7b-blendto.md) sprejet (Q286); [P7c reload](meritve/2026-11-01-P7c-reload.md) sprejet (Q291) |
@@ -284,7 +292,21 @@ Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih
 ## Dnevnik sej
 
 *V tej datoteki ostaneta samo zadnja 2 vnosa (novejši zgoraj). Starejši:
-[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 262 → 1, novejši zgoraj).*
+[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 263 → 1, novejši zgoraj).*
+
+### 2026-12-08 (265) — M4.14c: cena formacij 50/200 sprejeta
+
+**Paket:** M4.14c (Q613–Q621) · **Stanje:** sprejet.
+Izoliran idle/march par po 60 s ogrevanja in ≥180 s meritve na velikost;
+omejene prave etape popravijo blokirajoče oddaljeno sidrno iskanje (Q619–Q620).
+Vseh šest testov PASS na `847e41de…`: 1008 JUnit, build/package, P4 regresija
+(G DONE 102, 1 iskanje, 0 obtičanj), oba para 18/18. March p95 1,3107/3,4079 ms,
+vsi člani tikajo in napredujejo; 200 ima tudi čakanje in 90 dogodkov obtičanja.
+Cena vključuje hojo in širjenje chunkov, ni dokaz pohitritve ali optimalnosti.
+Konstante §6/privzetki isti. Zavrženi poskusi in diagnoze v enem zapisu;
+nespremenjeni samotest-v5 se po Q90 ne ponavlja. Samo controller je zaganjal;
+nepovezano ohranjeno. Naslednji M4.11, najprej preverba raziskave/pogodbe.
+[Dokaz in meje](meritve/2026-12-08-M4.14c-cena-formacij.md).
 
 ### 2026-12-08 (264) — M4.14d: člani sledijo skupni poti, potrditev
 
@@ -297,19 +319,3 @@ obtičanja G 0), ki sta jih poskusa 1/2 kršila. Unit/build/package PASS;
 kodi PASS z vsemi vrati. FA1/2 in premer FA4 NOTE (Q257). Samo controller je
 zaganjal; nepovezano ohranjeno. Naslednji M4.14c.
 [Dokaz in meje](meritve/2026-12-08-M4.14d-potrditev.md).
-
-### 2026-12-08 (263) — M12.6: zapakiran Forge/OptiFine/BSL sprejem, M12 zaključen
-
-**Paket:** M12.6 (Q601–Q609/D-110) · **Stanje:** sprejet.
-Štirje novi PowerShell adapterji in skupni SRG launcher ohranijo stare
-funkcionalne preverbe na pravem Forge klientu z zapakiranim jarom; opt-in
-`PackagedSkinProbe` potrdi dejansko okolje in bitne GPU piksle datotečnega
-skina pri 0/1/0. Lastnikova OptiFine G5/BSL v7.1.04 samo brana, hashi enaki.
-Vseh 15 celic PASS (Forge 6, OptiFine 4, BSL 5), zadnja `m126-bsl-profile-v3`
-na `c6372669…`; ostali odtisi veljavni po Q90, ker so se spreminjali le
-harnessi drugih jobov. Neuspehi so bili samo v harnessu: polni reload preživi
-3,5 s odgovor (Q603), OptiFine `getMultiTexID` v p0 ovoju (Q605), BSL dvojni
-izris riga (Q606), BSL megla/premik osvetlitve pri pikslih (Q607–Q608).
-Produkcija, JUnit in privzetki enaki; brez cenovne trditve. Samo controller je
-zaganjal; nepovezano ohranjeno. Odobren načrt nima več izvedljivega paketa.
-[Dokaz in meje](meritve/2026-12-08-M12.6-zapakiran-sprejem.md).
