@@ -23,6 +23,7 @@ import net.minecraftforge.fml.common.eventhandler.*;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.entity.EntityCustomNpc;
+import noppes.npcs.rework.far.FarCompat;
 import noppes.npcs.rework.skin.ProfileSkinCache;
 import org.apache.commons.codec.binary.Base64;
 import org.lwjgl.BufferUtils;
@@ -45,6 +46,8 @@ public final class ProfileSkinHarness {
     private int mode, glErrors;
     private long since = System.nanoTime(), t0, lastLoads, firstLoad, retryLoad;
     private boolean finished, updated;
+    private double[][] firstMeans;
+    private String[] firstLabels;
     private volatile boolean setupDone;
     private volatile String serverError;
     private ProfileSkinHarness(Properties p) { job = p; out = new File(p.getProperty("out")); }
@@ -212,6 +215,7 @@ public final class ProfileSkinHarness {
         int w = mc.displayWidth, h = mc.displayHeight;
         ByteBuffer d = BufferUtils.createByteBuffer(w * h * 4);
         GL11.glReadPixels(0, 0, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, d);
+        if (FarCompat.shaderPack()) { shaderPixels(d, w, h, label, expected); return; }
         for (int i = 0; i < 3; i++) {
             int cx = w / 2 + (i - 1) * w * 2 / 15, red = 0, magenta = 0;
             for (int y = h / 4; y < h / 2; y++) {
@@ -224,6 +228,55 @@ public final class ProfileSkinHarness {
             String got = red > 300 && magenta == 0 ? "red" : magenta > 300 && red == 0 ? "magenta" : red == 0 && magenta == 0 ? "default" : "mixed";
             check(label + "-pixels-" + i, got.equals(expected[i]), "column " + i + " red=" + red + " magenta=" + magenta + " -> " + got);
         }
+    }
+    /** M12.6 (Q607): a shader pack (BSL) fogs and tone-maps the final frame, so the
+     * red skin reads (115,102,145) and absolute colour bounds cannot apply. Each
+     * column's mean over non-sky pixels (G<180) is compared instead with the same
+     * shot and with that column in the first shot (mode 0 start): an equal label
+     * must stay within 4 per channel, a changed label must move its marker channel
+     * by at least 6 (red vs default: R up; magenta vs red: B up; magenta vs default: R up).
+     * Q608: BSL exposure drifts between shots (all columns about -5 per channel), so the
+     * comparison with the first shot first removes the drift of column 2, which stays
+     * default in every shot. */
+    private void shaderPixels(ByteBuffer d, int w, int h, String label, String[] expected) {
+        double[][] mean = new double[3][];
+        int[] count = new int[3];
+        for (int i = 0; i < 3; i++) {
+            int cx = w / 2 + (i - 1) * w * 2 / 15; double r = 0, g = 0, b = 0;
+            for (int y = h / 4; y < h / 2; y++) {
+                for (int x = cx - w / 30; x < cx + w / 30; x++) {
+                    int j = 4 * (y * w + x), gg = d.get(j + 1) & 255;
+                    if (gg < 180) { count[i]++; r += d.get(j) & 255; g += gg; b += d.get(j + 2) & 255; }
+                }
+            }
+            mean[i] = count[i] == 0 ? new double[3] : new double[]{r / count[i], g / count[i], b / count[i]};
+        }
+        if (firstMeans == null) { firstMeans = mean; firstLabels = expected.clone(); }
+        if (!"default".equals(expected[2]) || !"default".equals(firstLabels[2])) { throw new IllegalStateException("shader anchor column 2 must stay default"); }
+        double[] drift = new double[3];
+        for (int c = 0; c < 3; c++) { drift[c] = mean[2][c] - firstMeans[2][c]; }
+        for (int i = 0; i < 3; i++) {
+            StringBuilder why = new StringBuilder(String.format(Locale.ROOT, "shader column %d n=%d mean=%.1f,%.1f,%.1f", i, count[i], mean[i][0], mean[i][1], mean[i][2]));
+            boolean ok = count[i] > 300;
+            for (int k = 0; k < 3; k++) { if (k != i) { ok &= relate(expected[i], mean[i], expected[k], mean[k], "col" + k, why); } }
+            if (firstMeans != mean && i != 2) {
+                double[] base = new double[3];
+                for (int c = 0; c < 3; c++) { base[c] = firstMeans[i][c] + drift[c]; }
+                why.append(String.format(Locale.ROOT, "; drift=%.1f,%.1f,%.1f", drift[0], drift[1], drift[2]));
+                ok &= relate(expected[i], mean[i], firstLabels[i], base, "first", why);
+            }
+            check(label + "-pixels-" + i, ok, why.toString());
+        }
+    }
+    private static boolean relate(String a, double[] ma, String b, double[] mb, String name, StringBuilder why) {
+        boolean ok;
+        if (a.equals(b)) { ok = Math.abs(ma[0] - mb[0]) <= 4 && Math.abs(ma[1] - mb[1]) <= 4 && Math.abs(ma[2] - mb[2]) <= 4; }
+        else if (a.equals("red") && b.equals("default") || a.equals("magenta") && b.equals("default")) { ok = ma[0] - mb[0] >= 6; }
+        else if (a.equals("default")) { ok = mb[0] - ma[0] >= 6; }
+        else if (a.equals("magenta")) { ok = ma[2] - mb[2] >= 6; }
+        else { ok = mb[2] - ma[2] >= 6; }
+        why.append(String.format(Locale.ROOT, "; %s %s/%s=%.1f,%.1f,%.1f %s", name, a, b, mb[0], mb[1], mb[2], ok ? "ok" : "BAD"));
+        return ok;
     }
     private void fail(Minecraft mc, Throwable x) { x.printStackTrace(); error = x.toString(); finish(mc); }
     private void finish(Minecraft mc) {

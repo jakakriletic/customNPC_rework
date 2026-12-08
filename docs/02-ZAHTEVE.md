@@ -643,7 +643,7 @@ F3+T revalidira. [M12.4 sprejet 8. 12.](meritve/2026-12-08-M12.4-upload-zivljenj
 opazovanih CPU slik/rastrov ob zadržanih ticketih; brez nove produkcijske spremembe.
 [M12.5 sprejet 8. 12.](meritve/2026-12-08-M12.5-profilni-cache.md) (Q600): profilni
 cache `RwSkinProfileCache` s payload ključem in ponovnim poskusom ≤15 s, 30/30.
-Končna zapakirana matrika M12.6 ostaja odprta. Privzeti vklop zahteva D-032.
+[M12.6 sprejet 8. 12.](meritve/2026-12-08-M12.6-zapakiran-sprejem.md) (Q609): zapakiran Forge/OptiFine G5/BSL, 15 celic PASS; M12 zaključen. Privzeti vklop zahteva D-032.
 
 ### Izrecno prepovedano brez ločenega projekta
 

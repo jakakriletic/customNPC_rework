@@ -394,8 +394,10 @@ public final class UrlSkinPipelineHarness {
     }
     /** Transparent delegate inserted only after the renderer starts the original object.
      * Two cached Field reads per not-yet-uploaded bind, nanoTime only around a real upload.
-     * This is instrumented baseline data, not a claim of uninstrumented frame cost. */
-    private final class Observed implements ITextureObject {
+     * This is instrumented baseline data, not a claim of uninstrumented frame cost.
+     * Extends AbstractTexture so OptiFine shaders get their added getMultiTexID(),
+     * built from the delegate's id returned by getGlTextureId() (M12.6, Q605). */
+    private final class Observed extends AbstractTexture {
         final ITextureObject delegate; final String url,mode; final Thread worker;
         long decodedAt,gpuAt,uploadNs;
         Observed(ITextureObject d,String u,String m) throws Exception { delegate=d; url=u; mode=m; worker=managed?null:(Thread)thread.get(d); if(!managed && worker==null) { throw new IllegalStateException("No original worker"); } }

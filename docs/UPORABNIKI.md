@@ -528,9 +528,17 @@ Not proven, so not claimed:
   in view keeps an empty or outdated profile skin indefinitely. With 1 a changed textures
   payload shows at once and an empty result is retried after 15 s (measured 15.003 s).
   Proven on one RTX 3080 dev client with locally registered skins (30 checks, four
-  screenshots); real Mojang downloads, signed profiles and packaged/OptiFine/BSL are
-  untested (M12.6). A miss costs about 52 µs on the render thread (vanilla 57 µs).
+  screenshots); real Mojang downloads and signed profiles are untested. A miss costs
+  about 52 µs on the render thread (vanilla 57 µs).
   [Evidence and limits](meritve/2026-12-08-M12.5-profilni-cache.md).
+- **URL/profile skins on the packaged client (M12.6):** `RwSkinPipeline`, the disk cache and
+  `RwSkinProfileCache` passed on the real Forge 14.23.5.2860 client with the packaged jar,
+  without OptiFine, with OptiFine HD U G5 and with OptiFine + BSL v7.1.04 (15 cells:
+  faults, reload/delete/disconnect with the M16 rig, late L2/L3, cache restart/reload,
+  profile). Limits: one RTX 3080, only these OptiFine/BSL versions, L3 checked with a
+  synthetic client-side input, locally registered profiles. With a shader pack the far
+  L2/L3 views stay on the original renderer (`RwFarShaders=0`). Both switches stay 0
+  (no measured speed-up). [Evidence and limits](meritve/2026-12-08-M12.6-zapakiran-sprejem.md).
 - **Clone editing folders (M16.7c)**: c1 passed 178 disk/command checks; c2 passed 222
   live checks on one dev dedicated server with two clients and a fresh restart client,
   Java/JS two-tab execution, reload/deploy, invalid input and ordinary M15 regression.

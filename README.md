@@ -14,10 +14,10 @@ Ta README je **vstopna točka**. Vsaka nova seja začne tukaj.
 | | |
 |---|---|
 | Datum zadnje posodobitve | 2026-12-08 |
-| Trenutna faza | **v2: M12.5 profilni cache sprejet** (Q600): [`RwSkinProfileCache`](docs/meritve/2026-12-08-M12.5-profilni-cache.md) s ključem id+ime+payload in ponovnim poskusom ≤15 s; unit 1003, build/package, živi v2 30/30 na `c1331475…`, štiri PNG pregledane. Privzetki enaki (stikali 0). Celoten M12 ostaja odprt. |
-| Naslednji korak | **M12.6: zapakiran Forge/OptiFine/BSL**, končni sprejem M12. Controller edini zaganja. Q90/Q92: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek, kratki zapisi; obseg določa `docs/10-OBSEG-V1.md`. Q407: brez meje poskusov/testnega proračuna, timeout ≤14400 s. M12 zadnji, M10.3 blokiran Q1. |
+| Trenutna faza | **v2: M12 zaključen** (Q609): [M12.6 zapakiran sprejem](docs/meritve/2026-12-08-M12.6-zapakiran-sprejem.md) na Forge/OptiFine G5/BSL v7.1.04, 15 celic PASS, zadnja na `c6372669…`. Privzetki enaki (`RwSkinPipeline=0`, `RwSkinProfileCache=0`). |
+| Naslednji korak | **Odobren načrt nima izvedljivega paketa**; čaka novo odločitev lastnika. M10.3 blokiran Q1, odloženi paketi samo na zahtevo. Controller edini zaganja. Q90/Q92/Q407: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek; obseg določa `docs/10-OBSEG-V1.md`. |
 | Build base | uradni `CustomNPCs_1.12.2-(01Oct19).jar`, SHA-256 `cafacade…00fa1` |
-| Prevedljivih razredov | 374 datotek `.java` v `src/patch` (292 rework), 134 testnih datotek; 1003 JUnit testov skupaj (952 patched + 51 original, PASS v M12.5). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
+| Prevedljivih razredov | 375 datotek `.java` v `src/patch` (293 rework), 134 testnih datotek; 1003 JUnit testov skupaj (952 patched + 51 original, PASS v M12.5). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
 | Okolje deluje | da — `runClient` in `runServer` naložita Forge + CustomNPCs; NPC preživi save + restart (M0.5); testni svet z 8 NPC-ji in skripto preživi restart (M0.6) |
 
 **Pomembno:** jedro popravka R9 (tipno varen NBT↔JSON serializer) je implementirano in

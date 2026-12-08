@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 260 → 1)
+# Arhiv: dnevnik sej (vnosi 261 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,20 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-12-08 (261) — M12.4: upload/CPU življenjski cikel sprejet
+
+**Paket:** M12.4 (Q591–Q594/D-110) · **Stanje:** sprejet.
+Controller build/package/živi v2 PASS na `8b453af8…`: 345/345, štirje pravi
+reload/delete/disconnect/reconnect cikli, 68 uploadov (max 2/32 MiB na
+sličico), 64 zbranih CPU image/raster referenc ob 72 zadržanih ticketih;
+legacy parser kontrola ostane živa. GPU piksli/alfa/dimenzije točni, 0 GL
+napak, vseh osem PNG pregledanih; 637 vhodov enakih. V1 napaka kamere
+in popravek brez rahljanja meril sta v zapisu. Produkcijska varovala že v
+M12.2/M12.3, brez nove cene ali ponavljanja prejšnjih serij (Q90).
+Samo controller je zaganjal; privzetki enaki, nepovezano ohranjeno.
+Naslednji M12.5 profil, nato M12.6; celoten M12 odprt.
+[Dokaz in meje](../meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md).
 
 ### 2026-12-08 (260) — M12.3: diskovni cache URL skinov sprejet
 

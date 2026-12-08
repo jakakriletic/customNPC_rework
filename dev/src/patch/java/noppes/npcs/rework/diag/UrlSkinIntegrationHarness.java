@@ -161,10 +161,12 @@ public final class UrlSkinIntegrationHarness {
             // M16 returns before RenderLivingBase and intentionally has no Forge
             // Post callback. This isolated scene contains exactly one active rig;
             // capture its production counter before any diagnostic FBO renders.
-            if(!late&&RigClient.frames-frameRigStart==1) { worldRigFrames++; }
+            // Shader packs (BSL) draw entities again in their shadow pass, so a
+            // world frame may count the one rig more than once.
+            if(!late&&RigClient.frames-frameRigStart>=1) { worldRigFrames++; }
             int gl=GL11.glGetError();if(gl!=0) { glErrors++;throw new IllegalStateException("world GL "+gl+" "+phase); }
             if(phase.equals("WARM")&&System.nanoTime()-since>5*SECOND) {
-                check("live-scene",posted.contains(plain.getEntityId())&&(late?posted.contains(rig.getEntityId()):RigClient.frames-frameRigStart==1),"both client actors rendered in world (M16 counter for rig)");
+                check("live-scene",posted.contains(plain.getEntityId())&&(late?posted.contains(rig.getEntityId()):RigClient.frames-frameRigStart>=1),"both client actors rendered in world (M16 counter for rig)");
                 if(late) { beginLate(mc); } else {
                     main=request(mc,plain,url("reload","main"));mainKey=plain.textureLocation;
                     check("dedup-rig",request(mc,rig,main.url)==main,"ordinary and player rig use same actual ManagedSkin owner");
@@ -194,7 +196,19 @@ public final class UrlSkinIntegrationHarness {
                 if(!gpu(main,oracle("normal"))) { check("reload-no-flash",false,"GPU changed before accepted replacement"); }
                 if(main.ticket().pending()) { break; }
                 check("failed-reload-keeps-good",main.ticket().state==SkinLoader.State.FAILED&&main.hasUpload()&&emptyImage(main.ticket()),"invalid generation failed, previous upload remains");
-                mc.refreshResources();old=main.ticket();enter("CANCEL_RELOAD");break;
+                if("texture-manager".equals(job.getProperty("reloadCancelSetup"))) {
+                    // Packaged full reloads can outlast the unchanged 3.5s HTTP
+                    // fixture response. Start the cancellation precondition via
+                    // the same public TextureManager operation used by its reload
+                    // listener, without unrelated sound/model reload work. The
+                    // CANCEL_RELOAD step still performs a full real reload while
+                    // the peer-observed request is pending. No timing/state edits.
+                    SkinLoader.Ticket failed=main.ticket();
+                    if(!mc.getTextureManager().loadTexture(mainKey,main)||main.ticket()==failed) {
+                        throw new IllegalStateException("TextureManager did not start a new reload generation");
+                    }
+                } else { mc.refreshResources(); }
+                old=main.ticket();enter("CANCEL_RELOAD");break;
             case "CANCEL_RELOAD":
                 if(old.startedNs==0||!fixtureStarted("/integration/reload/main.png",3)) { break; }
                 check("reload-actually-inflight",old.pending(),"third HTTP request observed by peer before cancellation");

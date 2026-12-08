@@ -12,6 +12,16 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**8. 12. — M12.6 zapakiran sprejem zaključen (Q601–Q609); celoten M12 zaključen.**
+Pravi Forge 14.23.5.2860 z zapakiranim jarom, brez in z lastnikovim OptiFine G5
+ter z BSL v7.1.04: 15 celic (URL faults 0/1, lifecycle/M16, pozna L2/L3, cache
+z restartom/reloadom, profil 0/1) PASS, zadnja `m126-bsl-profile-v3` (62 OK) na
+`c6372669…`; okoljski sidecarji in vse zahtevane PNG pregledani. Vsi neuspehi
+(Q603, Q605–Q608) so bili v harnessu; produkcija in privzetki
+(`RwSkinPipeline=0`, `RwSkinProfileCache=0`) enaki. Pri BSL ostane originalni
+L2/L3 fallback (Q602). Odobren načrt nima več izvedljivega paketa; M10.3
+blokiran Q1. [Dokaz in meje](meritve/2026-12-08-M12.6-zapakiran-sprejem.md).
+
 **8. 12. — M12.5 profilni cache sprejet (Q595–Q600), `RwSkinProfileCache=0`.**
 NPC-ji s skinom tipa Player: ključ id+ime+`textures` payload, prazen rezultat
 ponovno poskušen ≤15 s tudi v pogledu, sprememba payloada takoj pokaže nov skin.
@@ -232,11 +242,11 @@ teksture in klipov klientom ter izbira modela v Display. [Zapis](meritve/2026-11
 
 | | |
 |---|---|
-| Zadnja posodobitev | **2026-12-08** (seja 262) — M12.5 sprejet: unit/build/package/živi v2 PASS na `c1331475…`, 30/30 in štiri PNG pregledane. Stikalo `RwSkinProfileCache=0`. [Dokaz](meritve/2026-12-08-M12.5-profilni-cache.md). |
-| Trenutni milestone | **M12.5 zaključen (Q600).** Profilni cache s payload ključem in ponovnim poskusom ≤15 s potrjen; privzetki enaki, celoten M12 odprt. |
-| Naslednji paketi | **M12.6** zapakiran Forge/OptiFine/BSL (končni sprejem M12). M10.3 blokiran Q1. Q90/Q92/Q407: brez nepotrebnih ponovitev, pri privzeto 0 cena samo podatek; timeout ≤14400 s, brez meje poskusov. Obseg `10-OBSEG-V1.md`. |
+| Zadnja posodobitev | **2026-12-08** (seja 263) — M12.6 sprejet: build/package in `m126-bsl-profile-v3` PASS na `c6372669…`; vseh 15 zapakiranih celic Forge/OptiFine/BSL PASS, PNG pregledane. Celoten M12 zaključen (Q609). [Dokaz](meritve/2026-12-08-M12.6-zapakiran-sprejem.md). |
+| Trenutni milestone | **M12 zaključen (Q609).** M12.0–M12.6 sprejeti; `RwSkinPipeline=0`, `RwSkinProfileCache=0`. Privzetki enaki. |
+| Naslednji paketi | **Odobren načrt nima izvedljivega paketa** (M12 zadnji po Q444/Q92); M10.3 blokiran Q1, odloženi paketi (M1.4, M1.8, M4.8, M4.14d, K1/K6–K9) samo na zahtevo lastnika. Čakamo novo odločitev lastnika. Q90/Q92/Q407 ostajajo. Obseg `10-OBSEG-V1.md`. |
 | Baritone (M7, izven vrstnega reda) | **V4 sprejet 28. 9.** (M7.10c): z `crowdYield` 8/8 na obeh grlih (vanilla 1/8, 6/8) in odprtem, razpon 0; izbirno ozadje, privzeto izklopljeno (`RwNavBackend=0`). [meritev](meritve/2026-09-28-M7.10-cakanje-v-gneci.md) |
-| Prevedljivih razredov | **374** datotek `.java` v `src/patch`, od tega **292** rework. Build/package M12.5 PASS na `c1331475…`, 1716 originalnih vnosov in 90 pričakovanih sprememb. |
+| Prevedljivih razredov | **375** datotek `.java` v `src/patch`, od tega **293** rework (nova diagnostična `PackagedSkinProbe`). Build/package M12.6 PASS na `c6372669…`, 1716 originalnih vnosov in 90 pričakovanih sprememb. |
 | Testi | **952** patched + **51** original = **1003**; controller unit M12.5 PASS. **134** testnih datotek; živi M12.5 30/30. |
 | Odprti pojavi | nobenega blokirnega; Q84 odpravljen 16. 11. (Q457); P1 (ovržen 21. 9., ostane R-P1b) in P2 — glej razdelek spodaj |
 | Blokade | Q1 je **trajna blokada do M10** (uporabnik nima dostopa do modpacka/sveta); Q8, Q10 in Q12 odprta; Q14 odločen (Q296); Q6/Q31 razrešeni v D-086. Specifična R9 forenzika odložena, ne blokirana |
@@ -277,7 +287,23 @@ Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih
 ## Dnevnik sej
 
 *V tej datoteki ostaneta samo zadnja 2 vnosa (novejši zgoraj). Starejši:
-[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 260 → 1, novejši zgoraj).*
+[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 261 → 1, novejši zgoraj).*
+
+### 2026-12-08 (263) — M12.6: zapakiran Forge/OptiFine/BSL sprejem, M12 zaključen
+
+**Paket:** M12.6 (Q601–Q609/D-110) · **Stanje:** sprejet.
+Štirje novi PowerShell adapterji in skupni SRG launcher ohranijo stare
+funkcionalne preverbe na pravem Forge klientu z zapakiranim jarom; opt-in
+`PackagedSkinProbe` potrdi dejansko okolje in bitne GPU piksle datotečnega
+skina pri 0/1/0. Lastnikova OptiFine G5/BSL v7.1.04 samo brana, hashi enaki.
+Vseh 15 celic PASS (Forge 6, OptiFine 4, BSL 5), zadnja `m126-bsl-profile-v3`
+na `c6372669…`; ostali odtisi veljavni po Q90, ker so se spreminjali le
+harnessi drugih jobov. Neuspehi so bili samo v harnessu: polni reload preživi
+3,5 s odgovor (Q603), OptiFine `getMultiTexID` v p0 ovoju (Q605), BSL dvojni
+izris riga (Q606), BSL megla/premik osvetlitve pri pikslih (Q607–Q608).
+Produkcija, JUnit in privzetki enaki; brez cenovne trditve. Samo controller je
+zaganjal; nepovezano ohranjeno. Odobren načrt nima več izvedljivega paketa.
+[Dokaz in meje](meritve/2026-12-08-M12.6-zapakiran-sprejem.md).
 
 ### 2026-12-08 (262) — M12.5: profilni cache sprejet
 
@@ -291,17 +317,3 @@ pregledane, 0 GL napak. Miss 51,8 µs (podatek). V1 padel na harnessovem pragu
 pikslov (Q599), produkcija nespremenjena. Samo controller je zaganjal;
 nepovezano ohranjeno. Naslednji M12.6.
 [Dokaz in meje](meritve/2026-12-08-M12.5-profilni-cache.md).
-
-### 2026-12-08 (261) — M12.4: upload/CPU življenjski cikel sprejet
-
-**Paket:** M12.4 (Q591–Q594/D-110) · **Stanje:** sprejet.
-Controller build/package/živi v2 PASS na `8b453af8…`: 345/345, štirje pravi
-reload/delete/disconnect/reconnect cikli, 68 uploadov (max 2/32 MiB na
-sličico), 64 zbranih CPU image/raster referenc ob 72 zadržanih ticketih;
-legacy parser kontrola ostane živa. GPU piksli/alfa/dimenzije točni, 0 GL
-napak, vseh osem PNG pregledanih; 637 vhodov enakih. V1 napaka kamere
-in popravek brez rahljanja meril sta v zapisu. Produkcijska varovala že v
-M12.2/M12.3, brez nove cene ali ponavljanja prejšnjih serij (Q90).
-Samo controller je zaganjal; privzetki enaki, nepovezano ohranjeno.
-Naslednji M12.5 profil, nato M12.6; celoten M12 odprt.
-[Dokaz in meje](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md).

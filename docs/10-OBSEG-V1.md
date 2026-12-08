@@ -235,6 +235,13 @@ Uspešnih serij na nespremenjenih vhodih ne ponavljamo (Q90).
 51,8 µs kot podatek. Naslednji **M12.6** zapakiran Forge/OptiFine/BSL (končni
 sprejem M12); M10.3 blokiran Q1.
 
+**M12.6 sprejet, M12 zaključen (8. 12., Q601–Q609):**
+[zapakiran sprejem](meritve/2026-12-08-M12.6-zapakiran-sprejem.md) na pravem Forge
+klientu z zapakiranim jarom, brez/z OptiFine G5 in z BSL v7.1.04: 15 celic PASS,
+zadnja `m126-bsl-profile-v3` na `c6372669…`. Neuspehi samo v harnessu; produkcija
+in privzetki (`RwSkinPipeline=0`, `RwSkinProfileCache=0`) enaki. Odobren načrt nima
+več izvedljivega paketa; M10.3 blokiran Q1, odloženi paketi samo na zahtevo lastnika.
+
 ## Ocena
 
 ~29 paketov (okoli 12 S, 15 M, 2 L). Ob pravilih zgoraj: S ~1,5 h, M ~3–4 h, L ~8 h dela

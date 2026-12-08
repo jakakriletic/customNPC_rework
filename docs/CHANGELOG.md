@@ -2,6 +2,11 @@
 
 ## v2 development
 
+- M12.6 completes M12: URL skins, the disk cache and profile skins pass the final
+  matrix on the packaged Forge client without OptiFine, with OptiFine HD U G5 and with
+  BSL v7.1.04 (15 cells). Only test harnesses changed; switches stay 0.
+  [Coverage and limits](meritve/2026-12-08-M12.6-zapakiran-sprejem.md).
+
 - M12.5 adds opt-in `RwSkinProfileCache` for NPCs with a player-profile skin: profile
   textures are keyed by id, name and payload, so a changed profile shows its new skin at
   once, and a profile without a skin is retried within 15 s while in view. Vanilla
