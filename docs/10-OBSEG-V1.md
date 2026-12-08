@@ -80,6 +80,25 @@ zemljevida)**, ker je lastniku najpomembnejši; ostali v2 paketi pridejo za njim
   - Most je fail-closed: brez CNPC rework (ali pri `RwArmies=0`) mapa dela kot doslej. Ročna
     preverba zemljevida v klientu ostane lastniku; zapis meritve navede seznam zamenjanih jarjev.
 
+## Nadaljevanje v2 po M12 (Q610, odločitev lastnika 8. 12. 2026)
+
+Lastnik 8. 12.: »pejt na V2«. M11–M16 so zaključeni, zato upravljalnik dela preostale v2
+pakete po tem vrstnem redu (vsak po svojem vhodnem pogoju v `03-FAZE.md`; če odločitvena točka
+pravi, da se paket ne izvede, to zapiše in gre na naslednjega):
+
+1. **Gibanje za vojske:** M4.14d (člani sledijo skupni poti enote), M4.14c (cena formacij na
+   tick pri 50/200), M4.11 (lasten `NodeProcessor`, prava diagonala), M4.13 (mehkejše sledenje poti).
+2. **M5.10** odločilni poskus za boj (`pathFollow`).
+3. **Letenje:** M4.8 (vrata/voda za leteče), M4.5 (odločitvena točka D-038), M4.6 (inercija), M4.7 (nagib telesa).
+4. **M9 chatbot** (M9.1–M9.10): najprej raziskava. Sprejem z lokalnim/lažnim OpenAI-kompatibilnim
+   strežnikom; pravi ključ ponudnika je zunanja odvisnost (lastnik), brez ključa v repozitoriju.
+5. **Podatki:** M1.4 (stare/pokvarjene datoteke), M1.7 (verzioniranje `SaveFormat` + migracija), M1.8 (`auditClones`).
+6. **Opcijski:** M3.10 (jahač kot poveljnik), M7.11 (urejevalnik animacij v igri, na M16).
+7. **Klientske optimizacije** K1, K6–K9 iz `09-PERFORMANCE-RAZISKAVA.md`.
+
+Pravila Q90, Q92 (nova stikala privzeto 0, kratki zapisi) in Q407 veljajo naprej. Vsak paket
+posodobi `UPORABNIKI.md` (§6) in `CHANGELOG.md`.
+
 ## Prestavljeno v v2 (po izdaji v1.0)
 
 M3.10, M4.5, M4.6, M4.7, M4.8, M4.11, M4.13, M4.14c, M4.14d, M5.10, M7.11, M9 (chatbot),

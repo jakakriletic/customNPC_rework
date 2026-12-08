@@ -56,5 +56,8 @@ controller, the owner has authorized continuous autonomous development until Sto
 - Owner decision Q444 (4. 11. 2026): after the §6 fixes, do M16 (built-in animation core modelled on
   `../ladja_mod` clips/controls/`scripts/gusarji`, read-only) before M12, M14 and M15; new animations
   must be one data file for the AI, no Java or rebuild. Details in `docs/03-FAZE.md` M16.
+- Owner decision Q610 (8. 12. 2026, "pejt na V2"): M11–M16 are done; continue with the remaining v2
+  packages in the order of "Nadaljevanje v2 po M12" in `docs/10-OBSEG-V1.md` (army movement M4.14d,
+  M4.14c, M4.11, M4.13 first; then M5.10, flying, M9, M1.x, optional M3.10/M7.11, K packages).
 - Keep state/docs current; commit only your package and push without force. Native CLI
   permissions are configured per process by the controller, not by changing global settings.

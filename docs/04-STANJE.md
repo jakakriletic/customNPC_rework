@@ -244,7 +244,7 @@ teksture in klipov klientom ter izbira modela v Display. [Zapis](meritve/2026-11
 |---|---|
 | Zadnja posodobitev | **2026-12-08** (seja 263) — M12.6 sprejet: build/package in `m126-bsl-profile-v3` PASS na `c6372669…`; vseh 15 zapakiranih celic Forge/OptiFine/BSL PASS, PNG pregledane. Celoten M12 zaključen (Q609). [Dokaz](meritve/2026-12-08-M12.6-zapakiran-sprejem.md). |
 | Trenutni milestone | **M12 zaključen (Q609).** M12.0–M12.6 sprejeti; `RwSkinPipeline=0`, `RwSkinProfileCache=0`. Privzetki enaki. |
-| Naslednji paketi | **Odobren načrt nima izvedljivega paketa** (M12 zadnji po Q444/Q92); M10.3 blokiran Q1, odloženi paketi (M1.4, M1.8, M4.8, M4.14d, K1/K6–K9) samo na zahtevo lastnika. Čakamo novo odločitev lastnika. Q90/Q92/Q407 ostajajo. Obseg `10-OBSEG-V1.md`. |
+| Naslednji paketi | **Q610 (lastnik 8. 12.): naprej v2** po vrstnem redu v `10-OBSEG-V1.md` »Nadaljevanje v2 po M12«: najprej **M4.14d**, nato M4.14c, M4.11, M4.13, M5.10, letenje (M4.8, M4.5, M4.6, M4.7), M9, M1.4/M1.7/M1.8, M3.10, M7.11, K1/K6–K9. M10.3 blokiran Q1. Q90/Q92/Q407 ostajajo. Obseg `10-OBSEG-V1.md`. |
 | Baritone (M7, izven vrstnega reda) | **V4 sprejet 28. 9.** (M7.10c): z `crowdYield` 8/8 na obeh grlih (vanilla 1/8, 6/8) in odprtem, razpon 0; izbirno ozadje, privzeto izklopljeno (`RwNavBackend=0`). [meritev](meritve/2026-09-28-M7.10-cakanje-v-gneci.md) |
 | Prevedljivih razredov | **375** datotek `.java` v `src/patch`, od tega **293** rework (nova diagnostična `PackagedSkinProbe`). Build/package M12.6 PASS na `c6372669…`, 1716 originalnih vnosov in 90 pričakovanih sprememb. |
 | Testi | **952** patched + **51** original = **1003**; controller unit M12.5 PASS. **134** testnih datotek; živi M12.5 30/30. |
