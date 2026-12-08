@@ -14,10 +14,10 @@ Ta README je **vstopna točka**. Vsaka nova seja začne tukaj.
 | | |
 |---|---|
 | Datum zadnje posodobitve | 2026-12-08 |
-| Trenutna faza | **v2: M12.3 diskovni cache URL skinov sprejet** (Q590): [restart z diska, RFC 9111 svežina/ETag/304/no-store, stale ob 5xx, popravilo poškodb, LRU 256 MiB](docs/meritve/2026-12-08-M12.3-diskovni-cache.md). Sedem testov PASS na `4caa34c2…`; samo pri `RwSkinPipeline=1` (privzeto 0). En 500-URL par: loading p95 +2,67 %, brez trditve pohitritve. M16.7c in M14.4b sprejeta; njuni privzetki enaki. |
-| Naslednji korak | **M12.4: GPU uploadi in odpust vseh CPU kopij** (vključno s parserjem), ponavljajoč delete/reload/disconnect cikel; controller edini zaganja. Q90/Q92: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek, kratki zapisi; obseg določa `docs/10-OBSEG-V1.md`. Q407: brez meje poskusov/testnega proračuna, timeout ≤14400 s. M12 zadnji, M10.3 blokiran Q1. |
+| Trenutna faza | **v2: M12.4 GPU/CPU življenjski cikel sprejet** (Q594): [štirje pravi reload/delete/disconnect/reconnect cikli](docs/meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md), 345/345, 68 uploadov (max 2/32 MiB na sličico), 64 zbranih CPU image/raster referenc, osem pregledanih PNG. Build/package/živi v2 PASS na `8b453af8…`; produkcija in privzetki enaki, `RwSkinPipeline=0`. Celoten M12 ostaja odprt. |
+| Naslednji korak | **M12.5: profilni cache** pod `RwSkinProfileCache=0`, invalidacija profila in dejanski ponovni poskus ≤15 s; nato M12.6 zapakiran Forge/OptiFine/BSL. Controller edini zaganja. Q90/Q92: brez ponavljanja uspešnih serij na nespremenjeni kodi, pri privzeto 0 cena samo podatek, kratki zapisi; obseg določa `docs/10-OBSEG-V1.md`. Q407: brez meje poskusov/testnega proračuna, timeout ≤14400 s. M12 zadnji, M10.3 blokiran Q1. |
 | Build base | uradni `CustomNPCs_1.12.2-(01Oct19).jar`, SHA-256 `cafacade…00fa1` |
-| Prevedljivih razredov | 371 datotek `.java` v `src/patch` (289 rework), 133 testnih datotek; zadnji JUnit rezultat 998 testov skupaj (M12.3). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
+| Prevedljivih razredov | 372 datotek `.java` v `src/patch` (290 rework), 133 testnih datotek; 998 JUnit testov skupaj (patched PASS v M12.4 buildu, original UP-TO-DATE). Package PASS: 1716 originalnih vnosov, 90 pričakovanih sprememb. |
 | Okolje deluje | da — `runClient` in `runServer` naložita Forge + CustomNPCs; NPC preživi save + restart (M0.5); testni svet z 8 NPC-ji in skripto preživi restart (M0.6) |
 
 **Pomembno:** jedro popravka R9 (tipno varen NBT↔JSON serializer) je implementirano in

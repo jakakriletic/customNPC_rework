@@ -638,7 +638,10 @@ brez dokaza pospešitve; `RwSkinPipeline=0`.
 [M12.3 sprejet 8. 12.](meritve/2026-12-08-M12.3-diskovni-cache.md) (Q590): diskovni
 cache po RFC 9111 (svežina, ETag/304, no-store, stale ob 5xx), varni zapisi,
 popravilo poškodb, neuporabna mapa → pomnilnik, LRU 256 MiB; restart bere z diska,
-F3+T revalidira. Naslednji M12.4; profil in končna zapakirana matrika ostajata odprta. Privzeti vklop zahteva D-032.
+F3+T revalidira. [M12.4 sprejet 8. 12.](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md)
+(Q594): 345/345, štirje živi cikli, GPU max 2/32 MiB na sličico in odpust vseh
+opazovanih CPU slik/rastrov ob zadržanih ticketih; brez nove produkcijske spremembe.
+Profil M12.5 in končna zapakirana matrika M12.6 ostajata odprta. Privzeti vklop zahteva D-032.
 
 ### Izrecno prepovedano brez ločenega projekta
 

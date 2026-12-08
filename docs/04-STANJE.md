@@ -12,6 +12,15 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**8. 12. — M12.4 GPU/CPU življenjski cikel sprejet (Q591–Q594).**
+Controller build/package/živi v2 PASS na `8b453af8…`: 345/345, štirje pravi
+reload/delete/disconnect/reconnect cikli, 68 GPU uploadov (max 2/32 MiB na
+sličico), vseh 64 opazovanih CPU image/raster referenc zbranih ob zadržanih
+ticketih in živi legacy parser kontroli; 0 GL napak. Vseh osem PNG pregledanih,
+637 zaščitenih vhodov enakih. Produkcija/privzetki enaki, `RwSkinPipeline=0`.
+Naslednji **M12.5 profilni cache**, nato M12.6 zapakiran Forge/OptiFine/BSL;
+celoten M12 odprt, M10.3 blokiran Q1. [Dokaz in meje](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md).
+
 **8. 12. — M12.3 diskovni cache sprejet (Q583–Q590), `RwSkinPipeline=0`.**
 `SkinDiskCache` na delavcih loaderja: SHA-256 URL datoteke, atomski zapis,
 RFC 9111 svežina, ETag/304, no-store, stale ob 5xx, popravilo poškodb,
@@ -213,12 +222,12 @@ teksture in klipov klientom ter izbira modela v Display. [Zapis](meritve/2026-11
 
 | | |
 |---|---|
-| Zadnja posodobitev | **2026-12-08** (seja 259, nadaljevanje) — build/package/lifecycle-v3 PASS na b3504e35…, 38/38 in 12 PNG pregledanih; 631 vhodov nespremenjenih. Zahtevana late-v1 in unique500-pair-v2 (Q581). Noben test/build/Minecraft zagnan v seji. [Dokaz in preostala merila](meritve/2026-11-21-M12.2-omejen-loader.md). |
-| Trenutni milestone | **M12.2 v delu (Q581).** Lifecycle/M16 in popravek delete potrjeni na trenutnem odtisu; late-v1 in aktualni 500-URL par še obvezna. Prejšnji faults/obremenitve ostanejo na svojih odtisih; `RwSkinPipeline=0`. |
-| Naslednji paketi | **M12.2 omejen URL loader pod `RwSkinPipeline=0`**, z varovali pred decode in nujno L2/L3/M16 povezavo po Q567. Novi scenarijski ID-ji, samo controller zaganja. M12 zadnji, M10.3 blokiran Q1. Q90/Q92: brez ponavljanja uspešnih nespremenjenih serij, pri privzeto 0 cena samo podatek, kratek zapis; obseg `10-OBSEG-V1.md`. Q407: brez meje poskusov/testnega proračuna, timeout ≤14400 s. |
+| Zadnja posodobitev | **2026-12-08** (seja 261) — M12.4 sprejet: build/package/živi v2 PASS na `8b453af8…`, 345/345 in osem PNG pregledanih; 637 vhodov nespremenjenih. Produkcija in privzetki enaki. [Dokaz](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md). |
+| Trenutni milestone | **M12.4 zaključen (Q594).** Štirje pravi cikli, omejen GPU upload in odpust opazovanih CPU slik/rastrov potrjeni. `RwSkinPipeline=0`, celoten M12 odprt. |
+| Naslednji paketi | **M12.5 profilni cache**, nato M12.6 zapakiran klient/OptiFine/BSL. M10.3 blokiran Q1. Q90/Q92/Q407: brez nepotrebnih ponovitev, pri privzeto 0 cena samo podatek; timeout ≤14400 s, brez meje poskusov. Obseg `10-OBSEG-V1.md`. |
 | Baritone (M7, izven vrstnega reda) | **V4 sprejet 28. 9.** (M7.10c): z `crowdYield` 8/8 na obeh grlih (vanilla 1/8, 6/8) in odprtem, razpon 0; izbirno ozadje, privzeto izklopljeno (`RwNavBackend=0`). [meritev](meritve/2026-09-28-M7.10-cakanje-v-gneci.md) |
-| Prevedljivih razredov | **369** datotek `.java` v `src/patch`, od tega **287** rework. Build/package M12.2 PASS na b3504e35… po popravku lastništva, 737 zapakiranih razredov in 90 pričakovanih sprememb. |
-| Testi | **933** patched + **51** original testov v controller buildu M12.2 na 0dd75084…, **132** testnih datotek. |
+| Prevedljivih razredov | **372** datotek `.java` v `src/patch`, od tega **290** rework. Build/package M12.4 PASS na `8b453af8…`, 745 zapakiranih razredov in 90 pričakovanih sprememb. |
+| Testi | **947** patched + **51** original = **998**; controller build M12.4: patched PASS, original UP-TO-DATE. **133** testnih datotek; živi M12.4 345/345. |
 | Odprti pojavi | nobenega blokirnega; Q84 odpravljen 16. 11. (Q457); P1 (ovržen 21. 9., ostane R-P1b) in P2 — glej razdelek spodaj |
 | Blokade | Q1 je **trajna blokada do M10** (uporabnik nima dostopa do modpacka/sveta); Q8, Q10 in Q12 odprta; Q14 odločen (Q296); Q6/Q31 razrešeni v D-086. Specifična R9 forenzika odložena, ne blokirana |
 | Omejitev orodij | Windows (DESKTOP-SN494C0), PowerShell, Gradle in JDK 8; **v avtonomni izmeni teste, build in Minecraft zaganja samo upravljalnik** (DIRECT OWNER INSTRUCTION). Seja ureja datoteke in zahteva test ID-je. Python ni nameščen (node je) |
@@ -248,7 +257,7 @@ Polna različica te tabele pred skrajšanjem (vključno s povzetki ~20 starejši
 | M13 Povezani NPC-ji | **M13.0–M13.5 zaključeni pod stikali** (v2, Q433) | Lastna polja (`RwLinkedOwnFields`), kategorije/undo/proračun, GUI, seznam palice, kloner (`RwLinkedGroups`); obe stikali privzeto 0. [M13.5](meritve/2026-11-04-M13.5-sto.md): 100 z eno izbiro in sprememba do vseh. Izhod pokrit z ločenimi scenariji, ne z enim skupnim. |
 | M16 Vgrajeno animacijsko jedro | **M16.7c zaključen** (Q554/D-108) | C1 disk/ukazi sprejet; [c2 živa mapa](meritve/2026-11-19-M16.7c2-ziva-mapa.md) 222/222, dva klienta/restart, pet PNG. Unit 917+51, build/package PASS; privzetki nespremenjeni. |
 | M14 Izris bližnjih NPC-jev | **M14.4b sprejet** (Q545) | `RwNpcInstancing=1`. [3+3 dokaz](meritve/2026-11-18-M14.4a-3plus3.md): idle-500 p95 −19,13 %, ločena razpona, brez regresije p95 drugje. [Zaključna regresija](meritve/2026-11-18-M14.4b-privzeti-rezimi.md). |
-| M12 URL skini | **M12.3 sprejet** (Q590/D-110) | [Omejen loader](meritve/2026-11-21-M12.2-omejen-loader.md) in [diskovni cache](meritve/2026-12-08-M12.3-diskovni-cache.md): restart/304/stale/poškodbe/neuporabna mapa potrjeni. Stikalo 0, cena +2,67 % kot podatek; naslednji M12.4, celoten M12 odprt. |
+| M12 URL skini | **M12.4 sprejet** (Q594/D-110) | [GPU/CPU cikli](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md) 345/345, štirje cikli, 68 omejenih uploadov, CPU image/raster odpust potrjen; prej loader in diskovni cache. Stikalo 0; naslednji M12.5, celoten M12 odprt. |
 
 Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih**:
 [`arhiv/04-STANJE-tabele.md`](arhiv/04-STANJE-tabele.md) §2–§3.
@@ -258,7 +267,21 @@ Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih
 ## Dnevnik sej
 
 *V tej datoteki ostaneta samo zadnja 2 vnosa (novejši zgoraj). Starejši:
-[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 258 → 1, novejši zgoraj).*
+[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 259 → 1, novejši zgoraj).*
+
+### 2026-12-08 (261) — M12.4: upload/CPU življenjski cikel sprejet
+
+**Paket:** M12.4 (Q591–Q594/D-110) · **Stanje:** sprejet.
+Controller build/package/živi v2 PASS na `8b453af8…`: 345/345, štirje pravi
+reload/delete/disconnect/reconnect cikli, 68 uploadov (max 2/32 MiB na
+sličico), 64 zbranih CPU image/raster referenc ob 72 zadržanih ticketih;
+legacy parser kontrola ostane živa. GPU piksli/alfa/dimenzije točni, 0 GL
+napak, vseh osem PNG pregledanih; 637 vhodov enakih. V1 napaka kamere
+in popravek brez rahljanja meril sta v zapisu. Produkcijska varovala že v
+M12.2/M12.3, brez nove cene ali ponavljanja prejšnjih serij (Q90).
+Samo controller je zaganjal; privzetki enaki, nepovezano ohranjeno.
+Naslednji M12.5 profil, nato M12.6; celoten M12 odprt.
+[Dokaz in meje](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md).
 
 ### 2026-12-08 (260) — M12.3: diskovni cache URL skinov sprejet
 
@@ -272,18 +295,3 @@ faults 164/164, lifecycle 73/73, 500-URL par 5065 preverb; cena p95
 +2,67 % kot podatek. Pot pri 0 nespremenjena, brez ponovitve (Q90).
 Samo controller je zaganjal; nepovezano delo ohranjeno. Naslednji M12.4.
 [Dokaz in meje](meritve/2026-12-08-M12.3-diskovni-cache.md).
-
-### 2026-12-08 (259, nadaljevanje od 21. 11.) — M12.2: omejeni loader sprejet
-
-**Paket:** M12.2 (Q568–Q582/D-110) · **Stanje:** sprejet.
-4 delavci/FIFO/register, HTTP roki, varovala pred decode, omejen upload
-in ciljna L2/L3 invalidacija; `RwSkinPipeline=0`. Vseh pet končnih testov
-PASS na `b3504e35…`: 933+51 JUnit v buildu, package, lifecycle 38/38,
-pozni L2/L3 14/14 in 500-URL par 1009+1512. Reload/delete/disconnect/M16
-potrjeni; osem novih PNG pregledanih, prej 12 lifecycle in faults/obremenitve.
-Late 631/631 in vsak krak para 636/636 vhodov enakih; stare veljavne serije
-ostanejo na svojih odtisih. Loading p95 +2,69 %, delavci 500 → 4,
-max uploadov 196 → 2; brez dokaza pohitritve. Samo controller je zaganjal.
-Dokumentacija zaključena za commit/push tega paketa; nepovezano delo ohranjeno.
-Naslednji M12.3 diskovni cache; celoten M12 ostaja odprt.
-[Dokazi, neuspešni poskusi in meje](meritve/2026-11-21-M12.2-omejen-loader.md).

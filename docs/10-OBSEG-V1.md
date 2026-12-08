@@ -214,9 +214,18 @@ pohitritve, `RwSkinPipeline=0`.
 testov PASS na `4caa34c2…`: 998 JUnit, build/package, cache 139/139 (hladen,
 topel restart + F3+T, neuporabna mapa), faults 164/164, lifecycle 73/73 in
 500-URL par (p95 +2,67 %, podatek). `RwSkinDiskCacheMiB=256` velja samo pri
-`RwSkinPipeline=1`. Naslednji **M12.4**, nato M12.5/M12.6; celoten M12 odprt,
+`RwSkinPipeline=1`. Sledi M12.4, nato M12.5/M12.6; celoten M12 odprt,
 M10.3 blokiran Q1. Q90/Q92/Q407 veljajo; uspešnih nespremenjenih vhodov ne
 ponavljamo.
+
+**M12.4 sprejet (8. 12., Q591–Q594):**
+[GPU/CPU življenjski cikel](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md),
+build/package/živi v2 PASS na `8b453af8…`: 345/345, štirje pravi cikli,
+68 uploadov (največ 2/32 MiB na sličico), 64 zbranih image/raster referenc,
+72 zadržanih ticketov, osem pregledanih PNG. Produkcijska varovala že v
+M12.2/M12.3; nobenega novega privzetka ali cenovne trditve. Naslednji **M12.5
+profilni cache**, nato M12.6 zapakiran Forge/OptiFine/BSL; celoten M12 odprt.
+Uspešnih serij na nespremenjenih vhodih ne ponavljamo (Q90).
 
 ## Ocena
 

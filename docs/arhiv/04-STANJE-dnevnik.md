@@ -7,6 +7,21 @@ prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
 
+### 2026-12-08 (259, nadaljevanje od 21. 11.) — M12.2: omejeni loader sprejet
+
+**Paket:** M12.2 (Q568–Q582/D-110) · **Stanje:** sprejet.
+4 delavci/FIFO/register, HTTP roki, varovala pred decode, omejen upload
+in ciljna L2/L3 invalidacija; `RwSkinPipeline=0`. Vseh pet končnih testov
+PASS na `b3504e35…`: 933+51 JUnit v buildu, package, lifecycle 38/38,
+pozni L2/L3 14/14 in 500-URL par 1009+1512. Reload/delete/disconnect/M16
+potrjeni; osem novih PNG pregledanih, prej 12 lifecycle in faults/obremenitve.
+Late 631/631 in vsak krak para 636/636 vhodov enakih; stare veljavne serije
+ostanejo na svojih odtisih. Loading p95 +2,69 %, delavci 500 → 4,
+max uploadov 196 → 2; brez dokaza pohitritve. Samo controller je zaganjal.
+Dokumentacija zaključena za commit/push tega paketa; nepovezano delo ohranjeno.
+Naslednji M12.3 diskovni cache; celoten M12 ostaja odprt.
+[Dokazi, neuspešni poskusi in meje](../meritve/2026-11-21-M12.2-omejen-loader.md).
+
 ### 2026-11-21 (258) — M12.1: originalni URL baseline sprejet
 
 **Paket:** M12.1 (Q559–Q567/D-110) · **Stanje:** sprejet.

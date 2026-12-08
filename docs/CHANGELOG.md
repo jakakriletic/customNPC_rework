@@ -2,6 +2,11 @@
 
 ## v2 development
 
+- M12.4 verifies existing opt-in URL skin CPU/GPU ownership across four real
+  reload/delete/disconnect/reconnect cycles: 345 checks, 68 bounded uploads and
+  collection of observed CPU images and raster arrays. No production behavior or
+  default changes. [Coverage and limits](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md).
+
 - M12.3 adds a disk cache for opt-in URL skins (`RwSkinPipeline=1`, limit
   `RwSkinDiskCacheMiB=256`): restart loads fresh skins from disk, HTTP freshness/ETag/304
   and `no-store` are honoured, server errors show the cached skin, damaged entries are
@@ -12,8 +17,8 @@
   timeout/retry and pre-decode image limits, bounded GPU uploads, cancellation and
   late L2/L3 fallback repair. Reload keeps the last good skin; M16 player rigs use
   the same URL texture. One 500-URL pair gave loading p95 +2.69%, with slower final
-  loading through four workers. Disk caching and the final compatibility matrix
-  remain later packages. [Coverage and limits](meritve/2026-11-21-M12.2-omejen-loader.md).
+  loading through four workers. Disk caching is covered by M12.3; the final compatibility
+  matrix remains open. [Coverage and limits](meritve/2026-11-21-M12.2-omejen-loader.md).
 
 - M16.7c2 loads clone editing folders at startup and through `/rwcreature reload`.
   Spawn/deploy preserve every script tab, language, enabled state and rig. Existing NPCs

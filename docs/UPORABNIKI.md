@@ -504,7 +504,7 @@ Not proven, so not claimed:
   p95 9.1397 → 9.3860 ms (+2.69%); final display 2.195 → 188.703 s with a 1.5 s response
   per URL. This bounds resources and can load more slowly. DNS and third-party ImageIO
   plugins are not proven interruptible; reservations are not a total heap/VRAM cap.
-  Profile changes, repeated lifecycle and packaged/OptiFine/BSL acceptance
+  Profile changes and packaged/OptiFine/BSL acceptance
   remain later M12 packages. [Evidence and limits](meritve/2026-11-21-M12.2-omejen-loader.md).
 - **URL skin disk cache (M12.3, only with `RwSkinPipeline=1`):** fresh skins load from disk
   after a restart without a request; stale ones are revalidated (304 without a body).
@@ -515,6 +515,14 @@ Not proven, so not claimed:
   most 7 days. Tested on one dev client and disk with a synthetic server (139 checks); one
   500-URL pair with a cold cache gave loading p95 +2.67%, so no speed-up is claimed.
   [Evidence and limits](meritve/2026-12-08-M12.3-diskovni-cache.md).
+- **URL skin CPU/GPU lifecycle (M12.4, `RwSkinPipeline=1`):** four repeated real
+  reload/delete/disconnect/reconnect cycles passed 345 checks on one RTX 3080 dev client.
+  All 64 observed image/raster weak references cleared while owners and tickets stayed
+  alive; the original parser retained its control raster. All 68 uploads stayed within
+  two/32 MiB per frame, including 2048² skins. GPU pixels/alpha/dimensions matched;
+  eight screenshots reviewed. This proves the existing bounds and ownership, not total
+  heap/VRAM usage or a maximum render-thread time. Default stays 0; profile and packaged
+  compatibility acceptance remain open. [Evidence](meritve/2026-12-08-M12.4-upload-zivljenjski-cikel.md).
 - **Clone editing folders (M16.7c)**: c1 passed 178 disk/command checks; c2 passed 222
   live checks on one dev dedicated server with two clients and a fresh restart client,
   Java/JS two-tab execution, reload/deploy, invalid input and ordinary M15 regression.
