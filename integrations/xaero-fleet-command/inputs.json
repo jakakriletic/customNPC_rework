@@ -6,7 +6,7 @@
     "files": [
         {
             "path": "ARMY-MAP.md",
-            "sha256": "119B790C4C27A5CC7BAC22005EC3B566DA2B65FCE6AE193FE97FE85A276B0A22",
+            "sha256": "D14DC2DDC7EC51D7A02C83D2FA609738D13F9EDFCDA2FBE25A0246A52C467C42",
             "sourceCopy": true
         },
         {
@@ -41,12 +41,12 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyMapLayer.java",
-            "sha256": "4C5B12134D52C99B85043A5AC692D489042173EF04441F49E9378FFB88791090",
+            "sha256": "81850C353356E6C8E2B558FD1A69E184F7E88DB0C846AA9906CBCEDB792D94D4",
             "sourceCopy": true
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyText.java",
-            "sha256": "71B83512D6447A801B81FBF0D38EA8D9B1D04E5C45DF0C0EE727DF7497D0017B",
+            "sha256": "C934E892A744AD0DE833E080E63DD348BF898249051AAB19CE623ED29D4648FD",
             "sourceCopy": true
         },
         {
@@ -296,7 +296,7 @@
         },
         {
             "path": "src/test/java/si/ladja/xaerofleet/client/ArmyTextTest.java",
-            "sha256": "AFF362EFB00072DD7DFBDC5FCD81915A0763B826EA35CC7FF6EBFC755FA4602D",
+            "sha256": "4C78D78FCD137359B54DD8E5C8E3407E3B2BFAB3CAA627AA148E69AD104EA9B1",
             "sourceCopy": true
         },
         {

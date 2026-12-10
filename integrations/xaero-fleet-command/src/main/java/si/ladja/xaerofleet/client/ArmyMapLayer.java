@@ -153,6 +153,7 @@ public final class ArmyMapLayer {
 
         // Flags.
         ArmyMarker hover=null;
+        List<int[]> labels=new ArrayList<>();   // QA 10. 12.: name plates of nearby armies stack instead of overlapping
         for(ArmyMarker m:ArmyClient.markers()){
             if(m.dimension!=view.dimension)continue;
             int x=view.screenX(m.x),y=view.screenY(m.z);
@@ -178,7 +179,9 @@ public final class ArmyMapLayer {
             else font.drawStringWithShadow(count,x+bw+3,y-bh-1,TEXT);
             if(main && !known){
                 String label=m.name;int lw=font.getStringWidth(label);
-                int lx=x+bw/2-lw/2,ly=y-bh-14;
+                int lx=x+bw/2-lw/2,ly=ArmyText.freeRow(labels,lx-2,y-bh-14,lx+lw+2,10);
+                labels.add(new int[]{lx-2,ly-1,lx+lw+2,ly+9});
+                if(ly<y-bh-14)MapDraw.rect(x-0.5,ly+9,x+0.5,y-bh-3,0x90FFFFFF);
                 MapDraw.rect(lx-2,ly-1,lx+lw+2,ly+9,0xA0000000);
                 font.drawStringWithShadow(label,lx,ly,selected?GOLD:colour);
             }

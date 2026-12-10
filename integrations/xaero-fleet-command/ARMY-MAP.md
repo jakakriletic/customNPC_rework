@@ -56,3 +56,4 @@ no such runtime check is claimed by the build report. Price is measured in M11.1
 
 - Engage / Passive deluje takoj na izbrane vojske na pohodu (in ostane drža naslednjega ukaza);
   gumb »Set stance« je zamenjal gumb »Centre« (Space).
+- Imena bližnjih vojsk se zložijo eno nad drugo (s tanko črto do zastavice), namesto da se prekrivajo.

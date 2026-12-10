@@ -21,6 +21,7 @@ Preigrano v QA okolju (`docs/QA-OKOLJE.md`) kot igralec: zemljevid Xaero v nači
 | 12 | GUI palice: vrstice `n=12 [command] d0 ...`, surovi `RWARMY ...`, lažni »No reply«, prazna vojska skrita, šiv sredi gumbov. | »modri 12 men at -233, 369«, odgovori v besedah (»rdeci: marching to -89, 375«), navodilo namesto »No reply«, nova vojska vidna, gumbi 396 px. |
 | 13 | Plošča je bila do dna zaslona večinoma prazen temen pravokotnik; dvojni klik na kartico je centriral vojsko pod ploščo; zadnja vrstica namiga pretemna. | Plošča je visoka toliko, kolikor je vojsk; centriranje (dvojni klik, Space) postavi vojsko na sredino prostega dela; svetlejši namig. Klik na zastavico in namig ob njej preverjena. |
 | 14 | Drža je zahtevala dva koraka (Passive, nato »Set stance«); gumb »Centre« ni obstajal. | Engage/Passive takoj spremeni pohodujoče izbrane vojske (preverjeno: kartica »Marching - Free for all · Passive«); na mestu »Set stance« je »Centre« (Space). |
+| 15 | Pri oddaljenem pogledu so se imena bližnjih vojsk prekrivala v neberljivo kopico. | Imena se zložijo navpično s črto do zastavice (preverjeno pri 1,2x; test `nearbyNamePlatesStack`). |
 
 ## Odprto (ni popravljeno)
 

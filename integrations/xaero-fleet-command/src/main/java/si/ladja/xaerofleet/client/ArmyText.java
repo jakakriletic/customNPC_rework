@@ -127,4 +127,18 @@ public final class ArmyText {
         s=s.replaceAll("\\s+\\w+=\\S+","").trim();
         return s.length()>90?s.substring(0,87)+"...":s;
     }
+
+    /**
+     * The top of a label row left..right that starts at top and is h high, moved up past every
+     * placed label {left, top, right, bottom} it would overlap (at most 6 steps).
+     */
+    public static int freeRow(java.util.List<int[]> placed,int left,int top,int right,int h){
+        int y=top;
+        for(int step=0;step<6;step++){
+            boolean hit=false;
+            for(int[] p:placed)if(left<p[2] && right>p[0] && y-1<p[3] && y-1+h>p[1]){hit=true;y=p[1]-h;break;}
+            if(!hit)return y;
+        }
+        return y;
+    }
 }

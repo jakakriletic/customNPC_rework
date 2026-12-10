@@ -34,4 +34,11 @@ public class ArmyTextTest {
         assertEquals("Free for all",ArmyText.shape("FREEFORALL"));
         assertEquals("Legion",ArmyText.shape("LEGIJA"));
     }
+    @Test public void nearbyNamePlatesStack() {
+        java.util.List<int[]> placed=new java.util.ArrayList<>();
+        assertEquals(100,ArmyText.freeRow(placed,10,100,50,10));
+        placed.add(new int[]{10,99,50,109});
+        assertEquals(89,ArmyText.freeRow(placed,40,100,80,10));
+        assertEquals(100,ArmyText.freeRow(placed,60,100,90,10));
+    }
 }
