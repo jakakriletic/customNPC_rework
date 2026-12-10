@@ -28,12 +28,12 @@ Preigrano v QA okolju (`docs/QA-OKOLJE.md`) kot igralec: zemljevid Xaero v nači
 | 19 | GUI palice: »Mode: freeforall« (žična beseda), privzeta drža »passive«, čeprav zemljevid privzeto napada, nejasen gumb »Aim / right-click«, ni namiga, da se vojske vodi na zemljevidu. | »Mode: Free for all«, »Stance: Engage« (kot zemljevid), »March: aim + click«, namig »On the world map (Armies tab) you command armies by clicking.«; odgovori »(free for all)«. Odprt zavihek je pritisnjen (onemogočen). |
 | 20 | Zavihek Permissions: surovo »grants count=0« in »grant X by Y view=.. command=..«, naslov »checked: 0«, na seznamu igralcev je tudi igralec sam. | »Ana has no rights to your armies yet.« / »from Bor: view all armies, command rdeci, modri«; naslov »Rights of Ana (View: sees the army, Command: gives orders)«; število označenih na gumbu »Select armies (2)«; sebe ni na seznamu, sicer »No other players found …« (preverjeno; test `grantsReadAsWords`). |
 | 21 | Boj se na zemljevidu ni videl: med bojem kartica »Marching«, brez izgub; uničena vojska je bila »Not loaded - last seen / far away« z zastavico »?«. Umirajoča telesa (20 tikov) je posnetek štel kot živo vojsko. | Kot v Total War: »Fighting (5 men)« v rdeči, prekrižana meča nad zastavico, moč »4/12 men« (padli zadnjih 5 min), med bojem brez ETA; ko pade zadnji naloženi član: »destroyed / All men fell«, temna prečrtana zastavica, brez drže (shranjeno s svetom, počisti se, ko se član spet pokaže). Posnetek šteje le žive člane. Scenarij `boj` (preverjeno; testa `fallenMembersAndDestroyedArmy`, `snapshotOfOlderServerHasNoBattleNumbers`). |
+| 22 | Ko je glavnina na cilju, zadnji člani pa še prihajajo (free-for-all, ~20 s; en član tudi »blocked« do odpovedi), je kartica kazala »Marching 0 m ~0:00«, kot da je obstala. Ni zatik pohoda: `/rwarmy status` kaže arrived=5 moving=1. | Ko je glavnina manj kot 4 bloke od cilja, kartica napiše »Arriving - last men« brez metrov in časa (preverjeno z rezervo, 6 mož). Sporočilo Xaero spodaj desno (»waypoint feature requires … Minimap«) je le namig gumba waypointov pod pravim kurzorjem, ne napaka moda. |
 
 ## Odprto (ni popravljeno)
 
 - Vojske nimajo lastnih sovražnikov: Engage se bojuje le po sovražnosti frakcij CNPC (privzete frakcije se med
   seboj ne napadajo; NPC potrebuje tudi »Attack other factions«). Vojski istega lastnika se ne bojujeta.
-- Po prihodu free-for-all vojska včasih minute ostane »Marching 0 m« (en član ne odkljuka cilja); preveri.
 
 - Pohod v gostem gozdu je počasen: formacija ~17 blokov/min, free-for-all ~110 blokov v ~6 min.
   Vodja poti pride hitro (~90 s), počasni so člani, ki se zataknejo v rečni strugi (y=62) in se po

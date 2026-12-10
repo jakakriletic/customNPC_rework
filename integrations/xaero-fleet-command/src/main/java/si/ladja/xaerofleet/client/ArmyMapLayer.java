@@ -40,6 +40,8 @@ public final class ArmyMapLayer {
     private static final int[] SHAPE_ORDER={4,0,1,2,3};
     private static final int PANEL_W=192,PX=6,PY=30;
     private static final int GOLD=0xFFFFD54A,TEXT=0xFFE8EEF2,DIM=0xFF9AA7B4,BG=0xE0141B22,CARD=0xC0222C36,EDGE=0x50FFFFFF,LOSS=0xFFFF6B5E;
+    /** Blocks between the main body and the target below which a march reads as arriving. */
+    private static final double ARRIVING=4;
     private int px1=PX+PANEL_W,py1=200;
     private final List<int[]> buttons=new ArrayList<>();   // x0,y0,x1,y1,id (negative: disabled)
     private final Map<Integer,String> tips=new HashMap<>();
@@ -277,7 +279,10 @@ public final class ArmyMapLayer {
                     :r.members+(hurt?"/"+(r.members+r.losses):"")+" men"+(r.flags>1?" / "+r.flags+" groups":"");
             font.drawStringWithShadow(n,px1-8-font.getStringWidth(n),y+2,r.destroyed && !r.loaded?LOSS:hurt?0xFFFFA090:DIM);
             double[] t=targets.get(r.name.toLowerCase(Locale.ROOT));
-            if(t!=null && r.main!=null && r.loaded && ArmyText.active(r.state) && r.fighting==0){
+            // The main body stands at the target while stragglers still walk in: no "0 m ~0:00".
+            boolean arriving=t!=null && r.main!=null && r.loaded && "MOVING".equalsIgnoreCase(r.state)
+                    && Math.hypot(r.main.x-t[0],r.main.z-t[1])<ARRIVING;
+            if(t!=null && r.main!=null && r.loaded && ArmyText.active(r.state) && r.fighting==0 && !arriving){
                 // Total War style: how far the march has come, metres left and time to arrival.
                 double left=Math.hypot(r.main.x-t[0],r.main.z-t[1]),start=t.length>3?t[3]:-1;
                 String eta=ArmyText.eta(start,left,System.currentTimeMillis()-(long)t[2]);
@@ -289,6 +294,7 @@ public final class ArmyMapLayer {
             }
             String line=ArmyText.state(r.state);
             if(ArmyText.active(r.state)||"ARRIVED".equalsIgnoreCase(r.state))line+=" - "+ArmyText.shape(r.shape);
+            if(arriving)line="Arriving - last men";
             boolean fight=r.loaded && r.fighting>0;
             if(fight)line="Fighting ("+r.fighting+(r.fighting==1?" man)":" men)");
             if(!r.loaded)line=r.destroyed?"All men fell":"Not loaded - last seen";

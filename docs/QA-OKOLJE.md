@@ -42,7 +42,7 @@ v okno LWJGL ne deluje.
 | `!zoom f` | povečava zemljevida (piksli na blok), npr. `0.35` |
 | `!button Napis` | pritisne prvi viden gumb odprtega zaslona, katerega napis se začne z besedilom (npr. GUI palice po `!use`) |
 | `!type besedilo` | vpiše besedilo v prvo besedilno polje odprtega zaslona |
-| `!mouse x y` | premakne kurzor (piksli okna od zgoraj levo), npr. stran od zastavic pred posnetkom |
+| `!mouse x y` | premakne kurzor (piksli okna od zgoraj levo), npr. stran od zastavic pred posnetkom; namig Xaero »waypoint feature requires … Minimap« spodaj desno pomeni, da je pravi kurzor nad gumbom waypointov |
 | `!shot ime` | posnetek zaslona v `dev/run-qa/screenshots/ime.png` |
 | `!echo besedilo`, `!quit` | zapis v izhod, čist izhod iz igre |
 
