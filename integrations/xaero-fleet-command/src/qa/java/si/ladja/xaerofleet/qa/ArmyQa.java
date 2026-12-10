@@ -103,7 +103,8 @@ public final class ArmyQa {
                 String[] c=arg.trim().split("\\s+");
                 if(mc.currentScreen instanceof GuiMap){
                     MapViewTransform v=MapViewTransform.read((GuiMap)mc.currentScreen);
-                    if(v!=null)v.centreOn((GuiMap)mc.currentScreen,Double.parseDouble(c[0]),Double.parseDouble(c[1]));
+                    boolean done=v!=null && v.centreOn((GuiMap)mc.currentScreen,Double.parseDouble(c[0]),Double.parseDouble(c[1]));
+                    out("CENTRE view="+(v!=null)+" applied="+done+(v!=null?" camera="+v.cameraX+","+v.cameraZ+" scale="+v.coordinateScale:""));
                 }
                 out("OK centre "+arg);return;
             }

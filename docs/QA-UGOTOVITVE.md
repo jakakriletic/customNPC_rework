@@ -19,6 +19,7 @@ Preigrano v QA okolju (`docs/QA-OKOLJE.md`) kot igralec: zemljevid Xaero v nači
 | 10 | Coremod je izklopil pavzo zemljevida v vseh instancah (tudi RLCraft): igralca bi med brskanjem napadli. | Pavze ni le v načinu Armies; World map in drugi načini pavzirajo kot prej (izmerjeno: +1 tik v 5 s proti +102). |
 | 11 | Ni hitrega teka kot v Total War. | Drugi desni klik v 600 ms na isto mesto = tek (vsaj x2), obvestilo »Running«; namig v plošči. |
 | 12 | GUI palice: vrstice `n=12 [command] d0 ...`, surovi `RWARMY ...`, lažni »No reply«, prazna vojska skrita, šiv sredi gumbov. | »modri 12 men at -233, 369«, odgovori v besedah (»rdeci: marching to -89, 375«), navodilo namesto »No reply«, nova vojska vidna, gumbi 396 px. |
+| 13 | Plošča je bila do dna zaslona večinoma prazen temen pravokotnik; dvojni klik na kartico je centriral vojsko pod ploščo; zadnja vrstica namiga pretemna. | Plošča je visoka toliko, kolikor je vojsk; centriranje (dvojni klik, Space) postavi vojsko na sredino prostega dela; svetlejši namig. Klik na zastavico in namig ob njej preverjena. |
 
 ## Odprto (ni popravljeno)
 

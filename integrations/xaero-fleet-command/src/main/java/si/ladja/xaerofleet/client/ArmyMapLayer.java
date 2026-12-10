@@ -120,7 +120,7 @@ public final class ArmyMapLayer {
         Minecraft mc=Minecraft.getMinecraft();FontRenderer font=mc.fontRenderer;
         double mx=Mouse.getX()/view.guiScale,my=(mc.displayHeight-Mouse.getY()-1)/view.guiScale;
         long now=System.currentTimeMillis();
-        px1=PX+PANEL_W;py1=map.height-62;   // clear of Xaero's buttons at the bottom left
+        px1=PX+PANEL_W;py1=panelBottom(map);   // clear of Xaero's buttons at the bottom left
         boolean overPanel=panel(mx,my);
 
         // March targets first, under the flags.
@@ -201,6 +201,10 @@ public final class ArmyMapLayer {
     private void drawPanel(Minecraft mc,GuiMap map,double mx,double my){
         FontRenderer font=mc.fontRenderer;
         buttons.clear();tips.clear();cards.clear();
+        List<Row> rows=roster(view.dimension);
+        int rowH=22,top=PY+18;
+        int extra=pendingArmy.isEmpty()?0:1;
+        py1=panelBottom(map);
         MapDraw.rect(PX,PY,px1,py1,BG);
         MapDraw.frame(PX,PY,px1,py1,1,EDGE);
         MapDraw.rect(PX,PY,px1,PY+14,0x40FFD54A);
@@ -211,9 +215,7 @@ public final class ArmyMapLayer {
 
         // Orders block at the bottom, roster fills the rest.
         int ordersTop=py1-100;
-        List<Row> rows=roster(view.dimension);
-        int rowH=22,top=PY+18,visible=Math.max(1,(ordersTop-6-top)/rowH);
-        int extra=pendingArmy.isEmpty()?0:1;
+        int visible=Math.max(1,(ordersTop-6-top)/rowH);
         scroll=Math.max(0,Math.min(scroll,Math.max(0,rows.size()+extra-visible)));
         if(rows.isEmpty() && pendingArmy.isEmpty()){
             font.drawStringWithShadow("No armies here yet.",PX+6,top+4,DIM);
@@ -329,8 +331,14 @@ public final class ArmyMapLayer {
         lines.add(st+(moving?" - "+ArmyText.shape(ArmyText.formation(m.mode,m.shape))+(ArmyText.stance(m.stance).isEmpty()?"":", "+ArmyText.stance(m.stance)):""));
         if(m.omittedClusters>0)lines.add("§7+"+m.omittedMembers+" more in "+m.omittedClusters+" small groups");
         if(!m.owner.isEmpty() && !m.owner.equalsIgnoreCase(Minecraft.getMinecraft().player.getName()))lines.add("§7Owner: "+m.owner);
-        if(m.commandable)lines.add("§8Click: this group - double click: whole army");
+        if(m.commandable)lines.add("§7Click: this group - double click: whole army");
         net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(lines,(int)mx,(int)my,map.width,map.height,260,mc.fontRenderer);
+    }
+    /** The panel is as tall as its armies need (orders block below them), never past Xaero's buttons. */
+    private int panelBottom(GuiMap map){
+        int n=roster(view.dimension).size()+(pendingArmy.isEmpty()?0:1);
+        int need=n==0?40:n*22+2;
+        return Math.min(map.height-62,PY+18+need+6+100);
     }
     private boolean panel(double x,double y){return x>=PX && x<px1 && y>=PY && y<py1;}
 
@@ -433,7 +441,9 @@ public final class ArmyMapLayer {
         if(!(screen instanceof GuiMap) || view==null)return;
         double x=0,z=0;int n=0;
         for(ArmyMarker m:ArmyClient.selectedFlags())if(m.dimension==view.dimension){x+=m.x;z+=m.z;n++;}
-        if(n>0)view.centreOn((GuiMap)screen,x/n,z/n);
+        // Centre in the free part of the map, right of the roster panel, not under it.
+        double shift=(PX+PANEL_W)*view.guiScale/2/Math.max(0.05,view.pixelsPerBlock)*view.coordinateScale;
+        if(n>0)view.centreOn((GuiMap)screen,x/n-shift,z/n);
     }
     private static boolean flags(){
         return XaeroFleetCommandMod.serverSupportsFlags() || Minecraft.getMinecraft().isIntegratedServerRunning();

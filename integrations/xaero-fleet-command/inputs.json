@@ -41,7 +41,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyMapLayer.java",
-            "sha256": "FE94E308522EF3CA41E77368C8A557FEDAB2B1C1D32637D7B36F06D0785F697E",
+            "sha256": "D977D8D27ED9B78A805378F6789A6AB0BD1C6EA61252DB99B8CB0F3BBD941EC8",
             "sourceCopy": true
         },
         {
@@ -281,7 +281,7 @@
         },
         {
             "path": "src/qa/java/si/ladja/xaerofleet/qa/ArmyQa.java",
-            "sha256": "C9A1DA130900B6692F39D89DB45C3713D40FC42ED622D05B4BE9D80F2787FE91",
+            "sha256": "9855480858821ABD42F9C37FA879F2CC816F2B2F75C40EA1BFB40394FEA2B503",
             "sourceCopy": true
         },
         {
