@@ -36,6 +36,14 @@ public final class ArmyText {
         return s.matches("(?i)^(info|member|list|army|tickets|freeforall-leg|march|squad)\\b.*");
     }
 
+    /**
+     * A second right click within 600 ms on (about) the same spot turns the march into a run. The spot may be
+     * 8 screen pixels or 3 blocks off, whichever is larger; a run is never doubled again by a third click.
+     */
+    public static boolean secondClick(long gapMs,double blocksApart,double pixelsPerBlock,boolean alreadyRunning){
+        return !alreadyRunning && gapMs>=0 && gapMs<600 && blocksApart<=Math.max(3,8/Math.max(0.05,pixelsPerBlock));
+    }
+
     /** The formation an army marches in: free-for-all is a move mode on the wire, not a shape. */
     public static String formation(String mode,String shape){
         return "FREEFORALL".equalsIgnoreCase(mode)?"FREEFORALL":shape;

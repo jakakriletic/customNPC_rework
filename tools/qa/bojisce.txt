@@ -6,6 +6,7 @@
 /rwarmy remove rezerva
 /rwarmy remove poskus
 /rwarmy remove konjenica
+/rwarmy remove lokostrelci
 /time set 1000
 /gamerule doDaylightCycle false
 /gamerule doMobSpawning false

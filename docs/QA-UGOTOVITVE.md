@@ -16,16 +16,20 @@ Preigrano v QA okolju (`docs/QA-OKOLJE.md`) kot igralec: zemljevid Xaero v nači
 | 7 | Formacija, ki v gozdu razpade, je obstala kot »Blocked«. | Kot enota v Total War: formacija razpade in isti ukaz nadaljuje kot free-for-all (`RWARMY loosen`); prispela 11/12. Kartica pokaže »Free for all«. |
 | 8 | Kartica je v načinu free-for-all kazala »Legion«. | Prikaz uporablja način pohoda. |
 | 9 | Zavihki zemljevida so prekrivali koordinate, plošča je segala čez ikone Xaero, namig čez rob. | Razporeditev popravljena. |
+| 10 | Coremod je izklopil pavzo zemljevida v vseh instancah (tudi RLCraft): igralca bi med brskanjem napadli. | Pavze ni le v načinu Armies; World map in drugi načini pavzirajo kot prej (izmerjeno: +1 tik v 5 s proti +102). |
+| 11 | Ni hitrega teka kot v Total War. | Drugi desni klik v 600 ms na isto mesto = tek (vsaj x2), obvestilo »Running«; namig v plošči. |
+| 12 | GUI palice: vrstice `n=12 [command] d0 ...`, surovi `RWARMY ...`, lažni »No reply«, prazna vojska skrita, šiv sredi gumbov. | »modri 12 men at -233, 369«, odgovori v besedah (»rdeci: marching to -89, 375«), navodilo namesto »No reply«, nova vojska vidna, gumbi 396 px. |
 
 ## Odprto (ni popravljeno)
 
-- Pohod v gostem gozdu je počasen: formacija ~17 blokov/min, free-for-all ~110 blokov v ~6 min
-  (veliko iskanj poti). Na odprtem terenu je hitrost normalna.
+- Pohod v gostem gozdu je počasen: formacija ~17 blokov/min, free-for-all ~110 blokov v ~6 min.
+  Vodja poti pride hitro (~90 s), počasni so člani, ki se zataknejo v rečni strugi (y=62) in se po
+  minutah rešijo; to je v uglašeni kodi M11.11, sprememba zahteva meritve kontrolerja.
+- Dvojni desni klik ni preizkušen z agentom (orodje klikne z ~1 s zamikom); odločitev je pokrita s testom.
 - Novi igralec vojsk ne vidi: `RwArmies` in `RwCommandStaff` sta privzeto 0 (Q92).
-- GUI palice: vrstice vojsk so tehnične (`n=12 [command] d0 -232,368`), odgovor strežnika je surov
-  `RWARMY ...`, nova prazna vojska se v seznamu »Nearby« ne pokaže, ob odprtju zapiše »No reply«.
 - Shift-klik in Ctrl-vlečenje na zemljevidu nista preizkušena z agentom (orodje ne drži tipke ob kliku
   LWJGL); koda je enaka kot pri izbiri zastavic.
 - Neraziskana območja zemljevida so črna (lastnost Xaero; v QA svetu je raziskan le del).
 - Scenarija `army-march-run.ps1` (pričakuje BLOCKED za zakopan cilj) in drugi kontrolerjevi testi
   pohoda niso bili ponovljeni po spremembah 6–7; teste enot vojsk in formacij (180) uspešno.
+- Most v0.1.14 je nameščen v instance »CNPC Rework Vojske«, »Giga Advantura«, »RLCraft« (v0.1.13 v `.overnight/backup-2026-12-10-qa-most`). CNPC popravki (dom, pohod, GUI palice) so le v dev gradnji, ne v jarju instanc.

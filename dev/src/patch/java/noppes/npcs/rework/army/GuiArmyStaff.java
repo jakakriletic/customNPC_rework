@@ -17,7 +17,7 @@ public final class GuiArmyStaff extends GuiScreen {
     private final int npc;
     private final GuiScreen parent;
     private GuiTextField name;
-    private String chosen = "", message = "Waiting for server...", player = "";
+    private String chosen = "", message = "", player = "";
     private int tab, page, stance, ticks, sentAt, lastId = -1;
     /** M11.11: free-for-all is the default move, as on the Xaero map; companies block in rough terrain. */
     private int shape = java.util.Arrays.asList(ArmyStaffCodec.SHAPES).indexOf("freeforall");
@@ -38,7 +38,8 @@ public final class GuiArmyStaff extends GuiScreen {
         buttonList.add(new GuiButton(1, x + 101, y + 18, 97, 20, "All armies"));
         buttonList.add(new GuiButton(13, x + 202, y + 18, 97, 20, "Permissions"));
         buttonList.add(new GuiButton(2, x + 303, y + 18, 97, 20, "Refresh"));
-        for (int i = 0; i < 4; i++) { buttonList.add(new GuiButton(20 + i, x, y + 43 + i * 20, 400, 20, "")); }
+        // QA 10. 12.: 396, not 400: each half of a wider button shows a texture border as a seam in its middle.
+        for (int i = 0; i < 4; i++) { buttonList.add(new GuiButton(20 + i, x + 2, y + 43 + i * 20, 396, 20, "")); }
         buttonList.add(new GuiButton(3, x, y + 125, 45, 20, "<"));
         buttonList.add(new GuiButton(4, x + 50, y + 125, 45, 20, ">"));
         name = new GuiTextField(50, fontRenderer, x + 105, y + 126, 118, 18);
@@ -63,7 +64,13 @@ public final class GuiArmyStaff extends GuiScreen {
         buttonList.add(new GuiButton(37, x + 303, y + 150, 97, 20, "Revoke army"));
         if (ticks == 0) {
             ArmyClient.request();
-            if (npc >= 0) { awaitingInspect = true; lastId = ArmyClient.action(ArmyStaffCodec.Op.INSPECT, npc, "", 0, 0); }
+            if (npc >= 0) {
+                awaitingInspect = true; lastId = ArmyClient.action(ArmyStaffCodec.Op.INSPECT, npc, "", 0, 0);
+                sentAt = ticks; message = "Waiting for server...";
+            } else if (message.isEmpty()) {
+                // QA 10. 12.: nothing was asked yet, so there is no reply to wait for.
+                message = "Pick an army, or type a new name and press Create.";
+            }
         }
         updateRows();
     }
@@ -88,7 +95,11 @@ public final class GuiArmyStaff extends GuiScreen {
         rows.clear();
         ArmySnapshot s = ArmyClient.latest();
         if (s != null) {
-            for (ArmySnapshot.Entry e : s.armies) { if (tab != 0 || nearby(e, mc.player.dimension, mc.player.posX, mc.player.posZ)) { rows.add(e); } }
+            for (ArmySnapshot.Entry e : s.armies) {
+                // QA 10. 12.: an army with no men and no last position (just created) is shown nearby too.
+                if (tab != 0 || nearby(e, mc.player.dimension, mc.player.posX, mc.player.posZ)
+                        || e.loaded == 0 && e.clusters.isEmpty() && !e.hasLast()) { rows.add(e); }
+            }
         }
         int size = tab == 2 && !armySelection ? players.size() : rows.size();
         page = Math.max(0, Math.min(page, Math.max(0, (size - 1) / 4)));
@@ -124,8 +135,11 @@ public final class GuiArmyStaff extends GuiScreen {
                 int index = page * 4 + b.id - 20; b.visible = index < rows.size();
                 if (b.visible) {
                     ArmySnapshot.Entry e = rows.get(index);
-                    b.displayString = e.name + "  n=" + e.loaded + (e.command ? " [command]" : " [view]")
-                            + (e.hasLast() ? " d" + e.lastDimension + " " + e.lastX + "," + e.lastZ : " (no position)");
+                    // QA 10. 12.: words, not wire fields.
+                    String where = !e.hasLast() ? "no men yet"
+                            : "at " + e.lastX + ", " + e.lastZ + (e.lastDimension == mc.player.dimension ? "" : " (other dimension)");
+                    b.displayString = (e.name.equalsIgnoreCase(name.getText().trim()) ? "> " : "") + e.name + "   "
+                            + e.loaded + (e.loaded == 1 ? " man" : " men") + "   " + where + (e.command ? "" : "   (view only)");
                 }
             }
         }
@@ -223,7 +237,7 @@ public final class GuiArmyStaff extends GuiScreen {
     }
     /** Shorter grant lines for the selected player; the server text stays complete in the reply. */
     private String shown() {
-        if (tab != 2) { return message; }
+        if (tab != 2) { return plain(message); }
         StringBuilder out = new StringBuilder();
         for (String line : message.split("\n")) {
             line = line.startsWith("RWARMY ") ? line.substring(7) : line;
@@ -233,6 +247,48 @@ public final class GuiArmyStaff extends GuiScreen {
         }
         return out.toString();
     }
+    /** QA 10. 12.: a server reply without the RWARMY prefix and key=value diagnostics (owner=uuid:... (name)). */
+    static String plain(String text) {
+        StringBuilder out = new StringBuilder();
+        for (String line : text.split("\n")) {
+            line = line.startsWith("RWARMY ") ? line.substring(7) : line;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(order|move) (\\S+)(.*)$").matcher(line);
+            if (m.matches()) {
+                String state = m.group(1).equals("move") ? "MOVING" : field(m.group(3), "state");
+                String target = field(m.group(3), "target"), mode = field(m.group(3), "mode");
+                String[] t = target.split(",");
+                line = m.group(2) + ": " + stateWord(state)
+                        + (t.length == 3 && !"NONE".equals(state) ? " to " + Math.round(Double.parseDouble(t[0])) + ", "
+                        + Math.round(Double.parseDouble(t[2])) : "")
+                        + (mode.isEmpty() ? "" : " (" + mode.toLowerCase(java.util.Locale.ROOT) + ")");
+            } else if (line.matches("^assigned \\S+ npcs=\\d+.*")) {
+                String[] w = line.split("\\s+");
+                line = w[1] + ": " + w[2].substring(5) + " NPCs recruited";
+            } else {
+                line = line.replaceAll("\\s+[A-Za-z]+=\\S+(\\s+\\([^)]*\\))?", "").trim();
+            }
+            out.append(out.length() == 0 ? "" : "\n").append(line);
+        }
+        return out.toString();
+    }
+
+    private static String field(String text, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:^|\\s)" + key + "=(\\S+)").matcher(text);
+        return m.find() ? m.group(1) : "";
+    }
+
+    private static String stateWord(String state) {
+        switch (state) {
+            case "WAITING": return "forming up";
+            case "JOINING": return "regrouping";
+            case "MOVING": return "marching";
+            case "ARRIVED": return "arrived";
+            case "BLOCKED": return "blocked";
+            case "CANCELLED": return "halted";
+            default: return "holding";
+        }
+    }
+
     private void send(ArmyStaffCodec.Op op) {
         if (!chosen.isEmpty() && !Army.validName(chosen)) { message = "Army name: 1-32 letters, digits, _ or -"; return; }
         awaitingInspect = false;

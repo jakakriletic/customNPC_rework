@@ -17,6 +17,11 @@ public class ArmyTextTest {
     @Test public void splitArmyKeepsParentColourAndStatesHaveWords() {
         assertEquals(ArmyText.colour("North"),ArmyText.colour("north-2"));
         assertEquals(0xFF3E8EF7,ArmyText.colour("modri"));
+        assertTrue(ArmyText.secondClick(250,1,2,false));
+        assertFalse(ArmyText.secondClick(900,1,2,false));
+        assertFalse(ArmyText.secondClick(250,1,2,true));
+        assertFalse(ArmyText.secondClick(250,10,2,false));
+        assertTrue(ArmyText.secondClick(250,10,0.5,false));
         assertEquals(0xFFE5484D,ArmyText.colour("Red-3"));
         assertTrue(ArmyText.quiet("RWARMY member Divina dim=0 at 1 2 3"));
         assertTrue(ArmyText.quiet("RWARMY info rdeci owner=x"));

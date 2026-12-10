@@ -128,7 +128,7 @@ public final class ArmyFreeMarch {
         f.assignSlots();
         live.add(f);
         LogWriter.info("RWARMY freeforall " + army + " members=" + f.members.size() + " route=" + f.size
-                + " final=" + f.routeFinal);
+                + " final=" + f.routeFinal + " speed=" + order.speed);
         return f;
     }
 

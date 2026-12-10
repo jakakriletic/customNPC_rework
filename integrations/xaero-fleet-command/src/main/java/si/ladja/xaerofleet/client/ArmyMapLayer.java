@@ -31,6 +31,7 @@ public final class ArmyMapLayer {
     private UUID lastClick;
     private String lastCard="",pendingArmy="",confirmDisband="";
     private long lastClickAt,lastOrder,lastCardAt,confirmAt;
+    private boolean ranLast;private double[] lastMove;
     private final StringBuilder nameBuf=new StringBuilder();
     /** Last requested destination per army (lower-case name): x, z, time set. Shown until the army stops marching. */
     private final Map<String,double[]> targets=new HashMap<>();
@@ -302,7 +303,7 @@ public final class ArmyMapLayer {
             tips.put(44,"Remove the selected army (its NPCs stay, without an army). Click twice.");
         }
         y+=18;
-        font.drawStringWithShadow("RMB: move   Ctrl+drag: select",x0,y,DIM);
+        font.drawStringWithShadow("RMB move | 2x run | Ctrl+drag",x0,y,DIM);
         for(int[] b:buttons){
             int id=b[4]<0?-b[4]-1:b[4];
             if(mx>=b[0] && mx<b[2] && my>=b[1] && my<b[3] && tips.containsKey(id)){
@@ -441,8 +442,13 @@ public final class ArmyMapLayer {
         if(view==null)return;
         List<String> names=ArmyClient.names();if(names.isEmpty())return;
         long now=System.currentTimeMillis();
-        if(now-lastOrder<400){MapToast.show("Wait a moment before the next army order",MapToast.INFO);return;}
-        lastOrder=now;
+        // Total War habit: a second right click on the same spot makes the march a run (at least x2).
+        boolean run=action==ArmyAction.MOVE && lastMove!=null
+                && ArmyText.secondClick(now-lastOrder,Math.hypot(x-lastMove[0],z-lastMove[1]),view.pixelsPerBlock,ranLast);
+        if(now-lastOrder<400 && !run){MapToast.show("Wait a moment before the next army order",MapToast.INFO);return;}
+        lastOrder=now;ranLast=run;lastMove=action==ArmyAction.MOVE?new double[]{x,z}:null;
+        double speed=run?Math.max(this.speed,2.0):this.speed;
+        if(run)MapToast.show("Running (x"+(speed==Math.floor(speed)?Integer.toString((int)speed):Double.toString(speed))+")",MapToast.GOOD);
         int sentShape=shape==4 && !freeForAll()?0:shape;
         if(action==ArmyAction.MOVE){
             List<String> whole=new ArrayList<>(),parts=new ArrayList<>();List<double[]> at=new ArrayList<>();
