@@ -41,7 +41,9 @@ public final class GuiArmyStaff extends GuiScreen {
         for (int i = 0; i < 4; i++) { buttonList.add(new GuiButton(20 + i, x, y + 43 + i * 20, 400, 20, "")); }
         buttonList.add(new GuiButton(3, x, y + 125, 45, 20, "<"));
         buttonList.add(new GuiButton(4, x + 50, y + 125, 45, 20, ">"));
-        name = new GuiTextField(50, fontRenderer, x + 105, y + 126, 180, 18);
+        name = new GuiTextField(50, fontRenderer, x + 105, y + 126, 118, 18);
+        // QA 10. 12.: create an army here, not only by command or from the global NPC menu.
+        buttonList.add(new GuiButton(14, x + 227, y + 125, 59, 20, "Create"));
         name.setMaxStringLength(32); name.setText(chosen);
         buttonList.add(new GuiButton(5, x + 290, y + 125, 110, 20, npc >= 0 ? "Set NPC army" : "Assign within 16"));
         buttonList.add(new GuiButton(6, x, y + 150, 130, 20, "Mode: " + ArmyStaffCodec.SHAPES[shape]));
@@ -94,7 +96,8 @@ public final class GuiArmyStaff extends GuiScreen {
         for (GuiButton b : buttonList) {
             if (b.id == 13) { b.displayString = tab != 2 ? "Permissions" : armySelection ? "Players" : "Select armies"; }
             if (b.id == 2) { b.displayString = tab == 2 && !armySelection ? "Find players" : "Refresh"; }
-            if (b.id >= 5 && b.id <= 11) { b.visible = tab != 2; }
+            if (b.id >= 5 && b.id <= 11 || b.id == 14) { b.visible = tab != 2; }
+            if (b.id == 14) { b.enabled = Army.validName(name.getText().trim()) && !"all".equalsIgnoreCase(name.getText().trim()); }
             if (b.id >= 30 && b.id <= 37) {
                 b.visible = tab == 2;
                 b.enabled = staff && !player.isEmpty() && !batch && (b.id != 32 && b.id != 35 && b.id != 37
@@ -196,6 +199,7 @@ public final class GuiArmyStaff extends GuiScreen {
             case 10: send(ArmyStaffCodec.Op.RETURN); break;
             case 11: send(ArmyStaffCodec.Op.STATUS); break;
             case 12: mc.displayGuiScreen(parent); break;
+            case 14: send(ArmyStaffCodec.Op.CREATE); break;
             default: break;
         }
     }

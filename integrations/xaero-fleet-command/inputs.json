@@ -1,53 +1,23 @@
 {
-    "package": "M11.11d",
+    "package": "QA-2026-12-10",
     "project": "../advantura_estetika_mod/xaero-winter-storm",
-    "artifact": "xaerofleetcommand-1.12.2-v0.1.13.jar",
+    "artifact": "xaerofleetcommand-1.12.2-v0.1.14.jar",
     "wire": "0.6.2-armies",
     "files": [
         {
             "path": "ARMY-MAP.md",
-            "sha256": "EFB2D21A030AEAC9FF6C66FDE6E187F7A4F995AD564752284A3EA45AD683201F",
+            "sha256": "0E0F4FE2EF6ABF930B9206FAC88C1117B0B1B6CCAF97E7A9C3499A161F86E37C",
             "sourceCopy": true
         },
         {
             "path": "build.gradle",
-            "sha256": "BEB9AD7DA1C58FA89452CAEDAAAC173107692BE1BB36C55C142B3B1C456E5609",
+            "sha256": "B6C291822E5143BC0A0A985EF79136AF8E27CFE7E07A7A3837AD11C30F721912",
             "sourceCopy": true
         },
         {
             "path": "gradle.properties",
             "sha256": "900C303A1C85D91293943A462096880005F5B63B2CEB6E49FF642176F3B6AD7A",
             "sourceCopy": true
-        },
-        {
-            "path": "gradle/wrapper/gradle-wrapper.jar",
-            "sha256": "2DB75C40782F5E8BA1FC278A5574BAB070ADCCB2D21CA5A6E5ED840888448046",
-            "sourceCopy": false
-        },
-        {
-            "path": "gradle/wrapper/gradle-wrapper.properties",
-            "sha256": "FF27F2701F204C648A4322FCC1CBD1126764F9538D59C06532D014EAF7FF2B08",
-            "sourceCopy": false
-        },
-        {
-            "path": "gradlew",
-            "sha256": "C07475B363508DBE7CF7D1DED1B31F6D44BB97D98D069A455AB862B1FB9B25F0",
-            "sourceCopy": false
-        },
-        {
-            "path": "gradlew.bat",
-            "sha256": "57931B17DD228E5C24DAC90E815D0BF82477E831A4618DFAB4136F5446B42A9F",
-            "sourceCopy": false
-        },
-        {
-            "path": "libs/XaerosWorldMap_1.34.1_Forge_1.12.jar",
-            "sha256": "3625E007BB2286B78846D2EA57565C76AC58B672CCA5F8556B6B5599A2100031",
-            "sourceCopy": false
-        },
-        {
-            "path": "libs/XaerosWorldMap_1.37.8_Forge_1.12.jar",
-            "sha256": "7FCE3BD3AE8EF1FE7337AD8CF6F0441D6A7DEE1348F9BF3E23F9EDC97163220B",
-            "sourceCopy": false
         },
         {
             "path": "settings.gradle",
@@ -71,7 +41,12 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyMapLayer.java",
-            "sha256": "0761046F552830FA7F08AD09E571761AD5C686614EB8E53215F6209BAC71C786",
+            "sha256": "B5A389E7BA9F808EA171CDB21A42DF384109E75138F62BB180F2A4DA2504852F",
+            "sourceCopy": true
+        },
+        {
+            "path": "src/main/java/si/ladja/xaerofleet/client/ArmyText.java",
+            "sha256": "BC680D694C98E2C246B1938D107F310B098FDF1834DDCF6A3DE3E3CE9DFDBA4A",
             "sourceCopy": true
         },
         {
@@ -86,7 +61,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ClientMapEvents.java",
-            "sha256": "94EF0E26C51865411CDC4D598354172E1BC5BED6482934AE75BDB23F5C1F881D",
+            "sha256": "493CC468325223EDC7D76376BC85D65D333C9E32AABF2B4F85D737F96FDBE4AA",
             "sourceCopy": true
         },
         {
@@ -101,7 +76,12 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/MapModeSwitch.java",
-            "sha256": "41C0BEFC5CF6B6ABD7CB4845822434298C07C6B6B2EBA25B85337B7CD7A32B93",
+            "sha256": "FC14AE8D791E2CC1F63D9E982AA15715D05CDCD005BE7645D62F0149D58F5A80",
+            "sourceCopy": true
+        },
+        {
+            "path": "src/main/java/si/ladja/xaerofleet/client/MapPause.java",
+            "sha256": "B594FA3E7AA01F76B4A53125229AB2974B279BEB7CA8C9F827F3BA2BEF197250",
             "sourceCopy": true
         },
         {
@@ -130,6 +110,16 @@
             "sourceCopy": true
         },
         {
+            "path": "src/main/java/si/ladja/xaerofleet/core/FleetCorePlugin.java",
+            "sha256": "1F8DE4DAB859F10C86EBCEE5B33FC278F05611F924AEF142B81835019C1B16A2",
+            "sourceCopy": true
+        },
+        {
+            "path": "src/main/java/si/ladja/xaerofleet/core/MapPauseTransformer.java",
+            "sha256": "6D1F9CB5A29259708BC3EF95B63E8BA841109F2FC94CBF61392660ADBA690EDA",
+            "sourceCopy": true
+        },
+        {
             "path": "src/main/java/si/ladja/xaerofleet/integration/ArmyGround.java",
             "sha256": "347C0FE809F30B4B4712783E8F24C51E86BFCC6CE020314956050C6B6F4B11DF",
             "sourceCopy": true
@@ -151,7 +141,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/network/ArmyFeedback.java",
-            "sha256": "DCD65C95E12002347FB14DC824A1BAE5D660D48405D06189080CFE0856E9AFD6",
+            "sha256": "3726C0AD81514FF67B21185555F4C370153E669349CA4BE8D3DC6FC5B7A68C1F",
             "sourceCopy": true
         },
         {
@@ -290,6 +280,11 @@
             "sourceCopy": true
         },
         {
+            "path": "src/qa/java/si/ladja/xaerofleet/qa/ArmyQa.java",
+            "sha256": "C9A1DA130900B6692F39D89DB45C3713D40FC42ED622D05B4BE9D80F2787FE91",
+            "sourceCopy": true
+        },
+        {
             "path": "src/qa/java/si/ladja/xaerofleet/qa/WinterQa.java",
             "sha256": "E482426CAE4CEF840661428A84D75C02914CAA53DCED5B83B9F3B22253521B4D",
             "sourceCopy": true
@@ -297,6 +292,11 @@
         {
             "path": "src/test/java/si/ladja/xaerofleet/client/ArmyClientTest.java",
             "sha256": "AA061BC28A660627D31C9B66285479E8EE9493143503E7CB276362E99CF2F2DE",
+            "sourceCopy": true
+        },
+        {
+            "path": "src/test/java/si/ladja/xaerofleet/client/ArmyTextTest.java",
+            "sha256": "0A15CB43CB752ED5B5E842FF82F8D90C0471AA4CDC8B251884BD532CBB287EB6",
             "sourceCopy": true
         },
         {
@@ -321,7 +321,7 @@
         },
         {
             "path": "src/test/java/si/ladja/xaerofleet/client/StormLayerTest.java",
-            "sha256": "143A95D532BE542FD8E9B50969D9341399525B44F1439828B1CD44597EF73D2C",
+            "sha256": "141E6FD3957645D1072ADE6A6E5447581D560C56EC7DA5BEC5EEAAF87F1AF179",
             "sourceCopy": true
         },
         {
@@ -368,6 +368,36 @@
             "path": "src/test/java/si/ladja/xaerofleet/storm/StormRulesTest.java",
             "sha256": "CA051DCE9FC5C8E0839C5558C792E36059133CB2DA9A1E86023888BB2ED10FD1",
             "sourceCopy": true
+        },
+        {
+            "path": "gradle/wrapper/gradle-wrapper.jar",
+            "sha256": "2DB75C40782F5E8BA1FC278A5574BAB070ADCCB2D21CA5A6E5ED840888448046",
+            "sourceCopy": false
+        },
+        {
+            "path": "gradle/wrapper/gradle-wrapper.properties",
+            "sha256": "FF27F2701F204C648A4322FCC1CBD1126764F9538D59C06532D014EAF7FF2B08",
+            "sourceCopy": false
+        },
+        {
+            "path": "gradlew",
+            "sha256": "C07475B363508DBE7CF7D1DED1B31F6D44BB97D98D069A455AB862B1FB9B25F0",
+            "sourceCopy": false
+        },
+        {
+            "path": "gradlew.bat",
+            "sha256": "57931B17DD228E5C24DAC90E815D0BF82477E831A4618DFAB4136F5446B42A9F",
+            "sourceCopy": false
+        },
+        {
+            "path": "libs/XaerosWorldMap_1.34.1_Forge_1.12.jar",
+            "sha256": "3625E007BB2286B78846D2EA57565C76AC58B672CCA5F8556B6B5599A2100031",
+            "sourceCopy": false
+        },
+        {
+            "path": "libs/XaerosWorldMap_1.37.8_Forge_1.12.jar",
+            "sha256": "7FCE3BD3AE8EF1FE7337AD8CF6F0441D6A7DEE1348F9BF3E23F9EDC97163220B",
+            "sourceCopy": false
         }
     ]
 }

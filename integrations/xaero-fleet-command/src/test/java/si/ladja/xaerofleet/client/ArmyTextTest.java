@@ -1,0 +1,32 @@
+package si.ladja.xaerofleet.client;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class ArmyTextTest {
+    @Test public void repliesBecomeSentences() {
+        assertEquals("rdeci: marching to -260, 432",
+                ArmyText.reply("RWARMY move rdeci dim=0 target=-259.6887072808321,66.0,431.760029717682 shape=x"));
+        assertEquals("modri: army created",ArmyText.reply("RWARMY created modri"));
+        assertEquals("modri: halted",ArmyText.reply("cancelled modri"));
+        assertEquals("rdeci: 12 NPCs recruited",ArmyText.reply("RWARMY assigned rdeci npcs=12 changed=12"));
+        assertEquals("rdeci-2: marching to 1, 2 (4 split from rdeci)",
+                ArmyText.reply("split rdeci -> rdeci-2 members=4; move rdeci-2 dim=0 target=1.0,64.0,2.0"));
+        assertEquals("create needs an operator",ArmyText.reply("RWARMY create needs an operator"));
+    }
+    @Test public void splitArmyKeepsParentColourAndStatesHaveWords() {
+        assertEquals(ArmyText.colour("North"),ArmyText.colour("north-2"));
+        assertEquals(0xFF3E8EF7,ArmyText.colour("modri"));
+        assertEquals(0xFFE5484D,ArmyText.colour("Red-3"));
+        assertTrue(ArmyText.quiet("RWARMY member Divina dim=0 at 1 2 3"));
+        assertTrue(ArmyText.quiet("RWARMY info rdeci owner=x"));
+        assertFalse(ArmyText.quiet("RWARMY created konjenica"));
+        assertFalse(ArmyText.quiet("RWARMY move rdeci dim=0 target=1,2,3"));
+        assertEquals("Marching",ArmyText.state("MOVING"));
+        assertEquals("Holding",ArmyText.state("NONE"));
+        assertTrue(ArmyText.active("JOINING"));
+        assertFalse(ArmyText.active("ARRIVED"));
+        assertEquals("Free for all",ArmyText.shape("FREEFORALL"));
+        assertEquals("Legion",ArmyText.shape("LEGIJA"));
+    }
+}

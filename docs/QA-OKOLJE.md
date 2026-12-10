@@ -1,0 +1,46 @@
+# QA okolje za preigravanje (zemljevid in vojske)
+
+Ločeno od nočnega kontrolerja in meritev: dev odjemalec, v katerem se mod uporablja tako kot igralec
+(enoigralski svet, creative, cheats), z zemljevidom Xaero in mostom za vojske. Namen: najti estetske in
+funkcionalne napake uporabniškega vmesnika, ne meriti zmogljivosti.
+
+## Zagon
+
+```powershell
+./qa-igra.ps1 -BuildMap -Scenarij bojisce
+```
+
+- `-BuildMap` zgradi modul zemljevida iz `../advantura_estetika_mod/xaero-winter-storm` (Java 21, Gradle 8,
+  s `tools/gradle8-brez-ciscenja.gradle`, da Gradle 8 ne pobriše Gradle 4.9 odvisnosti CNPC v skupnem
+  `~/.gradle`). Brez stikala uporabi zadnji zgrajeni jar.
+- `-Scenarij bojisce` izvede `tools/qa/bojisce.txt`: odpre (ali ustvari) svet `QA Bojisce`, postavi vojske
+  `rdeci` (12), `modri` (12), `rezerva` (6) in odpre zemljevid v načinu Armies.
+- `-Online` le enkrat, če v predpomnilniku manjka odvisnost.
+
+Odjemalec teče v `dev/run-qa` (ni v gitu) z `RwArmies=1, RwCommandStaff=1`, igralec `QA_Poveljnik`.
+V `dev/run-qa/mods` skripta položi: deobfuskiran Xaero World Map 1.37.8 (SRG jar v dev okolju pade),
+objavljeni (SRG) jar `xaerofleetcommand` (njegov `-dev` jar ima druge MCP preslikave) in QA konzolo.
+
+## QA konzola (samo QA jar, nikoli pri igralcih)
+
+Konzola bere `dev/run-qa/qa/ukazi.txt` (datoteko po branju izbriše) in en ukaz na tik zapiše v
+`dev/run-qa/qa/izhod.txt` skupaj z vsem klepetom. Tako agent zanesljivo daje ukaze tudi takrat, ko tipkanje
+v okno LWJGL ne deluje.
+
+| Ukaz | Pomen |
+| --- | --- |
+| `/ukaz ...` | pošlje ukaz v klepet (npr. `/rwarmy list`) |
+| `!wait N` | počaka N tikov |
+| `!load Svet` | odpre svet (manjkajočega ustvari: creative, cheats, seme QA sveta) |
+| `!map`, `!mode 3`, `!close` | odpre zemljevid, način Armies, zapre zaslon |
+| `!centre x z` | premakne pogled zemljevida |
+| `!dump` | izpiše oznake vojsk, kot jih vidi zemljevid |
+| `!shot ime` | posnetek zaslona v `dev/run-qa/screenshots/ime.png` |
+| `!echo besedilo`, `!quit` | zapis v izhod, čist izhod iz igre |
+
+Klike na zemljevidu (izbira, desni klik za pohod, gumbi) agent izvaja z računalniškim nadzorom celotnega
+zaslona; okno Minecrafta je treba povečati (dvoklik na naslovno vrstico).
+
+## Ugotovitve in popravki (10. 12. 2026)
+
+Glej `docs/QA-UGOTOVITVE.md`.

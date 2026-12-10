@@ -1,0 +1,126 @@
+package si.ladja.xaerofleet.qa;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Date;
+import java.util.Deque;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.ScreenShotHelper;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import si.ladja.xaerofleet.client.ArmyClient;
+import si.ladja.xaerofleet.client.MapMode;
+import si.ladja.xaerofleet.client.xaero.MapViewTransform;
+import si.ladja.xaerofleet.network.ArmyMarker;
+import xaero.map.gui.GuiMap;
+
+/**
+ * QA console for playing the army map by hand or by an agent (development only, separate QA jar).
+ * Reads {@code <game>/qa/ukazi.txt} (taken and deleted), runs one line per tick and appends results and
+ * chat to {@code <game>/qa/izhod.txt}. Lines: {@code /command}, {@code !wait ticks}, {@code !map},
+ * {@code !mode 0-3}, {@code !load world-folder}, {@code !close}, {@code !shot name}, {@code !dump}, {@code !centre x z}, {@code !echo text}.
+ */
+@Mod(modid="armyqa",name="Army QA console",version="1",clientSideOnly=true,dependencies="required-after:xaerofleetcommand")
+public final class ArmyQa {
+    private final Deque<String> queue=new ArrayDeque<>();
+    private int wait,poll;
+    private String shot;
+
+    @Mod.EventHandler public void init(FMLInitializationEvent event){
+        if(FMLCommonHandler.instance().getSide().isClient())MinecraftForge.EVENT_BUS.register(this);
+    }
+    private static File dir(){File d=new File(new File(".").getAbsoluteFile(),"qa");d.mkdirs();return d;}
+    private static void out(String line){
+        String stamp=new SimpleDateFormat("HH:mm:ss").format(new Date());
+        try{Files.write(new File(dir(),"izhod.txt").toPath(),Collections.singletonList(stamp+" "+line),StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE,StandardOpenOption.APPEND);}catch(IOException ignored){}
+    }
+    @SubscribeEvent public void chat(ClientChatReceivedEvent e){out("CHAT "+e.getMessage().getUnformattedText());}
+
+    @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
+        if(e.phase!=TickEvent.Phase.END)return;
+        if(++poll>=5){
+            poll=0;File in=new File(dir(),"ukazi.txt");
+            if(in.isFile()){
+                try{List<String> lines=Files.readAllLines(in.toPath(),StandardCharsets.UTF_8);Files.delete(in.toPath());
+                    for(String l:lines)if(!l.trim().isEmpty() && !l.trim().startsWith("#"))queue.add(l.trim());}
+                catch(IOException ex){out("ERR read "+ex);}
+            }
+        }
+        if(wait>0){wait--;return;}
+        String line=queue.poll();if(line==null)return;
+        try{run(line);}catch(RuntimeException ex){out("ERR "+line+" -> "+ex);}
+    }
+    private void run(String line){
+        Minecraft mc=Minecraft.getMinecraft();
+        String[] p=line.split("\\s+",2);String arg=p.length>1?p[1]:"";
+        if(line.startsWith("/")){
+            if(mc.player==null){out("ERR no player: "+line);return;}
+            mc.player.sendChatMessage(line);out("RUN "+line);return;
+        }
+        switch(p[0]){
+            case "!wait": wait=Integer.parseInt(arg.trim());return;
+            case "!echo": out("ECHO "+arg);return;
+            case "!load":
+                if(mc.world!=null){out("ERR already in a world");return;}
+                {
+                    // A missing world is made: creative, cheats on, the seed of the original QA world.
+                    String name=arg.trim();
+                    net.minecraft.world.WorldSettings made=null;
+                    if(!new File(new File(".","saves"),name).isDirectory()){
+                        made=new net.minecraft.world.WorldSettings(3051024567547162272L,net.minecraft.world.GameType.CREATIVE,
+                                true,false,net.minecraft.world.WorldType.DEFAULT).enableCommands();
+                    }
+                    mc.launchIntegratedServer(name,name,made);out("OK load "+name+(made!=null?" (new)":""));wait=made!=null?600:200;return;
+                }
+            case "!map":
+                mc.displayGuiScreen(new GuiMap(null,null,xaero.map.WorldMapSession.getCurrentSession().getMapProcessor(),mc.player));
+                out("OK map");return;
+            case "!mode": MapMode.setMode(Integer.parseInt(arg.trim()));out("OK mode "+arg);return;
+            case "!close": mc.displayGuiScreen(null);out("OK close");return;
+            case "!use": // right click with the held item, through the game's own key binding
+                net.minecraft.client.settings.KeyBinding.onTick(mc.gameSettings.keyBindUseItem.getKeyCode());
+                out("OK use");return;
+            case "!screen": out("SCREEN "+(mc.currentScreen==null?"none":mc.currentScreen.getClass().getName()));return;
+            case "!quit":
+                out("OK quit");
+                if(mc.world!=null){mc.world.sendQuittingDisconnectingPacket();mc.loadWorld(null);}
+                mc.shutdown();return;
+            case "!shot": shot=(arg.isEmpty()?"qa":arg)+".png";return;
+            case "!centre": {
+                String[] c=arg.trim().split("\\s+");
+                if(mc.currentScreen instanceof GuiMap){
+                    MapViewTransform v=MapViewTransform.read((GuiMap)mc.currentScreen);
+                    if(v!=null)v.centreOn((GuiMap)mc.currentScreen,Double.parseDouble(c[0]),Double.parseDouble(c[1]));
+                }
+                out("OK centre "+arg);return;
+            }
+            case "!dump":
+                out("DUMP markers="+ArmyClient.markers().size()+" selected="+ArmyClient.selection().size()+" screen="
+                        +(mc.currentScreen==null?"-":mc.currentScreen.getClass().getSimpleName())+" mode="+MapMode.current()
+                        +(mc.player==null?"":String.format(" player=%.1f,%.1f,%.1f",mc.player.posX,mc.player.posY,mc.player.posZ)));
+                for(ArmyMarker m:ArmyClient.markers())
+                    out("  "+m.name+" "+m.kind+" at "+m.x+","+m.y+","+m.z+" n="+m.members+" state="+m.state+" mode="+m.mode+" shape="+m.shape+" stance="+m.stance+(m.commandable?"":" view"));
+                return;
+            default: out("ERR unknown "+line);
+        }
+    }
+    @SubscribeEvent public void render(TickEvent.RenderTickEvent e){
+        if(e.phase!=TickEvent.Phase.END || shot==null)return;
+        Minecraft mc=Minecraft.getMinecraft();
+        ScreenShotHelper.saveScreenshot(new File(".").getAbsoluteFile(),shot,mc.displayWidth,mc.displayHeight,mc.getFramebuffer());
+        out("SHOT screenshots/"+shot);shot=null;
+    }
+}

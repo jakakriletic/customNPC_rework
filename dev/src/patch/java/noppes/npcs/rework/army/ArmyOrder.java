@@ -47,6 +47,10 @@ public final class ArmyOrder {
         return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, next, mode, stance);
     }
 
+    public ArmyOrder withMode(Mode next) {
+        return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, state, next, stance);
+    }
+
     public ArmyOrder withStance(Stance next) {
         return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, state, mode, next);
     }

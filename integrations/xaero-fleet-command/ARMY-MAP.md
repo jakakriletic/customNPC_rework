@@ -1,10 +1,15 @@
-# Armies on Xaero's World Map — v0.1.13
+# Armies on Xaero's World Map — v0.1.14
 
-Install the same `xaerofleetcommand-1.12.2-v0.1.13.jar` on client and server.
+Install the same `xaerofleetcommand-1.12.2-v0.1.14.jar` on client and server.
 The client needs Xaero's World Map; the server needs CustomNPC Rework with
 `RwArmies=1` and formations enabled. This module has no required CNPC/DaVinci
 dependency: without either provider its other features continue to work.
 Winter storm from v0.1.8-winter is included, also on installations upgraded from v0.1.7.
+
+v0.1.14 (QA pass): the open map no longer pauses single player (a small coremod; **Pause [P]** is
+the tactical pause), a roster panel lists every army with colour, men, state and formation, flags carry
+names and counts, march orders draw a dashed line to the target, replies show as short toasts, and the
+panel can make (**+ New army**), fill (**Recruit**: NPCs within 16 blocks) and remove (**Disband**) armies.
 
 Create and assign armies with the command staff or `/rwarmy`. When a visible army
 has a position in your current dimension, open Xaero's world map and choose

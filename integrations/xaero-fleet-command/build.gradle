@@ -3,7 +3,7 @@ plugins {
     id 'com.gtnewhorizons.retrofuturagradle' version '1.4.9'
 }
 group = 'si.ladja'
-version = '1.12.2-v0.1.13'
+version = '1.12.2-v0.1.14'
 base { archivesName = 'xaerofleetcommand' }
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(8) }
@@ -24,7 +24,7 @@ processResources {
     inputs.property 'wireVersion', '0.6.2-armies'
     filesMatching('mcmod.info') { expand version: '0.6.2-armies', mcversion: '1.12.2' }
 }
-jar { manifest { attributes 'Implementation-Version': project.version } }
+jar { manifest { attributes 'Implementation-Version': project.version, 'FMLCorePlugin': 'si.ladja.xaerofleet.core.FleetCorePlugin', 'FMLCorePluginContainsFMLMod': 'true' } }
 sourceSets {
     winterQa {
         java.srcDir 'src/qa/java'

@@ -1,0 +1,122 @@
+package si.ladja.xaerofleet.client;
+
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Player-facing words and colours for armies (v0.1.14 map UI); no server identity is derived from them. */
+public final class ArmyText {
+    private ArmyText(){}
+
+    /** Distinct heraldic colours, readable on both forest and water. */
+    private static final int[] PALETTE={
+        0xFFE5484D,0xFF3E8EF7,0xFFF5B83D,0xFF46C46B,0xFFB46CF0,0xFFFF8A3D,
+        0xFF2EC4C4,0xFFF06AB6,0xFFD9D9D9,0xFF8FBF3F,0xFF9E7BFF,0xFFC9853F};
+
+    /** The colour of an army: stable for its name; a split-off army ({@code name-2}) keeps its parent's colour. */
+    public static int colour(String army){
+        String base=army==null?"":army.toLowerCase(Locale.ROOT);
+        Matcher m=Pattern.compile("^(.*)-\\d+$").matcher(base);
+        if(m.matches() && !m.group(1).isEmpty())base=m.group(1);
+        // An army named after a colour (Slovene or English) wears it: "modri" is blue, "rdeci" red.
+        for(String[] w:COLOUR_WORDS)for(int i=1;i<w.length;i++)if(base.startsWith(w[i]))return PALETTE[Integer.parseInt(w[0])];
+        int h=0;for(int i=0;i<base.length();i++)h=h*31+base.charAt(i);
+        return PALETTE[Math.floorMod(h,PALETTE.length)];
+    }
+
+    private static final String[][] COLOUR_WORDS={
+        {"0","rde","red","crven"},{"1","mod","blue","plav"},{"2","rumen","yellow","zlat","gold"},{"3","zelen","green"},
+        {"4","vijol","purple","lila"},{"5","oran","orange"},{"6","turkiz","cyan","teal"},{"7","roza","pink"},
+        {"8","bel","white","siv","grey","gray"}};
+
+    /** Status lines of /rwarmy info and list: answers for the chat, not news for the map. */
+    public static boolean quiet(String raw){
+        String s=raw==null?"":raw.trim();
+        if(s.startsWith("RWARMY "))s=s.substring(7).trim();
+        return s.matches("(?i)^(info|member|list|army|tickets|freeforall-leg|march|squad)\\b.*");
+    }
+
+    /** The formation an army marches in: free-for-all is a move mode on the wire, not a shape. */
+    public static String formation(String mode,String shape){
+        return "FREEFORALL".equalsIgnoreCase(mode)?"FREEFORALL":shape;
+    }
+
+    /** A darker shade of the same colour for outlines and card backgrounds. */
+    public static int shade(int argb,float f){
+        int r=(int)(((argb>>16)&0xFF)*f),g=(int)(((argb>>8)&0xFF)*f),b=(int)((argb&0xFF)*f);
+        return (argb&0xFF000000)|(r<<16)|(g<<8)|b;
+    }
+
+    /** CNPC order state (ArmyOrder.State or NONE) in words. */
+    public static String state(String s){
+        switch(s==null?"":s.toUpperCase(Locale.ROOT)){
+            case "WAITING": return "Forming up";
+            case "JOINING": return "Regrouping";
+            case "MOVING": return "Marching";
+            case "ARRIVED": return "Arrived";
+            case "BLOCKED": return "Blocked";
+            case "CANCELLED": return "Halted";
+            default: return "Holding";
+        }
+    }
+    public static int stateColour(String s){
+        switch(s==null?"":s.toUpperCase(Locale.ROOT)){
+            case "WAITING": case "JOINING": case "MOVING": return 0xFFFFD54A;
+            case "ARRIVED": return 0xFF7FE08A;
+            case "BLOCKED": return 0xFFFF6B5E;
+            default: return 0xFFAEB8C2;
+        }
+    }
+    public static boolean active(String s){
+        String u=s==null?"":s.toUpperCase(Locale.ROOT);
+        return u.equals("WAITING") || u.equals("JOINING") || u.equals("MOVING");
+    }
+    public static String kind(String k){
+        if("main".equals(k))return "Main body";
+        if("last_known".equals(k))return "Last known position";
+        if("straggler".equals(k))return "Stragglers";
+        return "Detached group";
+    }
+    public static String shape(String s){
+        switch(s==null?"":s.toUpperCase(Locale.ROOT)){
+            case "LEGIJA": case "LEGION": return "Legion";
+            case "KOLONA": case "COLUMN": return "Column";
+            case "OBROC": case "RING": return "Ring";
+            case "ROJ": case "SWARM": return "Swarm";
+            case "FREEFORALL": return "Free for all";
+            default: return s==null || s.isEmpty() || s.equalsIgnoreCase("none")?"-":s.substring(0,1).toUpperCase(Locale.ROOT)+s.substring(1).toLowerCase(Locale.ROOT);
+        }
+    }
+    public static String stance(String s){
+        if(s==null)return "";
+        String u=s.toUpperCase(Locale.ROOT);
+        return u.startsWith("ENGAGE")?"Engage":u.startsWith("PASSIVE")?"Passive":"";
+    }
+
+    private static final Pattern MOVE=Pattern.compile("(?i)^move (\\S+).*?target=(-?[0-9.]+),(-?[0-9.]+),(-?[0-9.]+).*");
+    private static final Pattern NAMED=Pattern.compile("(?i)^(created|removed|stopped|stop|cancel(?:led)?|stance) (\\S+).*");
+
+    /** A CNPC reply ({@code RWARMY move rdeci dim=0 target=...}) as one short sentence. */
+    public static String reply(String raw){
+        if(raw==null)return "";
+        String s=raw.trim();
+        if(s.startsWith("RWARMY "))s=s.substring(7).trim();
+        Matcher split=Pattern.compile("(?i)^split (\\S+) -> (\\S+) members=(\\d+); (.*)").matcher(s);
+        if(split.matches())return reply(split.group(4))+" ("+split.group(3)+" split from "+split.group(1)+")";
+        Matcher m=MOVE.matcher(s);
+        if(m.matches())return m.group(1)+": marching to "+Math.round(Double.parseDouble(m.group(2)))+", "+Math.round(Double.parseDouble(m.group(4)));
+        m=NAMED.matcher(s);
+        if(m.matches()){
+            String verb=m.group(1).toLowerCase(Locale.ROOT);
+            String what=verb.startsWith("creat")?"army created":verb.startsWith("remov")?"army removed":verb.equals("stance")?"stance changed":"halted";
+            return m.group(2)+": "+what;
+        }
+        if(s.startsWith("assigned ")){
+            Matcher a=Pattern.compile("assigned (\\S+) npcs=(\\d+).*").matcher(s);
+            if(a.matches())return a.group(1)+": "+a.group(2)+" NPCs recruited";
+        }
+        // Unknown reply: drop key=value diagnostics, keep the words.
+        s=s.replaceAll("\\s+\\w+=\\S+","").trim();
+        return s.length()>90?s.substring(0,87)+"...":s;
+    }
+}

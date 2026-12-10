@@ -126,6 +126,20 @@ public final class ArmyMarches {
                 + " legs=" + r.legs + " totalPaths=" + r.totalPaths) + held;
     }
 
+    /**
+     * QA 10. 12.: like a Total War unit in a wood, a formation that cannot hold together (no complete path, men
+     * stuck behind trees, leg timeout) breaks ranks instead of stopping: the same order goes on as free-for-all,
+     * which reaches the goal through forest. Once per order; a free march that fails is really blocked.
+     */
+    private boolean loosen(ArmyRegistry reg, Army army, Run r, ArmyOrder order) {
+        if (order.mode == ArmyOrder.Mode.FREEFORALL) { return false; }
+        r.cancel(); runs.remove(army.key());
+        reg.order(army.name(), order.withMode(ArmyOrder.Mode.FREEFORALL).withState(ArmyOrder.State.MOVING));
+        ArmyWorldData.get(server).markDirty();
+        LogWriter.info("RWARMY loosen " + army.name() + " from=" + order.mode + " legs=" + r.legs);
+        return true;
+    }
+
     private void state(ArmyRegistry reg, String name, ArmyOrder.State state) {
         ArmyOrder order = reg.order(name);
         if (order.state != state) {
@@ -142,6 +156,21 @@ public final class ArmyMarches {
 
     public static boolean eligible(EntityNPCInterface npc) {
         return !npc.isDead && !npc.isKilled() && !npc.isRiding() && npc.ais.movementType != 1;
+    }
+
+    /**
+     * QA 10. 12.: /summon builds the NPC at (0,0,0) before moving it, so CNPC already fixes its home there and
+     * walks or teleports it back to the world origin a moment later. A fresh NPC whose home is the origin while
+     * it stands elsewhere takes the spot it was spawned on as its home.
+     */
+    @SubscribeEvent
+    public void join(net.minecraftforge.event.entity.EntityJoinWorldEvent e) {
+        if (e.getWorld().isRemote || !(e.getEntity() instanceof EntityNPCInterface)) { return; }
+        EntityNPCInterface npc = (EntityNPCInterface) e.getEntity();
+        net.minecraft.util.math.BlockPos here = new net.minecraft.util.math.BlockPos(npc);
+        if (net.minecraft.util.math.BlockPos.ORIGIN.equals(npc.ais.startPos()) && here.distanceSq(net.minecraft.util.math.BlockPos.ORIGIN) > 16) {
+            npc.ais.setStartPos(here);
+        }
     }
 
     @SubscribeEvent
@@ -192,7 +221,8 @@ public final class ArmyMarches {
                     r = build(army.name(), live, order);
                     runs.put(army.key(), r);
                     if (r.squads.isEmpty() && r.free == null) {
-                        state(reg, army.name(), ArmyOrder.State.BLOCKED); continue;
+                        if (!loosen(reg, army, r, order)) { state(reg, army.name(), ArmyOrder.State.BLOCKED); }
+                        continue;
                     }
                     if (order.stance == ArmyOrder.Stance.PASSIVE) {
                         passive.addAll(live);
@@ -225,7 +255,7 @@ public final class ArmyMarches {
             double slowest = Double.POSITIVE_INFINITY;
             boolean done = true, arrived = true;
             for (Squad s : r.squads) {
-                done &= s.isFinished(); arrived &= s.arrived();
+                done &= s.isFinished(); arrived &= s.arrived() || (!r.joining && !r.finalLeg && s.closeEnough(6));
                 slowest = Math.min(slowest, s.progress());
             }
             if (!r.joining) {
@@ -239,7 +269,9 @@ public final class ArmyMarches {
                     for (Squad s : r.squads) { s.cancelArmy(); }
                     r.squads.clear(); r.age = 0;
                     startLeg(army.name(), r, order);
-                    if (r.squads.isEmpty()) { state(reg, army.name(), ArmyOrder.State.BLOCKED); r.cancel(); }
+                    if (r.squads.isEmpty() && !loosen(reg, army, r, order)) {
+                        state(reg, army.name(), ArmyOrder.State.BLOCKED); r.cancel();
+                    }
                 } else if (done && !arrived && emptied(r)) {
                     // M11.6: a company lost every member to an unload; that waits for chunks, it is not a blocked
                     // path. The run is rebuilt once they tick again (a ticket or a player loads them).
@@ -248,7 +280,7 @@ public final class ArmyMarches {
                     stale.put(army.key(), frozen);
                     r.cancel(); runs.remove(army.key());
                     state(reg, army.name(), ArmyOrder.State.WAITING);
-                } else {
+                } else if (done && arrived || !loosen(reg, army, r, order)) {
                     state(reg, army.name(), done && arrived ? ArmyOrder.State.ARRIVED : ArmyOrder.State.BLOCKED);
                     r.cancel(); // timeout never implies arrival and never teleports
                 }
@@ -358,6 +390,7 @@ public final class ArmyMarches {
                         Math.hypot(npc.posX - groupX, npc.posZ - groupZ)));
                 double[] target = ArmyWaypoints.next(joinLeader.posX, joinLeader.posY, joinLeader.posZ,
                         x, leader.posY, z, CustomNpcs.NpcNavRange, joinLeader.getNavigator().getPathSearchRange());
+                if (target != null) { target[1] = ground(joinLeader.world, target[0], target[2], target[1]); }
                 PathTrack approach = target == null ? null : anchorPath(joinLeader.getNavigator(), target);
                 if (target == null) { run.cancel(); run.squads.clear(); return run; }
                 if (!complete(approach, target[0], target[1], target[2])) {
@@ -393,12 +426,22 @@ public final class ArmyMarches {
                 CustomNpcs.NpcNavRange, leader.getNavigator().getPathSearchRange());
         if (target == null) { LogWriter.info("RWARMY blocked " + army + " reason=invalid-range"); return; }
         run.finalLeg = ArmyWaypoints.finalLeg(target, order.x, order.y, order.z);
+        if (!run.finalLeg) { target[1] = ground(leader.world, target[0], target[2], target[1]); }
         LogWriter.info("RWARMY waypoint " + army + " from=" + leader.posX + "," + leader.posY + "," + leader.posZ
                 + " target=" + target[0] + "," + target[1] + "," + target[2] + " manhattan="
                 + ArmyWaypoints.distance(leader.posX, leader.posY, leader.posZ, target[0], target[1], target[2])
                 + " range=" + range + " final=" + run.finalLeg);
         PathTrack path = anchorPath(leader.getNavigator(), target);
         run.paths = 1; run.totalPaths++; run.legs++; run.remaining = distance;
+        // QA 10. 12.: in forest the search often ends a few blocks short of the waypoint. A partial path that
+        // brings the army clearly nearer its goal becomes this leg; the next leg searches on from its end.
+        if (!complete(path, target[0], target[1], target[2]) && path != null && !run.finalLeg) {
+            double left = ArmyWaypoints.distance(path.endX(), path.endY(), path.endZ(), order.x, order.y, order.z);
+            if (distance - left >= 4) {
+                target = new double[] {path.endX(), path.endY(), path.endZ()};
+                LogWriter.info("RWARMY waypoint " + army + " partial end=" + target[0] + "," + target[1] + "," + target[2]);
+            }
+        }
         if (!complete(path, target[0], target[1], target[2])) {
             LogWriter.info("RWARMY blocked " + army + " reason=no-complete-path ticks=" + leader.ticksExisted
                     + " onGround=" + leader.onGround + " updateAI=" + leader.updateAI
@@ -481,6 +524,18 @@ public final class ArmyMarches {
                     + " freshEnd=" + (fresh == null ? "null" : fresh.endX() + "," + fresh.endY() + "," + fresh.endZ()));
         }
         return fresh;
+    }
+
+    /**
+     * QA 10. 12.: a waypoint between start and goal got a height interpolated between the two, often metres
+     * above or below the real terrain, so a good path to it counted as incomplete and the army stood "blocked"
+     * in any hilly forest. A waypoint stands on the ground (leaves and plants do not count).
+     */
+    static double ground(World world, double x, double z, double fallback) {
+        net.minecraft.util.math.BlockPos column = new net.minecraft.util.math.BlockPos(x, fallback, z);
+        if (!world.isBlockLoaded(column)) { return fallback; }
+        net.minecraft.util.math.BlockPos top = world.getTopSolidOrLiquidBlock(column);
+        return top.getY() > 0 ? top.getY() : fallback;
     }
 
     private static boolean complete(PathTrack path, double x, double y, double z) {

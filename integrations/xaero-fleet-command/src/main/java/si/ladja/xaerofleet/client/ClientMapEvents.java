@@ -588,7 +588,7 @@ public final class ClientMapEvents {
         MapModeSwitch sw = MapModeSwitch.layout(map.width,
                 font.getStringWidth(MapModeSwitch.WORLD_LABEL), font.getStringWidth(MapModeSwitch.SHIP_LABEL),
                 font.getStringWidth(MapModeSwitch.STORM_LABEL), map.width >= 450 ? PANEL_RIGHT + 8 : 4);
-        if (ArmyClient.available() && XaeroFleetCommandMod.serverSupportsArmies()) {
+        if ((ArmyClient.available() || MapMode.isArmyMap()) && XaeroFleetCommandMod.serverSupportsArmies()) {
             sw = MapModeSwitch.layout(map.width,
                     font.getStringWidth(MapModeSwitch.WORLD_LABEL), font.getStringWidth(MapModeSwitch.SHIP_LABEL),
                     font.getStringWidth(MapModeSwitch.STORM_LABEL), font.getStringWidth(MapModeSwitch.ARMY_LABEL),

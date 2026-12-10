@@ -703,6 +703,24 @@ public final class Squad {
         return true;
     }
 
+    /**
+     * QA 10. 12.: good enough to start the next leg of a long march: the company finished with a reachable goal
+     * and most members stand within {@code tolerance} blocks of their slots (horizontally: on a slope a slot can sit
+     * metres above the man who stands right under it). A few men off their slot after a forest leg used to stop the
+     * whole army as "blocked"; the next leg collects them.
+     */
+    public boolean closeEnough(double tolerance) {
+        if (!finished || planner.goalUnreachable() || alive == 0) { return false; }
+        int count = 0, near = 0;
+        for (int i = 0; i < members.length; i++) {
+            EntityNPCInterface npc = members[i];
+            if (npc == null || !eligible[i]) { continue; }
+            count++;
+            if (Math.hypot(npc.posX - planner.targetX[i], npc.posZ - planner.targetZ[i]) <= tolerance) { near++; }
+        }
+        return count > 0 && near * 2 > count;
+    }
+
     boolean contains(EntityNPCInterface npc) {
         for (EntityNPCInterface m : members) {
             if (m == npc) {

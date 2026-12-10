@@ -2,7 +2,9 @@ package si.ladja.xaerofleet.client;
 
 import java.util.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.fml.common.eventhandler.*;
@@ -15,111 +17,352 @@ import si.ladja.xaerofleet.client.xaero.MapViewTransform;
 import si.ladja.xaerofleet.network.*;
 import xaero.map.gui.GuiMap;
 
-/** Same map gestures as the fleet, with army-only identity and formation settings. */
+/**
+ * The army command map (v0.1.14 UI): a roster of armies in their colours, formation/speed/stance controls,
+ * visible march targets, tactical pause and army creation/recruiting, on top of the v0.1.13 gestures
+ * (click a flag, double click its army, Ctrl+drag box, right click to move).
+ */
 public final class ArmyMapLayer {
     private MapViewTransform view;
-    private int ticks=40,shape=4;
+    private int ticks=40,shape=4,scroll;
     private double speed=1.0,boxX,boxY;
-    private boolean engage=true,boxing,add,tookPress,tookRight,emptyPress;
+    private boolean engage=true,boxing,add,tookPress,tookRight,emptyPress,naming;
     private double pressX,pressY;
     private UUID lastClick;
-    private long lastClickAt,lastOrder;
-    private final Map<UUID,double[]> targets=new HashMap<>();
-    private static final String[] SHAPES={"Legion","Column","Ring","Swarm","Free for all"};
-    private static final int COLOR=0xFF9BE38A;
+    private String lastCard="",pendingArmy="",confirmDisband="";
+    private long lastClickAt,lastOrder,lastCardAt,confirmAt;
+    private final StringBuilder nameBuf=new StringBuilder();
+    /** Last requested destination per army (lower-case name): x, z, time set. Shown until the army stops marching. */
+    private final Map<String,double[]> targets=new HashMap<>();
+    private static final String[] SHAPE_SHORT={"Legion","Column","Ring","Swarm","Free"};
+    /** Button order in the formation row: Free first, as it is the default and most robust move. */
+    private static final int[] SHAPE_ORDER={4,0,1,2,3};
+    private static final int PANEL_W=192,PX=6,PY=30;
+    private static final int GOLD=0xFFFFD54A,TEXT=0xFFE8EEF2,DIM=0xFF9AA7B4,BG=0xE0141B22,CARD=0xC0222C36,EDGE=0x50FFFFFF;
+    private int px1=PX+PANEL_W,py1=200;
+    private final List<int[]> buttons=new ArrayList<>();   // x0,y0,x1,y1,id (negative: disabled)
+    private final Map<Integer,String> tips=new HashMap<>();
+    private final List<Object[]> cards=new ArrayList<>();  // int[]{x0,y0,x1,y1}, String army
 
+    // ------------------------------------------------------------------ lifecycle
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;
-        if(++ticks>=40 && Minecraft.getMinecraft().currentScreen instanceof GuiMap
-                && XaeroFleetCommandMod.serverSupportsArmies() && MapViewTransform.isSupported()){
+        boolean open=Minecraft.getMinecraft().currentScreen instanceof GuiMap;
+        if(++ticks>=20 && open && XaeroFleetCommandMod.serverSupportsArmies() && MapViewTransform.isSupported()){
             ticks=0;FleetNetwork.CHANNEL.sendToServer(new ArmyRequest());
         }
-        if(!ArmyClient.available() && MapMode.isArmyMap())MapMode.setMode(0);
-        if(!MapMode.isArmyMap())boxing=tookPress=tookRight=emptyPress=false;
-        targets.keySet().retainAll(ArmyClient.commandable());
+        if(!MapMode.isArmyMap()){boxing=tookPress=tookRight=emptyPress=false;naming=false;}
+        // A march target goes when its army stops marching (some time after the order, so a late snapshot does not clear it).
+        long now=System.currentTimeMillis();
+        for(Iterator<Map.Entry<String,double[]>> it=targets.entrySet().iterator();it.hasNext();){
+            Map.Entry<String,double[]> t=it.next();
+            if(now-(long)t.getValue()[2]<4000)continue;
+            boolean marching=false,seen=false;
+            for(ArmyMarker m:ArmyClient.markers()){
+                String n=m.name.toLowerCase(Locale.ROOT);
+                if(n.equals(t.getKey()) || n.startsWith(t.getKey()+"-")){seen=true;marching|=ArmyText.active(m.state);}
+            }
+            if(seen && !marching)it.remove();
+        }
+        if(!pendingArmy.isEmpty())for(ArmyMarker m:ArmyClient.markers())if(m.name.equalsIgnoreCase(pendingArmy)){pendingArmy="";break;}
     }
     @SubscribeEvent public void open(GuiOpenEvent e){
-        view=null;boxing=tookPress=tookRight=emptyPress=false;
-        if(!(e.getGui() instanceof GuiMap))targets.clear();
+        view=null;boxing=tookPress=tookRight=emptyPress=false;naming=false;
+        if(e.getGui() instanceof GuiMap)ticks=40;     // ask for armies on the first tick, not after a second
+        else MapPause.reset();                        // closing the map never leaves the game paused
     }
     @SubscribeEvent public void disconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent e){
-        Minecraft.getMinecraft().addScheduledTask(()->{ArmyClient.clear();targets.clear();view=null;});
+        Minecraft.getMinecraft().addScheduledTask(()->{ArmyClient.clear();targets.clear();view=null;pendingArmy="";});
     }
-    /** Single player runs the same jar on its integrated server, where FML may not report the remote version. */
+    /** CNPC answers commands sent from this panel in chat, which the map hides: repeat them on the map. */
+    @SubscribeEvent public void chat(ClientChatReceivedEvent e){
+        if(!(Minecraft.getMinecraft().currentScreen instanceof GuiMap) || !MapMode.isArmyMap())return;
+        String text=e.getMessage().getUnformattedText();
+        if(!text.startsWith("RWARMY") || ArmyText.quiet(text))return;
+        String lower=text.toLowerCase(Locale.ROOT);
+        boolean bad=lower.contains("needs")||lower.contains("invalid")||lower.contains("unknown")||lower.contains("no npc")
+                ||lower.contains("exists")||lower.contains("denied")||lower.contains(" not ");
+        MapToast.show(ArmyText.reply(text),bad?MapToast.BAD:MapToast.GOOD);
+    }
     private static boolean freeForAll(){
         return XaeroFleetCommandMod.serverSupportsFreeForAll() || Minecraft.getMinecraft().isIntegratedServerRunning();
     }
-    private boolean active(){return MapMode.isArmyMap() && ArmyClient.available() && XaeroFleetCommandMod.serverSupportsArmies();}
+    private boolean active(){return MapMode.isArmyMap() && XaeroFleetCommandMod.serverSupportsArmies();}
+
+    // ------------------------------------------------------------------ roster model
+    /** One row per army: its flags summed, the state of its main body. */
+    private static final class Row{String name;int members,flags;String state="NONE",shape="",stance="",owner="";boolean command,loaded;ArmyMarker main;}
+    private List<Row> roster(int dimension){
+        Map<String,Row> rows=new LinkedHashMap<>();
+        for(ArmyMarker m:ArmyClient.markers()){
+            if(m.dimension!=dimension)continue;
+            Row r=rows.computeIfAbsent(m.name.toLowerCase(Locale.ROOT),k->{Row n=new Row();n.name=m.name;return n;});
+            if(!"last_known".equals(m.kind)){r.members+=m.members;r.loaded=true;}
+            r.flags++;r.command|=m.commandable;r.owner=m.owner;
+            if(r.main==null || "main".equals(m.kind)){r.main=m;r.state=m.state;r.shape=ArmyText.formation(m.mode,m.shape);r.stance=m.stance;}
+        }
+        List<Row> out=new ArrayList<>(rows.values());
+        out.sort((a,b)->a.command!=b.command?(a.command?-1:1):a.name.compareToIgnoreCase(b.name));
+        return out;
+    }
+    private boolean armySelected(String name){
+        Set<UUID> flags=ArmyClient.armyFlags(name);
+        if(flags.isEmpty())return false;
+        for(UUID id:flags)if(!ArmyClient.selection().contains(id))return false;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ drawing
     @SubscribeEvent(priority=EventPriority.LOW) public void draw(GuiScreenEvent.DrawScreenEvent.Post e){
         if(!(e.getGui() instanceof GuiMap) || !active())return;
         GuiMap map=(GuiMap)e.getGui();view=MapViewTransform.read(map);if(view==null)return;
-        Minecraft mc=Minecraft.getMinecraft();double mx=Mouse.getX()/view.guiScale,my=(mc.displayHeight-Mouse.getY()-1)/view.guiScale;
+        Minecraft mc=Minecraft.getMinecraft();FontRenderer font=mc.fontRenderer;
+        double mx=Mouse.getX()/view.guiScale,my=(mc.displayHeight-Mouse.getY()-1)/view.guiScale;
+        long now=System.currentTimeMillis();
+        px1=PX+PANEL_W;py1=map.height-62;   // clear of Xaero's buttons at the bottom left
+        boolean overPanel=panel(mx,my);
+
+        // March targets first, under the flags.
+        double phase=(now%1000)/1000.0*8;
+        for(Map.Entry<String,double[]> t:targets.entrySet()){
+            double tx=view.screenX(t.getValue()[0]),ty=view.screenY(t.getValue()[1]);
+            int colour=ArmyText.colour(t.getKey());
+            boolean sel=armySelected(t.getKey());
+            for(ArmyMarker m:ArmyClient.markers()){
+                String n=m.name.toLowerCase(Locale.ROOT);
+                if(m.dimension!=view.dimension || "last_known".equals(m.kind) || !(n.equals(t.getKey()) || n.startsWith(t.getKey()+"-")))continue;
+                // A dark solid underlay keeps the dashed march line readable on grass, sand and snow.
+                MapDraw.line(view.screenX(m.x),view.screenY(m.z),tx,ty,(float)(view.guiScale*(sel?3.0:2.2)),sel?0x90000000:0x60000000,0,0);
+                MapDraw.line(view.screenX(m.x),view.screenY(m.z),tx,ty,(float)(view.guiScale*(sel?1.5:1.0)),MapDraw.withAlpha(colour,sel?0.95F:0.6F),5,-phase);
+            }
+            double pulse=sel?Math.sin(now/220.0)*1.5:0;
+            MapDraw.ring(tx,ty,8+pulse,(float)view.guiScale,MapDraw.withAlpha(0xFF000000,0.5F));
+            MapDraw.ring(tx,ty,7+pulse,(float)view.guiScale,MapDraw.withAlpha(colour,sel?1F:0.7F));
+            MapDraw.rect(tx-1,ty-4,tx+1,ty+4,colour);MapDraw.rect(tx-4,ty-1,tx+4,ty+1,colour);
+        }
+        // Aim preview: where a right click would send the selection.
+        if(!ArmyClient.selection().isEmpty() && !overPanel && my>28 && !boxing){
+            double cx=0,cz=0;int n=0;
+            for(ArmyMarker m:ArmyClient.selectedFlags())if(m.dimension==view.dimension){cx+=m.x;cz+=m.z;n++;}
+            if(n>0){
+                MapDraw.line(view.screenX(cx/n),view.screenY(cz/n),mx,my,(float)view.guiScale,0x70FFFFFF,3,0);
+                MapDraw.ring(mx,my,6,(float)view.guiScale,0xA0FFFFFF);
+            }
+        }
+
+        // Flags.
         ArmyMarker hover=null;
         for(ArmyMarker m:ArmyClient.markers()){
             if(m.dimension!=view.dimension)continue;
             int x=view.screenX(m.x),y=view.screenY(m.z);
-            if(x<2 || x>map.width-20 || y<25 || y>map.height-32)continue;
+            if(x<2 || x>map.width-20 || y<30 || y>map.height-32)continue;
+            if(x>=PX-4 && x<=px1+4 && y>=PY-10 && y<=py1+10)continue;
             UUID id=ArmyClient.flagId(m);boolean selected=ArmyClient.selection().contains(id);
-            double[] target=targets.get(id);
-            if(selected && target!=null)MapDraw.line(x,y,view.screenX(target[0]),view.screenY(target[1]),1,0x709BE38A,0,0);
-            int color=selected?0xFFFFD54A:m.commandable?COLOR:0xFF9AA7BB;
             boolean main="main".equals(m.kind),known="last_known".equals(m.kind);
-            int size=main?9:6;
-            // A pole and rectangular flag; smaller flags distinguish detached clusters.
-            MapDraw.rect(x-1,y-7,x+1,y+8,color);MapDraw.frame(x+1,y-7,x+size,y-1,1,color);
-            if(!known)MapDraw.rect(x+2,y-6,x+size-1,y-2,color);
-            mc.fontRenderer.drawStringWithShadow(known?"?":Integer.toString(m.members),x+size+2,y-6,color);
-            if(selected)MapDraw.frame(x-4,y-10,x+size+3,y+10,1,color);
-            if(!panel(mx,my) && Math.abs(mx-x)<16 && Math.abs(my-y)<12)hover=m;
+            int colour=m.commandable?ArmyText.colour(m.name):0xFF8A949E;
+            int bw=main?16:11,bh=main?10:7;
+            if(selected){
+                double pulse=2+Math.sin(now/180.0)*1.2;
+                MapDraw.brackets(x+bw/2.0,y-2,bw/2.0+5+pulse,4,1,GOLD);
+            }
+            // Pole with a dark edge, then the banner in the army colour.
+            MapDraw.rect(x-1.5,y-bh-3,x+1.5,y+5,0xC0000000);
+            MapDraw.rect(x-0.5,y-bh-2,x+0.5,y+4,0xFFE0D8C0);
+            MapDraw.rect(x+0.5,y-bh-3,x+bw+1.5,y+1,0xC0000000);
+            if(known)MapDraw.frame(x+1,y-bh-2,x+bw+1,y,1,colour);
+            else MapDraw.rect(x+1,y-bh-2,x+bw+1,y,colour);
+            String count=known?"?":Integer.toString(m.members);
+            int cw=font.getStringWidth(count);
+            if(main && !known && cw<=bw-2)font.drawString(count,x+1+(bw-cw)/2+1,y-bh-1,0xFF101010);
+            else font.drawStringWithShadow(count,x+bw+3,y-bh-1,TEXT);
+            if(main && !known){
+                String label=m.name;int lw=font.getStringWidth(label);
+                int lx=x+bw/2-lw/2,ly=y-bh-14;
+                MapDraw.rect(lx-2,ly-1,lx+lw+2,ly+9,0xA0000000);
+                font.drawStringWithShadow(label,lx,ly,selected?GOLD:colour);
+            }
+            if("BLOCKED".equalsIgnoreCase(m.state))font.drawStringWithShadow("!",x-6,y-bh-1,0xFFFF5040);
+            if(!overPanel && Math.abs(mx-x-bw/2.0)<bw/2.0+5 && my>y-bh-5 && my<y+6)hover=m;
         }
         if(boxing){
             if(!Mouse.isButtonDown(0))boxing=false;
-            else MapDraw.frame(boxX,boxY,mx,my,1,0xFFFFD54A);
+            else {MapDraw.rect(boxX,boxY,mx,my,0x20FFD54A);MapDraw.frame(boxX,boxY,mx,my,1,GOLD);}
         }
-        MapDraw.rect(6,27,174,204,0xE6192532);
-        text(mc,"ARMIES "+ArmyClient.selection().size()+"/16",12,33,COLOR);
-        text(mc,"Click flag; 2x whole army",12,46,0xDDE4E8);
-        if(shape==4 && !freeForAll())shape=0;
-        button(mc,0,"Shape: "+SHAPES[shape]);button(mc,1,"Speed: "+speed);
-        button(mc,2,"New order: "+(engage?"Engage":"Passive"));
-        button(mc,3,"Apply stance to selection");button(mc,4,"Stop selection [X]");
-        text(mc,"Right click: move; Ctrl+drag: box",12,160,0xBCC8D0);
-        text(mc,"Ctrl+A all; Ctrl+1..9 save",12,172,0xBCC8D0);
-        text(mc,"1..9 recall; Space centre",12,184,0xBCC8D0);
-        text(mc,"Line = last requested destination",12,195,0xBCC8D0);
-        if(hover!=null){
-            List<String> lines=Arrays.asList(hover.name+" / "+hover.owner,hover.kind+": "+hover.members+" (army loaded "+hover.loaded+")",
-                    hover.state+" "+hover.mode+" "+hover.shape+" "+hover.stance,
-                    "Omitted: "+hover.omittedClusters+" clusters / "+hover.omittedMembers+" members",
-                    "Last seen: "+hover.lastSeen+(hover.commandable?" / command":" / view only"));
-            net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(lines,(int)mx,(int)my,map.width,map.height,300,mc.fontRenderer);
+        if(MapPause.paused()){
+            String p="PAUSED  -  P to resume";int w=font.getStringWidth(p);
+            MapDraw.rect(map.width/2-w/2-8,30,map.width/2+w/2+8,44,0xD0402020);
+            font.drawStringWithShadow(p,map.width/2-w/2,33,0xFFFFE0A0);
+        }
+        drawPanel(mc,map,mx,my);
+        if(hover!=null)tooltip(mc,map,hover,mx,my);
+    }
+
+    private void drawPanel(Minecraft mc,GuiMap map,double mx,double my){
+        FontRenderer font=mc.fontRenderer;
+        buttons.clear();tips.clear();cards.clear();
+        MapDraw.rect(PX,PY,px1,py1,BG);
+        MapDraw.frame(PX,PY,px1,py1,1,EDGE);
+        MapDraw.rect(PX,PY,px1,PY+14,0x40FFD54A);
+        font.drawStringWithShadow("ARMIES",PX+6,PY+3,GOLD);
+        int sel=ArmyClient.selection().size();
+        String s=sel==0?"none selected":sel+" selected";
+        font.drawStringWithShadow(s,px1-6-font.getStringWidth(s),PY+3,sel==0?DIM:TEXT);
+
+        // Orders block at the bottom, roster fills the rest.
+        int ordersTop=py1-100;
+        List<Row> rows=roster(view.dimension);
+        int rowH=22,top=PY+18,visible=Math.max(1,(ordersTop-6-top)/rowH);
+        int extra=pendingArmy.isEmpty()?0:1;
+        scroll=Math.max(0,Math.min(scroll,Math.max(0,rows.size()+extra-visible)));
+        if(rows.isEmpty() && pendingArmy.isEmpty()){
+            font.drawStringWithShadow("No armies here yet.",PX+6,top+4,DIM);
+            font.drawStringWithShadow("+ New army, then Recruit",PX+6,top+16,DIM);
+            font.drawStringWithShadow("enlists NPCs near you.",PX+6,top+26,DIM);
+        }
+        int y=top;
+        for(int i=scroll;i<rows.size() && y+rowH<=ordersTop-4;i++,y+=rowH){
+            Row r=rows.get(i);boolean picked=armySelected(r.name);
+            int colour=r.command?ArmyText.colour(r.name):0xFF8A949E;
+            boolean hov=mx>=PX+4 && mx<px1-4 && my>=y && my<y+rowH-2;
+            MapDraw.rect(PX+4,y,px1-4,y+rowH-2,picked?0xC0403A20:hov?0xC0303B47:CARD);
+            MapDraw.rect(PX+4,y,PX+7,y+rowH-2,colour);
+            if(picked)MapDraw.frame(PX+4,y,px1-4,y+rowH-2,1,GOLD);
+            font.drawStringWithShadow(r.name,PX+11,y+2,picked?GOLD:TEXT);
+            String n=!r.loaded?"far away":r.members+" men"+(r.flags>1?" / "+r.flags+" groups":"");
+            font.drawStringWithShadow(n,px1-8-font.getStringWidth(n),y+2,DIM);
+            String line=ArmyText.state(r.state);
+            if(ArmyText.active(r.state)||"ARRIVED".equalsIgnoreCase(r.state))line+=" - "+ArmyText.shape(r.shape);
+            if(!r.loaded)line="Not loaded - last seen";
+            if(!r.command)line="view only ("+r.owner+")";
+            font.drawStringWithShadow(line,PX+11,y+11,r.command?ArmyText.stateColour(r.state):DIM);
+            String st=ArmyText.stance(r.stance);
+            if(r.command && !st.isEmpty())font.drawStringWithShadow(st,px1-8-font.getStringWidth(st),y+11,st.equals("Engage")?0xFFFF9A7A:0xFF8AC8FF);
+            if(r.command)cards.add(new Object[]{new int[]{PX+4,y,px1-4,y+rowH-2},r.name});
+        }
+        if(!pendingArmy.isEmpty() && y+rowH<=ordersTop-4){
+            int colour=ArmyText.colour(pendingArmy);
+            MapDraw.rect(PX+4,y,px1-4,y+rowH-2,CARD);MapDraw.frame(PX+4,y,px1-4,y+rowH-2,1,0x80FFFFFF);
+            MapDraw.rect(PX+4,y,PX+7,y+rowH-2,colour);
+            font.drawStringWithShadow(pendingArmy+" (new)",PX+11,y+2,TEXT);
+            font.drawStringWithShadow("0 men - press Recruit",PX+11,y+11,DIM);
+        }
+        if(rows.size()+extra>visible){
+            String more=(scroll+1)+"-"+Math.min(rows.size()+extra,scroll+visible)+" of "+(rows.size()+extra)+"  (wheel)";
+            font.drawStringWithShadow(more,PX+6,ordersTop-10,DIM);
+        }
+
+        // Orders.
+        int x0=PX+5,w=PANEL_W-10;y=ordersTop;
+        MapDraw.rect(PX+1,y-2,px1-1,y-1,EDGE);
+        font.drawStringWithShadow("FORMATION",x0,y+1,DIM);
+        y+=11;
+        int bw=w/5;
+        for(int i=0;i<5;i++){
+            int sh=SHAPE_ORDER[i];
+            boolean enabled=sh!=4 || freeForAll();
+            button(mc,10+sh,x0+i*bw,y,x0+(i+1)*bw-2,y+14,SHAPE_SHORT[sh],shape==sh,enabled,mx,my);
+        }
+        tips.put(14,"Free for all: every soldier takes the shared route at his own pace and forms a legion at the target. Best on rough ground.");
+        tips.put(10,"Legion: companies march in a block.");tips.put(11,"Column: a long file, good on roads and through gaps.");
+        tips.put(12,"Ring: a circle around the target.");tips.put(13,"Swarm: a loose crowd.");
+        y+=17;
+        int half=w/2;
+        button(mc,20,x0,y,x0+16,y+14,"-",false,speed>0.5,mx,my);
+        String sp="speed x"+(speed==Math.floor(speed)?Integer.toString((int)speed):Double.toString(speed));int spw=font.getStringWidth(sp);
+        font.drawStringWithShadow(sp,x0+17+(half-36-spw)/2,y+3,TEXT);
+        button(mc,21,x0+half-18,y,x0+half-2,y+14,"+",false,speed<6,mx,my);
+        tips.put(20,"Slower march (min 0.5)");tips.put(21,"Faster march (max 6)");
+        button(mc,22,x0+half,y,x0+half+half/2-1,y+14,"Engage",engage,true,mx,my);
+        button(mc,23,x0+half+half/2+1,y,x0+w-2,y+14,"Passive",!engage,true,mx,my);
+        tips.put(22,"New orders: fight enemies met on the way.");tips.put(23,"New orders: ignore enemies and keep marching.");
+        y+=17;
+        boolean any=!ArmyClient.selection().isEmpty();
+        int third=w/3;
+        button(mc,30,x0,y,x0+third-2,y+14,"Stop [X]",false,any,mx,my);
+        button(mc,31,x0+third,y,x0+2*third-2,y+14,"Set stance",false,any,mx,my);
+        button(mc,32,x0+2*third,y,x0+w-2,y+14,MapPause.paused()?"Resume [P]":"Pause [P]",MapPause.paused(),mc.isSingleplayer(),mx,my);
+        tips.put(30,"Cancel the orders of the selected armies.");tips.put(31,"Apply Engage/Passive to the current orders of the selected armies.");
+        tips.put(32,"Tactical pause (single player): freeze the world while you plan.");
+        y+=17;
+        if(naming){
+            MapDraw.rect(x0,y,x0+w-60,y+14,0xFF0B0F14);MapDraw.frame(x0,y,x0+w-60,y+14,1,GOLD);
+            String t=nameBuf+((System.currentTimeMillis()/500)%2==0?"_":"");
+            font.drawStringWithShadow(nameBuf.length()==0?"army name"+t:t,x0+3,y+3,nameBuf.length()==0?DIM:TEXT);
+            button(mc,41,x0+w-58,y,x0+w-30,y+14,"OK",false,validName(nameBuf.toString()),mx,my);
+            button(mc,42,x0+w-28,y,x0+w-2,y+14,"Esc",false,true,mx,my);
+            tips.put(41,"Create the army (Enter). Letters, digits, _ and -, up to 32.");
+        }else{
+            String recruitFor=recruitTarget();
+            boolean confirm=!confirmDisband.isEmpty() && System.currentTimeMillis()-confirmAt<3000;
+            button(mc,40,x0,y,x0+third-2,y+14,"+ New army",false,true,mx,my);
+            button(mc,43,x0+third,y,x0+2*third-2,y+14,"Recruit",false,!recruitFor.isEmpty(),mx,my);
+            button(mc,44,x0+2*third,y,x0+w-2,y+14,confirm?"Sure?":"Disband",confirm,ArmyClient.names().size()==1,mx,my);
+            tips.put(40,"Create a new army (you become its owner).");
+            tips.put(43,recruitFor.isEmpty()?"Select one army (or create one) to recruit into.":"Enlist all NPCs within 16 blocks of you into "+recruitFor+".");
+            tips.put(44,"Remove the selected army (its NPCs stay, without an army). Click twice.");
+        }
+        y+=18;
+        font.drawStringWithShadow("RMB: move   Ctrl+drag: select",x0,y,DIM);
+        for(int[] b:buttons){
+            int id=b[4]<0?-b[4]-1:b[4];
+            if(mx>=b[0] && mx<b[2] && my>=b[1] && my<b[3] && tips.containsKey(id)){
+                List<String> lines=font.listFormattedStringToWidth(tips.get(id),180);
+                net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(lines,(int)mx,(int)my,map.width,map.height,200,font);
+            }
         }
     }
-    private static void text(Minecraft m,String text,int x,int y,int c){m.fontRenderer.drawStringWithShadow(text,x,y,c);}
-    private static boolean panel(double x,double y){return x>=6 && x<174 && y>=27 && y<204;}
-    private static void button(Minecraft mc,int i,String label){int y=60+i*19;MapDraw.rect(11,y,169,y+16,0x66354F60);text(mc,label,15,y+4,0xE3F2E0);}
+    private void button(Minecraft mc,int id,int x0,int y0,int x1,int y1,String label,boolean on,boolean enabled,double mx,double my){
+        boolean hov=enabled && mx>=x0 && mx<x1 && my>=y0 && my<y1;
+        MapDraw.rect(x0,y0,x1,y1,on?0xD06B5520:hov?0xD03A4A5A:0xD0263240);
+        MapDraw.frame(x0,y0,x1,y1,1,on?GOLD:hov?0x90FFFFFF:0x40FFFFFF);
+        FontRenderer f=mc.fontRenderer;int w=f.getStringWidth(label);
+        f.drawStringWithShadow(label,x0+(x1-x0-w)/2,y0+(y1-y0-8)/2,!enabled?0xFF5E6873:on?GOLD:TEXT);
+        buttons.add(new int[]{x0,y0,x1,y1,enabled?id:-id-1});
+    }
+    private void tooltip(Minecraft mc,GuiMap map,ArmyMarker m,double mx,double my){
+        List<String> lines=new ArrayList<>();
+        lines.add("§l"+m.name+"§r"+(m.commandable?"":"  §7(view only)"));
+        lines.add("last_known".equals(m.kind)?"§7Last seen here (not loaded)":m.members+" men - "+ArmyText.kind(m.kind));
+        String st=ArmyText.state(m.state);
+        boolean moving=ArmyText.active(m.state)||"ARRIVED".equalsIgnoreCase(m.state);
+        lines.add(st+(moving?" - "+ArmyText.shape(ArmyText.formation(m.mode,m.shape))+(ArmyText.stance(m.stance).isEmpty()?"":", "+ArmyText.stance(m.stance)):""));
+        if(m.omittedClusters>0)lines.add("§7+"+m.omittedMembers+" more in "+m.omittedClusters+" small groups");
+        if(!m.owner.isEmpty() && !m.owner.equalsIgnoreCase(Minecraft.getMinecraft().player.getName()))lines.add("§7Owner: "+m.owner);
+        if(m.commandable)lines.add("§8Click: this group - double click: whole army");
+        net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(lines,(int)mx,(int)my,map.width,map.height,260,mc.fontRenderer);
+    }
+    private boolean panel(double x,double y){return x>=PX && x<px1 && y>=PY && y<py1;}
+
+    // ------------------------------------------------------------------ input
     private ArmyMarker hit(double x,double y){
-        ArmyMarker found=null;double best=250;
+        ArmyMarker found=null;double best=14*14;
         for(ArmyMarker m:ArmyClient.markers())if(m.dimension==view.dimension && m.commandable){
-            double d=Math.pow(view.screenX(m.x)-x,2)+Math.pow(view.screenY(m.z)-y,2);
+            double fx=view.screenX(m.x)+5,fy=view.screenY(m.z)-4;
+            double d=Math.pow(fx-x,2)+Math.pow(fy-y,2);
             if(d<best){found=m;best=d;}
         }return found;
     }
     private void select(Collection<UUID> ids,SelectionModel.Mode mode){
         int dropped=ArmyClient.selection().apply(ids,mode);
-        if(dropped>0)MapToast.show("At most 16 armies: "+dropped+" left out",MapToast.INFO);
+        if(dropped>0)MapToast.show("At most 16 groups: "+dropped+" left out",MapToast.INFO);
+    }
+    private int buttonAt(double x,double y){
+        for(int[] b:buttons)if(x>=b[0] && x<b[2] && y>=b[1] && y<b[3])return b[4];
+        return Integer.MIN_VALUE;
     }
     @SubscribeEvent(priority=EventPriority.HIGH) public void mouse(GuiScreenEvent.MouseInputEvent.Pre e){
         if(!(e.getGui() instanceof GuiMap) || !active() || view==null)return;
         Minecraft mc=Minecraft.getMinecraft();double x=Mouse.getEventX()/view.guiScale,y=(mc.displayHeight-Mouse.getEventY()-1)/view.guiScale;
         int b=Mouse.getEventButton();boolean down=Mouse.getEventButtonState();
+        int wheel=Mouse.getEventDWheel();
+        if(wheel!=0 && panel(x,y)){scroll+=wheel<0?1:-1;e.setCanceled(true);return;}
         if(b==0 && !down && tookPress){tookPress=false;e.setCanceled(true);return;}
         if(b==1 && !down && tookRight){tookRight=false;e.setCanceled(true);return;}
         if(b==0 && !down && emptyPress){
             emptyPress=false;
             if(Math.hypot(x-pressX,y-pressY)*view.guiScale<5 && !GuiScreen.isShiftKeyDown())ArmyClient.selection().clear();
         }
-        if(y<24)return; // Mode switch owns the full gesture.
+        if(y<28 && !panel(x,y))return; // Mode switch owns the full gesture.
         if(boxing){
             if(b==0 && !down){
                 boxing=false;List<UUID> ids=new ArrayList<>();
@@ -129,24 +372,17 @@ public final class ArmyMapLayer {
             }e.setCanceled(true);return;
         }
         if(panel(x,y)){
-            if(b==0 && down){tookPress=true;int i=(int)((y-60)/19);
-                if(y>=60 && i<5){
-                    if(i==0)shape=(shape+1)%(freeForAll()?5:4);
-                    if(i==1)speed=speed>=6?0.5:speed+0.5;
-                    if(i==2)engage=!engage;
-                    if(i==3)send(ArmyAction.ENGAGEMENT,0,0);
-                    if(i==4)send(ArmyAction.CANCEL,0,0);
-                }
-            }e.setCanceled(true);return;
+            if(b==0 && down){tookPress=true;press(x,y);}
+            if(b>=0)e.setCanceled(true);
+            return;
         }
         if(b==0 && down){
             if(GuiScreen.isCtrlKeyDown()){boxing=true;emptyPress=false;add=GuiScreen.isShiftKeyDown();boxX=x;boxY=y;e.setCanceled(true);return;}
             ArmyMarker m=hit(x,y);
             if(m!=null){
-                // v0.1.13: a click selects this flag only (like a ship); a double click selects every flag of its army.
                 UUID id=ArmyClient.flagId(m);long now=System.currentTimeMillis();
                 List<UUID> ids=new ArrayList<>();ids.add(id);
-                if(id.equals(lastClick) && now-lastClickAt<320)ids.addAll(ArmyClient.armyFlags(m.name));
+                if(id.equals(lastClick) && now-lastClickAt<350)ids.addAll(ArmyClient.armyFlags(m.name));
                 select(new LinkedHashSet<>(ids),GuiScreen.isShiftKeyDown()?SelectionModel.Mode.TOGGLE:SelectionModel.Mode.REPLACE);
                 lastClick=id;lastClickAt=now;tookPress=true;e.setCanceled(true);
             }else{
@@ -157,6 +393,47 @@ public final class ArmyMapLayer {
             send(ArmyAction.MOVE,view.worldX(x),view.worldZ(y));tookRight=true;e.setCanceled(true);
         }
     }
+    private void press(double x,double y){
+        int id=buttonAt(x,y);
+        if(id!=Integer.MIN_VALUE){
+            if(id<0)return;
+            if(id>=10 && id<=14){shape=id-10;return;}
+            switch(id){
+                case 20: speed=Math.max(0.5,speed-0.5);return;
+                case 21: speed=Math.min(6,speed+0.5);return;
+                case 22: engage=true;return;
+                case 23: engage=false;return;
+                case 30: send(ArmyAction.CANCEL,0,0);return;
+                case 31: send(ArmyAction.ENGAGEMENT,0,0);return;
+                case 32: MapPause.toggle();return;
+                case 40: naming=true;nameBuf.setLength(0);return;
+                case 41: create();return;
+                case 42: naming=false;return;
+                case 43: recruit();return;
+                case 44: disband();return;
+                default: return;
+            }
+        }
+        for(Object[] c:cards){
+            int[] r=(int[])c[0];
+            if(x<r[0] || x>=r[2] || y<r[1] || y>=r[3])continue;
+            String name=(String)c[1];long now=System.currentTimeMillis();
+            Set<UUID> flags=ArmyClient.armyFlags(name);
+            if(GuiScreen.isShiftKeyDown()){
+                if(armySelected(name))for(UUID f:flags)ArmyClient.selection().apply(Collections.singleton(f),SelectionModel.Mode.TOGGLE);
+                else select(flags,SelectionModel.Mode.ADD);
+            }else select(flags,SelectionModel.Mode.REPLACE);
+            if(name.equals(lastCard) && now-lastCardAt<350)centre(Minecraft.getMinecraft().currentScreen);
+            lastCard=name;lastCardAt=now;
+            return;
+        }
+    }
+    private void centre(GuiScreen screen){
+        if(!(screen instanceof GuiMap) || view==null)return;
+        double x=0,z=0;int n=0;
+        for(ArmyMarker m:ArmyClient.selectedFlags())if(m.dimension==view.dimension){x+=m.x;z+=m.z;n++;}
+        if(n>0)view.centreOn((GuiMap)screen,x/n,z/n);
+    }
     private static boolean flags(){
         return XaeroFleetCommandMod.serverSupportsFlags() || Minecraft.getMinecraft().isIntegratedServerRunning();
     }
@@ -164,10 +441,10 @@ public final class ArmyMapLayer {
         if(view==null)return;
         List<String> names=ArmyClient.names();if(names.isEmpty())return;
         long now=System.currentTimeMillis();
-        if(now-lastOrder<650){MapToast.show("Wait a moment before the next army order",MapToast.INFO);return;}
+        if(now-lastOrder<400){MapToast.show("Wait a moment before the next army order",MapToast.INFO);return;}
         lastOrder=now;
+        int sentShape=shape==4 && !freeForAll()?0:shape;
         if(action==ArmyAction.MOVE){
-            // Whole armies go as before; selected single flags move alone (the server splits them off).
             List<String> whole=new ArrayList<>(),parts=new ArrayList<>();List<double[]> at=new ArrayList<>();
             for(String name:names){
                 if(ArmyClient.wholeArmySelected(name) || !flags()){whole.add(name);continue;}
@@ -175,31 +452,64 @@ public final class ArmyMapLayer {
             }
             if(!flags() && whole.size()<ArmyClient.selectedFlags().size())
                 MapToast.show("This server moves whole armies only (needs map v0.1.13)",MapToast.INFO);
-            if(!whole.isEmpty())FleetNetwork.CHANNEL.sendToServer(new ArmyAction(action,whole,view.dimension,x,z,shape,speed,engage));
+            if(!whole.isEmpty())FleetNetwork.CHANNEL.sendToServer(new ArmyAction(action,whole,view.dimension,x,z,sentShape,speed,engage));
             for(int from=0;from<parts.size();from+=ArmyFlagAction.MAX_FLAGS){
                 int to=Math.min(parts.size(),from+ArmyFlagAction.MAX_FLAGS);
                 double[] fx=new double[to-from],fz=new double[to-from];
                 for(int i=from;i<to;i++){fx[i-from]=at.get(i)[0];fz[i-from]=at.get(i)[1];}
-                FleetNetwork.CHANNEL.sendToServer(new ArmyFlagAction(parts.subList(from,to),fx,fz,view.dimension,x,z,shape,speed,engage));
+                FleetNetwork.CHANNEL.sendToServer(new ArmyFlagAction(parts.subList(from,to),fx,fz,view.dimension,x,z,sentShape,speed,engage));
             }
-        } else FleetNetwork.CHANNEL.sendToServer(new ArmyAction(action,names,view.dimension,x,z,shape,speed,engage));
-        for(UUID id:ArmyClient.selection().ids()){
-            if(action==ArmyAction.MOVE)targets.put(id,new double[]{x,z});
-            if(action==ArmyAction.CANCEL)targets.remove(id);
+            for(String name:names)targets.put(name.toLowerCase(Locale.ROOT),new double[]{x,z,now});
+        } else {
+            FleetNetwork.CHANNEL.sendToServer(new ArmyAction(action,names,view.dimension,x,z,sentShape,speed,engage));
+            if(action==ArmyAction.CANCEL)for(String name:names)targets.remove(name.toLowerCase(Locale.ROOT));
         }
     }
+
+    // ------------------------------------------------------------------ army management (the server checks rights)
+    private static boolean validName(String s){return s.matches("[A-Za-z0-9_-]{1,32}") && !s.equalsIgnoreCase("all");}
+    private String recruitTarget(){
+        List<String> names=ArmyClient.names();
+        if(names.size()==1)return names.get(0);
+        return names.isEmpty()?pendingArmy:"";
+    }
+    private void create(){
+        String name=nameBuf.toString().trim();
+        if(!validName(name)){MapToast.show("Army name: letters, digits, _ or -, up to 32",MapToast.BAD);return;}
+        Minecraft.getMinecraft().player.sendChatMessage("/rwarmy create "+name);
+        pendingArmy=name;naming=false;ArmyClient.selection().clear();
+    }
+    private void recruit(){
+        String army=recruitTarget();if(army.isEmpty())return;
+        Minecraft.getMinecraft().player.sendChatMessage("/rwarmy assign "+army+" @e[type=customnpcs:customnpc,r=16]");
+        ticks=15;   // refresh the roster soon
+    }
+    private void disband(){
+        List<String> names=ArmyClient.names();if(names.size()!=1)return;
+        String army=names.get(0);long now=System.currentTimeMillis();
+        if(army.equals(confirmDisband) && now-confirmAt<3000){
+            Minecraft.getMinecraft().player.sendChatMessage("/rwarmy remove "+army);
+            confirmDisband="";ArmyClient.selection().clear();targets.remove(army.toLowerCase(Locale.ROOT));
+        }else{confirmDisband=army;confirmAt=now;}
+    }
+
     @SubscribeEvent(priority=EventPriority.HIGH) public void key(GuiScreenEvent.KeyboardInputEvent.Pre e){
         if(!(e.getGui() instanceof GuiMap) || !active() || view==null || !Keyboard.getEventKeyState()
                 || ((GuiMap)e.getGui()).getFocused()!=null)return;
-        SelectionModel selection=ArmyClient.selection();int key=Keyboard.getEventKey();boolean ctrl=GuiScreen.isCtrlKeyDown();
+        int key=Keyboard.getEventKey();char c=Keyboard.getEventCharacter();
+        if(naming){
+            if(key==Keyboard.KEY_ESCAPE)naming=false;
+            else if(key==Keyboard.KEY_RETURN || key==Keyboard.KEY_NUMPADENTER)create();
+            else if(key==Keyboard.KEY_BACK){if(nameBuf.length()>0)nameBuf.setLength(nameBuf.length()-1);}
+            else if((Character.isLetterOrDigit(c) || c=='_' || c=='-') && c<128 && nameBuf.length()<32)nameBuf.append(c);
+            e.setCanceled(true);return;
+        }
+        SelectionModel selection=ArmyClient.selection();boolean ctrl=GuiScreen.isCtrlKeyDown();
         if(key==Keyboard.KEY_ESCAPE && (!selection.isEmpty() || boxing)){selection.clear();boxing=false;e.setCanceled(true);}
         if(key==Keyboard.KEY_A && ctrl){select(ArmyClient.commandable(),SelectionModel.Mode.REPLACE);e.setCanceled(true);}
         if(key==Keyboard.KEY_X && !selection.isEmpty()){send(ArmyAction.CANCEL,0,0);e.setCanceled(true);}
-        if(key==Keyboard.KEY_SPACE && !selection.isEmpty()){
-            double x=0,z=0;int n=0;
-            for(ArmyMarker m:ArmyClient.markers())if(selection.contains(ArmyClient.flagId(m)) && m.dimension==view.dimension){x+=m.x;z+=m.z;n++;}
-            if(n>0)view.centreOn((GuiMap)e.getGui(),x/n,z/n);e.setCanceled(true);
-        }
+        if(key==Keyboard.KEY_P && Minecraft.getMinecraft().isSingleplayer()){MapPause.toggle();e.setCanceled(true);}
+        if(key==Keyboard.KEY_SPACE && !selection.isEmpty()){centre(e.getGui());e.setCanceled(true);}
         if(key>=Keyboard.KEY_1 && key<=Keyboard.KEY_9){
             int group=key-Keyboard.KEY_1+1;
             if(ctrl)selection.saveGroup(group);else selection.recallGroup(group,GuiScreen.isShiftKeyDown(),ArmyClient.commandable());

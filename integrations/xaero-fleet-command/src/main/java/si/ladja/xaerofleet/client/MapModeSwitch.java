@@ -11,7 +11,7 @@ public final class MapModeSwitch {
     public static final String STORM_LABEL = "Winter storm";
     public static final String ARMY_LABEL = "Armies";
 
-    static final int TOP = 5;
+    static final int TOP = 13;
     static final int HEIGHT = 14;
     static final int PAD = 8;
 

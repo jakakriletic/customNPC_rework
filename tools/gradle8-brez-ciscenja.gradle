@@ -1,0 +1,7 @@
+// Gradle 8 (gradnja modula zemljevida) bi sicer v skupnem ~/.gradle izbrisal odvisnosti,
+// ki jih uporablja samo Gradle 4.9 tega projekta (10. 12.: log4j 2.0-beta9 -> offline runClient pade).
+beforeSettings { settings ->
+    settings.caches {
+        cleanup = Cleanup.DISABLED
+    }
+}

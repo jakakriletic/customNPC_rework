@@ -17,6 +17,13 @@ public final class ArmyFeedback implements IMessage {
         if(ok+refused>16 || b.isReadable())throw new IllegalArgumentException("Army feedback bound");}
     public static final class Handler implements IMessageHandler<ArmyFeedback,IMessage>{
         public IMessage onMessage(ArmyFeedback m,MessageContext c){Minecraft.getMinecraft().addScheduledTask(()->
-            MapToast.show("Armies: "+m.ok+" accepted, "+m.refused+" refused: "+m.message,m.accepted?MapToast.INFO:MapToast.BAD));return null;}
+            MapToast.show(text(m),m.accepted?MapToast.GOOD:MapToast.BAD));return null;}
+        /** v0.1.14: one sentence for the player instead of the raw CNPC reply. */
+        static String text(ArmyFeedback m){
+            String last=si.ladja.xaerofleet.client.ArmyText.reply(m.message);
+            if(m.ok+m.refused<=1)return m.accepted?last:"Refused: "+last;
+            if(m.refused==0)return m.ok+" armies: order accepted";
+            return m.ok+" accepted, "+m.refused+" refused: "+last;
+        }
     }
 }

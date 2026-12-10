@@ -22,7 +22,8 @@ public final class ArmyStaffServer {
         ArmyActor actor = ArmyCommandService.actorFor(p.getServer(), p.getUniqueID());
         boolean editor = p.getHeldItemMainhand().getItem() == CustomItems.wand && actor.operator();
         if (r.op == ArmyStaffCodec.Op.CREATE) {
-            if (!editor) { return reply(r, false, "", "Creating an army requires an operator with the NPC wand."); }
+            // QA 10. 12.: the command staff creates armies too (an operator still; ArmyCommandService checks it).
+            if (!editor && !holding(p)) { return reply(r, false, "", "Creating an army requires the command staff or the NPC wand."); }
             ArmyCommandService.Reply result = ArmyCommandService.create(p.getServer(), actor, r.army, "uuid:" + p.getUniqueID());
             return reply(r, result.ok, result.ok ? r.army : "", result.message);
         }

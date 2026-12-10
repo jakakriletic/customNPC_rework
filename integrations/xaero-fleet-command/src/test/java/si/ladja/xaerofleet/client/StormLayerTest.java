@@ -8,7 +8,7 @@ public class StormLayerTest {
     @Test public void thirdTabHasIndependentHitArea() {
         MapModeSwitch s=MapModeSwitch.layout(800,45,55,65,182);
         assertEquals(3,s.count());int[] tab=s.half(MapModeSwitch.STORM);
-        assertEquals(MapModeSwitch.STORM,s.at(tab[0],10));assertEquals(MapModeSwitch.NONE,s.at(tab[2],10));
+        assertEquals(MapModeSwitch.STORM,s.at(tab[0],tab[1]+5));assertEquals(MapModeSwitch.NONE,s.at(tab[2],tab[1]+5));
         assertEquals(s.half(1)[2],tab[0]);
     }
     @Test public void stormModeSurvivesRestartAndCannotKeepFleetModeActive() throws Exception {

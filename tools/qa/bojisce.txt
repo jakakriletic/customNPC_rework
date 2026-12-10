@@ -1,0 +1,62 @@
+# QA bojisce: pocisti stare QA vojske, postavi rdeci (12), modri (12), rezerva (6) in odpre zemljevid vojsk.
+# Vrstica = en ukaz QA konzole (glej docs/QA-OKOLJE.md). Vrstice z # se preskocijo.
+/kill @e[type=customnpcs:customnpc]
+/rwarmy remove rdeci
+/rwarmy remove modri
+/rwarmy remove rezerva
+/rwarmy remove poskus
+/rwarmy remove konjenica
+/time set 1000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/weather clear 1000000
+/gamerule commandBlockOutput false
+/spreadplayers -202 367 0 1 false @p
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/rwarmy create rdeci
+!wait 10
+/rwarmy assign rdeci @e[type=customnpcs:customnpc,r=6]
+/spreadplayers -234 367 0 1 false @p
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/rwarmy create modri
+!wait 10
+/rwarmy assign modri @e[type=customnpcs:customnpc,r=6]
+/spreadplayers -218 385 0 1 false @p
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/rwarmy create rezerva
+!wait 10
+/rwarmy assign rezerva @e[type=customnpcs:customnpc,r=6]
+/spreadplayers -218 367 0 1 false @p
+/rwarmy list
+!wait 100
+!map
+!mode 3
+!wait 40
+!dump
