@@ -6,7 +6,7 @@
     "files": [
         {
             "path": "ARMY-MAP.md",
-            "sha256": "0E0F4FE2EF6ABF930B9206FAC88C1117B0B1B6CCAF97E7A9C3499A161F86E37C",
+            "sha256": "119B790C4C27A5CC7BAC22005EC3B566DA2B65FCE6AE193FE97FE85A276B0A22",
             "sourceCopy": true
         },
         {
@@ -41,7 +41,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyMapLayer.java",
-            "sha256": "D977D8D27ED9B78A805378F6789A6AB0BD1C6EA61252DB99B8CB0F3BBD941EC8",
+            "sha256": "4C5B12134D52C99B85043A5AC692D489042173EF04441F49E9378FFB88791090",
             "sourceCopy": true
         },
         {

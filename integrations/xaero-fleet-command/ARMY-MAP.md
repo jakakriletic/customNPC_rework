@@ -51,3 +51,8 @@ the existing v0.1.8-winter convention.
 M11.7b validation is controller test/build/package. Live map, actual networked rights,
 surface resolution and production reflection still require a manual client check;
 no such runtime check is claimed by the build report. Price is measured in M11.10.
+
+## v0.1.14 QA cikel 4 (10. 12. 2026)
+
+- Engage / Passive deluje takoj na izbrane vojske na pohodu (in ostane drža naslednjega ukaza);
+  gumb »Set stance« je zamenjal gumb »Centre« (Space).

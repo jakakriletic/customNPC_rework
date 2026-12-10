@@ -277,14 +277,15 @@ public final class ArmyMapLayer {
         tips.put(20,"Slower march (min 0.5)");tips.put(21,"Faster march (max 6)");
         button(mc,22,x0+half,y,x0+half+half/2-1,y+14,"Engage",engage,true,mx,my);
         button(mc,23,x0+half+half/2+1,y,x0+w-2,y+14,"Passive",!engage,true,mx,my);
-        tips.put(22,"New orders: fight enemies met on the way.");tips.put(23,"New orders: ignore enemies and keep marching.");
+        tips.put(22,"Fight enemies met on the way (also changes marching selected armies now).");
+        tips.put(23,"Ignore enemies and keep marching (also changes marching selected armies now).");
         y+=17;
         boolean any=!ArmyClient.selection().isEmpty();
         int third=w/3;
         button(mc,30,x0,y,x0+third-2,y+14,"Stop [X]",false,any,mx,my);
-        button(mc,31,x0+third,y,x0+2*third-2,y+14,"Set stance",false,any,mx,my);
+        button(mc,31,x0+third,y,x0+2*third-2,y+14,"Centre",false,any,mx,my);
         button(mc,32,x0+2*third,y,x0+w-2,y+14,MapPause.paused()?"Resume [P]":"Pause [P]",MapPause.paused(),mc.isSingleplayer(),mx,my);
-        tips.put(30,"Cancel the orders of the selected armies.");tips.put(31,"Apply Engage/Passive to the current orders of the selected armies.");
+        tips.put(30,"Cancel the orders of the selected armies.");tips.put(31,"Centre the map on the selected armies (Space).");
         tips.put(32,"Tactical pause (single player): freeze the world while you plan.");
         y+=17;
         if(naming){
@@ -410,10 +411,14 @@ public final class ArmyMapLayer {
             switch(id){
                 case 20: speed=Math.max(0.5,speed-0.5);return;
                 case 21: speed=Math.min(6,speed+0.5);return;
-                case 22: engage=true;return;
-                case 23: engage=false;return;
+                // QA 10. 12.: like a Total War toggle, the stance applies at once to selected armies on the march;
+                // it also stays the stance of the next order.
+                case 22: case 23:
+                    engage=id==22;
+                    if(selectionMarching())send(ArmyAction.ENGAGEMENT,0,0);
+                    return;
                 case 30: send(ArmyAction.CANCEL,0,0);return;
-                case 31: send(ArmyAction.ENGAGEMENT,0,0);return;
+                case 31: centre(Minecraft.getMinecraft().currentScreen);return;
                 case 32: MapPause.toggle();return;
                 case 40: naming=true;nameBuf.setLength(0);return;
                 case 41: create();return;
@@ -436,6 +441,10 @@ public final class ArmyMapLayer {
             lastCard=name;lastCardAt=now;
             return;
         }
+    }
+    private static boolean selectionMarching(){
+        for(ArmyMarker m:ArmyClient.selectedFlags())if(ArmyText.active(m.state))return true;
+        return false;
     }
     private void centre(GuiScreen screen){
         if(!(screen instanceof GuiMap) || view==null)return;
