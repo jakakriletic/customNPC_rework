@@ -18,7 +18,8 @@ public final class GuiArmyStaff extends GuiScreen {
     private final GuiScreen parent;
     private GuiTextField name;
     private String chosen = "", message = "", player = "";
-    private int tab, page, stance, ticks, sentAt, lastId = -1;
+    /** QA 10. 12.: stance 1 = engage, the same default as the army map. */
+    private int tab, page, stance = 1, ticks, sentAt, lastId = -1;
     /** M11.11: free-for-all is the default move, as on the Xaero map; companies block in rough terrain. */
     private int shape = java.util.Arrays.asList(ArmyStaffCodec.SHAPES).indexOf("freeforall");
     private boolean awaitingInspect, awaitingPlayers;
@@ -47,9 +48,9 @@ public final class GuiArmyStaff extends GuiScreen {
         buttonList.add(new GuiButton(14, x + 227, y + 125, 59, 20, "Create"));
         name.setMaxStringLength(32); name.setText(chosen);
         buttonList.add(new GuiButton(5, x + 290, y + 125, 110, 20, npc >= 0 ? "Set NPC army" : "Assign within 16"));
-        buttonList.add(new GuiButton(6, x, y + 150, 130, 20, "Mode: " + ArmyStaffCodec.SHAPES[shape]));
-        buttonList.add(new GuiButton(7, x + 135, y + 150, 130, 20, "Stance: " + ArmyStaffCodec.STANCES[stance]));
-        buttonList.add(new GuiButton(8, x + 270, y + 150, 130, 20, "Aim / right-click"));
+        buttonList.add(new GuiButton(6, x, y + 150, 130, 20, "Mode: " + modeWord(ArmyStaffCodec.SHAPES[shape])));
+        buttonList.add(new GuiButton(7, x + 135, y + 150, 130, 20, "Stance: " + (stance == 1 ? "Engage" : "Passive")));
+        buttonList.add(new GuiButton(8, x + 270, y + 150, 130, 20, "March: aim + click"));
         buttonList.add(new GuiButton(9, x, y + 175, 95, 20, "Stop"));
         buttonList.add(new GuiButton(10, x + 100, y + 175, 95, 20, "Return here"));
         buttonList.add(new GuiButton(11, x + 200, y + 175, 95, 20, "Order status"));
@@ -69,7 +70,7 @@ public final class GuiArmyStaff extends GuiScreen {
                 sentAt = ticks; message = "Waiting for server...";
             } else if (message.isEmpty()) {
                 // QA 10. 12.: nothing was asked yet, so there is no reply to wait for.
-                message = "Pick an army, or type a new name and press Create.";
+                message = "Pick an army, or type a new name and press Create.\nOn the world map (Armies tab) you command armies by clicking.";
             }
         }
         updateRows();
@@ -85,8 +86,13 @@ public final class GuiArmyStaff extends GuiScreen {
         if (pending.isEmpty()) { batch = false; }
         if (awaitingPlayers) {
             awaitingPlayers = false; players.clear();
-            if (r.ok) { String[] lines = r.text.split("\n"); for (int i = 1; i < lines.length; i++) { players.add(lines[i]); } }
-            message = r.ok ? "Select a player, then a right. Players: " + players.size() : r.text;
+            if (r.ok) {
+                String[] lines = r.text.split("\n");
+                // QA 10. 12.: your own armies are yours already; only other players can be given rights.
+                for (int i = 1; i < lines.length; i++) { if (!lines[i].trim().equalsIgnoreCase(mc.player.getName())) { players.add(lines[i]); } }
+            }
+            message = !r.ok ? r.text : players.isEmpty() ? "No other players found. Rights can be given to players who have joined this world."
+                    : "Pick a player, then what they may do with your armies.";
             updateRows();
         }
         if (awaitingInspect) { awaitingInspect = false; chosen = r.ok ? r.army : ""; name.setText(chosen); }
@@ -105,7 +111,10 @@ public final class GuiArmyStaff extends GuiScreen {
         page = Math.max(0, Math.min(page, Math.max(0, (size - 1) / 4)));
         boolean staff = mc.player.getHeldItemMainhand().getItem() == ArmyStaff.item;
         for (GuiButton b : buttonList) {
-            if (b.id == 13) { b.displayString = tab != 2 ? "Permissions" : armySelection ? "Players" : "Select armies"; }
+            if (b.id == 13) {
+                b.displayString = tab != 2 ? "Permissions" : armySelection ? "Players"
+                        : "Select armies" + (selectedArmies.isEmpty() ? "" : " (" + selectedArmies.size() + ")");
+            }
             if (b.id == 2) { b.displayString = tab == 2 && !armySelection ? "Find players" : "Refresh"; }
             if (b.id >= 5 && b.id <= 11 || b.id == 14) { b.visible = tab != 2; }
             if (b.id == 14) { b.enabled = Army.validName(name.getText().trim()) && !"all".equalsIgnoreCase(name.getText().trim()); }
@@ -142,7 +151,31 @@ public final class GuiArmyStaff extends GuiScreen {
                             + e.loaded + (e.loaded == 1 ? " man" : " men") + "   " + where + (e.command ? "" : "   (view only)");
                 }
             }
+            // QA 10. 12.: the open tab is the pressed-in (disabled) one, as in Minecraft's own tabbed screens.
+            if (b.id == 0 || b.id == 1) { b.enabled = tab != b.id && (tab != 2 || !batch); }
         }
+    }
+    /** QA 10. 12.: the grants reply in words for one player (the raw form is "grants count=N" and "grant P by G view=.. command=.."). */
+    static String permText(String text, String player) {
+        StringBuilder out = new StringBuilder();
+        for (String line : text.split("\n")) {
+            line = line.startsWith("RWARMY ") ? line.substring(7) : line;
+            java.util.regex.Matcher count = java.util.regex.Pattern.compile("^grants count=(\\d+)$").matcher(line);
+            java.util.regex.Matcher grant = java.util.regex.Pattern.compile("^grant (\\S+) by (\\S+) view=(\\S+) command=(\\S+)$").matcher(line);
+            if (count.matches()) {
+                line = "0".equals(count.group(1)) ? player + " has no rights to your armies yet."
+                        : player + " may (" + count.group(1) + (count.group(1).equals("1") ? " grant):" : " grants):");
+            } else if (grant.matches()) {
+                line = "from " + grant.group(2) + ": view " + rightWord(grant.group(3)) + ", command " + rightWord(grant.group(4));
+            } else {
+                line = plain(line);
+            }
+            out.append(out.length() == 0 ? "" : "\n").append(line);
+        }
+        return out.toString();
+    }
+    private static String rightWord(String scope) {
+        return "all".equals(scope) ? "all armies" : "-".equals(scope) ? "none" : scope.replace(",", ", ");
     }
     /** Any currently loaded cluster in this dimension within 256 horizontal blocks. */
     public static boolean nearby(ArmySnapshot.Entry e, int dimension, double x, double z) {
@@ -238,14 +271,7 @@ public final class GuiArmyStaff extends GuiScreen {
     /** Shorter grant lines for the selected player; the server text stays complete in the reply. */
     private String shown() {
         if (tab != 2) { return plain(message); }
-        StringBuilder out = new StringBuilder();
-        for (String line : message.split("\n")) {
-            line = line.startsWith("RWARMY ") ? line.substring(7) : line;
-            String prefix = "grant " + player + " by ";
-            if (line.regionMatches(true, 0, prefix, 0, prefix.length())) { line = "by " + line.substring(prefix.length()); }
-            out.append(out.length() == 0 ? "" : "\n").append(line);
-        }
-        return out.toString();
+        return permText(message, player.isEmpty() ? "This player" : player);
     }
     /** QA 10. 12.: a server reply without the RWARMY prefix and key=value diagnostics (owner=uuid:... (name)). */
     static String plain(String text) {
@@ -260,7 +286,7 @@ public final class GuiArmyStaff extends GuiScreen {
                 line = m.group(2) + ": " + stateWord(state)
                         + (t.length == 3 && !"NONE".equals(state) ? " to " + Math.round(Double.parseDouble(t[0])) + ", "
                         + Math.round(Double.parseDouble(t[2])) : "")
-                        + (mode.isEmpty() ? "" : " (" + mode.toLowerCase(java.util.Locale.ROOT) + ")");
+                        + (mode.isEmpty() ? "" : " (" + modeWord(mode).toLowerCase(java.util.Locale.ROOT) + ")");
             } else if (line.matches("^assigned \\S+ npcs=\\d+.*")) {
                 String[] w = line.split("\\s+");
                 line = w[1] + ": " + w[2].substring(5) + " NPCs recruited";
@@ -275,6 +301,18 @@ public final class GuiArmyStaff extends GuiScreen {
     private static String field(String text, String key) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:^|\\s)" + key + "=(\\S+)").matcher(text);
         return m.find() ? m.group(1) : "";
+    }
+
+    /** QA 10. 12.: a march mode or formation in words (freeforall, LEGIJA, column ...). */
+    static String modeWord(String mode) {
+        switch (mode.toLowerCase(java.util.Locale.ROOT)) {
+            case "freeforall": return "Free for all";
+            case "legion": case "legija": return "Legion";
+            case "column": case "kolona": return "Column";
+            case "ring": case "obroc": return "Ring";
+            case "swarm": case "roj": return "Swarm";
+            default: return mode.isEmpty() ? mode : mode.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + mode.substring(1).toLowerCase(java.util.Locale.ROOT);
+        }
     }
 
     private static String stateWord(String state) {
@@ -311,7 +349,7 @@ public final class GuiArmyStaff extends GuiScreen {
     @Override public void drawScreen(int x, int y, float partial) {
         drawDefaultBackground();
         int left = width / 2 - 200, top = height / 2 - 112;
-        drawString(fontRenderer, tab == 2 ? "Permissions: " + (player.isEmpty() ? "choose player" : player) + " | checked: " + selectedArmies.size()
+        drawString(fontRenderer, tab == 2 ? (player.isEmpty() ? "Permissions: choose a player" : "Rights of " + player + "   (View: sees the army, Command: gives orders)")
                 : npc >= 0 ? "NPC army (empty clears membership)" : "Army Command Staff", left, top + 3, 0xffffff);
         name.drawTextBox();
         super.drawScreen(x, y, partial);

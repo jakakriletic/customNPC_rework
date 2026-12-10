@@ -124,6 +124,31 @@ public final class ArmyQa {
                 org.lwjgl.input.Mouse.setCursorPosition(Integer.parseInt(c[0]),mc.displayHeight-1-Integer.parseInt(c[1]));
                 out("OK mouse "+arg);return;
             }
+            case "!button": { // press the first visible button of the open screen whose label starts with the text
+                if(mc.currentScreen==null){out("ERR no screen");return;}
+                try{
+                    java.lang.reflect.Field f=field(net.minecraft.client.gui.GuiScreen.class,"buttonList","field_146292_n");
+                    @SuppressWarnings("unchecked") List<net.minecraft.client.gui.GuiButton> list=(List<net.minecraft.client.gui.GuiButton>)f.get(mc.currentScreen);
+                    for(net.minecraft.client.gui.GuiButton b:list)if(b.visible && b.displayString.startsWith(arg.trim())){
+                        java.lang.reflect.Method m=method(mc.currentScreen.getClass(),"actionPerformed","func_146284_a");
+                        out("OK button "+b.displayString+(b.enabled?"":" (disabled, not pressed)"));
+                        if(b.enabled)m.invoke(mc.currentScreen,b);
+                        return;
+                    }
+                    out("ERR no button "+arg);
+                }catch(ReflectiveOperationException ex){out("ERR button "+ex);}
+                return;
+            }
+            case "!type": { // set the text of the first text field of the open screen
+                if(mc.currentScreen==null){out("ERR no screen");return;}
+                try{
+                    for(Class<?> c=mc.currentScreen.getClass();c!=null;c=c.getSuperclass())
+                        for(java.lang.reflect.Field f:c.getDeclaredFields())if(f.getType()==net.minecraft.client.gui.GuiTextField.class){
+                            f.setAccessible(true);((net.minecraft.client.gui.GuiTextField)f.get(mc.currentScreen)).setText(arg);out("OK type "+arg);return;
+                        }
+                }catch(ReflectiveOperationException ex){out("ERR type "+ex);return;}
+                out("ERR no text field");return;
+            }
             case "!zoom": // map pixels per block, like the mouse wheel
                 if(mc.currentScreen instanceof GuiMap){
                     double s=Double.parseDouble(arg.trim());
@@ -141,6 +166,16 @@ public final class ArmyQa {
                 return;
             default: out("ERR unknown "+line);
         }
+    }
+    private static java.lang.reflect.Field field(Class<?> c,String... names) throws NoSuchFieldException{
+        for(String n:names)try{java.lang.reflect.Field f=c.getDeclaredField(n);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}
+        throw new NoSuchFieldException(names[0]);
+    }
+    private static java.lang.reflect.Method method(Class<?> c,String... names) throws NoSuchMethodException{
+        for(;c!=null;c=c.getSuperclass())for(String n:names)try{
+            java.lang.reflect.Method m=c.getDeclaredMethod(n,net.minecraft.client.gui.GuiButton.class);m.setAccessible(true);return m;
+        }catch(NoSuchMethodException ignored){}
+        throw new NoSuchMethodException(names[0]);
     }
     @SubscribeEvent public void render(TickEvent.RenderTickEvent e){
         if(e.phase!=TickEvent.Phase.END || shot==null)return;
