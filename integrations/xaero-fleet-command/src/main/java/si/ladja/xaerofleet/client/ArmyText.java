@@ -79,9 +79,12 @@ public final class ArmyText {
         String u=s==null?"":s.toUpperCase(Locale.ROOT);
         return u.equals("WAITING") || u.equals("JOINING") || u.equals("MOVING");
     }
+    /** No loaded members: a last known position, or the place where the last of them fell. */
+    public static boolean absent(String k){return "last_known".equals(k) || "destroyed".equals(k);}
     public static String kind(String k){
         if("main".equals(k))return "Main body";
         if("last_known".equals(k))return "Last known position";
+        if("destroyed".equals(k))return "Destroyed";
         if("straggler".equals(k))return "Stragglers";
         return "Detached group";
     }

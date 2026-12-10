@@ -41,12 +41,12 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyMapLayer.java",
-            "sha256": "A01424D2C22C6151A48B1D326DB0D0B71BDDA72737E031DC2409DC58343E4AC4",
+            "sha256": "49102E66847F3531A920646726D33A48C63EF7BFA580226DE80074A2D7ECD170",
             "sourceCopy": true
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyText.java",
-            "sha256": "38544472253C571CEF42696634E584B43C25B2B8B056806B546F8E532C2C3861",
+            "sha256": "51593A2741D583F2AE6F6518CD88C69A75668CC7C9ED911B4C239C0F2AEA9948",
             "sourceCopy": true
         },
         {
@@ -126,7 +126,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/integration/CnpcArmyBridge.java",
-            "sha256": "F2FF05C348F3C83B078F19EBD48BF85DCDA449916FC05896422556AD40502B32",
+            "sha256": "6EF96520FDF4CD41F1EEC68B9E366C41ACC2FE0EC3EABDFB2D12A4A4544ED6DA",
             "sourceCopy": true
         },
         {
@@ -151,7 +151,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/network/ArmyMarker.java",
-            "sha256": "1C5E9B66A78B510008F01447F4067161EF75DFA50C86CE623F36AFE92B2064BE",
+            "sha256": "F4092E0351F61270115742DE3EC6F8CF21373C175B36A0351662EF277D61D22B",
             "sourceCopy": true
         },
         {
@@ -161,7 +161,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/network/ArmySnapshot.java",
-            "sha256": "C5C1AC1B1D9ACD06863FC4BCA65FC1347E8E77247B9BCFC5AC0F410C792D0F2A",
+            "sha256": "24E147307B3A7521009E4563B2DC2BC2D45CB0C66BA4F6A7487505D752EE972D",
             "sourceCopy": true
         },
         {
@@ -336,7 +336,7 @@
         },
         {
             "path": "src/test/java/si/ladja/xaerofleet/network/ArmyPacketTest.java",
-            "sha256": "ADD62E5A2DEB1645B1BEC7E26D8BC0F32D29E337E772AC1955B9050813A59AE9",
+            "sha256": "E43F1B454057747C88E987BD8A7B2DEA8E9D1D9F86CB9DCFE604AB4FB4E19511",
             "sourceCopy": true
         },
         {

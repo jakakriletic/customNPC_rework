@@ -39,10 +39,24 @@ public final class ArmySnapshot {
         public final List<ArmyClusters.Cluster> clusters;
         public final int lastDimension, lastX, lastY, lastZ;
         public final long lastSeen;
+        /** QA 21, server side only (not in the codec): loaded members in a fight, members fallen lately, and true
+         * when the last loaded member fell. */
+        public final int fighting, recentLosses;
+        public final boolean wiped;
 
         Entry(String name, String ownerName, boolean command, int loaded, int omittedClusters, int omittedMembers,
                 List<ArmyClusters.Cluster> clusters, int lastDimension, int lastX, int lastY, int lastZ,
                 long lastSeen) {
+            this(name, ownerName, command, loaded, omittedClusters, omittedMembers, clusters, lastDimension, lastX,
+                    lastY, lastZ, lastSeen, 0, 0, false);
+        }
+
+        Entry(String name, String ownerName, boolean command, int loaded, int omittedClusters, int omittedMembers,
+                List<ArmyClusters.Cluster> clusters, int lastDimension, int lastX, int lastY, int lastZ,
+                long lastSeen, int fighting, int recentLosses, boolean wiped) {
+            this.fighting = fighting;
+            this.recentLosses = recentLosses;
+            this.wiped = wiped;
             this.name = name;
             this.ownerName = ownerName;
             this.command = command;
@@ -92,6 +106,12 @@ public final class ArmySnapshot {
      */
     static ArmySnapshot build(int requestId, long worldTime, int radius, int minMembers, ArmyRegistry registry,
             ArmyActor actor, Map<String, List<ArmyClusters.Point>> byKey) {
+        return build(requestId, worldTime, radius, minMembers, registry, actor, byKey, null);
+    }
+
+    /** @param fightingByKey loaded members in a fight by {@link Army#key}, or null */
+    static ArmySnapshot build(int requestId, long worldTime, int radius, int minMembers, ArmyRegistry registry,
+            ArmyActor actor, Map<String, List<ArmyClusters.Point>> byKey, Map<String, Integer> fightingByKey) {
         List<Entry> entries = new ArrayList<Entry>();
         boolean moved = false;
         for (Army listed : registry.visible(actor)) {
@@ -112,7 +132,9 @@ public final class ArmySnapshot {
             entries.add(new Entry(a.name(), owner.length() > MAX_OWNER_NAME ? owner.substring(0, MAX_OWNER_NAME) : owner,
                     registry.access(a, actor).canCommand(), points == null ? 0 : points.size(), all.size() - kept,
                     omittedMembers, new ArrayList<ArmyClusters.Cluster>(all.subList(0, kept)), a.lastDimension(),
-                    a.lastX(), a.lastY(), a.lastZ(), a.lastSeen()));
+                    a.lastX(), a.lastY(), a.lastZ(), a.lastSeen(),
+                    fightingByKey == null || !fightingByKey.containsKey(a.key()) ? 0 : fightingByKey.get(a.key()),
+                    registry.recentFalls(a.name(), worldTime), all.isEmpty() && registry.wiped(a.name())));
         }
         return new ArmySnapshot(requestId, worldTime, radius, minMembers, entries, moved);
     }

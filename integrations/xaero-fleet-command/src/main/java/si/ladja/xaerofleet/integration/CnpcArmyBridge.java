@@ -78,7 +78,12 @@ public final class CnpcArmyBridge {
                 str(s,"getOrderState"),str(s,"getOrderMode"),str(s,"getOrderShape"),str(s,"getOrderEngagement"),
                 num(s,"getDimension"),num(s,"getX"),num(s,"getY"),num(s,"getZ"),num(s,"getMemberCount"),
                 num(s,"getLoadedCount"),num(s,"getOmittedClusters"),num(s,"getOmittedMembers"),
-                (Long)get(s,"getLastSeen",long.class),(Boolean)get(s,"isCommandable",boolean.class));
+                (Long)get(s,"getLastSeen",long.class),(Boolean)get(s,"isCommandable",boolean.class),
+                optional(s,"getFightingCount"),optional(s,"getRecentLosses"));
+    }
+    /** A getter newer CNPC builds have; 0 from an older build. */
+    private static int optional(Object s,String n)throws ReflectiveOperationException{
+        try{return Math.max(0,num(s,n));}catch(NoSuchMethodException ex){return 0;}
     }
     private static Object get(Object s,String name,Class<?> result) throws ReflectiveOperationException {
         return method(s.getClass(),name,result).invoke(s);

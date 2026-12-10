@@ -223,4 +223,26 @@ public class ArmyRegistryTest {
         data.setInteger("RwHitboxMode", 1);
         return data;
     }
+
+    /** QA 21: losses count for five minutes; the army whose last loaded member fell reads as destroyed. */
+    @Test
+    public void fallenMembersAndDestroyedArmy() {
+        ArmyRegistry reg = new ArmyRegistry();
+        reg.create(new Army("rdeci", Army.OwnerType.PLAYER, P1, "QA", 0L));
+        assertFalse(reg.noteFall("RDECI", 100, false));
+        assertFalse(reg.noteFall("ghost", 100, true));
+        assertEquals(1, reg.recentFalls("rdeci", 100));
+        assertFalse(reg.wiped("rdeci"));
+        assertTrue(reg.noteFall("rdeci", 200, true));
+        assertEquals(2, reg.recentFalls("rdeci", 200));
+        assertEquals(1, reg.recentFalls("rdeci", 100 + ArmyRegistry.RECENT_LOSS + 1));
+        assertTrue(reg.wiped("rdeci"));
+        ArmyRegistry back = new ArmyRegistry();
+        back.read(reg.write(new NBTTagCompound()));
+        assertTrue("saved with the world", back.wiped("rdeci"));
+        assertTrue("seen again", back.noteSeen("rdeci", 0, 1, 64, 1, 300));
+        assertFalse(back.wiped("rdeci"));
+        reg.remove("rdeci");
+        assertFalse(reg.wiped("rdeci"));
+    }
 }

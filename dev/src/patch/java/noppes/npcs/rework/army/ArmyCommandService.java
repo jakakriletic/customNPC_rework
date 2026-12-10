@@ -764,10 +764,11 @@ public final class ArmyCommandService {
             return null;
         }
         Map<String, List<ArmyClusters.Point>> byKey = new HashMap<String, List<ArmyClusters.Point>>();
+        Map<String, Integer> fighting = new HashMap<String, Integer>();
         for (WorldServer world : server.worlds) {
             int dimension = world.provider.getDimension();
             for (Entity e : world.loadedEntityList) {
-                if (e instanceof EntityNPCInterface && !e.isDead) {
+                if (e instanceof EntityNPCInterface && e.isEntityAlive()) { // QA 21: a dying body is not the army
                     String name = ((EntityNPCInterface) e).getRwArmy();
                     if (!name.isEmpty()) {
                         String key = Army.key(name);
@@ -776,16 +777,44 @@ public final class ArmyCommandService {
                             byKey.put(key, points = new ArrayList<ArmyClusters.Point>());
                         }
                         points.add(new ArmyClusters.Point(dimension, e.posX, e.posY, e.posZ));
+                        if (fighting((EntityNPCInterface) e)) {
+                            Integer n = fighting.get(key);
+                            fighting.put(key, n == null ? 1 : n + 1);
+                        }
                     }
                 }
             }
         }
         ArmySnapshot snapshot = ArmySnapshot.build(requestId, server.getWorld(0).getTotalWorldTime(), clusterRadius,
-                clusterMin, reg, actor, byKey);
+                clusterMin, reg, actor, byKey, fighting);
         if (snapshot.lastMoved) {
             dirty(server);
         }
         return snapshot;
+    }
+
+    /** QA 21: in a fight now: attacking, or its attack or revenge target still lives. */
+    static boolean fighting(EntityNPCInterface npc) {
+        return npc.isEntityAlive() && (npc.isAttacking()
+                || npc.getAttackTarget() != null && npc.getAttackTarget().isEntityAlive()
+                || npc.getRevengeTarget() != null && npc.getRevengeTarget().isEntityAlive());
+    }
+
+    /**
+     * QA 21: a member died (any respawn setting). Counts a loss for the map; when no living member of its army is
+     * loaded any more the army reads as destroyed until one is seen again.
+     */
+    public static void memberFell(EntityNPCInterface npc) {
+        if (!enabled() || npc == null || npc.world == null || npc.world.isRemote) { return; }
+        String name = npc.getRwArmy();
+        MinecraftServer server = npc.world.getMinecraftServer();
+        ArmyRegistry reg = name.isEmpty() || server == null ? null : registry(server);
+        if (reg == null || reg.get(name) == null) { return; }
+        boolean last = true;
+        for (EntityNPCInterface other : members(server, name)) {
+            if (other != npc) { last = false; break; }
+        }
+        if (reg.noteFall(name, server.getWorld(0).getTotalWorldTime(), last)) { dirty(server); }
     }
 
     /** Lines of {@code /rwarmy clusters}: the snapshot of this actor, one army when named. Bounded. */

@@ -27,8 +27,13 @@ Preigrano v QA okolju (`docs/QA-OKOLJE.md`) kot igralec: zemljevid Xaero v nači
 | 18 | Strežnik je ukaz vojski, ki je prišel <500 ms za prejšnjim, tiho zavrgel, odjemalec pa je čakal le 400 ms: tek (drugi desni klik) in hitri ukazi več vojskam zapored so se izgubili brez sporočila (rezerva je obstala). | Strežniška meja 100 ms, odjemalec 120 ms; trije zaporedni ukazi trem vojskam se izvedejo (preverjeno z `!order`). |
 | 19 | GUI palice: »Mode: freeforall« (žična beseda), privzeta drža »passive«, čeprav zemljevid privzeto napada, nejasen gumb »Aim / right-click«, ni namiga, da se vojske vodi na zemljevidu. | »Mode: Free for all«, »Stance: Engage« (kot zemljevid), »March: aim + click«, namig »On the world map (Armies tab) you command armies by clicking.«; odgovori »(free for all)«. Odprt zavihek je pritisnjen (onemogočen). |
 | 20 | Zavihek Permissions: surovo »grants count=0« in »grant X by Y view=.. command=..«, naslov »checked: 0«, na seznamu igralcev je tudi igralec sam. | »Ana has no rights to your armies yet.« / »from Bor: view all armies, command rdeci, modri«; naslov »Rights of Ana (View: sees the army, Command: gives orders)«; število označenih na gumbu »Select armies (2)«; sebe ni na seznamu, sicer »No other players found …« (preverjeno; test `grantsReadAsWords`). |
+| 21 | Boj se na zemljevidu ni videl: med bojem kartica »Marching«, brez izgub; uničena vojska je bila »Not loaded - last seen / far away« z zastavico »?«. Umirajoča telesa (20 tikov) je posnetek štel kot živo vojsko. | Kot v Total War: »Fighting (5 men)« v rdeči, prekrižana meča nad zastavico, moč »4/12 men« (padli zadnjih 5 min), med bojem brez ETA; ko pade zadnji naloženi član: »destroyed / All men fell«, temna prečrtana zastavica, brez drže (shranjeno s svetom, počisti se, ko se član spet pokaže). Posnetek šteje le žive člane. Scenarij `boj` (preverjeno; testa `fallenMembersAndDestroyedArmy`, `snapshotOfOlderServerHasNoBattleNumbers`). |
 
 ## Odprto (ni popravljeno)
+
+- Vojske nimajo lastnih sovražnikov: Engage se bojuje le po sovražnosti frakcij CNPC (privzete frakcije se med
+  seboj ne napadajo; NPC potrebuje tudi »Attack other factions«). Vojski istega lastnika se ne bojujeta.
+- Po prihodu free-for-all vojska včasih minute ostane »Marching 0 m« (en član ne odkljuka cilja); preveri.
 
 - Pohod v gostem gozdu je počasen: formacija ~17 blokov/min, free-for-all ~110 blokov v ~6 min.
   Vodja poti pride hitro (~90 s), počasni so člani, ki se zataknejo v rečni strugi (y=62) in se po

@@ -2,8 +2,12 @@ package noppes.npcs.rework.army;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.ArrayDeque;
 import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +29,12 @@ public final class ArmyRegistry {
     private final ArmyGrants grants = new ArmyGrants();
     private final Map<String, ArmyOrder> orders = new LinkedHashMap<String, ArmyOrder>();
     private int skippedOnRead;
+    /** QA 21: world times of members that fell lately, per army key; not saved (only the last minutes count). */
+    private final Map<String, Deque<Long>> falls = new HashMap<String, Deque<Long>>();
+    /** QA 21: armies whose last loaded member fell; saved, cleared when a member is seen again. */
+    private final java.util.Set<String> wiped = new LinkedHashSet<String>();
+    /** Ticks a fallen member counts as a recent loss on the map (5 minutes). */
+    public static final long RECENT_LOSS = 6000;
 
     public Result create(Army army) {
         if (army == null) {
@@ -50,6 +60,8 @@ public final class ArmyRegistry {
         if (army != null) {
             grants.removeArmy(army.key());
             orders.remove(army.key());
+            falls.remove(army.key());
+            wiped.remove(army.key());
         }
         return army;
     }
@@ -65,7 +77,7 @@ public final class ArmyRegistry {
         if (a == null) {
             return false;
         }
-        boolean moved = a.lastSeen() < 0 || a.lastDimension() != dimension
+        boolean moved = wiped.remove(key) || a.lastSeen() < 0 || a.lastDimension() != dimension
                 || Math.abs(a.lastX() - x) >= ArmySnapshot.LAST_MOVE || Math.abs(a.lastY() - y) >= ArmySnapshot.LAST_MOVE
                 || Math.abs(a.lastZ() - z) >= ArmySnapshot.LAST_MOVE;
         armies.put(key, moved ? a.withLast(dimension, x, y, z, time)
@@ -76,6 +88,34 @@ public final class ArmyRegistry {
     public ArmyGrants grants() {
         return grants;
     }
+
+    /**
+     * QA 21: a member of this army fell at this world time; {@code last} when no living member of it is loaded any
+     * more, so the map can say the army was destroyed instead of "not loaded".
+     *
+     * @return true when the register has to be saved
+     */
+    public boolean noteFall(String name, long time, boolean last) {
+        String key = Army.key(name);
+        if (!armies.containsKey(key)) { return false; }
+        Deque<Long> times = falls.get(key);
+        if (times == null) { falls.put(key, times = new ArrayDeque<Long>()); }
+        times.addLast(time);
+        while (times.size() > 4096 || !times.isEmpty() && times.peekFirst() < time - RECENT_LOSS) { times.removeFirst(); }
+        return last && wiped.add(key);
+    }
+
+    /** Members of this army that fell in the last {@link #RECENT_LOSS} ticks before this world time. */
+    public int recentFalls(String name, long now) {
+        Deque<Long> times = falls.get(Army.key(name));
+        if (times == null) { return 0; }
+        int n = 0;
+        for (Long t : times) { if (t >= now - RECENT_LOSS && t <= now) { n++; } }
+        return n;
+    }
+
+    /** True when the last loaded member of this army fell and none has been seen since. */
+    public boolean wiped(String name) { return wiped.contains(Army.key(name)); }
 
     public ArmyOrder order(String name) { return orders.get(Army.key(name)); }
 
@@ -156,6 +196,10 @@ public final class ArmyRegistry {
         if (grants.size() > 0) {
             c.setTag("Grants", grants.write());
         }
+        NBTTagList lost = new NBTTagList();
+        for (String key : wiped) { lost.appendTag(new net.minecraft.nbt.NBTTagString(key)); }
+        if (lost.tagCount() > 0) { c.setTag("Wiped", lost); }
+        else { c.removeTag("Wiped"); }
         return c;
     }
 
@@ -163,6 +207,8 @@ public final class ArmyRegistry {
     public void read(NBTTagCompound c) {
         armies.clear();
         orders.clear();
+        falls.clear();
+        wiped.clear();
         skippedOnRead = 0;
         NBTTagList list = c.getTagList("Armies", 10);
         for (int i = 0; i < list.tagCount(); i++) {
@@ -179,6 +225,10 @@ public final class ArmyRegistry {
             if (order == null || order(tag.getString("Army")) != null || !order(tag.getString("Army"), order)) {
                 skippedOnRead++;
             }
+        }
+        NBTTagList lost = c.getTagList("Wiped", 8);
+        for (int i = 0; i < lost.tagCount(); i++) {
+            if (armies.containsKey(lost.getStringTagAt(i))) { wiped.add(lost.getStringTagAt(i)); }
         }
     }
 

@@ -6,7 +6,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ArmyPacketTest {
-    public static ArmyMarker marker(){return new ArmyMarker("North","Owner","main","MOVING","FORMATION","LEGIJA","PASSIVE",0,-12,64,32,8,32,2,5,123,true);}
+    public static ArmyMarker marker(){return new ArmyMarker("North","Owner","main","MOVING","FORMATION","LEGIJA","PASSIVE",0,-12,64,32,8,32,2,5,123,true,3,2);}
     @Test public void snapshotRoundTripCopiesAllFields(){
         ByteBuf b=Unpooled.buffer();new ArmySnapshot(Arrays.asList(marker())).toBytes(b);
         ArmySnapshot q=new ArmySnapshot();q.fromBytes(b);ArmyMarker m=q.markers.get(0);
@@ -14,7 +14,12 @@ public class ArmyPacketTest {
         assertEquals("MOVING",m.state);assertEquals("FORMATION",m.mode);assertEquals("LEGIJA",m.shape);
         assertEquals("PASSIVE",m.stance);assertEquals(-12,m.x);assertEquals(64,m.y);assertEquals(32,m.z);
         assertEquals(8,m.members);assertEquals(32,m.loaded);assertEquals(2,m.omittedClusters);assertEquals(5,m.omittedMembers);
-        assertEquals(123,m.lastSeen);assertTrue(m.commandable);assertFalse(b.isReadable());b.release();
+        assertEquals(123,m.lastSeen);assertTrue(m.commandable);assertEquals(3,m.fighting);assertEquals(2,m.losses);assertFalse(b.isReadable());b.release();
+    }
+    @Test public void snapshotOfOlderServerHasNoBattleNumbers(){
+        ByteBuf b=Unpooled.buffer();b.writeShort(1);marker().write(b);
+        ArmySnapshot q=new ArmySnapshot();q.fromBytes(b);
+        assertEquals(0,q.markers.get(0).fighting);assertEquals(0,q.markers.get(0).losses);assertEquals("North",q.markers.get(0).name);b.release();
     }
     @Test public void eachActionRoundTripsAndDeduplicatesNames(){
         for(int action=0;action<3;action++){
@@ -83,7 +88,8 @@ public class ArmyPacketTest {
         reject(Unpooled.buffer().writeShort(0).writeByte(1),true);
         ByteBuf b=Unpooled.buffer();new ArmySnapshot(Arrays.asList(marker())).toBytes(b);
         byte[] valid=new byte[b.readableBytes()];b.readBytes(valid);b.release();
-        for(int n=0;n<valid.length;n++)reject(Unpooled.wrappedBuffer(Arrays.copyOf(valid,n)),true);
+        // Cut anywhere but right before the battle tail (the format of a v0.1.14 server).
+        for(int n=0;n<valid.length;n++)if(n!=valid.length-4)reject(Unpooled.wrappedBuffer(Arrays.copyOf(valid,n)),true);
     }
     private void reject(ByteBuf b,boolean snapshot){
         try{if(snapshot)new ArmySnapshot().fromBytes(b);else new ArmyAction().fromBytes(b);fail("accepted malformed packet");}

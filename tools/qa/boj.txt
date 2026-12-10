@@ -1,0 +1,74 @@
+# QA boj: bojisce, nato modri v frakcijo Aggressive (qa-igra.ps1 zapise sovrazni frakciji), oba napadata druge frakcije,
+# rdeci in modri gresta drug proti drugemu na -216 368.
+# Vrstica = en ukaz QA konzole (glej docs/QA-OKOLJE.md). Vrstice z # se preskocijo.
+/kill @e[type=customnpcs:customnpc]
+/rwarmy remove rdeci
+/rwarmy remove modri
+/rwarmy remove rezerva
+/rwarmy remove poskus
+/rwarmy remove konjenica
+/rwarmy remove lokostrelci
+/time set 1000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/weather clear 1000000
+/gamerule commandBlockOutput false
+/spreadplayers -202 367 0 1 false @p
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/rwarmy create rdeci
+!wait 10
+/rwarmy assign rdeci @e[type=customnpcs:customnpc,r=6]
+/spreadplayers -234 367 0 1 false @p
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/rwarmy create modri
+!wait 10
+/rwarmy assign modri @e[type=customnpcs:customnpc,r=6]
+/spreadplayers -218 385 0 1 false @p
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/rwarmy create rezerva
+!wait 10
+/rwarmy assign rezerva @e[type=customnpcs:customnpc,r=6]
+/spreadplayers -218 367 0 1 false @p
+/rwarmy list
+!wait 100
+/entitydata @e[type=customnpcs:customnpc,x=-234,y=70,z=367,r=8] {FactionID:2}
+/entitydata @e[type=customnpcs:customnpc,x=-218,y=70,z=368,r=40] {AttackOtherFactions:1b}
+!map
+!mode 3
+!wait 20
+!zoom 3
+!centre -216 368
+!select rdeci
+!order -216 368
+!wait 3
+!select modri
+!order -216 368
+!select none
+!mouse 2400 1300

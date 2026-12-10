@@ -15,6 +15,8 @@ funkcionalne napake uporabniškega vmesnika, ne meriti zmogljivosti.
   `~/.gradle`). Brez stikala uporabi zadnji zgrajeni jar.
 - `-Scenarij bojisce` izvede `tools/qa/bojisce.txt`: odpre (ali ustvari) svet `QA Bojisce`, postavi vojske
   `rdeci` (12), `modri` (12), `rezerva` (6) in odpre zemljevid v načinu Armies.
+- `-Scenarij boj` je bojisce, nato `modri` v frakciji Aggressive, oba z »Attack other factions«, ki gresta drug
+  proti drugemu; skripta pred zagonom zapise `factions.dat` (Friendly in Aggressive sovrazni, `tools/qa/sovrazni-frakciji.mjs`).
 - `-Online` le enkrat, če v predpomnilniku manjka odvisnost.
 
 Odjemalec teče v `dev/run-qa` (ni v gitu) z `RwArmies=1, RwCommandStaff=1`, igralec `QA_Poveljnik`.

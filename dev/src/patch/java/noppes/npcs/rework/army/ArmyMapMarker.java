@@ -10,10 +10,15 @@ public final class ArmyMapMarker {
     private final boolean commandable;
     private final int dimension, x, y, z, members, loaded, omittedClusters, omittedMembers;
     private final long lastSeen;
+    private final int fighting, recentLosses;
 
     private ArmyMapMarker(ArmySnapshot.Entry entry, ArmyClusters.Cluster cluster, ArmyOrder order) {
         name = entry.name; ownerName = entry.ownerName; commandable = entry.command;
-        kind = cluster == null ? "last_known" : cluster.kind.id();
+        // QA 21: "destroyed" when its last loaded member fell, instead of a last known position.
+        kind = cluster != null ? cluster.kind.id() : entry.wiped ? "destroyed" : "last_known";
+        boolean main = cluster == null || cluster.kind == ArmyClusters.Kind.MAIN;
+        fighting = main ? entry.fighting : 0;
+        recentLosses = main ? entry.recentLosses : 0;
         dimension = cluster == null ? entry.lastDimension : cluster.dimension;
         x = cluster == null ? entry.lastX : cluster.x;
         y = cluster == null ? entry.lastY : cluster.y;
@@ -59,4 +64,8 @@ public final class ArmyMapMarker {
     public String getOrderMode() { return mode; }
     public String getOrderShape() { return shape; }
     public String getOrderEngagement() { return stance; }
+    /** QA 21: loaded members of the army in a fight (on the main marker only). */
+    public int getFightingCount() { return fighting; }
+    /** QA 21: members of the army that fell in the last five minutes (on the main marker only). */
+    public int getRecentLosses() { return recentLosses; }
 }

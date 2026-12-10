@@ -1510,6 +1510,7 @@ IAnimals {
             this.advanced.playSound(3, this.getSoundVolume(), this.getSoundPitch());
             Entity attackingEntity = NoppesUtilServer.GetDamageSourcee(damagesource);
             EventHooks.onNPCDied(this, attackingEntity, damagesource);
+            noppes.npcs.rework.army.ArmyCommandService.memberFell(this);
             this.bossInfo.setVisible(false);
             this.inventory.dropStuff(attackingEntity, damagesource);
             Line line = this.advanced.getKilledLine();
