@@ -35,11 +35,18 @@ v okno LWJGL ne deluje.
 | `!map`, `!mode 3`, `!close` | odpre zemljevid, način Armies, zapre zaslon |
 | `!centre x z` | premakne pogled zemljevida |
 | `!dump` | izpiše oznake vojsk, kot jih vidi zemljevid |
+| `!select ime\|all\|none` | izbere vojsko (kot klik na kartico) |
+| `!order x z` | ukaz pohoda izbranim, kot desni klik na zemljevidu v točki x z |
+| `!zoom f` | povečava zemljevida (piksli na blok), npr. `0.35` |
+| `!mouse x y` | premakne kurzor (piksli okna od zgoraj levo), npr. stran od zastavic pred posnetkom |
 | `!shot ime` | posnetek zaslona v `dev/run-qa/screenshots/ime.png` |
 | `!echo besedilo`, `!quit` | zapis v izhod, čist izhod iz igre |
 
 Klike na zemljevidu (izbira, desni klik za pohod, gumbi) agent izvaja z računalniškim nadzorom celotnega
 zaslona; okno Minecrafta je treba povečati (dvoklik na naslovno vrstico).
+
+Po spremembi mostu `tools/qa/sinhroniziraj-most.ps1` prenese vir v `../ladja_mod/milestones/xaero-fleet-command`,
+osveži posnetek `integrations/xaero-fleet-command` (sha256 v `inputs.json`) in jar v instance z mostom.
 
 ## Ugotovitve in popravki (10. 12. 2026)
 

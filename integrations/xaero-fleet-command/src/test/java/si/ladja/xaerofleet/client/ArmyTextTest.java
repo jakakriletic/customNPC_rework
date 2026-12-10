@@ -41,4 +41,23 @@ public class ArmyTextTest {
         assertEquals(89,ArmyText.freeRow(placed,40,100,80,10));
         assertEquals(100,ArmyText.freeRow(placed,60,100,90,10));
     }
+    @Test public void distanceAndTimeToArrival() {
+        assertEquals("",ArmyText.eta(100,-1,0));
+        assertEquals("100 m",ArmyText.eta(100,100,1000));      // no pace yet
+        assertEquals("84 m",ArmyText.eta(100,84,3000));        // too early to judge the pace
+        assertEquals("80 m ~1:20",ArmyText.eta(100,80,20000));  // 1 block/s
+        assertEquals("50 m",ArmyText.eta(-1,50,60000));         // start unknown
+        assertEquals(0.25,ArmyText.progress(100,75),1e-9);
+        assertEquals(0,ArmyText.progress(0,75),1e-9);
+        assertEquals(1,ArmyText.progress(100,-5),1e-9);
+    }
+    @Test public void nearbyFlagsSideBySide() {
+        java.util.List<int[]> placed=new java.util.ArrayList<>();
+        assertEquals(100,ArmyText.freeColumn(placed,100,50,120,62));
+        placed.add(new int[]{100,50,120,62});
+        assertEquals(121,ArmyText.freeColumn(placed,105,52,125,64));
+        placed.add(new int[]{121,52,141,64});
+        assertEquals(142,ArmyText.freeColumn(placed,110,50,130,62));
+        assertEquals(110,ArmyText.freeColumn(placed,110,70,130,82));
+    }
 }

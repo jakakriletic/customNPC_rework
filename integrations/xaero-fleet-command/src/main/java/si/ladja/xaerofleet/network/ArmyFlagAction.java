@@ -15,7 +15,8 @@ import si.ladja.xaerofleet.integration.CnpcArmyBridge;
  */
 public final class ArmyFlagAction implements IMessage {
     public static final int MAX_FLAGS = 16;
-    private static final PacketRate RATE=new PacketRate(500);
+    /** QA 10. 12.: 100 ms, not 500: a run (second right click) and quick orders to several armies were dropped without a word. */
+    private static final PacketRate RATE=new PacketRate(100);
     public List<String> names=Collections.emptyList();
     public double[] flagX=new double[0], flagZ=new double[0];
     public int dimension,shape;

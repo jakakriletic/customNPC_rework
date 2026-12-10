@@ -141,4 +141,35 @@ public final class ArmyText {
         }
         return y;
     }
+
+    /**
+     * Distance still to go and, once the army has covered some ground, the time to arrival at its
+     * average pace so far: "84 m ~1:20". start is the distance when the order was given (<=0 unknown).
+     */
+    public static String eta(double start,double left,long elapsedMs){
+        if(left<0)return "";
+        String out=Math.round(left)+" m";
+        double done=start-left;
+        if(start>0 && elapsedMs>=5000 && done>2 && left>=2){
+            long secs=Math.round(left/(done/(elapsedMs/1000.0)));
+            if(secs<3600)out+=" ~"+secs/60+":"+(secs%60<10?"0":"")+secs%60;
+        }
+        return out;
+    }
+    /** Share of the march done, 0..1 (0 when the start distance is unknown). */
+    public static double progress(double start,double left){
+        if(start<=0)return 0;
+        return Math.max(0,Math.min(1,1-left/start));
+    }
+
+    /** Left edge for a flag box [left,top,right,bottom] that overlaps no placed box: slides right past each one it hits. */
+    public static int freeColumn(java.util.List<int[]> placed,int left,int top,int right,int bottom){
+        int x=left,w=right-left;
+        for(int step=0;step<8;step++){
+            boolean hit=false;
+            for(int[] p:placed)if(x<p[2] && x+w>p[0] && top<p[3] && bottom>p[1]){hit=true;x=p[2]+1;break;}
+            if(!hit)return x;
+        }
+        return x;
+    }
 }

@@ -108,6 +108,30 @@ public final class ArmyQa {
                 }
                 out("OK centre "+arg);return;
             }
+            case "!select": { // army name, "all" or "none": like clicking its card
+                String a=arg.trim();
+                if(a.equals("none"))ArmyClient.selection().clear();
+                else if(a.equals("all")){ArmyClient.selection().apply(ArmyClient.commandable(),si.ladja.xaerofleet.client.SelectionModel.Mode.ADD);}
+                else ArmyClient.selection().apply(ArmyClient.armyFlags(a),si.ladja.xaerofleet.client.SelectionModel.Mode.ADD);
+                out("OK select "+a+" -> "+ArmyClient.selection().size());return;
+            }
+            case "!order": { // right click on the map at world x z
+                String[] c=arg.trim().split("\\s+");
+                out("ORDER "+arg+" sent="+si.ladja.xaerofleet.client.ArmyMapLayer.qaOrder(Double.parseDouble(c[0]),Double.parseDouble(c[1])));return;
+            }
+            case "!mouse": { // move the cursor to window pixels x y (from the top left), e.g. off the flags before a shot
+                String[] c=arg.trim().split("\\s+");
+                org.lwjgl.input.Mouse.setCursorPosition(Integer.parseInt(c[0]),mc.displayHeight-1-Integer.parseInt(c[1]));
+                out("OK mouse "+arg);return;
+            }
+            case "!zoom": // map pixels per block, like the mouse wheel
+                if(mc.currentScreen instanceof GuiMap){
+                    double s=Double.parseDouble(arg.trim());
+                    for(String f:new String[]{"scale","userScale","destScale"})try{
+                        java.lang.reflect.Field fl=GuiMap.class.getDeclaredField(f);fl.setAccessible(true);fl.setDouble(mc.currentScreen,s);
+                    }catch(ReflectiveOperationException|RuntimeException ignored){}
+                }
+                out("OK zoom "+arg);return;
             case "!dump":
                 out("DUMP markers="+ArmyClient.markers().size()+" selected="+ArmyClient.selection().size()+" screen="
                         +(mc.currentScreen==null?"-":mc.currentScreen.getClass().getSimpleName())+" mode="+MapMode.current()

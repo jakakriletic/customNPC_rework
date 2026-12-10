@@ -22,6 +22,9 @@ Preigrano v QA okolju (`docs/QA-OKOLJE.md`) kot igralec: zemljevid Xaero v nači
 | 13 | Plošča je bila do dna zaslona večinoma prazen temen pravokotnik; dvojni klik na kartico je centriral vojsko pod ploščo; zadnja vrstica namiga pretemna. | Plošča je visoka toliko, kolikor je vojsk; centriranje (dvojni klik, Space) postavi vojsko na sredino prostega dela; svetlejši namig. Klik na zastavico in namig ob njej preverjena. |
 | 14 | Drža je zahtevala dva koraka (Passive, nato »Set stance«); gumb »Centre« ni obstajal. | Engage/Passive takoj spremeni pohodujoče izbrane vojske (preverjeno: kartica »Marching - Free for all · Passive«); na mestu »Set stance« je »Centre« (Space). |
 | 15 | Pri oddaljenem pogledu so se imena bližnjih vojsk prekrivala v neberljivo kopico. | Imena se zložijo navpično s črto do zastavice (preverjeno pri 1,2x; test `nearbyNamePlatesStack`). |
+| 16 | Pri oddaljenem pogledu (0,35x) so se zastavice bližnjih vojsk prekrivale; številk mož ni bilo mogoče prebrati. | Zastavice stojijo ena ob drugi; prava lega je pika s tanko črto do zastavice, klik zadene premaknjeno zastavico (preverjeno pri 0,35x; test `nearbyFlagsSideBySide`). |
+| 17 | Kartica med pohodom ni povedala, koliko je še do cilja. | Kot v Total War: »66 m ~1:22« (preostanek in čas do prihoda po dosedanjem tempu) in vrstica napredka v barvi vojske na dnu kartice (preverjeno; test `distanceAndTimeToArrival`). |
+| 18 | Strežnik je ukaz vojski, ki je prišel <500 ms za prejšnjim, tiho zavrgel, odjemalec pa je čakal le 400 ms: tek (drugi desni klik) in hitri ukazi več vojskam zapored so se izgubili brez sporočila (rezerva je obstala). | Strežniška meja 100 ms, odjemalec 120 ms; trije zaporedni ukazi trem vojskam se izvedejo (preverjeno z `!order`). |
 
 ## Odprto (ni popravljeno)
 

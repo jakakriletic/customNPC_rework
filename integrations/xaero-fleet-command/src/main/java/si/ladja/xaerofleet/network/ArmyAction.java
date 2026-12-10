@@ -13,7 +13,8 @@ public final class ArmyAction implements IMessage {
     public static final int MOVE=0, CANCEL=1, ENGAGEMENT=2, MAX_ARMIES=16;
     /** Wire value of the shape index; 4 = free-for-all march (CNPC M11.11, protocol 0.6.1-armies). */
     public static final String[] SHAPES={"legion","column","ring","swarm","freeforall"};
-    private static final PacketRate RATE=new PacketRate(500);
+    /** QA 10. 12.: 100 ms, not 500: a run (second right click) and quick orders to several armies were dropped without a word. */
+    private static final PacketRate RATE=new PacketRate(100);
     public List<String> names=Collections.emptyList();
     public int action,dimension,shape;
     public double x,z,speed;

@@ -44,6 +44,15 @@ public final class ArmyMapLayer {
     private final List<int[]> buttons=new ArrayList<>();   // x0,y0,x1,y1,id (negative: disabled)
     private final Map<Integer,String> tips=new HashMap<>();
     private final List<Object[]> cards=new ArrayList<>();  // int[]{x0,y0,x1,y1}, String army
+    /** Where each flag was drawn last frame (screen x, y): nearby flags stand side by side, clicks follow them. */
+    private final Map<ArmyMarker,int[]> flagAt=new IdentityHashMap<>();
+    private static ArmyMapLayer instance;
+    public ArmyMapLayer(){instance=this;}
+    /** QA console only: the same order a right click at world x, z gives the current selection. */
+    public static boolean qaOrder(double x,double z){
+        if(instance==null || instance.view==null || ArmyClient.selection().isEmpty())return false;
+        instance.lastOrder=0;instance.send(ArmyAction.MOVE,x,z);return true;
+    }
 
     // ------------------------------------------------------------------ lifecycle
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
@@ -154,15 +163,27 @@ public final class ArmyMapLayer {
         // Flags.
         ArmyMarker hover=null;
         List<int[]> labels=new ArrayList<>();   // QA 10. 12.: name plates of nearby armies stack instead of overlapping
-        for(ArmyMarker m:ArmyClient.markers()){
-            if(m.dimension!=view.dimension)continue;
-            int x=view.screenX(m.x),y=view.screenY(m.z);
-            if(x<2 || x>map.width-20 || y<30 || y>map.height-32)continue;
-            if(x>=PX-4 && x<=px1+4 && y>=PY-10 && y<=py1+10)continue;
+        List<int[]> banners=new ArrayList<>();  // QA 10. 12.: flags of nearby armies stand side by side
+        flagAt.clear();
+        List<ArmyMarker> flags=new ArrayList<>();
+        for(ArmyMarker m:ArmyClient.markers())if(m.dimension==view.dimension)flags.add(m);
+        flags.sort(Comparator.comparingInt((ArmyMarker m)->view.screenX(m.x)).thenComparingInt(m->view.screenY(m.z)));
+        for(ArmyMarker m:flags){
+            int tx=view.screenX(m.x),y=view.screenY(m.z);
+            if(tx<2 || tx>map.width-20 || y<30 || y>map.height-32)continue;
+            if(tx>=PX-4 && tx<=px1+4 && y>=PY-10 && y<=py1+10)continue;
             UUID id=ArmyClient.flagId(m);boolean selected=ArmyClient.selection().contains(id);
             boolean main="main".equals(m.kind),known="last_known".equals(m.kind);
             int colour=m.commandable?ArmyText.colour(m.name):0xFF8A949E;
             int bw=main?16:11,bh=main?10:7;
+            int x=ArmyText.freeColumn(banners,tx-2,y-bh-3,tx+bw+3,y+5)+2;
+            banners.add(new int[]{x-2,y-bh-3,x+bw+3,y+5});
+            flagAt.put(m,new int[]{x,y});
+            if(x!=tx){
+                // Moved aside: a dot marks where the army really is, a thin line leads to its flag.
+                MapDraw.line(tx,y+4,x,y+4,(float)view.guiScale,0xB0FFFFFF,0,0);
+                MapDraw.rect(tx-1.5,y+2.5,tx+1.5,y+5.5,0xC0000000);MapDraw.rect(tx-0.5,y+3.5,tx+0.5,y+4.5,colour);
+            }
             if(selected){
                 double pulse=2+Math.sin(now/180.0)*1.2;
                 MapDraw.brackets(x+bw/2.0,y-2,bw/2.0+5+pulse,4,1,GOLD);
@@ -236,6 +257,17 @@ public final class ArmyMapLayer {
             font.drawStringWithShadow(r.name,PX+11,y+2,picked?GOLD:TEXT);
             String n=!r.loaded?"far away":r.members+" men"+(r.flags>1?" / "+r.flags+" groups":"");
             font.drawStringWithShadow(n,px1-8-font.getStringWidth(n),y+2,DIM);
+            double[] t=targets.get(r.name.toLowerCase(Locale.ROOT));
+            if(t!=null && r.main!=null && r.loaded && ArmyText.active(r.state)){
+                // Total War style: how far the march has come, metres left and time to arrival.
+                double left=Math.hypot(r.main.x-t[0],r.main.z-t[1]),start=t.length>3?t[3]:-1;
+                String eta=ArmyText.eta(start,left,System.currentTimeMillis()-(long)t[2]);
+                int ex=px1-8-font.getStringWidth(n)-8-font.getStringWidth(eta);
+                if(ex>PX+11+font.getStringWidth(r.name)+4)font.drawStringWithShadow(eta,ex,y+2,0xFFC8D2DC);
+                double done=ArmyText.progress(start,left);
+                MapDraw.rect(PX+7,y+rowH-4,px1-4,y+rowH-2,0x60000000);
+                if(done>0)MapDraw.rect(PX+7,y+rowH-4,PX+7+(px1-4-PX-7)*done,y+rowH-2,MapDraw.withAlpha(colour,0.9F));
+            }
             String line=ArmyText.state(r.state);
             if(ArmyText.active(r.state)||"ARRIVED".equalsIgnoreCase(r.state))line+=" - "+ArmyText.shape(r.shape);
             if(!r.loaded)line="Not loaded - last seen";
@@ -350,7 +382,8 @@ public final class ArmyMapLayer {
     private ArmyMarker hit(double x,double y){
         ArmyMarker found=null;double best=14*14;
         for(ArmyMarker m:ArmyClient.markers())if(m.dimension==view.dimension && m.commandable){
-            double fx=view.screenX(m.x)+5,fy=view.screenY(m.z)-4;
+            int[] at=flagAt.get(m);
+            double fx=(at!=null?at[0]:view.screenX(m.x))+5,fy=view.screenY(m.z)-4;
             double d=Math.pow(fx-x,2)+Math.pow(fy-y,2);
             if(d<best){found=m;best=d;}
         }return found;
@@ -467,7 +500,7 @@ public final class ArmyMapLayer {
         // Total War habit: a second right click on the same spot makes the march a run (at least x2).
         boolean run=action==ArmyAction.MOVE && lastMove!=null
                 && ArmyText.secondClick(now-lastOrder,Math.hypot(x-lastMove[0],z-lastMove[1]),view.pixelsPerBlock,ranLast);
-        if(now-lastOrder<400 && !run){MapToast.show("Wait a moment before the next army order",MapToast.INFO);return;}
+        if(now-lastOrder<120){MapToast.show("Wait a moment before the next army order",MapToast.INFO);return;}
         lastOrder=now;ranLast=run;lastMove=action==ArmyAction.MOVE?new double[]{x,z}:null;
         double speed=run?Math.max(this.speed,2.0):this.speed;
         if(run)MapToast.show("Running (x"+(speed==Math.floor(speed)?Integer.toString((int)speed):Double.toString(speed))+")",MapToast.GOOD);
@@ -487,7 +520,11 @@ public final class ArmyMapLayer {
                 for(int i=from;i<to;i++){fx[i-from]=at.get(i)[0];fz[i-from]=at.get(i)[1];}
                 FleetNetwork.CHANNEL.sendToServer(new ArmyFlagAction(parts.subList(from,to),fx,fz,view.dimension,x,z,sentShape,speed,engage));
             }
-            for(String name:names)targets.put(name.toLowerCase(Locale.ROOT),new double[]{x,z,now});
+            for(String name:names){
+                double start=-1;   // distance at the order, for the progress bar and time to arrival on the card
+                for(ArmyMarker m:ArmyClient.markers())if("main".equals(m.kind) && m.name.equalsIgnoreCase(name))start=Math.hypot(m.x-x,m.z-z);
+                targets.put(name.toLowerCase(Locale.ROOT),new double[]{x,z,now,start});
+            }
         } else {
             FleetNetwork.CHANNEL.sendToServer(new ArmyAction(action,names,view.dimension,x,z,sentShape,speed,engage));
             if(action==ArmyAction.CANCEL)for(String name:names)targets.remove(name.toLowerCase(Locale.ROOT));

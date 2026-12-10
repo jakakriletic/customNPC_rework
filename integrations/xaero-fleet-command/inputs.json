@@ -41,12 +41,12 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyMapLayer.java",
-            "sha256": "81850C353356E6C8E2B558FD1A69E184F7E88DB0C846AA9906CBCEDB792D94D4",
+            "sha256": "A01424D2C22C6151A48B1D326DB0D0B71BDDA72737E031DC2409DC58343E4AC4",
             "sourceCopy": true
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyText.java",
-            "sha256": "C934E892A744AD0DE833E080E63DD348BF898249051AAB19CE623ED29D4648FD",
+            "sha256": "38544472253C571CEF42696634E584B43C25B2B8B056806B546F8E532C2C3861",
             "sourceCopy": true
         },
         {
@@ -136,7 +136,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/network/ArmyAction.java",
-            "sha256": "D087F03F0A1EC9F2CAF98DEC864E1FECBA754B1FFC461C0176046EB31B2F026A",
+            "sha256": "35238A235D6DED31FE77511BD6FFAA1EE049E1E86559A1CB095527B24633623F",
             "sourceCopy": true
         },
         {
@@ -146,7 +146,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/network/ArmyFlagAction.java",
-            "sha256": "8E24C105222F66EF8290604F950F9EDDFB82B81AE029446564F21BADF872DB54",
+            "sha256": "1DD47840515AA2028068A09315383A602EF12E5B97C47548F5E6F84937BD2AF6",
             "sourceCopy": true
         },
         {
@@ -281,7 +281,7 @@
         },
         {
             "path": "src/qa/java/si/ladja/xaerofleet/qa/ArmyQa.java",
-            "sha256": "9855480858821ABD42F9C37FA879F2CC816F2B2F75C40EA1BFB40394FEA2B503",
+            "sha256": "99454C57BC80C5C0BE95C410BF48A4CEC43A17DFD3804760738E95F874448280",
             "sourceCopy": true
         },
         {
@@ -296,7 +296,7 @@
         },
         {
             "path": "src/test/java/si/ladja/xaerofleet/client/ArmyTextTest.java",
-            "sha256": "4C78D78FCD137359B54DD8E5C8E3407E3B2BFAB3CAA627AA148E69AD104EA9B1",
+            "sha256": "791C0F6C99F77C2CD16369B2EAD73E627BD266CAA52F9BBEAA4621BF20A0C0E4",
             "sourceCopy": true
         },
         {
