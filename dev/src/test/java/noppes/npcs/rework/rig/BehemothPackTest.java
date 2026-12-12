@@ -39,7 +39,9 @@ public class BehemothPackTest {
                     .getAsJsonObject().getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
             GeoMesh mesh = new GeoMesh(geo);
             assertTrue(mesh.quadCount() > 0);
-            assertTrue(mesh.hasBone("prop_log"));
+            assertTrue(mesh.hasBone("held_log"));
+            assertFalse("RigClient strips action-only props from idle and walk", Pose.isProp("held_log"));
+            assertFalse(noppes.npcs.rework.anim.PoseBlend.isProp("held_log"));
             assertTrue(mesh.hasBone("handR"));
             AnimClip swing = model.clips.clipOrNull("log_swing");
             int hits = 0;
@@ -51,7 +53,7 @@ public class BehemothPackTest {
             }
             assertEquals("one impact, no duplicate melee hit", 1, hits);
             for (float t = 0; t <= swing.length; t += 0.025F) {
-                assertEquals("the log never disappears", 1, swing.sample(t, new Pose()).get("prop_log")[Pose.SCALE], 0);
+                assertEquals("the log never disappears", 1, swing.sample(t, new Pose()).get("held_log")[Pose.SCALE], 0);
             }
             Path config = root.resolve("creatures/behemoth/creature.json");
             String own = "{\"name\":\"My Behemoth\"}";

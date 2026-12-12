@@ -8,6 +8,9 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
@@ -26,7 +29,7 @@ import noppes.npcs.util.NBTJsonUtil;
 public final class CommandRwCreature extends CommandBase {
     @Override public String getName() { return "rwcreature"; }
     @Override public int getRequiredPermissionLevel() { return 2; }
-    @Override public String getUsage(ICommandSender sender) { return "/rwcreature list | reload | spawn/deploy <pack> [x y z] | unpack clone <tab> <id> <name...> | unpack npc <target> <id> | pack <id> <tab> <name...>"; }
+    @Override public String getUsage(ICommandSender sender) { return "/rwcreature list | reload | egg behemoth | spawn/deploy <pack> [x y z] | unpack clone <tab> <id> <name...> | unpack npc <target> <id> | pack <id> <tab> <name...>"; }
 
     @Override public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         if (args.length == 0) { throw new WrongUsageException(getUsage(sender)); }
@@ -41,6 +44,20 @@ public final class CommandRwCreature extends CommandBase {
         }
         if (args.length == 1 && "reload".equals(args[0])) {
             RigCreatureTransfer.reload(server, sender);
+            return;
+        }
+        if (args.length == 2 && "egg".equals(args[0])) {
+            EntityPlayerMP player = getCommandSenderAsPlayer(sender);
+            String id = args[1];
+            if (!"behemoth".equals(id) || !RigCreatureAssets.server().packs.containsKey(id)) {
+                throw new CommandException("No creature egg for " + id);
+            }
+            ItemStack egg = new ItemStack(Items.SPAWN_EGG);
+            net.minecraft.item.ItemMonsterPlacer.applyEntityIdToItemStack(egg, EntityBehemoth.ID);
+            if (!player.inventory.addItemStackToInventory(egg)) {
+                throw new CommandException("Free an inventory slot for the creature egg.");
+            }
+            player.inventoryContainer.detectAndSendChanges();
             return;
         }
         boolean deploy = "deploy".equals(args[0]);
@@ -101,7 +118,17 @@ public final class CommandRwCreature extends CommandBase {
         RigCreatureAssets.Pack pack = RigCreatureAssets.server().packs.get(id);
         if (pack == null) { throw new CommandException("Unknown creature pack " + id); }
         BlockPos pos = checkPosition(world, location);
-        EntityCustomNpc npc = new EntityCustomNpc(world);
+        EntityCustomNpc npc = "behemoth".equals(id) ? new EntityBehemoth(world) : new EntityCustomNpc(world);
+        if (!(npc instanceof EntityBehemoth)) { configure(npc, pack, id); }
+        npc.setPositionAndRotation(location.x, location.y, location.z, 0, 0);
+        npc.ais.setStartPos(pos);
+        if (!world.spawnEntity(npc)) { throw new CommandException("Could not spawn creature " + id); }
+        String message = "RWRIG spawned " + npc.getName() + " (" + id + ").";
+        LogWriter.info(message);
+        sender.sendMessage(new TextComponentString(message));
+    }
+
+    static void configure(EntityCustomNpc npc, RigCreatureAssets.Pack pack, String id) throws CommandException {
         try {
             NBTTagCompound workspace = pack.workspace();
             if (workspace != null) {
@@ -122,12 +149,6 @@ public final class CommandRwCreature extends CommandBase {
         } catch (Exception failure) {
             throw new CommandException("Invalid creature " + id + ": " + failure.getMessage());
         }
-        npc.setPositionAndRotation(location.x, location.y, location.z, 0, 0);
-        npc.ais.setStartPos(pos);
-        if (!world.spawnEntity(npc)) { throw new CommandException("Could not spawn creature " + id); }
-        String message = "RWRIG spawned " + npc.getName() + " (" + id + ").";
-        LogWriter.info(message);
-        sender.sendMessage(new TextComponentString(message));
     }
 
     private BlockPos checkPosition(World world, Vec3d location) throws CommandException {
@@ -139,8 +160,9 @@ public final class CommandRwCreature extends CommandBase {
     }
 
     @Override public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos) {
-        if (args.length == 1) { return getListOfStringsMatchingLastWord(args, "list", "reload", "spawn", "deploy", "unpack", "pack"); }
+        if (args.length == 1) { return getListOfStringsMatchingLastWord(args, "list", "reload", "egg", "spawn", "deploy", "unpack", "pack"); }
         if (args.length == 2 && "unpack".equals(args[0])) { return getListOfStringsMatchingLastWord(args, "clone", "npc"); }
+        if (args.length == 2 && "egg".equals(args[0])) { return getListOfStringsMatchingLastWord(args, "behemoth"); }
         if (args.length == 2 && ("spawn".equals(args[0]) || "deploy".equals(args[0]))) {
             return getListOfStringsMatchingLastWord(args, RigCreatureAssets.ids());
         }

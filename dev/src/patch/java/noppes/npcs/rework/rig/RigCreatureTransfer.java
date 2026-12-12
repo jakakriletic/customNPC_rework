@@ -52,6 +52,13 @@ public final class RigCreatureTransfer {
         MinecraftForge.EVENT_BUS.register(this);
     }
 
+    @SubscribeEvent
+    public void entities(net.minecraftforge.event.RegistryEvent.Register<net.minecraftforge.fml.common.registry.EntityEntry> event) {
+        event.getRegistry().register(net.minecraftforge.fml.common.registry.EntityEntryBuilder.create()
+                .entity(EntityBehemoth.class).id(EntityBehemoth.ID, 90).name("customnpcs.behemoth")
+                .tracker(128, 1, true).egg(0x66412A, 0x1694AB).build());
+    }
+
     static void install() {
         if (instance == null) { instance = new RigCreatureTransfer(); }
     }

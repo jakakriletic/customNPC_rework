@@ -115,7 +115,7 @@ def geometry():
             part["tag"] = f"log_piece_{i}"
             log_decals[part["tag"]] = cut_face(part)
     bones += [("log", "torso", SHOULDER, [], lb.SHOULDER_TILT),
-              ("prop_log", "handR", lb.FIST_R, log_parts)]
+              ("held_log", "handR", lb.FIST_R, log_parts)]
     palette = {"skin": (188, 147, 119), "leather": (61, 55, 44), "linen": (157, 145, 117),
                "blue": (5, 98, 137), "tattoo": (124, 145, 250), "bracer": (76, 91, 103),
                "beard": (65, 40, 32), "mask": (57, 59, 59), "bark": (43, 35, 43),
@@ -272,8 +272,8 @@ def animations(rig):
         lib.poses[name].pop("solve", None)
         lib.poses[name]["log.hand"] = 1
     miss = max(lb.reach(lib, "stand", lb.RIGHT_ARM, [
-        ("prop_log", [lb.HAND_X, lb.HAND_Y, 4], "log", [SHOULDER[0], SHOULDER[1], -32]),
-        ("prop_log", [lb.HAND_X, lb.HAND_Y, -70], "log", [SHOULDER[0], SHOULDER[1], 42])]))
+        ("held_log", [lb.HAND_X, lb.HAND_Y, 4], "log", [SHOULDER[0], SHOULDER[1], -32]),
+        ("held_log", [lb.HAND_X, lb.HAND_Y, -70], "log", [SHOULDER[0], SHOULDER[1], 42])]))
     carry = {c: lib.poses["stand"][c] for c in lb.RIGHT_ARM}
     print(f"Shoulder fit: {miss / 16:.3f} blocks")
     for name in lb.CARRIED + ("death_kneel", "death_fall"):
@@ -295,14 +295,14 @@ def animations(rig):
     }
     for name, (near, far, bend) in targets.items():
         lib.poses[name] = dict({"base": "stand", "torso.bend": bend, "head.nod": -bend}, **carry)
-        goals = [("prop_log", [lb.HAND_X, lb.HAND_Y, 4], "body", near),
-                 ("prop_log", [lb.HAND_X, lb.HAND_Y, -70], "body", far)]
+        goals = [("held_log", [lb.HAND_X, lb.HAND_Y, 4], "body", near),
+                 ("held_log", [lb.HAND_X, lb.HAND_Y, -70], "body", far)]
         errors = lb.reach(lib, name, lb.RIGHT_ARM, goals, start=dict(zip(lb.RIGHT_ARM, seeds[name])))
         print(f"{name}: log endpoint fit {max(errors) / 16:.3f} blocks")
         if max(errors) > 10:
             raise ValueError(f"unreachable log pose {name}: {errors}")
         grip_miss = max(lb.reach(lib, name, lb.LEFT_ARM,
-                        [("handL", lb.FIST_L, "prop_log", LEFT_GRIP)]))
+                        [("handL", lb.FIST_L, "held_log", LEFT_GRIP)]))
         print(f"{name}: other fist fit {grip_miss / 16:.3f} blocks")
         if grip_miss > 4:
             raise ValueError(f"other hand cannot reach the log: {name}")
@@ -347,7 +347,7 @@ def bake_grip(data, lib):
                        for c in lb.LEFT_ARM for b, ch, a, sign in lib.rig.controls[c]}
         lib.poses["bh_grip"] = dict(raw, **initial)
         miss = max(lb.reach(lib, "bh_grip", lb.LEFT_ARM,
-                   [("handL", lb.FIST_L, "prop_log", LEFT_GRIP)], start=initial))
+                   [("handL", lb.FIST_L, "held_log", LEFT_GRIP)], start=initial))
         worst = max(worst, miss / 16)
         initial = {c: lib.poses["bh_grip"][c] for c in lb.LEFT_ARM}
         rotations = {b: [0, 0, 0] for b in bones}
@@ -368,8 +368,8 @@ def main():
     args = parser.parse_args()
     rig = RigConfig("troll")
     rig.geo, rig.texture = geometry()
-    rig.controls["log.hand"] = [("prop_log", "scale", 3, 1.0)]
-    rig.tips["club"] = {"bone": "prop_log", "at": lb.LOG_TIP}
+    rig.controls["log.hand"] = [("held_log", "scale", 3, 1.0)]
+    rig.tips["club"] = {"bone": "held_log", "at": lb.LOG_TIP}
     rig.trace = ["club", "hand_r"]
     clips = animations(rig)
     payload = {"format_version": "1.8.0", "rig": {"head": "head", "shadow": 1.9}, "animations": clips}
