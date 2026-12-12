@@ -24,11 +24,13 @@ import noppes.npcs.rework.formation.SquadPlanner;
 import noppes.npcs.rework.formation.WorldTerrain;
 
 /**
- * M11.11 free-for-all march. One shared route (one search per leg, extended by the front runner), but
- * every member walks it at its own pace: no anchor, no companies, no waiting for the slowest. Only a
- * member that gets stuck, or starts away from the route, runs its own bounded search. The formation is
- * taken only at the goal; a member that cannot get there is reported blocked and never holds the others.
- * Runs on the server thread from {@link ArmyMarches}; never teleports.
+ * M11.11 free-for-all march. Every member walks at its own pace: no anchor, no companies, no waiting for the
+ * slowest. Owner decision (QA 12. 12. 2026): each member finds its OWN way to its OWN slot at the goal, in bounded
+ * legs aimed straight at that slot, so the paths fan in to the target instead of all following one line
+ * ({@link #OWN_WAY}). The older shared route (one search per leg, extended by the front runner, members on
+ * side lanes) stays behind that switch. The formation is taken only at the goal; a member that cannot get
+ * there is reported blocked and never holds the others. Runs on the server thread from {@link ArmyMarches};
+ * never teleports.
  */
 public final class ArmyFreeMarch {
     /** Real path searches per army per tick (route legs and member recoveries together). */
@@ -42,6 +44,17 @@ public final class ArmyFreeMarch {
     /** Route points walked centrally after a failed lane, and points to ramp back out to the lane. */
     static final int CENTRE = 24, RAMP = 16;
     private static final double[] TURN = {0, 45, -45, 90, -90};
+    /** Each member searches its own legs to its own slot; false = the shared route with side lanes (Q446). */
+    static final boolean OWN_WAY = true;
+    /** Path points left on the current own leg when the next leg is searched, so the walk does not pause. */
+    static final int CHAIN = 6;
+    /** Temporary QA trace of every member (position, phase, leg). */
+    static final boolean QA_TRACE = false;
+    /** Blocks between trail crumbs, how near a crumb must be to be picked up, and crumbs walked at once. */
+    static final double TRAIL_STEP = 2, TRAIL_NEAR = 6;
+    static final int TRAIL_POINTS = 32;
+    /** Crumbs walked back by a wedged member before it searches again. */
+    static final int BACK = 4;
 
     private static final List<EntityNPCInterface> removeFrom = new ArrayList<EntityNPCInterface>();
     private static final List<EntityAIBase> removeTask = new ArrayList<EntityAIBase>();
@@ -61,6 +74,11 @@ public final class ArmyFreeMarch {
         /** Up to this route index the member walks the shared route (its lane failed: a wall, a gap); ramps out after. */
         int centre = -1000;
         boolean busy, ticking = true;
+        /** Own way: the ground this member really walked (one crumb per TRAIL_STEP), for comrades stuck behind it. */
+        int[] cx = new int[64], cy = new int[64], cz = new int[64];
+        int crumbs;
+        /** Walking a comrade's trail: no new own leg until that path is done. */
+        boolean trail;
         Member(EntityNPCInterface npc) { this.npc = npc; this.task = new Task(this); lastTicks = npc.ticksExisted; }
         boolean controls() { return !finished && ticking && !busy && !npc.isDead; }
     }
@@ -118,7 +136,7 @@ public final class ArmyFreeMarch {
         for (Member m : f.members) {
             if (lead == null || Math.hypot(m.npc.posX - cx, m.npc.posZ - cz) < Math.hypot(lead.npc.posX - cx, lead.npc.posZ - cz)) { lead = m; }
         }
-        f.extend(lead);
+        if (!OWN_WAY) { f.extend(lead); }
         f.yaw = Math.hypot(order.x - cx, order.z - cz) < 1 ? lead.npc.rotationYaw : FormationMath.yawOf(order.x - cx, order.z - cz);
         f.laneX = lead.npc.posX; f.laneZ = lead.npc.posZ;
         double dx = order.x - lead.npc.posX, dz = order.z - lead.npc.posZ, len = Math.hypot(dx, dz);
@@ -194,8 +212,10 @@ public final class ArmyFreeMarch {
             for (int s = 0; s < (d == 0 ? 1 : 2); s++) {
                 int y = s == 0 ? y0 + d : y0 - d;
                 if (y < 1 || y > 254) { continue; }
-                if (passable(p, bx, y, bz) && passable(p, bx, y + 1, bz)
-                        && world.getBlockState(p.setPos(bx, y - 1, bz)).getMaterial().blocksMovement()) { return y; }
+                if (!passable(p, bx, y, bz) || !passable(p, bx, y + 1, bz)) { continue; }
+                // A tree crown is not ground: a leg or slot aimed on top of it pulls members up a tree.
+                Material ground = world.getBlockState(p.setPos(bx, y - 1, bz)).getMaterial();
+                if (ground.blocksMovement() && ground != Material.LEAVES) { return y; }
             }
         }
         return Double.NaN;
@@ -273,6 +293,7 @@ public final class ArmyFreeMarch {
             if (!m.ticking) { continue; }
             ticking++;
             ensureTask(m);
+            if (OWN_WAY) { crumb(m); }
             boolean was = m.busy;
             m.busy = busy(npc);
             if (was && !m.busy) { m.idx = -1; m.windowEnd = -1; m.walk.reset(ticks, npc.posX, npc.posZ); }
@@ -283,7 +304,7 @@ public final class ArmyFreeMarch {
             assignSlots();
             LogWriter.info("RWARMY freeforall-slots " + army + " grounded at goal");
         }
-        if (!routeFinal && extFails < EXT_TRIES && ticks - extAt >= (extFails > 0 ? EXT_RETRY : DECIDE)) {
+        if (!OWN_WAY && !routeFinal && extFails < EXT_TRIES && ticks - extAt >= (extFails > 0 ? EXT_RETRY : DECIDE)) {
             Member front = null, onLane = null;
             for (Member m : members) {
                 // Only a member standing at the shared route continues it; one that went its own way elsewhere
@@ -309,6 +330,17 @@ public final class ArmyFreeMarch {
         for (int i = 0; i < members.size(); i++) {
             Member m = members.get(i);
             if (m.controls() && (ticks + i) % DECIDE == 0) { decide(m); }
+        }
+        if (QA_TRACE && ticks % 100 == 0) {
+            StringBuilder b = new StringBuilder("RWARMY freeforall-trace " + army + " t=" + ticks);
+            for (Member m : members) {
+                Path p = m.npc.getNavigator().getPath();
+                b.append(" | ").append((int) m.npc.posX).append(',').append((int) m.npc.posY).append(',').append((int) m.npc.posZ)
+                        .append(' ').append(m.phase).append(" left=").append(p == null ? -1 : p.getCurrentPathLength() - p.getCurrentPathIndex())
+                        .append(" end=").append(p == null || p.getFinalPathPoint() == null ? "-" : p.getFinalPathPoint().x + "," + p.getFinalPathPoint().y + "," + p.getFinalPathPoint().z)
+                        .append(" fails=").append(m.walk.fails()).append(m.trail ? " trail" : "");
+            }
+            LogWriter.info(b.toString());
         }
     }
 
@@ -393,17 +425,18 @@ public final class ArmyFreeMarch {
             return;
         }
         if (stuck) { recover(m); return; }
+        if (OWN_WAY) { ownWay(m); return; }
         if (m.phase == Phase.OWN && !npc.getNavigator().noPath()) { return; }
         nearest(m);
         boolean nearGoal = toSlot <= SETTLE && (routeFinal || routeFrozen() || size == 0);
         boolean routeDone = routeFinal && m.idx >= 0 && remaining(m.idx) <= SETTLE;
         if (nearGoal || routeDone || routeFrozen() && m.idx >= size - 2 || size == 0 && routeFrozen()) {
-            toSlot(m);
+            toSlot(m, false);
             return;
         }
         if (size == 0) { return; } // the first leg is still being searched
         if (!routeFinal && dist(npc.posX, npc.posZ) + 4 < dist(rx[size - 1] + 0.5, rz[size - 1] + 0.5)) {
-            toSlot(m); // already ahead of the route (e.g. after a restart): never walk back to it
+            toSlot(m, false); // already ahead of the route (e.g. after a restart): never walk back to it
             return;
         }
         double off = laneDistance(m, npc.posX, npc.posZ, m.idx);
@@ -462,7 +495,32 @@ public final class ArmyFreeMarch {
         m.idx = best;
     }
 
-    private void toSlot(Member m) {
+    /** Own way: keep walking the current leg; near its end, search the next leg toward the own slot. */
+    private void ownWay(Member m) {
+        PathNavigate nav = m.npc.getNavigator();
+        Path p = nav.getPath();
+        if (m.trail) {
+            if (m.phase == Phase.OWN && p != null && !p.isFinished()) { nav.setSpeed(speedIn()); return; }
+            m.trail = false;
+        }
+        if (m.phase == Phase.OWN && p != null && !p.isFinished()
+                && (p.getCurrentPathLength() - p.getCurrentPathIndex() > CHAIN || endsAtSlot(m, p))) {
+            nav.setSpeed(speedIn());
+            return;
+        }
+        if (m.phase == Phase.SLOT && !nav.noPath()) { return; } // steering onto the slot
+        toSlot(m, true);
+    }
+
+    /** The leg being walked is the last one: there is nothing further to search. */
+    private static boolean endsAtSlot(Member m, Path p) {
+        PathPoint end = p.getFinalPathPoint();
+        return end != null && Math.hypot(end.x + 0.5 - m.sx, end.z + 0.5 - m.sz) <= REFINE && Math.abs(end.y - m.sy) <= 1.5;
+    }
+
+    /** Toward the own slot: straight steering when it is near and clear, else one bounded leg. With chain,
+     * a member still on a leg searches the next one already (own way); without, it finishes the leg first. */
+    private void toSlot(Member m, boolean chain) {
         EntityNPCInterface npc = m.npc;
         double near = Math.hypot(npc.posX - m.sx, npc.posZ - m.sz);
         if (near <= REFINE && Math.abs(npc.posY - m.sy) <= 0.5
@@ -485,7 +543,7 @@ public final class ArmyFreeMarch {
             nav.setSpeed(speedIn());
             return;
         }
-        if (m.phase == Phase.OWN && !npc.getNavigator().noPath()) { return; }
+        if (!chain && m.phase == Phase.OWN && !npc.getNavigator().noPath()) { return; }
         double[] t = ArmyWaypoints.next(npc.posX, npc.posY, npc.posZ, m.sx, m.sy, m.sz,
                 CustomNpcs.NpcNavRange, npc.getNavigator().getPathSearchRange());
         if (t == null) { return; }
@@ -499,6 +557,21 @@ public final class ArmyFreeMarch {
     /** Stuck: an own search toward a point ahead, shifted sideways on repeated failures. */
     private void recover(Member m) {
         EntityNPCInterface npc = m.npc;
+        // Own way, stuck close to its own slot (a ledge, a crowded slope): it has arrived where it stands, the
+        // order does not wait minutes for the last metres.
+        if (OWN_WAY && m.walk.fails() >= 2 && npc.onGround && Math.hypot(npc.posX - m.sx, npc.posZ - m.sz) <= SETTLE) {
+            m.sx = npc.posX; m.sy = npc.posY; m.sz = npc.posZ;
+            m.phase = Phase.HOLD; m.trail = false;
+            stopHorizontal(npc);
+            return;
+        }
+        // Own way, stuck: tries rotate through the trail of a comrade who got past here (a real walked path),
+        // a search shifted sideways (below), and a few steps back along its own trail to search from there.
+        int turn = m.walk.fails() % 3;
+        if (OWN_WAY && (turn == 0 && followTrail(m) || turn == 2 && backtrack(m))) {
+            m.walk.recovery(ticks, npc.posX, npc.posZ);
+            return;
+        }
         nearest(m);
         double tx, ty, tz;
         boolean toGoal = size == 0 || routeFrozen() && m.idx >= size - 2 || routeFinal && m.idx >= 0 && remaining(m.idx) <= SETTLE
@@ -522,6 +595,68 @@ public final class ArmyFreeMarch {
         }
     }
 
+    /** Drops a crumb where the member stands on the ground, TRAIL_STEP from the last one. */
+    private void crumb(Member m) {
+        EntityNPCInterface npc = m.npc;
+        if (!npc.onGround || m.busy) { return; }
+        int x = (int) Math.floor(npc.posX), y = (int) Math.floor(npc.posY + 0.01), z = (int) Math.floor(npc.posZ);
+        if (m.crumbs > 0 && Math.hypot(x - m.cx[m.crumbs - 1], z - m.cz[m.crumbs - 1]) < TRAIL_STEP
+                && Math.abs(y - m.cy[m.crumbs - 1]) < 1) { return; }
+        if (m.crumbs == m.cx.length) {
+            int n = m.crumbs * 2;
+            m.cx = java.util.Arrays.copyOf(m.cx, n); m.cy = java.util.Arrays.copyOf(m.cy, n); m.cz = java.util.Arrays.copyOf(m.cz, n);
+        }
+        m.cx[m.crumbs] = x; m.cy[m.crumbs] = y; m.cz[m.crumbs] = z; m.crumbs++;
+    }
+
+    /** A stuck member takes the trail of the comrade furthest ahead that passed near it, from that point on. */
+    private boolean followTrail(Member m) {
+        EntityNPCInterface npc = m.npc;
+        double mine = Math.hypot(npc.posX - m.sx, npc.posZ - m.sz);
+        Member best = null; int bestK = -1; double bestAhead = 0;
+        for (Member c : members) {
+            if (c == m || !c.ticking || c.walk.blocked() || c.crumbs < 2) { continue; }
+            double ahead = mine - Math.hypot(c.npc.posX - c.sx, c.npc.posZ - c.sz);
+            if (ahead < TRAIL_NEAR + 2 || best != null && ahead <= bestAhead) { continue; }
+            int k = nearCrumb(c, npc.posX, npc.posY, npc.posZ);
+            if (k >= 0 && k < c.crumbs - 1) { best = c; bestK = k; bestAhead = ahead; }
+        }
+        if (best == null) { return false; }
+        int to = Math.min(best.crumbs - 1, bestK + TRAIL_POINTS);
+        PathPoint[] pts = new PathPoint[to - bestK + 1];
+        for (int k = bestK; k <= to; k++) { pts[k - bestK] = new PathPoint(best.cx[k], best.cy[k], best.cz[k]); }
+        PathNavigate nav = npc.getNavigator();
+        nav.clearPath();
+        nav.setPath(new Path(pts), speedIn());
+        m.phase = Phase.OWN; m.windowEnd = -1; m.trail = true;
+        return true;
+    }
+
+    /** Wedged (a pocket between trunks): walk back along the own trail, where the member really came from. */
+    private boolean backtrack(Member m) {
+        if (m.crumbs < 3) { return false; }
+        int from = m.crumbs - 1, to = Math.max(0, m.crumbs - 1 - BACK);
+        PathPoint[] pts = new PathPoint[from - to + 1];
+        for (int k = from; k >= to; k--) { pts[from - k] = new PathPoint(m.cx[k], m.cy[k], m.cz[k]); }
+        m.crumbs = to + 1;
+        PathNavigate nav = m.npc.getNavigator();
+        nav.clearPath();
+        nav.setPath(new Path(pts), speedIn());
+        m.phase = Phase.OWN; m.windowEnd = -1; m.trail = true;
+        return true;
+    }
+
+    /** Index of the trail crumb nearest the position (within TRAIL_NEAR, same height band), -1 when none. */
+    private static int nearCrumb(Member c, double x, double y, double z) {
+        int best = -1; double bestD = TRAIL_NEAR;
+        for (int k = 0; k < c.crumbs; k++) {
+            if (Math.abs(c.cy[k] - y) > 2) { continue; }
+            double d = Math.hypot(c.cx[k] + 0.5 - x, c.cz[k] + 0.5 - z);
+            if (d <= bestD) { bestD = d; best = k; }
+        }
+        return best;
+    }
+
     /** One own search, bounded like a route leg (vanilla charges Manhattan steps against the range). */
     private void own(Member m, double tx, double ty, double tz, int attempt) {
         if (budget <= 0 || ticks - m.lastSearch < MEMBER_SEARCH) { return; }
@@ -540,7 +675,7 @@ public final class ArmyFreeMarch {
         PathNavigate nav = npc.getNavigator();
         nav.clearPath();
         nav.tryMoveToXYZ(s[0], y, s[1], speedIn());
-        m.phase = Phase.OWN; m.windowEnd = -1;
+        m.phase = Phase.OWN; m.windowEnd = -1; m.trail = false;
     }
 
     private double speedIn() { return order.speed * SquadOrder.SCRIPT_SPEED_FACTOR; }
