@@ -272,6 +272,8 @@ public class CustomNpcs {
     public static int RwLinkedGroups = 0;
     @ConfigProp(info="Rework M13.2 (Q391): with RwLinkedGroups=1, at most this many group transfers per server tick; a member over the budget waits for its next check, 20 ticks later. Transfers when a chunk loads are not limited. 0 = no limit. Default 50")
     public static int RwLinkedBudget = 50;
+    @ConfigProp(info="Rework SaveGuard: stops entity duplication. An NPC riding a boat or horse is saved only by its vehicle (the original also saved it in its chunk, one more copy per reload); copies the world refuses as UUID duplicates (\"Keeping entity ... that already exists\") are dropped from the chunk on load instead of being saved again, for every entity type; CustomNPCs projectiles despawn after 6000 ticks (5 minutes) of loaded life and keep their stuck block and timers across reloads. 0 = original, 1 = guard on. Default 1")
+    public static int RwSaveGuard = 1;
     public static long ticks;
     @SidedProxy(clientSide="noppes.npcs.client.ClientProxy", serverSide="noppes.npcs.CommonProxy")
     public static CommonProxy proxy;
@@ -379,6 +381,9 @@ public class CustomNpcs {
         // RwFarView=0 se ne poslje nic. Klientska stran prek refleksije, kot harness spodaj.
         MinecraftForge.EVENT_BUS.register(FarRegistry.createEventHandler());
         FarServer.init();
+        // SaveGuard: no riding-NPC double saves, no re-saved refused UUID duplicates.
+        noppes.npcs.rework.entity.SaveGuard.setMode(RwSaveGuard);
+        MinecraftForge.EVENT_BUS.register(noppes.npcs.rework.entity.SaveGuard.createEventHandler());
         // M7.5/P7a: only the switch registers the animation hook observer; 0 adds no listener.
         if (RwAnimHooks >= 1) {
             AnimationHooks.install(RwAnimHooks);
