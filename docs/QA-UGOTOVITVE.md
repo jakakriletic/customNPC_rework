@@ -33,11 +33,10 @@ Preigrano v QA okolju (`docs/QA-OKOLJE.md`) kot igralec: zemljevid Xaero v nači
 | 24 | Bitka 2 × 200 (scenarij `bitka`): konjenica na konjih ni dobila ukaza (»move needs living ground members«); jezdeci so bili iz pohodov izločeni. | Jezdec na osedlanem konju, ki ga vodi, gre v pohod (`ArmyMarches.rides`); vojska z jezdeci gre samodejno free-for-all, oblika na cilju ostane. Bitka 2: rdeča konjenica 30 mož je napadla z boka in se bojevala. |
 | 25 | V bitki so rdeče sekire (38) in lokostrelci (50) na cilju stali, medtem ko je boj tekel 20–30 blokov stran (CNPC vidi le svoj aggro, lokostrelci 24 < domet 28). | `ArmyEngage`: vojska na cilju z držo Engage vsako sekundo vsakemu prostemu članu da najbližjega sovražnega NPC do 32 blokov; Passive ne. Test `ArmyEngageTest`; v bitki 3 učinek ni bil jasno viden (sovražnik je bil že večinoma padel). |
 | 26 | Zemljevid med bitko: 8 vojsk blizu skupaj, imena se zložijo v nečitljiv kup čez zastavice. | Ime se dvigne največ 2 vrsti; če prostora ni, ga ni (ime ostane na kartici in v namigu). Test `nearbyNamePlatesStack`. Delno: imena se še lahko prekrijejo z zastavicami drugih vojsk. |
+| 27 | Bitka 3: konjenica je večinoma obtičala (rdeči 21/30, modri 27/30 blocked): 30 konj je bilo prizvanih na en blok, jahač je pot iskal za človeka (0,6) namesto za konja (1,4), sedi blok nad tlemi in zato nikoli ni bil »na tleh« ali na višini cilja (nikoli prispel, brez sledi). | Član na konju se v pohodu Free meri po konju: višina nog, stik s tlemi in pot, ki jo poišče navigator konja (njegova velikost in doseg). Scenarij konje postavi v mrežo 6 × 5. Bitka 4: razporeditev rdeča konjenica 30/30 prispela; v napadu rdeča 0 in modra 2 blocked, obe sta se bojevali. |
 
 ## Odprto (ni popravljeno)
 
-- Bitka 3: konjenica je ob napadu večinoma obtičala (rdeči 21/30, modri 27/30 blocked) na začetnem mestu, kjer je 30 konj
-  zbitih na enem bloku, in na gozdnatem pobočju (bitka 2: modri 28/29). Jezdec išče pot s svojo navigacijo; konj je širši.
 - Med QA se je v igri dvakrat sam odprl inventar (vzrok neznan); pred snemanjem `!close`.
 - Bitka je kratka (~60 s) in neuravnotežena: modra pehota na pobočju pade v celoti, rdeča jih ohrani 20–56.
 

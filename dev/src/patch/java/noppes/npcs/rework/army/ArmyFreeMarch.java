@@ -312,7 +312,7 @@ public final class ArmyFreeMarch {
                 // never searches the shared route: a lane leg moved back to the centre may cross a wall.
                 if (!m.controls() || m.phase != Phase.ROUTE || m.idx < 0 || m.idx < size - 6) { continue; }
                 if (Math.hypot(m.npc.posX - (rx[m.idx] + 0.5), m.npc.posZ - (rz[m.idx] + 0.5)) <= ON_ROUTE
-                        && Math.abs(m.npc.posY - ry[m.idx]) <= 1.5) {
+                        && Math.abs(footY(m.npc) - ry[m.idx]) <= 1.5) {
                     if (front == null || m.idx > front.idx) { front = m; }
                 } else if (laneDistance(m, m.npc.posX, m.npc.posZ, m.idx) <= ON_ROUTE
                         && (onLane == null || m.idx > onLane.idx)) { onLane = m; }
@@ -335,7 +335,7 @@ public final class ArmyFreeMarch {
             StringBuilder b = new StringBuilder("RWARMY freeforall-trace " + army + " t=" + ticks);
             for (Member m : members) {
                 Path p = m.npc.getNavigator().getPath();
-                b.append(" | ").append((int) m.npc.posX).append(',').append((int) m.npc.posY).append(',').append((int) m.npc.posZ)
+                b.append(" | ").append((int) m.npc.posX).append(',').append((int) footY(m.npc)).append(',').append((int) m.npc.posZ)
                         .append(' ').append(m.phase).append(" left=").append(p == null ? -1 : p.getCurrentPathLength() - p.getCurrentPathIndex())
                         .append(" end=").append(p == null || p.getFinalPathPoint() == null ? "-" : p.getFinalPathPoint().x + "," + p.getFinalPathPoint().y + "," + p.getFinalPathPoint().z)
                         .append(" fails=").append(m.walk.fails()).append(m.trail ? " trail" : "");
@@ -350,8 +350,8 @@ public final class ArmyFreeMarch {
         extAt = ticks;
         EntityNPCInterface npc = m.npc;
         PathNavigate nav = npc.getNavigator();
-        double[] t = ArmyWaypoints.next(npc.posX, npc.posY, npc.posZ, order.x, order.y, order.z,
-                CustomNpcs.NpcNavRange, nav.getPathSearchRange());
+        double[] t = ArmyWaypoints.next(npc.posX, footY(npc), npc.posZ, order.x, order.y, order.z,
+                CustomNpcs.NpcNavRange, searchRange(npc));
         if (t == null) { extFails = EXT_TRIES; return; }
         boolean last = ArmyWaypoints.finalLeg(t, order.x, order.y, order.z);
         double turn = TURN[Math.min(extFails, TURN.length - 1)];
@@ -370,7 +370,7 @@ public final class ArmyFreeMarch {
         }
         budget--; searches++;
         nav.clearPath();
-        Path p = nav.getPathToXYZ(t[0], t[1], t[2]);
+        Path p = search(npc, t[0], t[1], t[2]);
         m.windowEnd = -1;
         double before = size == 0 ? dist(npc.posX, npc.posZ) : dist(rx[size - 1] + 0.5, rz[size - 1] + 0.5);
         if (p == null || p.getCurrentPathLength() == 0) { extFails++; logLeg(npc, t, null); return; }
@@ -390,7 +390,7 @@ public final class ArmyFreeMarch {
     }
 
     private void logLeg(EntityNPCInterface npc, double[] t, PathPoint end) {
-        LogWriter.info("RWARMY freeforall-leg " + army + " from=" + (int) npc.posX + "," + (int) npc.posY + "," + (int) npc.posZ
+        LogWriter.info("RWARMY freeforall-leg " + army + " from=" + (int) npc.posX + "," + (int) footY(npc) + "," + (int) npc.posZ
                 + " target=" + (int) t[0] + "," + (int) t[1] + "," + (int) t[2] + " end="
                 + (end == null ? "null" : end.x + "," + end.y + "," + end.z) + " route=" + size
                 + " final=" + routeFinal + " fails=" + extFails);
@@ -410,7 +410,7 @@ public final class ArmyFreeMarch {
 
     private void decide(Member m) {
         EntityNPCInterface npc = m.npc;
-        double toSlot = Math.hypot(npc.posX - m.sx, npc.posZ - m.sz), dy = Math.abs(npc.posY - m.sy);
+        double toSlot = Math.hypot(npc.posX - m.sx, npc.posZ - m.sz), dy = Math.abs(footY(npc) - m.sy);
         if (m.phase == Phase.HOLD) {
             if (toSlot <= LEAVE && dy <= 1.5) { return; }
             m.phase = Phase.SLOT;
@@ -443,8 +443,8 @@ public final class ArmyFreeMarch {
         PathPoint here = lanePoint(m, m.idx);
         // Pushed aside by the crowd: walk straight back onto the lane when the line is clear.
         // Only a member really away from it (or behind a wall) runs its own search.
-        if (off > ON_ROUTE && (off > REJOIN || Math.abs(npc.posY - here.y) > 1.5
-                || !SquadPlanner.straightWalkable(terrain, npc.posX, npc.posY, npc.posZ, here.x + 0.5, here.z + 0.5))) {
+        if (off > ON_ROUTE && (off > REJOIN || Math.abs(footY(npc) - here.y) > 1.5
+                || !SquadPlanner.straightWalkable(terrain, npc.posX, footY(npc), npc.posZ, here.x + 0.5, here.z + 0.5))) {
             // Away from the lane or cut off from it: rejoin the shared route, which is known to go through.
             centre(m);
             int k = off > REJOIN ? m.idx : Math.min(size - 1, m.idx + 4);
@@ -523,8 +523,8 @@ public final class ArmyFreeMarch {
     private void toSlot(Member m, boolean chain) {
         EntityNPCInterface npc = m.npc;
         double near = Math.hypot(npc.posX - m.sx, npc.posZ - m.sz);
-        if (near <= REFINE && Math.abs(npc.posY - m.sy) <= 0.5
-                && SquadPlanner.straightWalkable(terrain, npc.posX, npc.posY, npc.posZ, m.sx, m.sz)) {
+        if (near <= REFINE && Math.abs(footY(npc) - m.sy) <= 0.5
+                && SquadPlanner.straightWalkable(terrain, npc.posX, footY(npc), npc.posZ, m.sx, m.sz)) {
             // The last walkable metre with the same move helper, onto the slot itself (as a company does);
             // path following alone stops anywhere inside its waypoint box.
             m.phase = Phase.SLOT;
@@ -532,8 +532,8 @@ public final class ArmyFreeMarch {
             npc.getMoveHelper().setMoveTo(m.sx, m.sy, m.sz, Math.min(1.0, speedIn()));
             return;
         }
-        if (Math.abs(npc.posY - m.sy) <= 1.5 && Math.hypot(npc.posX - m.sx, npc.posZ - m.sz) <= SquadPlanner.STEER_MAX
-                && SquadPlanner.straightWalkable(terrain, npc.posX, npc.posY, npc.posZ, m.sx, m.sz)) {
+        if (Math.abs(footY(npc) - m.sy) <= 1.5 && Math.hypot(npc.posX - m.sx, npc.posZ - m.sz) <= SquadPlanner.STEER_MAX
+                && SquadPlanner.straightWalkable(terrain, npc.posX, footY(npc), npc.posZ, m.sx, m.sz)) {
             m.phase = Phase.SLOT;
             PathNavigate nav = npc.getNavigator();
             Path current = nav.getPath();
@@ -544,8 +544,8 @@ public final class ArmyFreeMarch {
             return;
         }
         if (!chain && m.phase == Phase.OWN && !npc.getNavigator().noPath()) { return; }
-        double[] t = ArmyWaypoints.next(npc.posX, npc.posY, npc.posZ, m.sx, m.sy, m.sz,
-                CustomNpcs.NpcNavRange, npc.getNavigator().getPathSearchRange());
+        double[] t = ArmyWaypoints.next(npc.posX, footY(npc), npc.posZ, m.sx, m.sy, m.sz,
+                CustomNpcs.NpcNavRange, searchRange(npc));
         if (t == null) { return; }
         if (!ArmyWaypoints.finalLeg(t, m.sx, m.sy, m.sz)) {
             double sy = surfaceY(t[0], t[1], t[2]);
@@ -559,8 +559,8 @@ public final class ArmyFreeMarch {
         EntityNPCInterface npc = m.npc;
         // Own way, stuck close to its own slot (a ledge, a crowded slope): it has arrived where it stands, the
         // order does not wait minutes for the last metres.
-        if (OWN_WAY && m.walk.fails() >= 2 && npc.onGround && Math.hypot(npc.posX - m.sx, npc.posZ - m.sz) <= SETTLE) {
-            m.sx = npc.posX; m.sy = npc.posY; m.sz = npc.posZ;
+        if (OWN_WAY && m.walk.fails() >= 2 && onGround(npc) && Math.hypot(npc.posX - m.sx, npc.posZ - m.sz) <= SETTLE) {
+            m.sx = npc.posX; m.sy = footY(npc); m.sz = npc.posZ;
             m.phase = Phase.HOLD; m.trail = false;
             stopHorizontal(npc);
             return;
@@ -581,8 +581,8 @@ public final class ArmyFreeMarch {
             int j = Math.min(size - 1, m.idx + 8);
             tx = rx[j] + 0.5; ty = ry[j]; tz = rz[j] + 0.5;
         } else {
-            double[] t = ArmyWaypoints.next(npc.posX, npc.posY, npc.posZ, m.sx, m.sy, m.sz,
-                    CustomNpcs.NpcNavRange, npc.getNavigator().getPathSearchRange());
+            double[] t = ArmyWaypoints.next(npc.posX, footY(npc), npc.posZ, m.sx, m.sy, m.sz,
+                    CustomNpcs.NpcNavRange, searchRange(npc));
             if (t == null) { return; }
             tx = t[0]; ty = t[1]; tz = t[2];
         }
@@ -591,15 +591,15 @@ public final class ArmyFreeMarch {
         own(m, tx, ty, tz, attempt);
         if (m.walk.blocked() && attempt == ArmyFreePlan.MAX_FAILS) {
             LogWriter.info("RWARMY freeforall-blocked " + army + " uuid=" + npc.getUniqueID() + " at="
-                    + (int) npc.posX + "," + (int) npc.posY + "," + (int) npc.posZ);
+                    + (int) npc.posX + "," + (int) footY(npc) + "," + (int) npc.posZ);
         }
     }
 
     /** Drops a crumb where the member stands on the ground, TRAIL_STEP from the last one. */
     private void crumb(Member m) {
         EntityNPCInterface npc = m.npc;
-        if (!npc.onGround || m.busy) { return; }
-        int x = (int) Math.floor(npc.posX), y = (int) Math.floor(npc.posY + 0.01), z = (int) Math.floor(npc.posZ);
+        if (!onGround(npc) || m.busy) { return; }
+        int x = (int) Math.floor(npc.posX), y = (int) Math.floor(footY(npc) + 0.01), z = (int) Math.floor(npc.posZ);
         if (m.crumbs > 0 && Math.hypot(x - m.cx[m.crumbs - 1], z - m.cz[m.crumbs - 1]) < TRAIL_STEP
                 && Math.abs(y - m.cy[m.crumbs - 1]) < 1) { return; }
         if (m.crumbs == m.cx.length) {
@@ -618,7 +618,7 @@ public final class ArmyFreeMarch {
             if (c == m || !c.ticking || c.walk.blocked() || c.crumbs < 2) { continue; }
             double ahead = mine - Math.hypot(c.npc.posX - c.sx, c.npc.posZ - c.sz);
             if (ahead < TRAIL_NEAR + 2 || best != null && ahead <= bestAhead) { continue; }
-            int k = nearCrumb(c, npc.posX, npc.posY, npc.posZ);
+            int k = nearCrumb(c, npc.posX, footY(npc), npc.posZ);
             if (k >= 0 && k < c.crumbs - 1) { best = c; bestK = k; bestAhead = ahead; }
         }
         if (best == null) { return false; }
@@ -661,8 +661,8 @@ public final class ArmyFreeMarch {
     private void own(Member m, double tx, double ty, double tz, int attempt) {
         if (budget <= 0 || ticks - m.lastSearch < MEMBER_SEARCH) { return; }
         EntityNPCInterface npc = m.npc;
-        double[] b = ArmyWaypoints.next(npc.posX, npc.posY, npc.posZ, tx, ty, tz,
-                CustomNpcs.NpcNavRange, npc.getNavigator().getPathSearchRange());
+        double[] b = ArmyWaypoints.next(npc.posX, footY(npc), npc.posZ, tx, ty, tz,
+                CustomNpcs.NpcNavRange, searchRange(npc));
         if (b == null) { return; }
         boolean shortened = !ArmyWaypoints.finalLeg(b, tx, ty, tz);
         double[] s = ArmyFreePlan.side(npc.posX, npc.posZ, b[0], b[2], attempt);
@@ -674,8 +674,43 @@ public final class ArmyFreeMarch {
         budget--; searches++; m.lastSearch = ticks;
         PathNavigate nav = npc.getNavigator();
         nav.clearPath();
-        nav.tryMoveToXYZ(s[0], y, s[1], speedIn());
+        Path p = search(npc, s[0], y, s[1]);
+        if (p != null) { nav.setPath(p, speedIn()); }
         m.phase = Phase.OWN; m.windowEnd = -1; m.trail = false;
+    }
+
+    /*
+     * QA bitka 3 (12. 12. 2026): a rider sits a block above the ground and is never onGround, and its own search
+     * plans for a man (0.6 wide) where a horse (1.4 wide) does not fit, so cavalry wedged between trunks, never
+     * settled, never counted as arrived and dropped no trail. A member on a horse it steers is measured by the
+     * horse: its feet, its ground contact, and paths searched by the horse's own navigator (its size and range).
+     */
+    private static net.minecraft.entity.EntityLiving mount(EntityNPCInterface npc) {
+        return ArmyMarches.rides(npc) ? (net.minecraft.entity.EntityLiving) npc.getRidingEntity() : null;
+    }
+
+    static double footY(EntityNPCInterface npc) {
+        net.minecraft.entity.EntityLiving h = mount(npc);
+        return h != null ? h.posY : npc.posY;
+    }
+
+    private static boolean onGround(EntityNPCInterface npc) {
+        net.minecraft.entity.EntityLiving h = mount(npc);
+        return h != null ? h.onGround : npc.onGround;
+    }
+
+    private static float searchRange(EntityNPCInterface npc) {
+        net.minecraft.entity.EntityLiving h = mount(npc);
+        return (h != null ? h : npc).getNavigator().getPathSearchRange();
+    }
+
+    /** A path to the point for the body that walks: the NPC, or the horse it rides (searched, not set on it). */
+    private static Path search(EntityNPCInterface npc, double x, double y, double z) {
+        net.minecraft.entity.EntityLiving h = mount(npc);
+        if (h == null) { return npc.getNavigator().getPathToXYZ(x, y, z); }
+        PathNavigate hn = h.getNavigator();
+        hn.clearPath(); // vanilla copies the rider's path here every tick; a cached one would be returned unsearched
+        return hn.getPathToXYZ(x, y, z);
     }
 
     private double speedIn() { return order.speed * SquadOrder.SCRIPT_SPEED_FACTOR; }

@@ -55,8 +55,10 @@ for (const s of sides) {
     L(`!ground ${x} ${z}`);
     L('!wait 10');
     if (c.horse) {
+      // QA bitka 3: 30 horses on one block wedged each other; a 6 x 5 grid, 2.5 blocks apart.
       for (let i = 0; i < c.n; i++) {
-        L(`/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:${s.horse},SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}`);
+        const gx = ((i % 6) - 2.5) * 2.5, gz = (Math.floor(i / 6) - 2) * 2.5;
+        L(`/summon minecraft:horse ~${gx} ~1 ~${gz} {Tame:1b,Variant:${s.horse},SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}`);
       }
     }
     for (let i = 0; i < c.n; i++) L('/summon customnpcs:customnpc ~ ~ ~');
