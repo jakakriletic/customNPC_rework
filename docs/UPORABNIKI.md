@@ -446,6 +446,16 @@ It uses normal faction rules. To preview the slam as an operator, run
 `/rwrig play Logbreaker log_slam`. Nearby players feel the impact even when they take no damage.
 The shake lasts about 0.65 seconds, fading to zero at 16 blocks from the end of the log.
 
+**Behemoth (Siegius).** `/rwcreature spawn behemoth` places the Gallic giant with a slotted
+mask, brown beard, leather shoulders, blue markings and a bound log. The 3D model and
+`log_swing` follow the original game's five attack drawings; this is a 3D reconstruction
+of its 2D art. New NPCs start with 500 HP, 50 melee strength and slow walking. The swing
+hits enemies in a forward arc once, with faction filtering and camera shake. Its script
+preserves subsequent stat edits and does not heal on reload. `RwAnimCore=1` and
+`EnableScripting=true` are required. The server installs the bundled pack on first start;
+existing creature folders are preserved. Preview: `/rwrig play Behemoth log_swing`.
+[Reference and verification](meritve/2026-12-12-behemoth.md).
+
 ## 4. Java NPC scripts
 
 - **Trusted script authors only.** Java runs with the full permissions of the server process;

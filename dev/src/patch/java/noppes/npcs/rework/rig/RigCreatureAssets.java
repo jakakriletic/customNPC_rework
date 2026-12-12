@@ -92,7 +92,7 @@ public final class RigCreatureAssets {
     static void clearServer() { publishServer(Snapshot.empty()); }
 
     /** Creature packs shipped inside the mod jar (assets/customnpcs/rig/creatures/&lt;id&gt;/). */
-    static final String[] BUNDLED = {"logbreaker"};
+    static final String[] BUNDLED = {"logbreaker", "behemoth"};
     static final String[] PACK_FILES = {"creature.json", "animations.json", "model.geo.json", "texture.png", "script.js"};
 
     /**
@@ -100,7 +100,10 @@ public final class RigCreatureAssets {
      * An existing folder is never touched, so owners can edit or replace a pack.
      */
     static void installBundled() {
-        Path root = CustomNpcs.Dir.toPath().resolve("creatures");
+        installBundled(CustomNpcs.Dir.toPath().resolve("creatures"));
+    }
+
+    static void installBundled(Path root) {
         if (Files.exists(root) && !Files.isDirectory(root)) { return; }
         for (String id : BUNDLED) {
             Path dir = root.resolve(id);
@@ -125,7 +128,10 @@ public final class RigCreatureAssets {
 
     /** At startup ignore individual broken packs. A live reload keeps the previous snapshot on any error. */
     static Snapshot read(boolean startup) throws IOException {
-        Path root = CustomNpcs.Dir.toPath().resolve("creatures");
+        return read(CustomNpcs.Dir.toPath().resolve("creatures"), startup);
+    }
+
+    static Snapshot read(Path root, boolean startup) throws IOException {
         if (!Files.exists(root)) {
             return new Snapshot(Collections.emptyMap(), Collections.emptyMap(), ReloadCodec.encodeBundle(Collections.emptyMap()));
         }
