@@ -67,6 +67,8 @@ for (const s of sides) {
       `Armor:[${c.armor(s).join(',')}]`, `Weapons:[${c.weapons(s).join(',')}]`,
       `FactionID:${s.faction}`, 'AttackOtherFactions:1b', 'ShowName:1', `MaxHealth:${c.hp}`, `Health:${c.hp}f`,
       `AttackStrenght:${c.str}`, 'AggroRange:24',
+      // QA: CNPC brings the fallen back after 20 s at home (SpawnCycle 0), so a battle never ended; 3 = never.
+      'SpawnCycle:3',
       ...(c.ranged ? ['MaxFiringRange:28', 'Accuracy:70', 'FireRate:30'] : []),
     ].join(',');
     L(`/entitydata @e[type=customnpcs:customnpc,r=12] {${tag}}`);

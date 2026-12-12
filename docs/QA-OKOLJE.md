@@ -57,7 +57,7 @@ v okno LWJGL ne deluje.
 | `!rec ime [fps]` / `!rec stop` | snema sličice igre v ffmpeg: `dev/run-qa/qa/video/ime.mp4` (okno ni nujno spredaj) |
 
 Scenarij `bitka` (`node tools/qa/bitka.mjs [cx cz razmik]` zapiše `tools/qa/bitka.txt`): 2 × 200 vitezov, na stran
-pehota z mečem in ščitom (80), sekire (40), lokostrelci (50), konjenica na oklepnih konjih (30), vsaka četa svoja vojska;
+pehota z mečem in ščitom (80), sekire (40), lokostrelci (50), konjenica na oklepnih konjih (30), vsaka četa svoja vojska; padli se ne vračajo (SpawnCycle 3);
 rdeči Friendly, modri Aggressive (sovražni frakciji zapiše `qa-igra.ps1`). Zagon: `qa-igra.ps1 -Scenarij bitka`.
 
 Klike na zemljevidu (izbira, desni klik za pohod, gumbi) agent izvaja z računalniškim nadzorom celotnega

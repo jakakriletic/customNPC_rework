@@ -111,7 +111,7 @@
 /summon customnpcs:customnpc ~ ~ ~
 /summon customnpcs:customnpc ~ ~ ~
 !wait 10
-/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:45,Health:45f,AttackStrenght:6,AggroRange:24}
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:45,Health:45f,AttackStrenght:6,AggroRange:24,SpawnCycle:3}
 /rwarmy create rdeci-pehota
 !wait 5
 /rwarmy assign rdeci-pehota @e[type=customnpcs:customnpc,r=12]
@@ -159,7 +159,7 @@
 /summon customnpcs:customnpc ~ ~ ~
 /summon customnpcs:customnpc ~ ~ ~
 !wait 10
-/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b},{Slot:2b,id:"minecraft:leather_leggings",Count:1b,tag:{display:{color:11546150}}},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_axe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:9,AggroRange:24}
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b},{Slot:2b,id:"minecraft:leather_leggings",Count:1b,tag:{display:{color:11546150}}},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_axe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:9,AggroRange:24,SpawnCycle:3}
 /rwarmy create rdeci-sekire
 !wait 5
 /rwarmy assign rdeci-sekire @e[type=customnpcs:customnpc,r=12]
@@ -217,7 +217,7 @@
 /summon customnpcs:customnpc ~ ~ ~
 /summon customnpcs:customnpc ~ ~ ~
 !wait 10
-/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:leather_helmet",Count:1b,tag:{display:{color:11546150}}},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:leather_boots",Count:1b,tag:{display:{color:11546150}}}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:26,Health:26f,AttackStrenght:3,AggroRange:24,MaxFiringRange:28,Accuracy:70,FireRate:30}
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:leather_helmet",Count:1b,tag:{display:{color:11546150}}},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:leather_boots",Count:1b,tag:{display:{color:11546150}}}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:26,Health:26f,AttackStrenght:3,AggroRange:24,SpawnCycle:3,MaxFiringRange:28,Accuracy:70,FireRate:30}
 /rwarmy create rdeci-lokostrelci
 !wait 5
 /rwarmy assign rdeci-lokostrelci @e[type=customnpcs:customnpc,r=12]
@@ -285,7 +285,7 @@
 /summon customnpcs:customnpc ~ ~ ~
 /summon customnpcs:customnpc ~ ~ ~
 !wait 10
-/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:8,AggroRange:24}
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:8,AggroRange:24,SpawnCycle:3}
 !mount 12
 !wait 20
 /rwarmy create rdeci-konjenica
@@ -375,7 +375,7 @@
 /summon customnpcs:customnpc ~ ~ ~
 /summon customnpcs:customnpc ~ ~ ~
 !wait 10
-/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:45,Health:45f,AttackStrenght:6,AggroRange:24}
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:45,Health:45f,AttackStrenght:6,AggroRange:24,SpawnCycle:3}
 /rwarmy create modri-pehota
 !wait 5
 /rwarmy assign modri-pehota @e[type=customnpcs:customnpc,r=12]
@@ -423,7 +423,7 @@
 /summon customnpcs:customnpc ~ ~ ~
 /summon customnpcs:customnpc ~ ~ ~
 !wait 10
-/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b},{Slot:2b,id:"minecraft:leather_leggings",Count:1b,tag:{display:{color:3949738}}},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_axe",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:9,AggroRange:24}
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b},{Slot:2b,id:"minecraft:leather_leggings",Count:1b,tag:{display:{color:3949738}}},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_axe",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:9,AggroRange:24,SpawnCycle:3}
 /rwarmy create modri-sekire
 !wait 5
 /rwarmy assign modri-sekire @e[type=customnpcs:customnpc,r=12]
@@ -481,7 +481,7 @@
 /summon customnpcs:customnpc ~ ~ ~
 /summon customnpcs:customnpc ~ ~ ~
 !wait 10
-/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:leather_helmet",Count:1b,tag:{display:{color:3949738}}},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:leather_boots",Count:1b,tag:{display:{color:3949738}}}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:26,Health:26f,AttackStrenght:3,AggroRange:24,MaxFiringRange:28,Accuracy:70,FireRate:30}
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:leather_helmet",Count:1b,tag:{display:{color:3949738}}},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:leather_boots",Count:1b,tag:{display:{color:3949738}}}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:26,Health:26f,AttackStrenght:3,AggroRange:24,SpawnCycle:3,MaxFiringRange:28,Accuracy:70,FireRate:30}
 /rwarmy create modri-lokostrelci
 !wait 5
 /rwarmy assign modri-lokostrelci @e[type=customnpcs:customnpc,r=12]
@@ -549,7 +549,7 @@
 /summon customnpcs:customnpc ~ ~ ~
 /summon customnpcs:customnpc ~ ~ ~
 !wait 10
-/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:8,AggroRange:24}
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:8,AggroRange:24,SpawnCycle:3}
 !mount 12
 !wait 20
 /rwarmy create modri-konjenica
