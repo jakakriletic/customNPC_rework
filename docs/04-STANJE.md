@@ -14,8 +14,8 @@ odprta vprašanja in odprti pojavi.
 
 **13. 12. — Armade brez čakanja (želja lastnika).** Vse oblike gredo takoj kot
 `freeforall`, oblika samo na cilju; zamudniki dobijo vrste zadaj, stoječi se ne
-premaknejo. JUnit/build PASS, JAR `af749beb…`; namestitev čaka na ustavitev
-klienta in strežnika. [Zapis](meritve/2026-12-13-armade-brez-cakanja.md).
+premaknejo. JUnit/build PASS, JAR `af749beb…` nameščen v Giga Advantura in
+novadvantura. [Zapis](meritve/2026-12-13-armade-brez-cakanja.md).
 
 **12. 12. — Behemoth iz Siegiusa.** Ločen vgrajen creature paket, 3D model po
 pregledanem originalnem SWF in petih risbah zamaha, stalno pripet hlod in pečen

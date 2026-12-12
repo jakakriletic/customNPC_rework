@@ -21,6 +21,12 @@ postavi šele na cilju, zamudniki se dostavijo zadaj.
 `behemoth2` (`3171194`), vsebinsko se razlikujejo samo razredi armad (rig JSON
 samo CRLF/LF).
 
-**Meja:** živi scenarij in namestitev nista bila izvedena, ker sta klient Giga
+**Meja:** živi scenarij ni bil izveden, ker sta klient Giga
 Advantura in strežnik novadvantura tekla (zaščita pred tujo Javo, zamenjava samo
-pri ustavljenih instancah). Namestitev čaka na ustavitev.
+pri ustavljenih instancah).
+
+**Namestitev:** po ustavitvi obeh instanc `CustomNPCs-Rework-1.12.2-armade.jar`
+(`af749beb…`) nameščen v Giga Advantura in novadvantura, v vsakem natanko en
+CustomNPCs JAR; prejšnja `behemoth2` (`93008…`) v `.overnight/armade-deploy-20261213/`.
+`RwArmies=1` in `RwCommandStaff=1` sta bila vklopljena v obeh configih (backup
+`CustomNpcs.cfg.pred-armade-20261213.bak`).
