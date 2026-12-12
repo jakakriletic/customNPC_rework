@@ -681,7 +681,7 @@ public final class ArmyFreeMarch {
     private double speedIn() { return order.speed * SquadOrder.SCRIPT_SPEED_FACTOR; }
 
     private boolean busy(EntityNPCInterface npc) {
-        return npc.isRiding() || order.stance == ArmyOrder.Stance.ENGAGE && (npc.isAttacking()
+        return npc.isRiding() && !ArmyMarches.rides(npc) || order.stance == ArmyOrder.Stance.ENGAGE && (npc.isAttacking()
                 || npc.getAttackTarget() != null && npc.getAttackTarget().isEntityAlive()
                 || npc.getRevengeTarget() != null && npc.getRevengeTarget().isEntityAlive());
     }

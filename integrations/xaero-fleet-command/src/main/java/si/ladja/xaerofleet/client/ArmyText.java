@@ -137,13 +137,17 @@ public final class ArmyText {
      */
     public static int freeRow(java.util.List<int[]> placed,int left,int top,int right,int h){
         int y=top;
-        for(int step=0;step<6;step++){
+        // QA bitka (8 armies close together): at most two rows up; a plate that still overlaps is left out
+        // (NO_ROW) instead of piling up over the flags; the army's name stays in its tooltip and card.
+        for(int step=0;step<=MAX_ROWS;step++){
             boolean hit=false;
             for(int[] p:placed)if(left<p[2] && right>p[0] && y-1<p[3] && y-1+h>p[1]){hit=true;y=p[1]-h;break;}
             if(!hit)return y;
         }
-        return y;
+        return NO_ROW;
     }
+    /** Rows a name plate may move up past its neighbours, and the answer when none is free. */
+    public static final int MAX_ROWS=2,NO_ROW=Integer.MIN_VALUE;
 
     /**
      * Distance still to go and, once the army has covered some ground, the time to arrival at its

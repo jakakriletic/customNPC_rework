@@ -45,6 +45,20 @@ v okno LWJGL ne deluje.
 | `!mouse x y` | premakne kurzor (piksli okna od zgoraj levo), npr. stran od zastavic pred posnetkom; namig Xaero »waypoint feature requires … Minimap« spodaj desno pomeni, da je pravi kurzor nad gumbom waypointov |
 | `!shot ime` | posnetek zaslona v `dev/run-qa/screenshots/ime.png` |
 | `!echo besedilo`, `!quit` | zapis v izhod, čist izhod iz igre |
+| `/ukaz` daljši od 255 znakov | izvede se neposredno na strežniku (klepet bi ga odrezal), npr. NBT oprema |
+| `!ground x z` | igralca postavi na tla v x z (krošnja ni tla); scenarij nato `/summon … ~ ~ ~` |
+| `!mount r` | vsak CNPC NPC v r, ki ne jaha, zajaha najbližjega prostega konja |
+| `!hud 0\|1`, `!render n` | skrije/pokaže HUD; razdalja izrisa v kosih |
+| `!cam x y z yaw pitch tiki` | gladka vožnja kamere (spectator) tja; z `!look` gleda v točko |
+| `!look x y z` / `!look army a,b` / `!look off` | kamera gleda v točko ali v središče vojsk (zahteva položaje vsako sekundo) |
+| `!orbit cx cy cz r višina od° do° tiki` | krog okoli točke, pogled v središče |
+| `!track vojske nazaj višina vstran tiki` | kamera sledi vojskam (vejica = več vojsk) od zadaj |
+| `!camstop` | kamera obstane |
+| `!rec ime [fps]` / `!rec stop` | snema sličice igre v ffmpeg: `dev/run-qa/qa/video/ime.mp4` (okno ni nujno spredaj) |
+
+Scenarij `bitka` (`node tools/qa/bitka.mjs [cx cz razmik]` zapiše `tools/qa/bitka.txt`): 2 × 200 vitezov, na stran
+pehota z mečem in ščitom (80), sekire (40), lokostrelci (50), konjenica na oklepnih konjih (30), vsaka četa svoja vojska;
+rdeči Friendly, modri Aggressive (sovražni frakciji zapiše `qa-igra.ps1`). Zagon: `qa-igra.ps1 -Scenarij bitka`.
 
 Klike na zemljevidu (izbira, desni klik za pohod, gumbi) agent izvaja z računalniškim nadzorom celotnega
 zaslona; okno Minecrafta je treba povečati (dvoklik na naslovno vrstico).

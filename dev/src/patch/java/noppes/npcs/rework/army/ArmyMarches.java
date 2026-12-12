@@ -154,8 +154,18 @@ public final class ArmyMarches {
         return false;
     }
 
-    public static boolean eligible(EntityNPCInterface npc) {
-        return !npc.isDead && !npc.isKilled() && !npc.isRiding() && npc.ais.movementType != 1;
+    public static boolean eligible(EntityNPCInterface npc) { return eligible(npc, false); }
+
+    /** QA 12. 12. (bitka): a rider on a saddled horse it steers marches too, in free-for-all only. */
+    public static boolean eligible(EntityNPCInterface npc, boolean mounted) {
+        return !npc.isDead && !npc.isKilled() && (!npc.isRiding() || mounted && rides(npc)) && npc.ais.movementType != 1;
+    }
+
+    /** The NPC rides a saddled horse and is its controlling passenger (the horse goes where the rider walks). */
+    public static boolean rides(EntityNPCInterface npc) {
+        net.minecraft.entity.Entity v = npc.getRidingEntity();
+        return v instanceof net.minecraft.entity.passive.AbstractHorse && ((net.minecraft.entity.passive.AbstractHorse) v).isHorseSaddled()
+                && v.getControllingPassenger() == npc;
     }
 
     /**
@@ -181,6 +191,7 @@ public final class ArmyMarches {
         ArmyFreeMarch.flushRemovals();
         // Intent is loaded even before the first NPC appears; active orders resume as chunks load.
         ArmyRegistry reg = ArmyWorldData.get(server).registry();
+        ArmyEngage.tick(server, reg, ticks);
         for (Army army : reg.list()) {
             ArmyOrder order = reg.order(army.name());
             if (order == null || !order.active()) { stale.remove(army.key()); continue; }
@@ -195,7 +206,7 @@ public final class ArmyMarches {
                     if (frozen.isEmpty()) { stale.remove(army.key()); frozen = null; }
                 }
                 final Map<EntityNPCInterface, Integer> skip = frozen;
-                live.removeIf(npc -> !eligible(npc) || npc.world.provider.getDimension() != order.dimension
+                live.removeIf(npc -> !eligible(npc, order.mode == ArmyOrder.Mode.FREEFORALL) || npc.world.provider.getDimension() != order.dimension
                         || skip != null && skip.containsKey(npc));
                 Set<EntityNPCInterface> now = new HashSet<EntityNPCInterface>(live);
                 if (r != null && r.free != null && !now.equals(new HashSet<EntityNPCInterface>(r.members))) {

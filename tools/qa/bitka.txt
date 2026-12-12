@@ -1,0 +1,570 @@
+# QA bitka (ustvari tools/qa/bitka.mjs): 2 x 200 vitezov, stiri cete na stran, konjenica na konjih.
+# Vrstica = en ukaz QA konzole (docs/QA-OKOLJE.md). Vrstice z # se preskocijo.
+/kill @e[type=customnpcs:customnpc]
+/kill @e[type=minecraft:horse]
+/rwarmy remove rdeci
+/rwarmy remove modri
+/rwarmy remove modri-2
+/rwarmy remove rdeci-2
+/rwarmy remove rezerva
+/rwarmy remove poskus
+/rwarmy remove konjenica
+/rwarmy remove lokostrelci
+/rwarmy remove rdeci-pehota
+/rwarmy remove rdeci-sekire
+/rwarmy remove rdeci-lokostrelci
+/rwarmy remove rdeci-konjenica
+/rwarmy remove modri-pehota
+/rwarmy remove modri-sekire
+/rwarmy remove modri-lokostrelci
+/rwarmy remove modri-konjenica
+/time set 1000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamerule commandBlockOutput false
+/gamerule maxEntityCramming 0
+/gamerule sendCommandFeedback false
+/weather clear 1000000
+/gamemode spectator
+!render 12
+# rdeci-pehota: 80
+!ground -250 440
+!wait 10
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+!wait 10
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:45,Health:45f,AttackStrenght:6,AggroRange:24}
+/rwarmy create rdeci-pehota
+!wait 5
+/rwarmy assign rdeci-pehota @e[type=customnpcs:customnpc,r=12]
+# rdeci-sekire: 40
+!ground -268 440
+!wait 10
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+!wait 10
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b},{Slot:2b,id:"minecraft:leather_leggings",Count:1b,tag:{display:{color:11546150}}},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_axe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:9,AggroRange:24}
+/rwarmy create rdeci-sekire
+!wait 5
+/rwarmy assign rdeci-sekire @e[type=customnpcs:customnpc,r=12]
+# rdeci-lokostrelci: 50
+!ground -280 440
+!wait 10
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+!wait 10
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:leather_helmet",Count:1b,tag:{display:{color:11546150}}},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:leather_boots",Count:1b,tag:{display:{color:11546150}}}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:26,Health:26f,AttackStrenght:3,AggroRange:24,MaxFiringRange:28,Accuracy:70,FireRate:30}
+/rwarmy create rdeci-lokostrelci
+!wait 5
+/rwarmy assign rdeci-lokostrelci @e[type=customnpcs:customnpc,r=12]
+# rdeci-konjenica: 30
+!ground -256 470
+!wait 10
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:3,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+!wait 10
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:8,AggroRange:24}
+!mount 12
+!wait 20
+/rwarmy create rdeci-konjenica
+!wait 5
+/rwarmy assign rdeci-konjenica @e[type=customnpcs:customnpc,r=12]
+# modri-pehota: 80
+!ground -180 440
+!wait 10
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+!wait 10
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:45,Health:45f,AttackStrenght:6,AggroRange:24}
+/rwarmy create modri-pehota
+!wait 5
+/rwarmy assign modri-pehota @e[type=customnpcs:customnpc,r=12]
+# modri-sekire: 40
+!ground -162 440
+!wait 10
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+!wait 10
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b},{Slot:2b,id:"minecraft:leather_leggings",Count:1b,tag:{display:{color:3949738}}},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_axe",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:9,AggroRange:24}
+/rwarmy create modri-sekire
+!wait 5
+/rwarmy assign modri-sekire @e[type=customnpcs:customnpc,r=12]
+# modri-lokostrelci: 50
+!ground -150 440
+!wait 10
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+!wait 10
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:leather_helmet",Count:1b,tag:{display:{color:3949738}}},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:leather_boots",Count:1b,tag:{display:{color:3949738}}}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:26,Health:26f,AttackStrenght:3,AggroRange:24,MaxFiringRange:28,Accuracy:70,FireRate:30}
+/rwarmy create modri-lokostrelci
+!wait 5
+/rwarmy assign modri-lokostrelci @e[type=customnpcs:customnpc,r=12]
+# modri-konjenica: 30
+!ground -174 470
+!wait 10
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon minecraft:horse ~ ~ ~ {Tame:1b,Variant:4,SaddleItem:{id:"minecraft:saddle",Count:1b},ArmorItem:{id:"minecraft:iron_horse_armor",Count:1b},Attributes:[{Name:"generic.movementSpeed",Base:0.3d}]}
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+!wait 10
+/entitydata @e[type=customnpcs:customnpc,r=12] {Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:iron_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:8,AggroRange:24}
+!mount 12
+!wait 20
+/rwarmy create modri-konjenica
+!wait 5
+/rwarmy assign modri-konjenica @e[type=customnpcs:customnpc,r=12]
+!wait 40
+/rwarmy move rdeci-pehota -246 ~ 440 legion 1 passive
+/rwarmy move rdeci-sekire -264 ~ 440 legion 1 passive
+/rwarmy move rdeci-lokostrelci -276 ~ 440 legion 1 engage
+/rwarmy move rdeci-konjenica -252 ~ 470 freeforall 1 passive
+/rwarmy move modri-pehota -184 ~ 440 legion 1 passive
+/rwarmy move modri-sekire -166 ~ 440 legion 1 passive
+/rwarmy move modri-lokostrelci -154 ~ 440 legion 1 engage
+/rwarmy move modri-konjenica -178 ~ 470 freeforall 1 passive
+/gamerule sendCommandFeedback true
+/tp @p -215 110 500 180 35
+/rwarmy list
+!echo bitka-pripravljena

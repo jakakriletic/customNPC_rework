@@ -219,10 +219,12 @@ public final class ArmyMapLayer {
             if(main && !known || dead){
                 String label=m.name;int lw=font.getStringWidth(label);
                 int lx=x+bw/2-lw/2,ly=ArmyText.freeRow(labels,lx-2,y-bh-14,lx+lw+2,10);
-                labels.add(new int[]{lx-2,ly-1,lx+lw+2,ly+9});
-                if(ly<y-bh-14)MapDraw.rect(x-0.5,ly+9,x+0.5,y-bh-3,0x90FFFFFF);
-                MapDraw.rect(lx-2,ly-1,lx+lw+2,ly+9,0xA0000000);
-                font.drawStringWithShadow(label,lx,ly,selected?GOLD:colour);
+                if(ly!=ArmyText.NO_ROW){
+                    labels.add(new int[]{lx-2,ly-1,lx+lw+2,ly+9});
+                    if(ly<y-bh-14)MapDraw.rect(x-0.5,ly+9,x+0.5,y-bh-3,0x90FFFFFF);
+                    MapDraw.rect(lx-2,ly-1,lx+lw+2,ly+9,0xA0000000);
+                    font.drawStringWithShadow(label,lx,ly,selected?GOLD:colour);
+                }
             }
             if("BLOCKED".equalsIgnoreCase(m.state))font.drawStringWithShadow("!",x-6,y-bh-1,0xFFFF5040);
             if(!overPanel && Math.abs(mx-x-bw/2.0)<bw/2.0+5 && my>y-bh-5 && my<y+6)hover=m;

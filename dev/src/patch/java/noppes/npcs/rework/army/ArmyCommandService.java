@@ -409,8 +409,16 @@ public final class ArmyCommandService {
         }
         List<EntityNPCInterface> live = members(server, a.name());
         if (live.size() > 2048) { return new Reply(false, "move has more than 2048 loaded members"); }
+        // QA 12. 12. (bitka): an army with riders goes free-for-all (cavalry does not keep a foot formation on the way),
+        // its shape is still taken at the goal.
         for (EntityNPCInterface npc : live) {
-            if (!ArmyMarches.eligible(npc) || npc.world.provider.getDimension() != dimension) {
+            if (mode != ArmyOrder.Mode.FREEFORALL && ArmyMarches.rides(npc)) {
+                mode = ArmyOrder.Mode.FREEFORALL;
+                if (form == null) { form = noppes.npcs.rework.formation.SquadOrder.Shape.LEGIJA; }
+            }
+        }
+        for (EntityNPCInterface npc : live) {
+            if (!ArmyMarches.eligible(npc, mode == ArmyOrder.Mode.FREEFORALL) || npc.world.provider.getDimension() != dimension) {
                 return new Reply(false, "move needs living ground members in target dimension");
             }
         }

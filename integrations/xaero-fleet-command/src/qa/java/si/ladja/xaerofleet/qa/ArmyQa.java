@@ -42,6 +42,7 @@ public final class ArmyQa {
         if(FMLCommonHandler.instance().getSide().isClient())MinecraftForge.EVENT_BUS.register(this);
     }
     private static File dir(){File d=new File(new File(".").getAbsoluteFile(),"qa");d.mkdirs();return d;}
+    static void log(String line){out(line);}
     private static void out(String line){
         String stamp=new SimpleDateFormat("HH:mm:ss").format(new Date());
         try{Files.write(new File(dir(),"izhod.txt").toPath(),Collections.singletonList(stamp+" "+line),StandardCharsets.UTF_8,
@@ -51,6 +52,7 @@ public final class ArmyQa {
 
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;
+        QaCinema.tick();
         if(++poll>=5){
             poll=0;File in=new File(dir(),"ukazi.txt");
             if(in.isFile()){
@@ -68,6 +70,16 @@ public final class ArmyQa {
         String[] p=line.split("\\s+",2);String arg=p.length>1?p[1]:"";
         if(line.startsWith("/")){
             if(mc.player==null){out("ERR no player: "+line);return;}
+            if(line.length()>=256 && mc.getIntegratedServer()!=null){
+                // Chat cuts messages at 256 characters: a long command (e.g. NBT gear) runs on the integrated server directly.
+                final net.minecraft.server.integrated.IntegratedServer srv=mc.getIntegratedServer();
+                final java.util.UUID me=mc.player.getUniqueID();
+                srv.addScheduledTask(()->{
+                    net.minecraft.entity.player.EntityPlayerMP pl=srv.getPlayerList().getPlayerByUUID(me);
+                    if(pl!=null)srv.getCommandManager().executeCommand(pl,line);
+                });
+                out("RUN(server) "+line.substring(0,80)+"...");return;
+            }
             mc.player.sendChatMessage(line);out("RUN "+line);return;
         }
         switch(p[0]){
@@ -164,7 +176,10 @@ public final class ArmyQa {
                 for(ArmyMarker m:ArmyClient.markers())
                     out("  "+m.name+" "+m.kind+" at "+m.x+","+m.y+","+m.z+" n="+m.members+" state="+m.state+" mode="+m.mode+" shape="+m.shape+" stance="+m.stance+(m.commandable?"":" view"));
                 return;
-            default: out("ERR unknown "+line);
+            default: {
+                String r=QaCinema.command(p[0],arg); // camera and recorder: !cam !look !orbit !track !camstop !hud !rec
+                out(r!=null?r:"ERR unknown "+line);
+            }
         }
     }
     private static java.lang.reflect.Field field(Class<?> c,String... names) throws NoSuchFieldException{
@@ -178,7 +193,9 @@ public final class ArmyQa {
         throw new NoSuchMethodException(names[0]);
     }
     @SubscribeEvent public void render(TickEvent.RenderTickEvent e){
-        if(e.phase!=TickEvent.Phase.END || shot==null)return;
+        if(e.phase==TickEvent.Phase.START){QaCinema.frameStart();return;}
+        QaCinema.frameEnd();
+        if(shot==null)return;
         Minecraft mc=Minecraft.getMinecraft();
         ScreenShotHelper.saveScreenshot(new File(".").getAbsoluteFile(),shot,mc.displayWidth,mc.displayHeight,mc.getFramebuffer());
         out("SHOT screenshots/"+shot);shot=null;

@@ -52,7 +52,7 @@ if ($Scenarij) {
     if (-not (Test-Path -LiteralPath $file)) { throw "Ni scenarija $file" }
     $izhod = Join-Path $run 'qa/izhod.txt'
     if (Test-Path $izhod) { Remove-Item $izhod }
-    if ($Scenarij -eq 'boj') {
+    if ($Scenarij -in 'boj', 'bitka') {
         # Privzete frakcije CNPC se ne napadajo: Friendly in Aggressive postaneta sovrazni (svet mora obstajati).
         $npcs = Join-Path $run 'saves/QA Bojisce/customnpcs'
         if (Test-Path -LiteralPath $npcs) { & node (Join-Path $root 'tools/qa/sovrazni-frakciji.mjs') (Join-Path $npcs 'factions.dat') }

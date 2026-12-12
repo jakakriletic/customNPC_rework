@@ -40,6 +40,9 @@ public class ArmyTextTest {
         placed.add(new int[]{10,99,50,109});
         assertEquals(89,ArmyText.freeRow(placed,40,100,80,10));
         assertEquals(100,ArmyText.freeRow(placed,60,100,90,10));
+        // A crowd: two rows up are taken too, so the plate is left out instead of piling up.
+        placed.add(new int[]{10,89,50,99});placed.add(new int[]{10,79,50,89});
+        assertEquals(ArmyText.NO_ROW,ArmyText.freeRow(placed,20,100,40,10));
     }
     @Test public void distanceAndTimeToArrival() {
         assertEquals("",ArmyText.eta(100,-1,0));
