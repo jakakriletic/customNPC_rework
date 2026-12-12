@@ -12,6 +12,14 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**12. 12. — Behemoth iz Siegiusa.** Ločen vgrajen creature paket, 3D model po
+pregledanem originalnem SWF in petih risbah zamaha, stalno pripet hlod in pečen
+oprijem leve roke. 500 HP/50 damage, en območni udarec in camera shake.
+Nova testa nalaganja ter Nashorn boja PASS; izvorni Logbreaker ohranjen.
+Build/paket in dedicated zadetek PASS; končni JAR `3afcc320…` nameščen v Giga
+Advantura in novadvantura z začetno migracijo 829 klonov in zunanjimi backupi.
+[Dokaz in meje](meritve/2026-12-12-behemoth.md).
+
 **8. 12. — M4.11.0 raziskava zaključena (Q631–Q634/D-112).**
 Lokalna bajtkoda potrdi: vanilla na ravnem `WALKABLE` brez kazni ne ponudi
 diagonal; cena je v `PathFinder`. Popravljena pogodba: varni sosedi in metrika
