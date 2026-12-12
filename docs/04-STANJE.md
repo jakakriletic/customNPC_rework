@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — Armade brez čakanja (želja lastnika).** Vse oblike gredo takoj kot
+`freeforall`, oblika samo na cilju; zamudniki dobijo vrste zadaj, stoječi se ne
+premaknejo. JUnit/build PASS, JAR `af749beb…`; namestitev čaka na ustavitev
+klienta in strežnika. [Zapis](meritve/2026-12-13-armade-brez-cakanja.md).
+
 **12. 12. — Behemoth iz Siegiusa.** Ločen vgrajen creature paket, 3D model po
 pregledanem originalnem SWF in petih risbah zamaha, stalno pripet hlod in pečen
 oprijem leve roke. 500 HP/50 damage, en območni udarec in camera shake.

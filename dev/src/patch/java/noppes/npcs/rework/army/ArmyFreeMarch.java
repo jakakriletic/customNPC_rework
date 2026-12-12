@@ -69,6 +69,8 @@ public final class ArmyFreeMarch {
         Phase phase = Phase.ROUTE;
         int idx = -1, windowEnd = -1, lastSearch = -1000, lastTicks, stale;
         double sx, sy, sz, face;
+        /** Local slot in the formation at the goal (QA 13. 12.: latecomers are placed behind these). */
+        noppes.npcs.rework.formation.Slot local;
         /** M11.11e: own lane, the shared route shifted sideways by where the member stood (lat along the side). */
         double ox, oz, lat;
         /** Up to this route index the member walks the shared route (its lane failed: a wall, a gap); ramps out after. */
@@ -116,6 +118,8 @@ public final class ArmyFreeMarch {
     private boolean routeFinal, finished;
     /** Slots were placed on real ground; false while the goal area was not loaded (a far target). */
     private boolean grounded;
+    /** Members of the last full slot layout; latecomer rows keep its width. */
+    private int layoutN = 1;
     private double yaw = Double.NaN;
     /** Origin and side direction of the lanes (fixed at the start of the march). */
     private double laneX, laneZ, sideX, sideZ;
@@ -171,14 +175,52 @@ public final class ArmyFreeMarch {
         int n = members.size();
         double[] xs = new double[n], zs = new double[n];
         for (int i = 0; i < n; i++) { xs[i] = members.get(i).npc.posX; zs[i] = members.get(i).npc.posZ; }
-        double[][] dest = ArmyFreePlan.destinations(xs, zs, order.x, order.z, yaw, order.shape);
+        noppes.npcs.rework.formation.Slot[] chosen = new noppes.npcs.rework.formation.Slot[n];
+        double[][] dest = ArmyFreePlan.destinations(xs, zs, order.x, order.z, yaw,
+                ArmyFreePlan.slots(order.shape, n), chosen);
+        layoutN = n;
         Set<Long> used = new HashSet<Long>();
         for (int i = 0; i < n; i++) {
             Member m = members.get(i);
+            m.local = chosen[i];
             double[] spot = standable(dest[i][0], order.y, dest[i][1], used);
             m.sx = spot[0]; m.sy = spot[1]; m.sz = spot[2]; m.face = dest[i][2];
             if (m.phase == Phase.HOLD) { m.phase = Phase.SLOT; }
         }
+    }
+
+    /** Somebody already stands in the formation at the goal. */
+    private boolean anyHeld() {
+        for (Member m : members) { if (m.phase == Phase.HOLD && m.local != null) { return true; } }
+        return false;
+    }
+
+    /**
+     * Owner request (QA 13. 12. 2026): members that join after the formation began to stand get new slots behind
+     * it; nobody already given a slot moves.
+     */
+    private void appendSlots(List<Member> fresh) {
+        List<noppes.npcs.rework.formation.Slot> held = new ArrayList<noppes.npcs.rework.formation.Slot>();
+        Set<Long> used = new HashSet<Long>();
+        for (Member m : members) {
+            if (fresh.contains(m) || m.local == null) { continue; }
+            held.add(m.local);
+            used.add(((long) (int) Math.floor(m.sx) << 32) ^ ((int) Math.floor(m.sz) & 0xffffffffL));
+        }
+        int k = fresh.size();
+        noppes.npcs.rework.formation.Slot[] slots = ArmyFreePlan.appended(
+                held.toArray(new noppes.npcs.rework.formation.Slot[held.size()]), k, order.shape, layoutN);
+        double[] xs = new double[k], zs = new double[k];
+        for (int i = 0; i < k; i++) { xs[i] = fresh.get(i).npc.posX; zs[i] = fresh.get(i).npc.posZ; }
+        noppes.npcs.rework.formation.Slot[] chosen = new noppes.npcs.rework.formation.Slot[k];
+        double[][] dest = ArmyFreePlan.destinations(xs, zs, order.x, order.z, yaw, slots, chosen);
+        for (int i = 0; i < k; i++) {
+            Member m = fresh.get(i);
+            m.local = chosen[i];
+            double[] spot = standable(dest[i][0], order.y, dest[i][1], used);
+            m.sx = spot[0]; m.sy = spot[1]; m.sz = spot[2]; m.face = dest[i][2];
+        }
+        LogWriter.info("RWARMY freeforall-append " + army + " new=" + k + " held=" + held.size());
     }
 
     /** The whole slot area around the goal is loaded, so every slot can stand on real ground. */
@@ -233,8 +275,11 @@ public final class ArmyFreeMarch {
             Member m = members.get(i);
             if (!want.remove(m.npc)) { release(m); members.remove(i); }
         }
-        for (EntityNPCInterface npc : want) { Member m = new Member(npc); lane(m); members.add(m); }
-        if (!want.isEmpty()) { assignSlots(); }
+        boolean standing = anyHeld();
+        List<Member> fresh = new ArrayList<Member>();
+        for (EntityNPCInterface npc : want) { Member m = new Member(npc); lane(m); members.add(m); fresh.add(m); }
+        if (fresh.isEmpty()) { return; }
+        if (standing && grounded) { appendSlots(fresh); } else { assignSlots(); }
     }
 
     /** Side offset of the member from the leader at the start, perpendicular to the march, clamped. */

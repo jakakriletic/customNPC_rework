@@ -193,9 +193,16 @@ public final class ArmyMarches {
         ArmyRegistry reg = ArmyWorldData.get(server).registry();
         ArmyEngage.tick(server, reg, ticks);
         for (Army army : reg.list()) {
-            ArmyOrder order = reg.order(army.name());
-            if (order == null || !order.active()) { stale.remove(army.key()); continue; }
+            ArmyOrder saved = reg.order(army.name());
+            if (saved == null || !saved.active()) { stale.remove(army.key()); continue; }
             Run r = runs.get(army.key());
+            if (saved.mode != ArmyOrder.Mode.FREEFORALL && r == null) {
+                // QA 13. 12. 2026: no march waits any more; an order saved with companies resumes free-for-all.
+                saved = saved.withMode(ArmyOrder.Mode.FREEFORALL);
+                reg.order(army.name(), saved);
+                ArmyWorldData.get(server).markDirty();
+            }
+            final ArmyOrder order = saved;
             if (r == null || ticks % 20 == 0) {
                 List<EntityNPCInterface> live = ArmyCommandService.members(server, army.name());
                 Map<EntityNPCInterface, Integer> frozen = stale.get(army.key());

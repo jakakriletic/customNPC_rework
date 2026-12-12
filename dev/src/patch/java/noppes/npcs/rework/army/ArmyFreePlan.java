@@ -30,19 +30,56 @@ public final class ArmyFreePlan {
         if (n < 1) { return new Slot[0]; }
         switch (shape) {
             case OBRAMBA: return FormationShape.ring(n, 3);
-            case KOLONA: return FormationShape.column(n, Math.max(2, (int) Math.round(Math.sqrt(n) / 2)));
-            default: return FormationShape.legion(n, Math.max(4, (int) Math.round(Math.sqrt(2.0 * n))));
+            case KOLONA: return FormationShape.column(n, width(shape, n));
+            default: return FormationShape.legion(n, width(shape, n));
         }
+    }
+
+    /** Files of a block formation of n members (legion, column). */
+    public static int width(SquadOrder.Shape shape, int n) {
+        return shape == SquadOrder.Shape.KOLONA ? Math.max(2, (int) Math.round(Math.sqrt(n) / 2))
+                : Math.max(4, (int) Math.round(Math.sqrt(2.0 * n)));
+    }
+
+    /**
+     * Owner request (QA 13. 12. 2026): latecomers line up behind those already standing, whose slots never move.
+     * Legion and column get new rows behind the rearmost held slot (same files as the first layout of
+     * {@code n0} members); a ring gets an outer ring. {@code held} are local slots already given out.
+     */
+    public static Slot[] appended(Slot[] held, int k, SquadOrder.Shape shape, int n0) {
+        if (k < 1) { return new Slot[0]; }
+        if (shape == SquadOrder.Shape.OBRAMBA) {
+            double r = 0;
+            for (Slot s : held) { r = Math.max(r, Math.hypot(s.side, s.back)); }
+            return FormationShape.ring(k, held.length == 0 ? 3 : r + FormationShape.RING_STEP);
+        }
+        boolean column = shape == SquadOrder.Shape.KOLONA;
+        Slot[] block = column ? FormationShape.column(k, width(shape, Math.max(1, n0)))
+                : FormationShape.legion(k, width(shape, Math.max(1, n0)));
+        double rear = Double.NEGATIVE_INFINITY, first = Double.POSITIVE_INFINITY;
+        for (Slot s : held) { rear = Math.max(rear, s.back); }
+        for (Slot s : block) { first = Math.min(first, s.back); }
+        double step = column ? FormationShape.COLUMN_BACK_SPACING : FormationShape.LEGION_SPACING;
+        double shift = held.length == 0 ? 0 : rear + step - first;
+        Slot[] out = new Slot[block.length];
+        for (int i = 0; i < block.length; i++) { out[i] = new Slot(block[i].side, block[i].back + shift); }
+        return out;
     }
 
     /** World x/z of each member's destination, assigned without crossings from the current positions. */
     public static double[][] destinations(double[] xs, double[] zs, double goalX, double goalZ, double yaw,
             SquadOrder.Shape shape) {
-        Slot[] slots = slots(shape, xs.length);
+        return destinations(xs, zs, goalX, goalZ, yaw, slots(shape, xs.length), null);
+    }
+
+    /** As above over given local slots; {@code chosen[i]} (when not null) receives member i's local slot. */
+    public static double[][] destinations(double[] xs, double[] zs, double goalX, double goalZ, double yaw,
+            Slot[] slots, Slot[] chosen) {
         int[] assignment = SlotAssigner.assign(xs, zs, slots, yaw);
         double[][] out = new double[xs.length][];
         for (int i = 0; i < xs.length; i++) {
             Slot s = slots[assignment[i]];
+            if (chosen != null) { chosen[i] = s; }
             double x = FormationMath.worldX(goalX, yaw, s), z = FormationMath.worldZ(goalZ, yaw, s);
             out[i] = new double[] {x, z, s.faceOutward ? outward(goalX, goalZ, x, z, yaw) : yaw};
         }

@@ -94,4 +94,29 @@ public class ArmyFreePlanTest {
         assertEquals(SquadOrder.Shape.KOLONA, copy.shape);
         assertEquals(ArmyOrder.Stance.PASSIVE, copy.stance);
     }
+
+    /** QA 13. 12.: latecomers get rows behind the standing formation; held slots do not move. */
+    @Test public void latecomersLineUpBehindHeldSlots() {
+        for (SquadOrder.Shape shape : new SquadOrder.Shape[] {SquadOrder.Shape.LEGIJA, SquadOrder.Shape.KOLONA}) {
+            Slot[] held = ArmyFreePlan.slots(shape, 20);
+            double rear = Double.NEGATIVE_INFINITY;
+            for (Slot s : held) { rear = Math.max(rear, s.back); }
+            Slot[] extra = ArmyFreePlan.appended(held, 7, shape, 20);
+            assertEquals(7, extra.length);
+            Set<String> taken = new HashSet<String>();
+            for (Slot s : held) { taken.add(s.side + "," + s.back); }
+            for (Slot s : extra) {
+                assertTrue(shape + " behind: " + s.back + " rear " + rear, s.back > rear + 0.5);
+                assertTrue(shape + " distinct", taken.add(s.side + "," + s.back));
+            }
+        }
+        Slot[] ring = ArmyFreePlan.slots(SquadOrder.Shape.OBRAMBA, 10);
+        double r = 0;
+        for (Slot s : ring) { r = Math.max(r, Math.hypot(s.side, s.back)); }
+        for (Slot s : ArmyFreePlan.appended(ring, 4, SquadOrder.Shape.OBRAMBA, 10)) {
+            assertTrue("outer ring", Math.hypot(s.side, s.back) > r + 1);
+            assertTrue(s.faceOutward);
+        }
+        assertEquals(0, ArmyFreePlan.appended(ring, 0, SquadOrder.Shape.OBRAMBA, 10).length);
+    }
 }

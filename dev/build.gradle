@@ -418,6 +418,9 @@ task testOriginal(type: Test) {
     exclude '**/ArmyStaffPermTest.class'
     // M11.7a: the reflection bridge contract does not exist in the original.
     exclude '**/ArmyBridgeContractTest.class'
+    // M11.4 / QA 10. 12.: army engagement and the staff GUI words are new.
+    exclude '**/ArmyEngageTest.class'
+    exclude '**/GuiArmyStaffTextTest.class'
     // M13.1: the linked NPC own-field helper does not exist in the original.
     exclude '**/LinkedOwnFieldsTest.class'
     // M13.2: linked group categories and transfer budget are new.

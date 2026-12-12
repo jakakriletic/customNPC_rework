@@ -395,8 +395,9 @@ public final class ArmyCommandService {
                 ? noppes.npcs.rework.formation.SquadOrder.Shape.LEGIJA : shape == null ? null
                 : free != null ? noppes.npcs.rework.formation.SquadOrder.Shape.parse(free)
                 : noppes.npcs.rework.formation.SquadOrder.Shape.parse(shape);
-        ArmyOrder.Mode mode = swarm ? ArmyOrder.Mode.SWARM : free != null ? ArmyOrder.Mode.FREEFORALL
-                : ArmyOrder.Mode.FORMATION;
+        // Owner request (QA 13. 12. 2026): nobody waits any more. Every shape walks free-for-all at once and takes
+        // its formation only at the goal; latecomers line up behind (ArmyFreeMarch.appendSlots).
+        ArmyOrder.Mode mode = ArmyOrder.Mode.FREEFORALL;
         ArmyOrder previous = reg.order(name);
         ArmyOrder.Stance intent = stance == null ? (previous == null ? ArmyOrder.Stance.ENGAGE : previous.stance)
                 : parseStance(stance);

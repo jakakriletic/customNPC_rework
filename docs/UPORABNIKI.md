@@ -176,11 +176,12 @@ revoke or deop applies to the next one. An army you may not see answers as `unkn
 its last known position.
 
 `/rwarmy move <army> <x> <y> <z> [legion|column|ring|swarm|freeforall[:shape]] [speed] [passive|engage]` moves loaded ground members in
-the sender's dimension (relative `~` coordinates work; default legion, speed 3, range 0.5–6).
-The army uses companies of 8 sharing one route per leg; stragglers join first. Long moves use
-bounded real paths (at most 24 Manhattan blocks, also limited by navigation range minus 8).
-All companies must arrive before the next leg; intermediate legs keep the original home and final intent.
-The move stores its company size and resumes after a restart when members load. `/rwarmy moveflag <army> <flagX> <flagZ> <x> <y> <z> [shape] [speed] [passive|engage]` moves only the cluster
+the sender's dimension (relative `~` coordinates work; speed 3, range 0.5–6).
+**Since 13. 12. 2026 nobody waits:** every shape walks like `freeforall` (below), at once and without companies,
+and takes its shape (legion, column, ring; swarm = legion) only at the goal. Members that join the order after
+the formation has begun to stand get new rows behind it (a ring: an outer ring); those already standing do
+not move. An order saved earlier with companies resumes this way.
+The move resumes after a restart when members load. `/rwarmy moveflag <army> <flagX> <flagZ> <x> <y> <z> [shape] [speed] [passive|engage]` moves only the cluster
 (map flag) nearest flagX/flagZ (default shape `freeforall`): when it is not the whole army its members are split off
 into a new army `<army>-2` (then `-3`, ...) with the same owner and selected grants, and only that army moves; the
 rest keeps its order. The map does the same when you select single flags. `/rwarmy stop <army>` cancels it;
@@ -198,7 +199,7 @@ blocked and never holds the others. Each member has its own slot in the chosen s
 is ARRIVED when every loaded member holds its slot or has stayed blocked for 30 s (BLOCKED if nobody arrived);
 `status` shows arrived/moving/blocked/fighting counts. A member that joins or leaves does not restart the others.
 The map and the staff offer it as **Free for all**, the default on both (in single player too). Legion, column,
-ring and swarm still use companies, which can block in rough terrain when stragglers find no path to the main group.
+ring and swarm walk the same way since 13. 12. 2026; the choice only sets the shape at the goal.
 
 `swarm` follows the shared route immediately with stable scattered offsets instead of forming rows.
 `passive` rejects attack and revenge targets during an active march or join. `engage` lets a member
