@@ -622,9 +622,10 @@ Not proven, so not claimed:
   ~2.6 ms). Two image-identical candidates were measured and rejected because the frame time did
   not change: batching their main model, and drawing held items from a display list. Instead you
   can switch on an equipment level of detail (client config, off by default because it changes the
-  look): `RwGearLodStart=16` draws NPCs farther than 16 blocks without held items and shields, and
-  with `RwGearLodMode=2` (default) also without armour. In the same scene this gave 5.1 ms
-  (mode 2) and 8.7 ms (mode 1) per frame. GUI previews and impostors keep all equipment. A lower
+  look): `RwGearLodStart=16` draws NPCs farther than 16 blocks without held items and shields;
+  armour stays (`RwGearLodMode=1`, default since 13. 12.). `RwGearLodMode=2` also drops armour,
+  which makes armies look unarmoured at ordinary distances. In the same scene this gave 8.7 ms
+  (mode 1) and 5.1 ms (mode 2) per frame. GUI previews and impostors keep all equipment. A lower
   `RwImpostorStart` (for example 32) also helps. Armourer's Workshop and LagGoggles were not in
   these runs.
   [Evidence](meritve/2026-12-13-M14.5-oborozeni-npc.md).
