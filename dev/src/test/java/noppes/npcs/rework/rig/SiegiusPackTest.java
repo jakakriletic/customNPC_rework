@@ -31,6 +31,16 @@ public class SiegiusPackTest {
                 assertTrue(role, model.clips.has(role));
             }
             AnimClip clip = model.clips.clipOrNull(rider ? "chain_strike" : "cast_bolt");
+            if (!rider) {
+                assertTrue(mesh.hasBone("wrist"));
+                assertTrue(mesh.hasBone("orb_tip"));
+                float[] tip = new float[6];
+                assertTrue(clip.samplePosition("orb_tip", 11F / 30, tip));
+                assertEquals(3.03F, tip[Pose.POS], .1F);
+                assertEquals(20.12F, tip[Pose.POS + 1], .1F);
+                assertEquals(-27.29F, tip[Pose.POS + 2], .1F);
+                assertFalse(clip.samplePosition("missing", 0, tip));
+            }
             int impacts = 0;
             for (AnimEvent e : clip.events) {
                 if (e.type.equals("sound")) { continue; }

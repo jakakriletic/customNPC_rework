@@ -66,6 +66,17 @@ public final class AnimClip {
         return out;
     }
 
+    /** Sample one baked root-space marker without allocating a complete pose on the server. */
+    boolean samplePosition(String bone, float t, float[] out) {
+        for (Track track : tracks) {
+            if (track.offset == Pose.POS && track.bone.equals(bone)) {
+                track.sample(loop && length > 0 ? t % length : t, out);
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Events with from < time <= to (a loop wraps around). */
     public void eventsBetween(float from, float to, List<AnimEvent> out) {
         if (to <= from) return;

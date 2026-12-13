@@ -99,12 +99,28 @@ public abstract class EntitySiegius extends EntityCustomNpc {
         }
     }
 
+    // Coordinates in the same model frame as GeoMesh. Older/custom packs may omit the marker.
+    private double[] orbTip(String name, float time, double forward, double side, double up) {
+        AnimClip clip = rwRig.library().clipOrNull(name);
+        float[] marker = new float[Pose.POS + 3];
+        if (clip != null && clip.samplePosition("orb_tip", time, marker)) {
+            side = -marker[Pose.POS] / 16;
+            up = marker[Pose.POS + 1] / 16;
+            forward = -marker[Pose.POS + 2] / 16;
+        }
+        double scale = rwRig.scale * display.getSize() / 5.0;
+        double[] xz = RigEvents.local(this, forward * scale, side * scale);
+        return new double[]{xz[0], posY + up * scale, xz[1]};
+    }
+
     /** The mage's aura: the staff orb glows and sparks, a violet haze rises round his feet. */
     private void aura(net.minecraft.world.WorldServer world) {
-        double k = width / .85;
+        double k = rwRig.scale * display.getSize() / 5.0;
         if (ticksExisted % 4 == 0) {
-            double[] orb = RigEvents.local(this, .47 * k, -.36 * k);
-            MagicOrb.ball(world, orb[0], posY + height * .77, orb[1], 2, .2 * k);
+            boolean casting = attack.equals(rwRigPlayer.clip());
+            double[] orb = orbTip(casting ? attack : rwRig.idle,
+                    (casting ? rwRigPlayer.age() : ticksExisted) / 20F, .47, -.36, 2.4 * .77);
+            MagicOrb.ball(world, orb[0], orb[1], orb[2], 2, .2 * k);
         }
         if (ticksExisted % 9 == 0) {
             world.spawnParticle(net.minecraft.util.EnumParticleTypes.SPELL_WITCH, posX, posY + .2, posZ, 2,
@@ -113,11 +129,9 @@ public abstract class EntitySiegius extends EntityCustomNpc {
     }
 
     /** Casts a magic ball from the staff tip (in front and above the right hand) at the target. */
-    void launchOrb(net.minecraft.entity.EntityLivingBase target, float damage) {
-        // the orb at the end of the staff flung forward (cast_bolt at 11/30 s)
-        double k = width / .85;
-        double[] tip = RigEvents.local(this, .95 * k, .15 * k);
-        orbs.add(new MagicOrb(tip[0], posY + height * .62, tip[1], target, damage));
+    void launchOrb(net.minecraft.entity.EntityLivingBase target, float damage, float releaseTime) {
+        double[] tip = orbTip(attack, releaseTime, .95, .15, 2.4 * .62);
+        orbs.add(new MagicOrb(tip[0], tip[1], tip[2], target, damage));
     }
 
     @Override public boolean attackEntityAsMob(Entity target) {

@@ -67,11 +67,8 @@ COLORS = dict(
     helmet=("5a4436", 6, None),
 )
 
-# staff from the right hand: up, toward the left (+x) and forward (-z)
-# (cube rotation in the preview/GeoMesh: Rz(rz) Ry(-ry) Rx(-rx) on mirrored x; +y then points at STAFF_DIR)
-STAFF_TILT_Z, STAFF_TILT_X = 34, 20
-_z, _x = math.radians(STAFF_TILT_Z), math.radians(STAFF_TILT_X)
-STAFF_DIR = (math.sin(_z) * math.cos(_x), math.cos(_z) * math.cos(_x), -math.sin(_x))
+GRIP = (-7.2, 12.9, -1.8)
+ORB = (GRIP[0], GRIP[1] + 20, GRIP[2])
 
 D = 1   # texels per model pixel: plain Minecraft resolution, as a vanilla skin
 
@@ -235,6 +232,7 @@ DECALS = dict(face=d_face, torso=d_torso, stripes=d_stripes, arm=d_arm, leg=d_le
 
 # ------------------------------------------------------------------------------------------ Mysterious Man
 def mage(bone):
+    bone("orb_tip", None, (0, 0, 0))
     body = bone("body", "root", (0, 12, 0))
     body += [
         bx(-4, 12, -2, 8, 12, 4, "iron", "skin"),
@@ -310,20 +308,17 @@ def mage(bone):
             bx(lx - 0.25, 10.8, -2.9, 4.5, 1.2, 0.8, "purple"),
             bx(lx + (-0.6 if s < 0 else 4.0), 6.8, -2, 0.6, 5.6, 4, "purple"),  # tasset side
         ]
-    # staff held across the body as in the game: butt behind on the right, glowing orb in front of the chest
-    hand = (-6, 12.5, -0.5)
-    staff = bone("staff", "arm_r", hand)
-    d = STAFF_DIR
-    def along(t):
-        return tuple(hand[i] + d[i] * t for i in range(3))
-    rot = (STAFF_TILT_X, 0, STAFF_TILT_Z)
-    staff += [cb(*along(4), 1.4, 38, 1.4, "wood", rot=rot)]
-    for t in (-14.6, -6, 2.5, 13):
-        staff.append(cb(*along(t), 2, 1.1, 2, "gold", rot=rot))
-    for s in (-1, 1):                                                       # gold claws round the orb
-        tip = along(21.5)
-        staff.append(cb(tip[0] + s * 1.6, tip[1], tip[2], 0.9, 4.4, 1.2, "gold", rot=(STAFF_TILT_X, 0, STAFF_TILT_Z + s * 22)))
-    orb = along(24.5)
+    # Keep the shaft, ferrules and crystal on one axis. The wrist compensates
+    # shoulder pitch about the palm, so the butt never sweeps through the boots.
+    bone("wrist", "arm_r", GRIP)
+    staff = bone("staff", "wrist", GRIP)
+    x, y, z = GRIP
+    staff.append(cb(x, y + 3, z, 1.4, 30, 1.4, "wood"))
+    for t in (-11.6, -6, 2.5, 13):
+        staff.append(cb(x, y + t, z, 2, 1.1, 2, "gold"))
+    for s in (-1, 1):
+        staff.append(cb(x + s * 1.6, y + 17, z, .9, 4.4, 1.2, "gold", rot=(0, 0, s * 22)))
+    orb = ORB
     crystal = bone("crystal", "staff", orb)
     crystal += [
         cb(*orb, 5.4, 5.4, 5.4, "teal", rot=(45, 45, 0)),
@@ -333,22 +328,26 @@ def mage(bone):
     ]
     # curved tower shield (like a Roman scutum) held in front of the left half of the body
     shield = bone("shield", "arm_l", (6, 13, -1))
-    cx, cz, R, top, bottom = 4.2, -6.6, 9.0, 27, 2.5
+    cx, cz, R, top, bottom = 9.2, -6.4, 7.4, 22, 3.2
     for i, a in enumerate((-40, -20, 0, 20, 40)):
         th = math.radians(a)
         x, z = cx + R * math.sin(th), cz + R * (1 - math.cos(th))
-        shield.append(cb(x, (top + bottom) / 2, z, 3.3, top - bottom, 0.9, "purple", "shield" if i == 2 else None,
+        shield.append(cb(x, (top + bottom) / 2, z, 2.75, top - bottom, 0.9, "purple", "shield" if i == 2 else None,
                          rot=(0, -a, 0)))
         for y in (bottom, top):                                              # gold rims at top and bottom
-            shield.append(cb(x, y, z - 0.25, 3.4, 1.2, 1.4, "gold", rot=(0, -a, 0)))
+            shield.append(cb(x, y, z - 0.25, 2.85, 1.2, 1.4, "gold", rot=(0, -a, 0)))
         if i in (0, 4):                                                      # gold side rims
-            ex = x + math.cos(th) * 1.6 * (1 if a > 0 else -1)
-            ez = z + math.sin(th) * 1.6 * (1 if a > 0 else -1)
+            ex = x + math.cos(th) * 1.32 * (1 if a > 0 else -1)
+            ez = z + math.sin(th) * 1.32 * (1 if a > 0 else -1)
             shield.append(cb(ex, (top + bottom) / 2, ez - 0.2, 1.1, top - bottom + 1.2, 1.4, "gold", rot=(0, -a, 0)))
     shield += [
-        cb(cx, 15, cz - 0.8, 3, 3, 1, "gold"),                             # boss
-        cb(cx, 15, cz - 1.2, 1.4, 1.4, 0.6, "light"),
+        cb(cx, 13, cz - 0.8, 3, 3, 1, "gold"),                             # boss
+        cb(cx, 13, cz - 1.2, 1.4, 1.4, 0.6, "light"),
     ]
+    # Grip across the fist with two brackets into the back of the curved shield.
+    shield.append(cb(6, 13.4, -1.5, 1, 5, 1, "wood"))
+    for y in (11, 15.8):
+        shield.append(cb(6, y, -3.7, 1, .7, 4.6, "gold_dark"))
     # gold horn curling up and over from the outer top corner
     hx, hy, r = cx + R * math.sin(math.radians(40)) - 0.8, top + 3.2, 3.0
     hz = cz + R * (1 - math.cos(math.radians(40)))
@@ -663,32 +662,34 @@ def animations(mounted, attack):
         else:
             track("cape", [8, 24 if walk or strike else 12, 8])
             track("crystal", [0, 90, 180, 270, 360], 1, ease="linear")
-            track("arm_l", [-16, -19, -16] if not walk else [-14, -22, -14])
+            track("arm_l", [-12, -15, -12] if not walk else [-12, -18, -12])
+            times = [0, .16, .26, 11 / 30, .46, .8] if strike else None
+            arm = [-35, -72, -103, -65, -58, -35] if strike else (
+                [-34, -39, -34] if walk else [-35, -37, -35])
+            track("arm_r", arm, times=times)
+            track("wrist", [-a for a in arm], times=times)
+            rest = (35, 0, 57)
+            poses = [rest, (30, 0, 40), (18, 0, 48), (58, -14, 43), (55, -14, 43), rest] if strike else [rest, rest]
+            track("staff", poses, times=times, vec=lambda v: v)
             if walk:
                 for s in (-1, 1):
                     track("leg_r" if s < 0 else "leg_l", [s * 26, -s * 26, s * 26])
-                track("arm_r", [-8, 8, -8])
                 track("body", [0, 0.6, 0, 0.6, 0], 1, "position")
             elif strike:
-                times = [0, 0.16, 0.26, 11 / 30, 0.46, 0.8]
-                # staff swept up and back over the shoulder, then flung forward: the ball leaves the orb
-                track("arm_r", [-6, -120, -150, -100, -92, -6], times=times)
-                # the staff turns straight in the hand so the orb points at the target on release
-                pose = [(0, 0, 0), (70, 0, -20), (120, 0, -30), (168, 0, -34), (164, 0, -34), (0, 0, 0)]
-                track("staff", list(range(6)), times=times, vec=lambda i: pose[i])
                 track("body", [0, -6, -4, 10, 8, 0], times=times)
                 track("head", [0, -6, -4, 6, 4, 0], times=times)
                 track("crystal", [0, 300, 520, 720, 760, 900], 1, times=times, ease="linear")
             else:
-                track("arm_r", [-6, -9, -6])
                 track("body", [0, 0.4, 0], 1, "position")
                 track("head", [0, 2, 0])
         if name == "hurt":
             track("body", [0, -16, 0])
             track("head", [0, -10, 0])
         if name == "death":
-            track("root", [0, 12, 85, 90], 2)
-            track("root", [0, 1, 9 if mounted else 4, 8 if mounted else 3], 1, "position")
+            track("root", [0, 12, 85, 90] if mounted else [0, -12, -85, -90], 2)
+            if not mounted:
+                track("staff", [(35, 0, 57), (30, 0, 19), (28, 0, 10), (28, 0, 10)], vec=lambda v: v)
+            track("root", [0, 1, 9 if mounted else 10.6, 8 if mounted else 10.6], 1, "position")
             clip["events"] = [dict(t=0.65, type="sound", sound="troll.body_fall")]
         if strike:
             event = (
@@ -701,6 +702,27 @@ def animations(mounted, attack):
                 dict(t=11 / 30, **event),
             ]
     return clips
+
+
+def check_mage(model, clips):
+    for name, data in clips.items():
+        clip = Clip(name, data)
+        for t in np.linspace(0, clip.length, round(clip.length * 60) + 1):
+            mats = model.world_matrices(clip.sample(t))
+            for part in ("staff", "shield", "crystal"):
+                if model.lowest_y(mats, part) < 0:
+                    raise ValueError(f"{name} {t:.3f}: {part} below floor")
+            grip = model.point(mats, "arm_r", GRIP)
+            tip = model.point(mats, "crystal", ORB)
+            # Sample every half pixel from the butt through the crystal.
+            shaft = np.linspace(grip - .6 * (tip - grip), tip, 65)
+            for part in ("head", "body", "cape", "shield", "leg_r", "leg_l", "arm_l", "arm_r"):
+                clearance = model.clearance(mats, part, shaft)
+                if part == "arm_r":
+                    clearance[16:32] = np.inf  # intended palm contact
+                if clearance[:60].min() < .7 or clearance[-1] < 4:
+                    raise ValueError(f"{name} {t:.3f}: staff intersects {part}")
+        data["bones"]["orb_tip"] = model.bake_marker(clip, "crystal", ORB)
 
 
 def generate(model, key, title, attack):
@@ -727,6 +749,9 @@ def generate(model, key, title, attack):
     if model == mage:
         apply_skin(rig.geo, rig.texture, path)
     clips = animations(model == rider, attack)
+    scene = Scene(rig)
+    if model == mage:
+        check_mage(scene.model, clips)
     config = dict(name=title, idle="idle", walk="walk", hurt="hurt", death="death")
     data = dict(
         format_version="1.8.0", rig=dict(head="head", shadow=1 if model == rider else 0.6), animations=clips
@@ -737,7 +762,6 @@ def generate(model, key, title, attack):
     dest.mkdir(exist_ok=True)
     for name in ("model.geo.json", "texture.png", "animations.json", "creature.json", "script.js"):
         (dest / name).write_bytes((path / name).read_bytes())
-    scene = Scene(rig)
     for name, t in (("idle", 0.31), (attack, 11 / 30)):
         for yaw, tag in ((42, ""), (200, "-back"), (-60, "-left")):
             pose = Clip(name, clips[name]).sample(t)

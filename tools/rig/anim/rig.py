@@ -290,6 +290,28 @@ class Model:
             visit(root, np.eye(4))
         return mats
 
+    def bake_marker(self, clip, bone, at, hz=20):
+        """Root-space position track for a server effect attached to a moving bone."""
+        times = set(np.linspace(0, clip.length, math.ceil(clip.length * hz) + 1))
+        times.update(event["t"] for event in clip.events)
+        keys = {}
+        for t in sorted(times):
+            mats = self.world_matrices(clip.sample(t))
+            x, y, z = self.point(mats, bone, at)
+            keys[str(round(float(t), 5))] = {
+                "vector": [round(float(v), 4) for v in (-x, y, z)], "easing": "linear"}
+        return {"position": keys}
+
+    def clearance(self, mats, bone, points):
+        """Shortest distance from each world-space sample to the bone's rigid boxes."""
+        distances = np.full(len(points), np.inf)
+        for cube in self.bones[bone].cubes:
+            inv = np.linalg.inv(mats[bone] @ cube.local)
+            local = points @ inv[:3, :3].T + inv[:3, 3]
+            outside = np.maximum(0, np.maximum(cube.lo - local, local - cube.hi))
+            distances = np.minimum(distances, np.linalg.norm(outside, axis=1))
+        return distances
+
     def lowest_y(self, mats, bone, recursive=False):
         names = self.descendants(bone) if recursive else [bone]
         ys = [(mats[n] @ c)[1] for n in names if n in mats
