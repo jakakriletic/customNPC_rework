@@ -345,6 +345,8 @@ def animations(rig, drop=0.0):
         if grip_miss > 4:
             raise ValueError(f"other hand cannot reach the log: {name}")
     docs = [load_yaml(rig.dir / f"{name}.anim.yaml") for name in ("idle", "walk", "hurt", "death")]
+    # Siegius plays one of its "die" cries (S_Die1-9) as a unit falls.
+    docs[3]["events"].insert(0, {"t": 0, "type": "sound", "sound": "behemoth.die", "volume": 1.4})
     docs.append({"name": "log_swing", "length": 1.05, "beats": [
         {"t": 0, "pose": "stand", "hold": 5 / 30},
         {"t": 9 / 30, "pose": "bh_raise", "ease": "out"},
@@ -353,10 +355,10 @@ def animations(rig, drop=0.0):
         {"t": 21 / 30, "pose": "bh_recover", "ease": "out"},
         {"t": 1.05, "pose": "stand", "ease": "smooth"}],
         "events": [
-            {"t": 11 / 30, "type": "sound", "sound": "troll.swing", "pitch": .8},
             {"t": IMPACT, "type": "hit", "id": "log_swing", "shape": "arc", "arc": 125,
              "radius": 6.2, "above": 3.8, "damage": 1, "knockback": 1.1, "lift": .18},
-            {"t": IMPACT, "type": "sound", "sound": "troll.ground_pound", "pitch": .85},
+            # Siegius plays the giant's "whop" (S_Whop1-3) when the blow lands.
+            {"t": IMPACT, "type": "sound", "sound": "behemoth.whop", "volume": 1.6},
             {"t": IMPACT, "type": "camera_shake", "forward": 3.5, "strength": 2,
              "radius": 16, "duration": .4}]})
     clips = {}

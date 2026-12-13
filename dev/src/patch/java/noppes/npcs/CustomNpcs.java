@@ -248,8 +248,8 @@ public class CustomNpcs {
     public static int RwNpcInstancing = 1;
     @ConfigProp(info="Rework M14.5 (client): equipment level of detail. NPCs farther than this many blocks from the camera are drawn without held items (RwGearLodMode=1) or without held items and armour (RwGearLodMode=2); nearer NPCs and impostors keep everything. Saves frame time with large armed armies. CHANGES THE LOOK. 0 = original (all equipment at every distance). Default 0")
     public static int RwGearLodStart = 0;
-    @ConfigProp(info="Rework M14.5 (client): what RwGearLodStart leaves out beyond its distance. 1 = held items and shields, 2 = held items, shields and armour. Default 2")
-    public static int RwGearLodMode = 2;
+    @ConfigProp(info="Rework M14.5 (client): what RwGearLodStart leaves out beyond its distance. 1 = held items and shields (armour stays), 2 = held items, shields and armour. Default 1")
+    public static int RwGearLodMode = 1;
     @ConfigProp(info="Rework M12 (client): bounded asynchronous HTTP/HTTPS URL skins, four workers, size/time limits and bounded GPU uploads. 0 = original ImageDownloadAlt. Existing texture objects keep their loader until restart. Default 0")
     public static int RwSkinPipeline = 0;
     @ConfigProp(info="Rework M12.3 (client, only with RwSkinPipeline=1): disk cache of validated URL skins in customnpcs/cache/url-skins/v1, at most this many MiB; least recently used entries are removed first. Follows HTTP freshness: a fresh entry loads without a request, a stale or no-cache entry is checked with ETag/Last-Modified (304 keeps it), no-store is never written, 404/410 removes it, and a server error shows the stored skin unless it forbade that. A resource reload (F3+T) checks every entry with the server. A damaged entry is removed and downloaded again; an unwritable folder keeps the memory-only path. Read when the first URL skin loads. 0 = no disk cache. Default 256")

@@ -1,4 +1,24 @@
 {
+ "behemoth.die": {
+  "sounds": [
+   "rwrig:behemoth/die1",
+   "rwrig:behemoth/die2",
+   "rwrig:behemoth/die3",
+   "rwrig:behemoth/die4",
+   "rwrig:behemoth/die5",
+   "rwrig:behemoth/die6",
+   "rwrig:behemoth/die7",
+   "rwrig:behemoth/die8",
+   "rwrig:behemoth/die9"
+  ]
+ },
+ "behemoth.whop": {
+  "sounds": [
+   "rwrig:behemoth/whop1",
+   "rwrig:behemoth/whop2",
+   "rwrig:behemoth/whop3"
+  ]
+ },
  "cave_bear.bite": {
   "sounds": [
    "rwrig:cave_bear/bite1",
