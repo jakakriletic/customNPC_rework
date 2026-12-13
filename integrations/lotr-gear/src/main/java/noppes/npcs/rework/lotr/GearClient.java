@@ -46,6 +46,13 @@ public final class GearClient {
             ModelLoader.setCustomModelResourceLocation(g.item,0,key(g,""));
             for(String suffix:variants(g))ModelBakery.registerItemVariants(g.item,key(g,suffix));
         }
+        for(Armor a:Armor.all.values())
+            ModelLoader.setCustomModelResourceLocation(a,0,new ModelResourceLocation("customnpcs:lotr/"+a.id,"inventory"));
+        ShieldRenderer shields=new ShieldRenderer();
+        for(Shield s:Shield.all.values()){
+            ModelLoader.setCustomModelResourceLocation(s,0,new ModelResourceLocation("customnpcs:lotr/"+s.id,"inventory"));
+            s.setTileEntityItemStackRenderer(shields);
+        }
         RenderingRegistry.registerEntityRenderingHandler(Shot.class,Renderer::new);
     }
     @SubscribeEvent public static void bake(ModelBakeEvent event){
@@ -114,13 +121,21 @@ public final class GearClient {
     }
     @SubscribeEvent public static void info(ItemTooltipEvent e){
         Gear g=Gear.of(e.getItemStack());
-        if(g==null)return;
         List<String> t=e.getToolTip();
+        if(g==null){
+            if(e.getItemStack().getItem() instanceof Armor||e.getItemStack().getItem() instanceof Shield){
+                if(String.valueOf(e.getItemStack().getItem().getRegistryName()).startsWith("customnpcs:lotr/ice_")
+                        ||String.valueOf(e.getItemStack().getItem().getRegistryName()).equals("customnpcs:lotr/shield_ice_uruk"))t.add("§bForged in ice");
+                t.add("§8LOTR  /  CustomNPCs Rework");
+            }
+            return;
+        }
         if(g.is("Crossbow")&&Launcher.loaded(e.getItemStack()))t.add("§aLoaded");
         if(!g.tip().isEmpty())t.add("§7"+g.tip());
         if(g.glow)t.add("§bGlows near hostile mobs");
         if(g.reach()>3)t.add("§7Reach: "+g.reach());
         if(g.poison)t.add("§2Poison");
+        if(g.frost)t.add("§bFrost: slows on hit");
         t.add("§8LOTR  /  CustomNPCs Rework");
     }
     // Extended attacks still go through vanilla's attack packet and server checks.

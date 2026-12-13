@@ -130,4 +130,20 @@ public class RigCoreTest {
             }
         }
     }
+
+    @Test public void pikemanHasItsPikeGearAndPikeClips() throws Exception {
+        for (String path : new String[] {"/assets/customnpcs/rig/pikeman.geo.json", "/assets/customnpcs/rig/pikeman_gear.geo.json",
+                "/assets/customnpcs/textures/rig/pikeman_gear.png", "/assets/customnpcs/rig/pikeman.animation.json"}) {
+            assertNotNull(path, RigCoreTest.class.getResource(path));
+        }
+        try (InputStream in = RigCoreTest.class.getResourceAsStream("/assets/customnpcs/rig/pikeman.animation.json")) {
+            JsonObject root = new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            List<String> errors = new ArrayList<String>();
+            AnimLibrary lib = AnimLibrary.of(root, errors);
+            assertTrue(errors.toString(), errors.isEmpty());
+            for (String clip : new String[] {"idle", "walk", "hurt", "death", "pike_lower", "pike_level", "pike_thrust", "pike_raise"}) {
+                assertTrue("pikeman has " + clip, lib.has(clip));
+            }
+        }
+    }
 }

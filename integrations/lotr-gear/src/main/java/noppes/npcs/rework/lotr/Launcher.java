@@ -114,6 +114,7 @@ final class Launcher extends ItemBow {
         if(power>0)a.setDamage(a.getDamage()+power*.5+.5);
         a.setKnockbackStrength(EnchantmentHelper.getEnchantmentLevel(Enchantments.PUNCH,stack));
         if(EnchantmentHelper.getEnchantmentLevel(Enchantments.FLAME,stack)>0)a.setFire(100);
+        if(g.frost)a.addTag(Blade.FROST_TAG);
         a.pickupStatus=infinite?EntityArrow.PickupStatus.CREATIVE_ONLY:EntityArrow.PickupStatus.ALLOWED;
         if(!p.world.spawnEntity(a))return false;
         stack.damageItem(1,p);Shot.sound(p);

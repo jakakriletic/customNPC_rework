@@ -282,6 +282,20 @@ under `local`, server tabs per server address (or per singleplayer world). Other
 see your notes. Clones in tabs 10–39 are ordinary clone folders (`customnpcs/clones/10` …), so
 `/noppes clone` works with them; the original 05Jul20/01Oct19 mod shows only tabs 1–9.
 
+### Fallen NPCs keep their body
+
+An NPC that never respawns (Respawn: never, `SpawnCycle` 3, the army clones) normally falls and is
+gone after one second. Give it `RwBodySeconds` (NBT; in a readable clone under `_nbt.raw`, for example
+`"RwBodySeconds": {"type": "int", "value": 300}`) to leave the body lying that many seconds. It never
+comes back to life, keeps its time over a server restart and stays hidden with "Hide body when killed".
+
+**Elza army (clone tab 11).** `py -3 tools/clones/make_elza_army.py <world>/customnpcs/clones/11`
+writes 14 clones: Winter Pikeman (main infantry, `pikeman` rig: pike upright, lowered before the attack,
+thrust), Winter Soldier, Spearman, Berserker, Archer, Crossbowman and Rider (snow orcs in the ice set),
+Dwarf Warrior, Hammerer and Crossbowman, Ice Magician and Archmage (slowing ice spells), Ice Troll and Ice Golem.
+Every snow orc picks one of six skins on its first spawn (some a berserker helmet), and all leave
+their body for 5 minutes. Health, damage and speed follow clone tab 9. Needs the LOTR gear in the JAR.
+
 ### Readable clone files (M16.6)
 
 Readable clones are on by default (`RwReadableClones=1`, Q484). A config written by an older
@@ -368,6 +382,7 @@ rebuilding the jar:
 |---|---|
 | `steve`, `legionary` | the plain player body split at elbows and knees, drawn with the NPC's own CustomNPCs skin (64x64: file, URL or player); `legionary` also holds a gladius and a scutum. All human clips plus shield_advance (scutum raised, upper body only, the legs keep walking), shield_stab, shield_bash |
 | `humanoid`, `knight`, `skeleton_warrior` | one human skeleton (elbows, knees, sword, shield); idle, walk, guard, slash, overhead, thrust, block, kick, spin, leap_slam, warcry, salute, wave, hurt, death |
+| `pikeman` | the `steve` body with the NPC's skin and a 3.7-block ice pike: idle and walk hold it upright; pike_lower, pike_level (levelled, upper body only, the legs keep walking), pike_thrust (3.6-block reach), pike_raise, hurt, death |
 | `troll`, `ogre` | giant with a club; idle, walk, smash, sweep, stomp, pound, backhand, throw, roar, hurt, death |
 | `warg` | bite, maul, pounce, howl (+ idle, walk, hurt, death) |
 | `giant_spider` | bite, spit, leap, brood, threat (+ idle, walk, hurt, death) |
@@ -517,7 +532,11 @@ up again, crossbows load and fire bolts, slings throw pebbles, blowguns fire dar
 more damage at a gallop, long polearms reach further, poisoned weapons poison, elven blades glow
 near hostile mobs, and fire pots burn an area. The Sword of Command sends your hired NPCs at the
 target you point at (sneak to recall them). Sauron's mace, the white staff and the Balrog whip have
-an area attack that spares your hired NPCs and friendly factions. LOTR-world features (factions,
+an area attack that spares your hired NPCs and friendly factions. All 235 LOTR armour pieces are
+wearable armour with the LOTR protection and durability. The 38 faction shields from the LOTR back
+shields are real shields, held and blocking like the vanilla shield. An ice set (blue-black frost
+steel, items `ice_*`) adds Ice Uruk weapons, armour and the Shield of the Frozen Hand; ice weapons
+slow what they hit. LOTR-world features (factions,
 alignment, Middle-earth) are not ported. The artwork and names belong to the LOTR mod authors
 (credits in `META-INF/LOTR-credits.txt`); the repository contains no LOTR files, so build only
 for your own client and server and do not publish the combined JAR. Build:

@@ -45,10 +45,17 @@ public final class Blade extends ItemSword {
     @Override public boolean hitEntity(ItemStack s,EntityLivingBase e,EntityLivingBase user){
         if(!user.world.isRemote){
             if(g.poison)Shot.poison(e);
+            if(g.frost)Shot.frost(e);
             if(g.is("BalrogWhip"))e.setFire(4);
             if(g.is("Hammer")||g.is("SauronMace"))e.knockBack(user,.6f,user.posX-e.posX,user.posZ-e.posZ);
         }
         return super.hitEntity(s,e,user);
+    }
+    static final String FROST_TAG="rework_lotr_frost";
+    /** Arrows and bolts shot from Ice Uruk launchers carry the frost of their bow. */
+    @SubscribeEvent public static void frostShot(LivingHurtEvent event){
+        Entity shot=event.getSource().getImmediateSource();
+        if(shot!=null&&!shot.world.isRemote&&shot.getTags().contains(FROST_TAG))Shot.frost(event.getEntityLiving());
     }
     @SubscribeEvent public static void charge(LivingHurtEvent event){
         Entity attacker=event.getSource().getImmediateSource();

@@ -296,6 +296,12 @@ IAnimals {
     public boolean updateAI = false;
     public noppes.npcs.rework.commandstaff.StaffOrder rwStaffOrder;
     private NBTTagCompound pendingCloneHorse;
+    /**
+     * Rework (13. 12. 2026, owner): seconds a fallen NPC that never respawns (SpawnCycle 3) leaves its body
+     * lying before it is removed; NBT {@code RwBodySeconds}. 0 = original (the vanilla 1 s fall, then gone).
+     * Ignored with HideBodyWhenKilled. The body never comes back to life.
+     */
+    public int rwBodySeconds;
     /** M7: per-NPC opt-in, persisted only when enabled to preserve old NBT by default. */
     private int rwNavBackend;
     /** M4.2/M4.3: per-NPC flight selection; original is the default. */
@@ -1214,6 +1220,7 @@ IAnimals {
         this.stats.readToNBT(compound);
         this.ais.readToNBT(compound);
         this.pendingCloneHorse = compound.hasKey("RwCloneHorse", 10) ? compound.getCompoundTag("RwCloneHorse").copy() : null;
+        this.rwBodySeconds = Math.max(0, compound.getInteger("RwBodySeconds"));
         this.rwStaffOrder = noppes.npcs.rework.commandstaff.StaffOrder.read(this, compound);
         this.rwNavBackend = compound.getInteger("RwNavBackend") == 1 ? 1 : 0;
         this.rwFlightMode = FlightMode.read(compound).id();
@@ -1247,6 +1254,7 @@ IAnimals {
         this.stats.writeToNBT(compound);
         this.ais.writeToNBT(compound);
         if (this.pendingCloneHorse != null) { compound.setTag("RwCloneHorse", this.pendingCloneHorse.copy()); }
+        if (this.rwBodySeconds > 0) { compound.setInteger("RwBodySeconds", this.rwBodySeconds); }
         if (this.rwStaffOrder != null) { this.rwStaffOrder.write(compound); }
         else { compound.removeTag("RwCommandStaff"); }
         this.getRwFlightMode().write(compound);
@@ -1330,8 +1338,13 @@ IAnimals {
         return super.isInRangeToRenderDist(distance);
     }
 
+    /** A SpawnCycle 3 NPC that keeps its body for {@link #rwBodySeconds}. */
+    public boolean rwKeepsBody() {
+        return this.stats.spawnCycle == 3 && this.rwBodySeconds > 0 && !this.stats.hideKilledBody;
+    }
+
     public void onDeathUpdate() {
-        if (this.stats.spawnCycle == 3 || this.stats.spawnCycle == 4) {
+        if (this.stats.spawnCycle == 4 || this.stats.spawnCycle == 3 && !this.rwKeepsBody()) {
             super.onDeathUpdate();
             return;
         }
@@ -1341,6 +1354,12 @@ IAnimals {
         }
         if (!this.hasDied) {
             this.setDead();
+        }
+        if (this.stats.spawnCycle == 3) {
+            if (this.killedtime < System.currentTimeMillis()) {
+                this.delete();
+            }
+            return;
         }
         if (this.killedtime < System.currentTimeMillis() && (this.stats.spawnCycle == 0 || this.world.isDaytime() && this.stats.spawnCycle == 1 || !this.world.isDaytime() && this.stats.spawnCycle == 2)) {
             this.reset();
@@ -1535,7 +1554,10 @@ IAnimals {
         this.hasDied = true;
         this.removePassengers();
         this.dismountRidingEntity();
-        if (this.world.isRemote || this.stats.spawnCycle == 3 || this.stats.spawnCycle == 4) {
+        // A body kept by RwBodySeconds: only after a real death (health 0); a body loaded from disk keeps its
+        // original KilledTime, so it is removed when that time has passed (onDeathUpdate).
+        boolean keepBody = this.rwKeepsBody() && this.getHealth() <= 0.0f;
+        if (this.world.isRemote || this.stats.spawnCycle == 3 && !keepBody || this.stats.spawnCycle == 4) {
             this.delete();
         } else {
             this.setHealth(-1.0f);
@@ -1544,7 +1566,7 @@ IAnimals {
             this.setCurrentAnimation(2);
             this.updateHitbox();
             if (this.killedtime <= 0L) {
-                this.killedtime = (long)(this.stats.respawnTime * 1000) + System.currentTimeMillis();
+                this.killedtime = (keepBody ? this.rwBodySeconds * 1000L : (long)(this.stats.respawnTime * 1000)) + System.currentTimeMillis();
             }
             if (this.advanced.role != 0 && this.roleInterface != null) {
                 this.roleInterface.killed();

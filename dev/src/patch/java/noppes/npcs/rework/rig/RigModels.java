@@ -29,6 +29,7 @@ public final class RigModels {
     private static final Object[][] BUILT_IN = {
             {"steve", "head", 0.5F, true, false},
             {"legionary", "head", 0.5F, true, true},
+            {"pikeman", "head", 0.5F, true, true},
             {"humanoid", "head", 0.5F},
             {"knight", "head", 0.5F},
             {"skeleton_warrior", "head", 0.5F},

@@ -8,7 +8,8 @@ Writes, per model:
     rig/<id>_gear.geo.json   + textures/rig/<id>_gear.png   what it holds (same bones, own painted texture)
 The body has no texture of its own: it is drawn with the NPC's CustomNPCs skin (rig "skin": true).
 
-Models: steve (empty hands), legionary (gladius + scutum; skin = the NPC's skin, default plain steve).
+Models: steve (empty hands), legionary (gladius + scutum; skin = the NPC's skin, default plain steve),
+pikeman (a 3-block ice pike in the right fist, own clips in rig_src/pikeman).
 Same bone names as the humanoid family, so every rig_src/humanoid clip plays on them.
 """
 import json
@@ -122,16 +123,35 @@ def scutum():
             box((8.8, 10.5, -2), (1.2, 4, 4), "bronze", 1.0, tag="umbo")]
 
 
+def pike():
+    """Ice pike in the right fist, along -Z like the gladius: butt 14 px behind the fist, the head 45 px in
+    front (3.7 blocks in all). Blue-black frost steel shaft, pale ice head (owner: not plain blue)."""
+    return [
+        box((-6.5, 11, -34), (1, 1, 48), "ice_shaft", 0.5),
+        box((-6.75, 10.75, -2.5), (1.5, 1.5, 5), "ice_grip", 1.0),
+        box((-6.75, 10.75, 14), (1.5, 1.5, 1.5), "ice_steel", 1.0),
+        box((-6.75, 10.75, -35.5), (1.5, 1.5, 1.5), "ice_steel", 1.0),
+        box((-8.5, 11, -37), (5, 1, 1), "ice_blade", 1.0),
+        box((-6.75, 10.5, -43), (1.5, 2, 6), "ice_blade", 1.0, tag="blade"),
+        box((-6.5, 11, -45), (1, 1, 2), "ice_blade", 1.0),
+    ]
+
+
 GEAR_MATS = {
     "steel": ((214, 220, 228), 4, None, 0.0, "plain"),
     "wood": ((110, 76, 44), 8, None, 0.0, "grain"),
     "bronze": ((190, 140, 60), 8, (160, 112, 44), 0.05, "plain"),
     "bronze_dark": ((140, 100, 40), 6, None, 0.0, "plain"),
     "scutum": ((156, 26, 26), 6, (130, 22, 22), 0.03, "plain"),
+    "ice_shaft": ((20, 26, 42), 6, (34, 52, 86), 0.08, "grain"),
+    "ice_grip": ((12, 16, 26), 6, None, 0.0, "grain"),
+    "ice_steel": ((54, 82, 122), 5, None, 0.0, "plain"),
+    "ice_blade": ((150, 196, 232), 6, (214, 236, 252), 0.12, "plain"),
 }
 
 if __name__ == "__main__":
-    for entity, gear in (("steve", {}), ("legionary", {"weapon": gladius(), "shield": scutum()})):
+    for entity, gear in (("steve", {}), ("legionary", {"weapon": gladius(), "shield": scutum()}),
+                         ("pikeman", {"weapon": pike()})):
         write_body(entity)
         if gear:
             build(f"{entity}_gear", gear_bones(gear), GEAR_MATS, {"scutum": hum.scutum, "blade": hum.blade},
@@ -168,5 +188,5 @@ def preview(entity, skin_png):
 
 
 if __name__ == "__main__":
-    for entity in ("steve", "legionary"):
+    for entity in ("steve", "legionary", "pikeman"):
         preview(entity, ROOT / "rig_src/steve/preview_skin.png")

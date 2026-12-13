@@ -12,6 +12,15 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — LOTR oklepi, ščiti, ledeni komplet, pikinerji, Elzina vojska (tab 11).** LOTR gear: vseh
+235 oklepov (zaščita/trajnost po LOTR) + 38 ščitov frakcij (LOTR ščiti so samo kozmetika na hrbtu,
+zato novi `ItemShield` s TEISR) + ledeni komplet (Ice Uruk orožje, oklep, ščit; modro-črna barva po
+lastniku, ne čisto modra; zmrzal upočasni). Nov vgrajen rig `pikeman` (pika pokonci → spusti → vbod).
+`RwBodySeconds`: padli NPC s SpawnCycle 3 pusti truplo N s, nikoli ne oživi. `tools/clones/make_elza_army.py`
+napiše 14 klonov za tab 11 (statistike po tabu 9, naključna koža ob spawnu). Podrobno:
+[meritev](meritve/2026-12-13-lotr-orozje.md). 980 + 51 testov PASS, nameščeno (`4d29eedc…`), kloni v
+novadvantura tab 11. V igri ni preverjeno.
+
 **13. 12. — Special NPC models v urejevalniku modela.** Model → Entity ima gumb "Special NPC
 models": seznam creature modelov in vgrajenih rigov (`RigModels.ids`) z lepimi imeni, predogled takoj,
 shrani se prek `RwRigGuiModel` ob izhodu (ista pot kot Display → Rig model). LOTR: vseh 259 orožij in

@@ -1,0 +1,206 @@
+"""Write the Elza army clones (owner, 13. 12. 2026) as readable clone files for one clone tab.
+
+    py -3 tools/clones/make_elza_army.py <server>/world/customnpcs/clones/11
+
+Troops: winter pikemen (main infantry, `pikeman` rig: pike upright, lowered before the attack, thrust),
+winter soldiers, berserkers, archers, crossbowmen and riders (snow orcs in ice Uruk gear), a dwarf troop,
+ice magicians, an ice troll and an ice golem. Health, damage and speed follow clone tab 9 (Frostvojak 30/5,
+guards 45-50/7-8, Ice Zombie 100/10, boss 150), the troop kinds follow the army of tab 5. Every snow orc picks
+a random skin (and some a berserker helmet) the first time it spawns, so a spawned army is varied.
+Fallen troops leave their body for RwBodySeconds (SpawnCycle 3: they never come back).
+Needs the Rework jar with the LOTR gear (textures/entity/lotr, ice Uruk items) and RwAnimCore=1 for rigs.
+"""
+import json
+import sys
+from pathlib import Path
+
+BODY_SECONDS = 300
+SNOW_ORCS = [f"customnpcs:textures/entity/lotr/snow_orc_{i}.png" for i in range(6)]
+LOTR = "customnpcs:lotr/"
+
+
+def t(kind, value):
+    return {"type": kind, "value": value}
+
+
+def item(slot, name):
+    return {"slot": slot, "item": name, "count": 1, "damage": 0}
+
+
+ICE_ARMOR = [item(0, LOTR + "ice_helmet_uruk"), item(1, LOTR + "ice_body_uruk"),
+             item(2, LOTR + "ice_legs_uruk"), item(3, LOTR + "ice_boots_uruk")]
+
+
+def lines(src):
+    return src.strip("\n").split("\n") + [""]
+
+
+VARIATION = """
+// Spawn variation: every snow orc picks its own skin once (and some a berserker helmet).
+var SKINS = %s;
+function init(e) {
+  var npc = e.npc, data = npc.getStoreddata();
+  if (!data.has('elza_variant')) {
+    var v = Math.floor(Math.random() * SKINS.length);
+    data.put('elza_variant', v);
+    npc.getDisplay().setSkinTexture(SKINS[v]);
+    if (%s && Math.random() < 0.3) {
+      npc.getInventory().setArmor(0, npc.getWorld().createItem('customnpcs:lotr/ice_helmet_uruk_berserker', 0, 1));
+    }
+    npc.updateClient();
+  }
+}
+"""
+
+PIKE = """
+// Pike drill (pikeman rig): pike upright at rest and on the march; on a target it lowers the pike
+// forward (pike_lower), advances with it levelled (pike_level), thrusts in reach (pike_thrust, 3.6 blocks)
+// and raises it again when the fight is over. Damage comes from the thrust's hit event.
+var Animators = Java.type('noppes.npcs.rework.anim.Animators');
+var cooldown = 0;
+function engaged(npc) { var t = npc.getAttackTarget(); return t != null && t.isAlive(); }
+function target(e) { var a = Animators.of(e.npc); if (a.getClip() != 'pike_level') { a.play('pike_lower'); } }
+function tick(e) {
+  var npc = e.npc, a = Animators.of(npc), clip = a.getClip();
+  if (cooldown > 0) { cooldown -= 10; }
+  if (!engaged(npc)) { if (clip == 'pike_level') { a.play('pike_raise'); } return; }
+  if (clip == '' || clip == 'pike_raise') { a.play('pike_lower'); return; }
+  var t = npc.getAttackTarget(), dx = t.getX() - npc.getX(), dz = t.getZ() - npc.getZ();
+  if (Math.sqrt(dx * dx + dz * dz) < 3.6 && cooldown <= 0 && clip == 'pike_level') {
+    a.play('pike_thrust');
+    cooldown = 20;
+  }
+}
+function animationEnd(e) {
+  if (e.clip == 'pike_lower' || e.clip == 'pike_thrust') {
+    var a = Animators.of(e.npc);
+    if (engaged(e.npc)) { a.blendTo('pike_level', 4); } else { a.play('pike_raise'); }
+  }
+}
+function meleeAttack(e) { e.setCanceled(true); }
+"""
+
+GIANT = """
+// %s: the CustomNPCs swing is replaced by the rig's own blows (damage from their hit events).
+var Animators = Java.type('noppes.npcs.rework.anim.Animators');
+var ATTACKS = ['smash', 'sweep', 'backhand', 'smash', 'stomp'];
+function tick(e) { if (Animators.of(e.npc).getClip() != '' && e.npc.getAttackTarget() != null) { e.npc.clearNavigation(); } }
+function meleeAttack(e) {
+  e.setCanceled(true);
+  var a = Animators.of(e.npc);
+  if (a.getClip() == '') { e.npc.clearNavigation(); a.play(ATTACKS[Math.floor(Math.random() * ATTACKS.length)]); }
+}
+"""
+
+
+def ranged(damage, speed, size, delay, rng, sound, hit, effect=0, dur=0, amp=0, glows=0, render3d=1,
+           physics=1, accuracy=80, area=0, trail=0):
+    return {"pDamage": t("int", damage), "pSpeed": t("int", speed), "pSize": t("int", size),
+            "pEffect": t("int", effect), "pDur": t("int", dur), "pEffAmp": t("int", amp),
+            "pGlows": t("byte", glows), "pRender3D": t("byte", render3d), "pPhysics": t("byte", physics),
+            "pArea": t("int", area), "pTrail": t("int", trail), "pImpact": t("int", 0), "pSpin": t("int", 0),
+            "pStick": t("byte", 0), "pXlr8": t("byte", 0),
+            "minDelay": t("int", delay), "maxDelay": t("int", delay + 20), "MaxFiringRange": t("int", rng),
+            "Accuracy": t("int", accuracy), "AimWhileShooting": t("byte", 1), "FireRate": t("int", 5),
+            "BurstCount": t("int", 1), "ShotCount": t("int", 1), "FiringSound": t("string", sound),
+            "HitSound": t("string", hit), "FireIndirect": t("int", 0)}
+
+
+def clone(name, *, hp, dmg, interval, speed, texture, armor=(), weapons=(), rng=3, size=5, script="",
+          rig=None, extra=None, frost=True):
+    raw = {"SpawnCycle": t("int", 3), "HideBodyWhenKilled": t("byte", 0), "RwBodySeconds": t("int", BODY_SECONDS),
+           "PersistenceRequired": t("byte", 1)}
+    if frost:  # melee frost: Slowness I for 2 s (CustomNPCs melee potion 5)
+        raw.update({"PotionEffect": t("int", 5), "PotionDuration": t("int", 2), "PotionAmp": t("int", 0)})
+    raw.update(extra or {})
+    doc = {
+        "$format": "customnpcs-readable-clone", "version": 1, "defaults": "cnpc-01oct19-v1",
+        "entity": {"type": "customnpcs:customnpc"},
+        "appearance": {"name": name, "texture": texture, "skinUrl": "", "skinSource": 0, "nameVisibility": 1,
+                       "modelSize": size},
+        "stats": {"maxHealth": hp, "meleeDamage": dmg, "attackInterval": interval, "attackRange": rng,
+                  "aggroRange": 32, "respawnTime": 0, "healthRegen": 1},
+        "ai": {"walkingSpeed": speed, "returnToStart": False, "directLineOfSight": True, "canSwim": True},
+        "inventory": {"armor": list(armor), "weapons": list(weapons)},
+        "scripts": {"language": "ECMAScript", "enabled": bool(script), "tabs": [{"sourceLines": lines(script)}] if script else []},
+        "rig": rig or {},
+        "advanced": {"role": 0},
+        "extensions": {},
+        "_nbt": {"raw": t("compound", raw)},
+    }
+    return doc
+
+
+def orc(name, helmet_variation=True, **kw):
+    script = VARIATION % (json.dumps(SNOW_ORCS), "true" if helmet_variation else "false") + kw.pop("script", "")
+    return clone(name, texture=SNOW_ORCS[0], script=script, **kw)
+
+
+def troops():
+    yield orc("Winter Pikeman", hp=45, dmg=7, interval=30, speed=4, rng=3, armor=ICE_ARMOR,
+              weapons=[item(0, LOTR + "ice_pike_uruk")], script=PIKE,
+              rig={"model": "pikeman", "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
+    yield orc("Winter Soldier", hp=45, dmg=7, interval=30, speed=4, armor=ICE_ARMOR,
+              weapons=[item(0, LOTR + "ice_scimitar_uruk"), item(2, LOTR + "shield_ice_uruk")])
+    yield orc("Winter Spearman", hp=45, dmg=7, interval=35, speed=4, rng=3, armor=ICE_ARMOR,
+              weapons=[item(0, LOTR + "ice_spear_uruk"), item(2, LOTR + "shield_ice_uruk")])
+    yield orc("Winter Berserker", helmet_variation=False, hp=80, dmg=10, interval=30, speed=5,
+              armor=[item(0, LOTR + "ice_helmet_uruk_berserker"), item(1, LOTR + "ice_body_uruk"),
+                     item(2, LOTR + "ice_legs_uruk")],
+              weapons=[item(0, LOTR + "ice_scimitar_uruk_berserker")])
+    yield orc("Winter Archer", hp=30, dmg=4, interval=20, speed=5, armor=ICE_ARMOR[:2],
+              weapons=[item(0, LOTR + "ice_uruk_bow"), item(1, "minecraft:arrow")],
+              extra=ranged(6, 10, 8, 40, 48, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
+                           effect=5, dur=2))
+    yield orc("Winter Crossbowman", hp=35, dmg=4, interval=20, speed=4, armor=ICE_ARMOR[:3],
+              weapons=[item(0, LOTR + "ice_uruk_crossbow"), item(1, LOTR + "crossbow_bolt")],
+              extra=ranged(9, 14, 8, 60, 40, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
+                           effect=5, dur=3, accuracy=90))
+    yield orc("Winter Rider", hp=50, dmg=8, interval=25, speed=5, armor=ICE_ARMOR[:3],
+              weapons=[item(0, LOTR + "ice_spear_uruk")],
+              extra={"RwCloneHorse": t("compound", {"Variant": t("int", 0)})})
+    dwarf_set = [item(0, LOTR + "helmet_dwarven"), item(1, LOTR + "body_dwarven"),
+                 item(2, LOTR + "legs_dwarven"), item(3, LOTR + "boots_dwarven")]
+    yield clone("Dwarf Warrior", hp=60, dmg=8, interval=35, speed=3, size=4, frost=False,
+                texture="customnpcs:textures/entity/lotr/winter_dwarf_0.png", armor=dwarf_set,
+                weapons=[item(0, LOTR + "axe_dwarven"), item(2, LOTR + "shield_dwarf")])
+    yield clone("Dwarf Hammerer", hp=70, dmg=10, interval=40, speed=3, size=4, frost=False,
+                texture="customnpcs:textures/entity/lotr/winter_dwarf_1.png",
+                armor=[item(0, LOTR + "helmet_dwarven_silver"), item(1, LOTR + "body_dwarven_silver"),
+                       item(2, LOTR + "legs_dwarven_silver"), item(3, LOTR + "boots_dwarven_silver")],
+                weapons=[item(0, LOTR + "hammer_dwarven")])
+    yield clone("Dwarf Crossbowman", hp=45, dmg=5, interval=25, speed=3, size=4, frost=False,
+                texture="customnpcs:textures/entity/lotr/winter_dwarf_2.png", armor=dwarf_set[:2],
+                weapons=[item(0, LOTR + "ice_uruk_crossbow"), item(1, LOTR + "crossbow_bolt")],
+                extra=ranged(8, 14, 8, 50, 40, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
+                             accuracy=90))
+    spell = ("minecraft:entity.evocation_illager.cast_spell", "minecraft:block.glass.break")
+    yield clone("Ice Magician", hp=35, dmg=4, interval=30, speed=4,
+                texture="customnpcs:textures/entity/lotr/ice_mage_0.png",
+                weapons=[item(0, "variedcommodities:frost_staff"), item(1, "variedcommodities:spell_ice")],
+                extra=ranged(7, 12, 10, 40, 28, *spell, effect=5, dur=4, amp=1, glows=1, render3d=0, physics=0,
+                             accuracy=90, trail=3))
+    yield clone("Ice Archmage", hp=60, dmg=5, interval=30, speed=4,
+                texture="customnpcs:textures/entity/lotr/ice_mage_1.png",
+                weapons=[item(0, "variedcommodities:frost_staff"), item(1, "variedcommodities:spell_ice")],
+                extra=ranged(9, 12, 14, 60, 32, *spell, effect=5, dur=5, amp=2, glows=1, render3d=0, physics=0,
+                             accuracy=95, area=2, trail=3))
+    yield clone("Ice Troll", hp=150, dmg=12, interval=40, speed=3, rng=4, size=8, script=GIANT % "Ice Troll",
+                texture="customnpcs:textures/entity/humanmale/steve.png",
+                rig={"model": "troll", "texture": "customnpcs:textures/entity/lotr/ice_troll.png", "scale": 0.5,
+                     "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
+    yield clone("Ice Golem", hp=120, dmg=11, interval=45, speed=3, rng=4, size=7, script=GIANT % "Ice Golem",
+                texture="customnpcs:textures/entity/humanmale/steve.png",
+                extra={"Resistances": t("compound", {"Arrow": t("float", 0.5), "Explosion": t("float", 1.0),
+                                                       "Knockback": t("float", 0.2), "Melee": t("float", 0.9)})},
+                rig={"model": "ogre", "texture": "customnpcs:textures/entity/lotr/ice_golem.png", "scale": 0.5,
+                     "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
+
+
+if __name__ == "__main__":
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    for doc in troops():
+        path = out / (doc["appearance"]["name"] + ".json")
+        path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(path.name)

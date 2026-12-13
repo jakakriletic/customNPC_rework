@@ -33,6 +33,7 @@ public final class Shot extends EntityArrow {
         Gear g=Gear.of(getArrowStack());
         if(world.isRemote||g==null)return;
         if(g.poison)poison(target);
+        if(g.frost)frost(target);
         if((g.is("Spear")||g.is("ThrowingAxe"))&&pickupStatus==PickupStatus.ALLOWED){
             pickupStatus=PickupStatus.DISALLOWED;
             entityDropItem(getArrowStack(),.15f);
@@ -52,6 +53,11 @@ public final class Shot extends EntityArrow {
         }
         super.onHit(hit);
         if(g!=null&&g.is("Pebble")&&inGround)setDead();
+    }
+    /** Ice Uruk gear: Slowness II for 3 s and a brief Mining Fatigue, like being caught in frost. */
+    static void frost(EntityLivingBase target){
+        target.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.SLOWNESS,60,1));
+        target.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.MINING_FATIGUE,40,0));
     }
     static void poison(EntityLivingBase target){
         if(!target.world.isRemote)target.addPotionEffect(new PotionEffect(MobEffects.POISON,80,0));

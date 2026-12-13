@@ -1,0 +1,9 @@
+# Pika se iz pokončne drže nagne naprej (pred napadom). Samo zgornji del telesa: noge hodijo naprej.
+name: pike_lower
+length: 0.6
+ground: off
+beats:
+  - {t: 0.00, pose: pike_upright}
+  - {t: 0.60, pose: pike_level, ease: out}
+events:
+  - {t: 0.45, type: sound, sound: minecraft:item.armor.equip_iron}

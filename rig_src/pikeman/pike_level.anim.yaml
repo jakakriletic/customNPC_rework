@@ -1,0 +1,9 @@
+# Napredovanje s spuščeno piko (zanka, zgornji del telesa; noge hodijo). JS jo predvaja po pike_lower.
+name: pike_level
+length: 1.6
+loop: true
+ground: off
+beats:
+  - {t: 0.0, pose: pike_level}
+  - {t: 0.8, pose: pike_level_breathe, ease: smooth}
+  - {t: 1.6, pose: pike_level, ease: smooth}

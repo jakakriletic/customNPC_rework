@@ -1,0 +1,10 @@
+# Hoja s piko pokonci (čas teče z razdaljo).
+name: walk
+length: 1.0
+loop: true
+stride: 1.6
+beats:
+  - {t: 0.0, pose: pike_walk_contact_r}
+  - {t: 0.25, pose: pike_walk_pass_l, ease: out}
+  - {t: 0.5, pose: pike_walk_contact_l, ease: in}
+  - {t: 0.75, pose: pike_walk_pass_r, ease: out}

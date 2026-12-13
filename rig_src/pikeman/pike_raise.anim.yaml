@@ -1,0 +1,7 @@
+# Po boju dvigne piko nazaj pokonci.
+name: pike_raise
+length: 0.6
+ground: off
+beats:
+  - {t: 0.00, pose: pike_level}
+  - {t: 0.60, pose: pike_upright, ease: out}

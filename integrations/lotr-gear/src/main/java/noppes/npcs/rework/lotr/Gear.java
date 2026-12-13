@@ -22,12 +22,12 @@ public final class Gear {
     public final String id,kind,title;
     final int uses,enchant,draw;
     final float damage,factor;
-    final boolean big,glow,poison;
+    final boolean big,glow,poison,frost;
     public final Item item;
     Gear(String[] v){
         id=v[0];kind=v[1];title=v[2];uses=Integer.parseInt(v[3]);damage=Float.parseFloat(v[4]);
         enchant=Integer.parseInt(v[5]);draw=Integer.parseInt(v[6]);factor=Float.parseFloat(v[7]);
-        big=v[8].equals("1");glow=v[9].equals("1");poison=id.endsWith("_poisoned");
+        big=v[8].equals("1");glow=v[9].equals("1");poison=id.endsWith("_poisoned");frost=id.startsWith("ice_");
         switch(kind){
             case "Bow":case "Crossbow":case "Blowgun":case "Sling":item=new Launcher(this);break;
             case "ArrowPoisoned":item=new Shot.PoisonArrow(this);break;
@@ -50,6 +50,8 @@ public final class Gear {
                 e.getRegistry().register(gear.item);
             }
         }catch(IOException ex){throw new IllegalStateException(ex);}
+        Armor.register(e);
+        Shield.register(e);
     }
     @SubscribeEvent public static void entities(RegistryEvent.Register<EntityEntry> e){
         e.getRegistry().register(EntityEntryBuilder.<Shot>create().entity(Shot.class)

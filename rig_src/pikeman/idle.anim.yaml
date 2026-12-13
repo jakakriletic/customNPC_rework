@@ -1,0 +1,8 @@
+# Mirovanje: pika pokonci ob boku, rahlo dihanje.
+name: idle
+length: 3.0
+loop: true
+beats:
+  - {t: 0.0, pose: pike_rest}
+  - {t: 1.5, pose: pike_rest_breathe, ease: smooth}
+  - {t: 3.0, pose: pike_rest, ease: smooth}
