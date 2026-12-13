@@ -28,6 +28,7 @@ special=dict(Anduril=('IRON',1500,9),Sting=('HIGH_ELVEN',700,5),Ringil=('HIGH_EL
 default=dict(Glamdring='GONDOLIN',OrcSkullStaff='MORDOR')
 z=zipfile.ZipFile(source)
 lang=dict(x.split('=',1) for x in z.read('assets/lotr/lang/en_US.lang').decode('utf-8-sig').splitlines() if '=' in x)
+names=set(z.namelist())
 textures={p[27:-4]:p for p in z.namelist() if p.startswith('assets/lotr/textures/items/') and p.endswith('.png')}
 root=Path(dest)
 def write(path,data):
@@ -74,6 +75,8 @@ for name,(kind,title,uses,power,enchant,draw,factor) in sorted(records.items(),k
         ident=key+suffix+('_hand' if held else '')
         raw=z.read(textures[orig])
         write('assets/customnpcs/textures/items/lotr/'+ident+'.png',raw)
+        if textures[orig]+'.mcmeta' in names:
+            write('assets/customnpcs/textures/items/lotr/'+ident+'.png.mcmeta',z.read(textures[orig]+'.mcmeta'))
         base='generated' if kind in ('Dart','ArrowPoisoned','CrossbowBolt','FirePot','Pebble','Sling') else 'handheld'
         data=dict(parent='minecraft:item/'+base,textures={'layer0':'customnpcs:items/lotr/'+ident})
         size=int.from_bytes(raw[16:20],'big')/16
@@ -81,22 +84,20 @@ for name,(kind,title,uses,power,enchant,draw,factor) in sorted(records.items(),k
             display={}
             for side,sign in [('righthand',1),('lefthand',-1)]:
                 for first in (True,False):
-                    scale=(.68 if first else .85)*size
-                    if kind=='Bow':
-                        rot=[0,90*sign,-25*sign] if first else [-80,260*sign,-40*sign]
-                        pos=[1,2.5,1.25] if first else [-1,1,-1.5]
-                        scale=.95 if first else 1.48
-                    elif kind in ('Crossbow','Blowgun'):
-                        rot=[0,90*sign,-35*sign] if first else [-90,90*sign,-45*sign]
-                        pos=[1,2,1] if first else [0,1,-2]
-                        scale=.78 if first else 1.12
+                    if kind in ('Bow','Crossbow'):
+                        # LOTRRenderBow/LOTRRenderCrossbow hold them in the vanilla bow pose (vanilla bow.json).
+                        rot=[0,-90*sign,25*sign] if first else [-80,260 if sign>0 else -280,-40*sign]
+                        pos=[1.13,3.2,1.13] if first else [-1,-2,2.5]
+                        depth=.68 if first else .9
                     else:
+                        # Vanilla handheld pose (tools, swords, polearms, blowgun).
                         rot=[0,-90*sign,25*sign] if first else [0,-90*sign,55*sign]
                         pos=[1.1,2.6,.5] if first else [0,4,0]
-                        if size==3: scale=1.38 if first else 2.3
-                    # Like LOTRRenderLargeItem (glScalef(s,s,1)): a large sprite grows in width and height only,
-                    # so it keeps exactly the thickness of an ordinary held item (vanilla handheld .68 / .85).
-                    depth=(.68 if first else .85) if held and kind not in ('Bow','Crossbow','Blowgun') else scale
+                        depth=.68 if first else .85
+                    # Like LOTRRenderLargeItem (glScalef(s,s,1)): a large sprite grows in width and height by
+                    # its folder scale (large 2, large2 3) and keeps the thickness of an ordinary held item.
+                    scale=depth*size
+                    if held and size==3 and kind not in ('Bow','Crossbow'): scale=1.38 if first else 2.3
                     display[('firstperson_' if first else 'thirdperson_')+side]=dict(rotation=rot,translation=pos,scale=[scale,scale,depth])
             data['display']=display
         write('assets/customnpcs/models/item/lotr/'+ident+'.json',json.dumps(data,separators=(',',':')))

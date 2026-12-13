@@ -105,9 +105,10 @@ final class Launcher extends ItemBow {
     private boolean fire(EntityPlayer p,ItemStack stack,ItemStack ammo,float draw,boolean infinite){
         boolean bow=g.is("Bow"),cross=g.is("Crossbow");
         EntityArrow a=bow?((ItemArrow)ammo.getItem()).createArrow(p.world,ammo,p):new Shot(p,ammo);
-        a.shoot(p,p.rotationPitch,p.rotationYaw,0,draw*(bow?3:cross?3.25f:2.1f),1);
-        if(!bow)a.setDamage(cross?2.75:1.3);
-        a.setDamage(a.getDamage()*g.factor);
+        // LOTR applies the bow/crossbow factor to the launch speed (LOTRItemBow.getLaunchSpeedFactor), so better
+        // bows shoot further; arrow damage grows with speed. Crossbow bolts also keep it as a damage factor.
+        a.shoot(p,p.rotationPitch,p.rotationYaw,0,draw*(bow?3:cross?3.25f:2.1f)*g.factor,1);
+        if(!bow)a.setDamage(cross?2.75*g.factor:1.3);
         if(draw>=1&&(bow||cross))a.setIsCritical(true);
         int power=EnchantmentHelper.getEnchantmentLevel(Enchantments.POWER,stack);
         if(power>0)a.setDamage(a.getDamage()+power*.5+.5);

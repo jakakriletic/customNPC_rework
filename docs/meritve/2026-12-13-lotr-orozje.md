@@ -33,3 +33,12 @@ smereh, zato so bila kopja 2x in pike 3x predebela. LOTR (`LOTRRenderLargeItem`)
 višino (`glScalef(s,s,1)`). Modeli za roko imajo zdaj globino navadnega predmeta (0,68 prva oseba /
 0,85 tretja), loki/samostreli/pihalnike nespremenjeni. Nameščen `d853d8df…` v oba cilja, prejšnji v
 `.overnight/lotr-thickness-deploy-20261213-153622/`. V igri še ni preverjeno.
+
+**Loki, doseg, mithril (15:44, po F2 lastnika).** (1) Loki so bili v prvi osebi zrcalni (rotacija leve roke v
+desni) in z lastno pozo; zdaj točno vanilla `bow.json` (kot `LOTRRenderBow`/`LOTRRenderCrossbow`), velik lok
+2x samo po širini in višini. Pihalnik dobi vanilla handheld pozo. Ostali modeli nespremenjeni (diff).
+(2) Faktor loka je LOTR hitrost puščice (`getLaunchSpeedFactor` = `arrowDamageFactor`), ne škoda: zdaj
+`draw·3·factor` (do 1,25x dlje pri vilinskih lokih); samostreli še faktor škode. (3) Mithrilovo orožje
+(animirane teksture) je bilo pink-črno, ker `.mcmeta` ni bil kopiran; zdaj 11 `.mcmeta`. Statično 487/487,
+nobena nekvadratna tekstura brez `.mcmeta`. Nameščen `73b3653f…`, prejšnji v
+`.overnight/lotr-bows-deploy-20261213-154409/`. V igri še ni preverjeno.
