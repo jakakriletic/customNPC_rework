@@ -185,8 +185,17 @@ extends RenderLiving<T> {
             this.renderName(npc, d, d1, d2);
             return;
         }
-        super.doRender(npc, d, d1, d2, f, f1);
+        // M14.5: equipment LOD decided from the camera-relative offset (0 in GUI previews and impostor bakes).
+        boolean gearFar = this.rwGearFar;
+        this.rwGearFar = noppes.npcs.rework.render.GearLod.far(d * d + d1 * d1 + d2 * d2);
+        try {
+            super.doRender(npc, d, d1, d2, f, f1);
+        } finally {
+            this.rwGearFar = gearFar;
+        }
     }
+
+    private boolean rwGearFar;
 
     protected void renderModel(T npc, float par2, float par3, float par4, float par5, float par6, float par7) {
         if (CustomNpcs.RwNpcInstancing != 1 || !this.rwBatchModel(npc, par2, par3, par4, par5, par6, par7)) {
@@ -216,6 +225,27 @@ extends RenderLiving<T> {
             GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)f1);
             GlStateManager.depthFunc((int)515);
             GlStateManager.disableBlend();
+        }
+    }
+
+    // M14.5 (RwGearLodStart > 0): a far world NPC skips its held-item (and armour) layers; every
+    // other layer runs exactly as in RenderLivingBase.renderLayers. Otherwise the original method.
+    protected void renderLayers(T npc, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch, float scale) {
+        if (!this.rwGearFar) {
+            super.renderLayers(npc, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
+            return;
+        }
+        noppes.npcs.rework.render.GearLod.farDraws++;
+        for (net.minecraft.client.renderer.entity.layers.LayerRenderer<T> layer : this.layerRenderers) {
+            if (noppes.npcs.rework.render.GearLod.skips(layer)) {
+                noppes.npcs.rework.render.GearLod.skippedLayers++;
+                continue;
+            }
+            boolean flag = this.setBrightness(npc, partialTicks, layer.shouldCombineTextures());
+            layer.doRenderLayer(npc, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
+            if (flag) {
+                this.unsetBrightness();
+            }
         }
     }
 

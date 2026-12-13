@@ -69,7 +69,9 @@ param(
     # M14.5: oprema za vse NPC-je idle: klon RWEQ_Idle = PERF_Idle z zeleznim oklepom (4 mesta), zeleznim mecem v
     # desni in scitom v levi roki (vojska iz Giga Advantura, samo vanilla predmeti). 0 = brez (privzeto),
     # 2 = samo oklep, 3 = samo mec in scit (razclenitev cene opreme).
-    [ValidateRange(0, 3)][int]$Oprema = 0
+    [ValidateRange(0, 3)][int]$Oprema = 0,
+    # M14.5: dodatna celostevilska stikala za ta zagon (gradle -PrwSet), npr. 'RwGearLodStart=16,RwGearLodMode=2'.
+    [ValidatePattern('^$|^Rw[A-Za-z]+=-?[0-9]+(,Rw[A-Za-z]+=-?[0-9]+)*$')][string]$Set = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -265,6 +267,7 @@ $psi.FileName = $env:ComSpec
 $rwOverrides = @()
 if ($AnimCore -ge 0) { $rwOverrides += "RwAnimCore=$AnimCore" }
 if ($Instancing -ge 0) { $rwOverrides += "RwNpcInstancing=$Instancing" }
+if ($Set -ne '') { $rwOverrides += $Set }
 $rwSet = if ($rwOverrides.Count) { ' "-PrwSet={0}"' -f ($rwOverrides -join ',') } else { '' }
 $psi.Arguments = ('/c gradlew.bat runClient --offline --no-daemon --console=plain "-PrwHarness={0}"{2} > "{1}" 2>&1' -f ($jobPath -replace '\\', '/'), $log, $rwSet)
 $psi.WorkingDirectory = Join-Path $root 'dev'
@@ -577,6 +580,7 @@ if ($r) {
         if ($AnimCore -ge 0) { $odtis['rwAnimCore'] = $AnimCore }
         if ($Instancing -ge 0) { $odtis['rwNpcInstancing'] = $Instancing }
         if ($Oprema -ne 0) { $odtis['oprema'] = $Oprema }
+        if ($Set -ne '') { $odtis['set'] = $Set }
         if ($PreveriInstancing) { $odtis['preveriInstancing'] = 1 }
         $vel = @{ 'frame.p50' = $r.frameMsP50; 'frame.p95' = $r.frameMsP95; 'frame.p99' = $r.frameMsP99; 'frame.max' = $r.frameMsMax;
                   'fps' = $r.fps; 'fps.low1' = $r.fpsLow1; 'fps.low01' = $r.fpsLow01; 'gc.stevilo' = $r.gcStevilo; 'gc.ms' = $r.gcMs;

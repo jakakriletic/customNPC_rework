@@ -989,6 +989,10 @@ public final class ClientHarness {
         num(b, "instancingRezerv", fbTotal);
         kv(b, "instancingRezerveRazlogi", fbs.length() == 0 ? "none" : fbs.toString());
         num(b, "instancingZivih", NpcBatch.live());
+        num(b, "rwGearLodStart", noppes.npcs.CustomNpcs.RwGearLodStart);
+        num(b, "rwGearLodMode", noppes.npcs.CustomNpcs.RwGearLodMode);
+        num(b, "opremaLodIzrisov", noppes.npcs.rework.render.GearLod.farDraws);
+        num(b, "opremaLodSlojev", noppes.npcs.rework.render.GearLod.skippedLayers);
         num(b, "instancingProgram", NpcBatch.programReady() ? 1 : 0);
         num(b, "instancingGlNapaka", GL11.glGetError());
         NpcBatchCheck ncheck = this.instancingCheck;
