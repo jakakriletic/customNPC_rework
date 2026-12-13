@@ -12,6 +12,12 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — M14.5 oboroženi NPC-ji: izmerjeno, brez pospešitve.** Na idle-200 z
+železnim oklepom, mečem in ščitom (nov `k-run -Oprema`) oprema stane 6,2 od 11,1 ms.
+Glavni model v en klic in display list za predmete sta slikovno 200/200, a brez
+koristi (en par oz. 3+3); oba zavrnjena, produkcija nespremenjena, brez namestitve. Naslednje je
+odločitev lastnika o L1 za opremo. [Zapis](meritve/2026-12-13-M14.5-oborozeni-npc.md).
+
 **13. 12. — Armade brez čakanja (želja lastnika).** Vse oblike gredo takoj kot
 `freeforall`, oblika samo na cilju; zamudniki dobijo vrste zadaj, stoječi se ne
 premaknejo. JUnit/build PASS, JAR `af749beb…` nameščen v Giga Advantura in

@@ -65,7 +65,11 @@ param(
     # M14.2: RwNpcInstancing za ta zagon (gradle -PrwSet); -1 = iz CustomNpcs.cfg; merilo K21.
     [ValidateRange(-1, 1)][int]$Instancing = -1,
     # M14.2: po ogrevanju primerjaj sliko z RwNpcInstancing 0/1/0 po merilih M14.0 5.2 (merilo K22).
-    [switch]$PreveriInstancing
+    [switch]$PreveriInstancing,
+    # M14.5: oprema za vse NPC-je idle: klon RWEQ_Idle = PERF_Idle z zeleznim oklepom (4 mesta), zeleznim mecem v
+    # desni in scitom v levi roki (vojska iz Giga Advantura, samo vanilla predmeti). 0 = brez (privzeto),
+    # 2 = samo oklep, 3 = samo mec in scit (razclenitev cene opreme).
+    [ValidateRange(0, 3)][int]$Oprema = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -151,6 +155,18 @@ if ($Rig -ne '') {
     [System.IO.File]::WriteAllText((Join-Path $save 'customnpcs\clones\1\RWRIG_Idle.json'), $tRig, (New-Object System.Text.UTF8Encoding($false)))
     Check ("M16.5: klon RWRIG_Idle z RwRig Model={0} zapisan v svet" -f $Rig) $true
 }
+if ($Oprema -ge 1) {
+    if ($Variant -ne 'idle' -or $Rig -ne '') { throw '-Oprema potrebuje -Variant idle brez -Rig' }
+    $vzorEq = [System.IO.File]::ReadAllText((Join-Path $save 'customnpcs\clones\1\PERF_Idle.json'))
+    $tEq = $vzorEq.Replace('"Name": "PERF_Idle",', '"Name": "RWEQ_Idle",')
+    $tEq = [regex]::Replace($tEq, '"Weapons": \[\s*\]', '"Weapons": [{"Slot": 0b, "id": "minecraft:iron_sword", "Count": 1b, "Damage": 0s}, {"Slot": 2b, "id": "minecraft:shield", "Count": 1b, "Damage": 0s}]')
+    $tEq = [regex]::Replace($tEq, '"Armor": \[\s*\]', '"Armor": [{"Slot": 0b, "id": "minecraft:iron_helmet", "Count": 1b, "Damage": 0s}, {"Slot": 1b, "id": "minecraft:iron_chestplate", "Count": 1b, "Damage": 0s}, {"Slot": 2b, "id": "minecraft:iron_leggings", "Count": 1b, "Damage": 0s}, {"Slot": 3b, "id": "minecraft:iron_boots", "Count": 1b, "Damage": 0s}]')
+    if ($tEq -notmatch 'RWEQ_Idle' -or $tEq -notmatch 'iron_sword' -or $tEq -notmatch 'iron_boots') { throw 'klon RWEQ_Idle: vzorci Name/Weapons/Armor niso v PERF_Idle.json' }
+    if ($Oprema -eq 2) { $tEq = [regex]::Replace($tEq, '"Weapons": \[\{.*?\}\]', '"Weapons": []') }
+    if ($Oprema -eq 3) { $tEq = [regex]::Replace($tEq, '"Armor": \[\{.*?\}\]', '"Armor": []') }
+    [System.IO.File]::WriteAllText((Join-Path $save 'customnpcs\clones\1\RWEQ_Idle.json'), $tEq, (New-Object System.Text.UTF8Encoding($false)))
+    Check 'M14.5: klon RWEQ_Idle (zelezni oklep, mec, scit) zapisan v svet' $true
+}
 $skinProc = $null
 $skinLog = ''
 if ($Posebni -eq 1) {
@@ -209,6 +225,7 @@ foreach ($l in (Get-Content (Join-Path $seed 'perf-setup-commands.txt'))) {
 $cmds += 'difficulty 0'
 $cmds += @(Get-SpawnCommands $Variant $N)
 if ($Rig -ne '') { $cmds = @($cmds | ForEach-Object { $_ -replace '^noppes clone grid PERF_Idle ', 'noppes clone grid RWRIG_Idle ' }) }
+if ($Oprema -ge 1) { $cmds = @($cmds | ForEach-Object { $_ -replace '^noppes clone grid PERF_Idle ', 'noppes clone grid RWEQ_Idle ' }) }
 $pricakovano = $N
 if ($Variant -eq 'boj' -or $Variant -eq 'nedosegljiva') {
     # Frakciji 1 in 2 sovrazni nastavi PERF_Kontrola (kot v perf-run.ps1); tudi on je NPC.
@@ -559,6 +576,7 @@ if ($r) {
         if ($Rig -ne '') { $odtis['rig'] = $Rig }
         if ($AnimCore -ge 0) { $odtis['rwAnimCore'] = $AnimCore }
         if ($Instancing -ge 0) { $odtis['rwNpcInstancing'] = $Instancing }
+        if ($Oprema -ne 0) { $odtis['oprema'] = $Oprema }
         if ($PreveriInstancing) { $odtis['preveriInstancing'] = 1 }
         $vel = @{ 'frame.p50' = $r.frameMsP50; 'frame.p95' = $r.frameMsP95; 'frame.p99' = $r.frameMsP99; 'frame.max' = $r.frameMsMax;
                   'fps' = $r.fps; 'fps.low1' = $r.fpsLow1; 'fps.low01' = $r.fpsLow01; 'gc.stevilo' = $r.gcStevilo; 'gc.ms' = $r.gcMs;

@@ -596,6 +596,15 @@ Not proven, so not claimed:
 - **No real modpack test** (M10.3 blocked, Q1). OptiFine, shaders and Entity Culling are handled
   by fallbacks but were not checked in a full modpack; the client coremod in a packaged client was
   not tested.
+- **Armed and armoured NPCs are not faster (M14.5).** Batching (`RwNpcInstancing`) does not apply
+  to NPCs with armour, held items or a mount. On one RTX 3080 dev client, 200 NPCs with iron armour,
+  sword and shield took 11.1 ms per frame against 4.9 ms bare (armour ~3.5 ms, sword and shield
+  ~2.6 ms). Two image-identical candidates were measured and rejected because the frame time did
+  not change: batching their main model, and drawing held items from a display list. A distance
+  level of detail for equipment would help but changes the look; it waits for an owner decision.
+  Until then a lower `RwImpostorStart` (for example 32) draws NPCs beyond that distance as
+  impostors, equipment included. Armourer's Workshop and LagGoggles were not in these runs.
+  [Evidence](meritve/2026-12-13-M14.5-oborozeni-npc.md).
 - Performance: against the 5 Oct baseline 8 of 9 cells were faster, idle-500 p95 −92.9 %
   ([M10.2](meritve/2026-10-30-M10.2-baseline.md)); measured on a dev server, one machine.
 - `RwPathResume`/`RwFlyLineOfSight` (P3, Q256): the flying corner and maze test courses pass
