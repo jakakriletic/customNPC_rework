@@ -17,7 +17,7 @@ Padli NPC z vklopljenim `RwDeadBody` pusti lahko entiteto `customnpcs:corpse` (b
 strežnik samo preveri starost) z videzom NPC-ja; klient nariše nadomestnega NPC-ja, ki pade in obleži na
 hrbtu, obrazu ali boku z naključnimi udi (poseg jedra v `ModelBiped.setRotationAngles`, oklep gre zraven;
 rig = zadnja slika klipa death). `RwCorpseSeconds` 600, `RwCorpseMax` 300. Tab 11 kloni preklopljeni na
-`RwDeadBody`. [Meritev](meritve/2026-12-13-trupla.md). V igri ni preverjeno.
+`RwDeadBody`. [Meritev](meritve/2026-12-13-trupla.md). 992 + 51 PASS, nameščeno (`ece2bf86…`). V igri ni preverjeno.
 
 **13. 12. — LOTR oklepi, ščiti, ledeni komplet, pikinerji, Elzina vojska (tab 11).** LOTR gear: vseh
 235 oklepov (zaščita/trajnost po LOTR) + 38 ščitov frakcij (LOTR ščiti so samo kozmetika na hrbtu,

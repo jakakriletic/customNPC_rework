@@ -111,7 +111,7 @@ public final class Corpses {
         @SubscribeEvent
         public void entities(RegistryEvent.Register<EntityEntry> event) {
             event.getRegistry().register(EntityEntryBuilder.create()
-                    .entity(EntityRwCorpse.class).id(ID, 91).name("customnpcs.corpse")
+                    .entity(EntityRwCorpse.class).id(ID, 99).name("customnpcs.corpse")
                     .tracker(128, 40, false).build());
         }
     }
