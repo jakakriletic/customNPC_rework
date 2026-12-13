@@ -12,6 +12,12 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — LOTR orožje v Rework JAR.** 261 orožij in streliva iz lokalnega LOTR 36.15 kot
+`customnpcs:lotr/*` (`integrations/lotr-gear`, `bundle-lotr.ps1`), z metanjem, samostreli,
+lokom, sijem vilinskih rezil in Sword of Command za najete NPC-je. Strežniški test PASS, vsi
+modeli prisotni; klient v igri ni preverjen. Nameščeno (`2371eabf…`).
+[Zapis](meritve/2026-12-13-lotr-orozje.md).
+
 **13. 12. — M14.5 oboroženi NPC-ji: L1 za opremo.** Na idle-200 z železnim oklepom, mečem
 in ščitom (`k-run -Oprema`) oprema stane 6,2 od 11,1 ms. Slikovno enaka kandidata (glavni
 model v en klic, display list za predmete) sta bila brez koristi in zavrnjena. Po odločitvi

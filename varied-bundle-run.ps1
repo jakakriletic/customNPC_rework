@@ -1,6 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$ForgeDirectory,
-    [Parameter(Mandatory = $true)][string]$Bundle
+    [Parameter(Mandatory = $true)][string]$Bundle,
+    # Further item ids the bundle must register (e.g. the LOTR gear bundled by integrations/lotr-gear).
+    [string[]]$ExtraItems = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,7 +53,8 @@ try {
     $server.StandardInput.WriteLine('gamerule spawnRadius 0')
     $server.StandardInput.WriteLine('setblock 0 4 0 variedcommodities:crate'); $server.StandardInput.Flush()
     Wait-Log 'Block placed'
-    foreach ($item in 'variedcommodities:ancient_coin', 'customnpcs:command_staff') {
+    $items = @('variedcommodities:ancient_coin', 'customnpcs:command_staff') + $ExtraItems
+    foreach ($item in $items) {
         $server.StandardInput.WriteLine(('summon minecraft:item 0 4 0 {{Item:{{id:"{0}",Count:1b}}}}' -f $item))
         $server.StandardInput.WriteLine(('testfor @e[type=item] {{Item:{{id:"{0}"}}}}' -f $item))
     }
@@ -59,8 +62,8 @@ try {
     if (!$server.WaitForExit(90000)) { throw "Server did not exit. See $log" }
     [M61ProcessLog]::Finish($server)
     $text = Read-JavaPrototypeLog $log
-    if ($server.ExitCode -ne 0 -or [regex]::Matches($text, 'Found item\.').Count -lt 2) { throw "Item registration failed. See $log" }
-    Write-Output "PASS one JAR, both mods and commodity block/items loaded. $log"
+    if ($server.ExitCode -ne 0 -or [regex]::Matches($text, 'Found item\.').Count -lt $items.Count) { throw "Item registration failed. See $log" }
+    Write-Output "PASS one JAR, both mods and $($items.Count) items loaded. $log"
 } finally {
     if ($null -ne $server) { Stop-JavaPrototypeProcess $server }
     if ($null -ne $lock) { $lock.Dispose() }

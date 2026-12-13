@@ -489,6 +489,23 @@ the same combined JAR in place of the separate CustomNPCs and Varied Commodities
 Varied Commodities by Noppes is included under
 [CC BY-NC 3.0](https://www.curseforge.com/minecraft/mc-mods/varied-commodities/license).
 
+**LOTR weapons in the same JAR (optional).** `integrations/lotr-gear` imports the 261 weapons
+and ammunition of The Lord of the Rings Mod v36.15 (names, stats, inventory and large held
+textures, bow pull frames) from your own local `LOTRMod+v36.15.jar` and adds them as
+`customnpcs:lotr/<name>` items with their own creative tab, so no LOTR mod is needed. NPCs can
+hold them like any item. Kept behaviours: spears and throwing axes are thrown and can be picked
+up again, crossbows load and fire bolts, slings throw pebbles, blowguns fire darts, lances deal
+more damage at a gallop, long polearms reach further, poisoned weapons poison, elven blades glow
+near hostile mobs, and fire pots burn an area. The Sword of Command sends your hired NPCs at the
+target you point at (sneak to recall them). Sauron's mace, the white staff and the Balrog whip have
+an area attack that spares your hired NPCs and friendly factions. LOTR-world features (factions,
+alignment, Middle-earth) are not ported. The artwork and names belong to the LOTR mod authors
+(credits in `META-INF/LOTR-credits.txt`); the repository contains no LOTR files, so build only
+for your own client and server and do not publish the combined JAR. Build:
+`gradlew reobfJar -PlotrJar=<LOTR jar> -Ppython=<python>` in that folder, then
+`bundle-lotr.ps1 -ReworkJar <bundled Rework JAR> -Output <new JAR>`, and install the result on
+client and server as above.
+
 - **No migration is needed.** The rework reads original worlds as they are and writes the same
   formats plus a few extra NBT keys (`Rw…`).
 - **Rollback to the original jar works** in the measured drill
