@@ -323,6 +323,8 @@ task testOriginal(type: Test) {
     exclude '**/DataShadowTest.class'
     exclude '**/MountGuardTest.class'
     exclude '**/RiderStateTest.class'
+    // Clone tabs 1-39 (rework/clonetabs) are new; the original has only tabs 1-9.
+    exclude 'noppes/npcs/rework/clonetabs/**'
     // M5.16: razredi coremoda (rework/core) jih v originalu ni.
     exclude '**/CollisionGateTest.class'
     exclude '**/CollisionClassesTest.class'

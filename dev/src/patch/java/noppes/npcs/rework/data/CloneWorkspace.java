@@ -256,7 +256,7 @@ public final class CloneWorkspace {
         validateName(tab, name); return root.resolve(Integer.toString(tab)).resolve(name + ".json");
     }
     private static void validateName(int tab, String name) throws IOException {
-        if (tab < 1 || tab > 9) { throw error("Clone tab must be 1-9"); }
+        if (tab < 1 || tab > 39) { throw error("Clone tab must be 1-39"); }
         validateWindowsName(name);
     }
     private static void validateWindowsName(String name) throws IOException {

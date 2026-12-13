@@ -219,7 +219,7 @@ public class CloneWorkspaceTest {
             refused(() -> CloneWorkspace.pack(work, "npc", clones, 1, name, true));
             refused(() -> CloneWorkspace.loadClone(clones, 1, name));
         }
-        for (int tab : new int[]{0, 10}) { refused(() -> CloneWorkspace.pack(work, "npc", clones, tab, "name", true)); }
+        for (int tab : new int[]{0, 40}) { refused(() -> CloneWorkspace.pack(work, "npc", clones, tab, "name", true)); }
     }
     @Test public void unrepresentableLegacyWriteFailsWithoutPublishingOrChangingSource() throws Exception {
         Path work = root(), clones = root(), dir = CloneWorkspace.unpack(work, "npc", sample("Java"));

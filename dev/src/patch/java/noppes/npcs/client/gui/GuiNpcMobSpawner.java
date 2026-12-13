@@ -104,17 +104,12 @@ implements IGuiData {
             this.addLabel(new noppes.npcs.client.gui.util.GuiNpcLabel(7, "Clone = group", this.guiLeft + 170, this.guiTop + 80));
         }
         if (showingClones == 0 || showingClones == 2) {
-            this.addSideButton(new GuiMenuSideButton(21, this.guiLeft - 69, this.guiTop + 2, 70, 22, "Tab 1"));
-            this.addSideButton(new GuiMenuSideButton(22, this.guiLeft - 69, this.guiTop + 23, 70, 22, "Tab 2"));
-            this.addSideButton(new GuiMenuSideButton(23, this.guiLeft - 69, this.guiTop + 44, 70, 22, "Tab 3"));
-            this.addSideButton(new GuiMenuSideButton(24, this.guiLeft - 69, this.guiTop + 65, 70, 22, "Tab 4"));
-            this.addSideButton(new GuiMenuSideButton(25, this.guiLeft - 69, this.guiTop + 86, 70, 22, "Tab 5"));
-            this.addSideButton(new GuiMenuSideButton(26, this.guiLeft - 69, this.guiTop + 107, 70, 22, "Tab 6"));
-            this.addSideButton(new GuiMenuSideButton(27, this.guiLeft - 69, this.guiTop + 128, 70, 22, "Tab 7"));
-            this.addSideButton(new GuiMenuSideButton(28, this.guiLeft - 69, this.guiTop + 149, 70, 22, "Tab 8"));
-            this.addSideButton(new GuiMenuSideButton(29, this.guiLeft - 69, this.guiTop + 170, 70, 22, "Tab 9"));
+            noppes.npcs.rework.clonetabs.CloneTabs.add(this, this.guiLeft, this.guiTop, this.activeTab, showingClones == 2);
+            this.addLabel(new noppes.npcs.client.gui.util.GuiNpcLabel(20, "Tab " + this.activeTab + " note:", this.guiLeft + 170, this.guiTop + 130));
+            GuiNpcTextField rwNote = new GuiNpcTextField(2, this, this.fontRenderer, this.guiLeft + 170, this.guiTop + 130 + 11, 82, 20, noppes.npcs.rework.clonetabs.CloneTabNotes.get(showingClones == 2, this.activeTab));
+            rwNote.setMaxStringLength(noppes.npcs.rework.clonetabs.CloneTabNotes.MAX_NOTE);
+            this.addTextField(rwNote);
             this.addButton(new GuiNpcButton(6, this.guiLeft + 170, this.guiTop + 30, 82, 20, "gui.remove"));
-            this.getSideButton((int)(20 + this.activeTab)).active = true;
             this.showClones();
         } else {
             this.showEntities();
@@ -154,6 +149,12 @@ implements IGuiData {
     @Override
     public void keyTyped(char c, int i) {
         super.keyTyped(c, i);
+        if (this.getTextField(2) != null && !this.getTextField(2).getText().trim().equals(noppes.npcs.rework.clonetabs.CloneTabNotes.get(showingClones == 2, this.activeTab))) {
+            noppes.npcs.rework.clonetabs.CloneTabNotes.set(showingClones == 2, this.activeTab, this.getTextField(2).getText());
+            if (this.getSideButton(20 + this.activeTab) instanceof noppes.npcs.rework.clonetabs.GuiCloneTabButton) {
+                ((noppes.npcs.rework.clonetabs.GuiCloneTabButton) this.getSideButton(20 + this.activeTab)).setNote(this.getTextField(2).getText().trim());
+            }
+        }
         if (search.equals(this.getTextField(1).getText())) {
             return;
         }
@@ -267,8 +268,8 @@ implements IGuiData {
             this.scroll.selected = -1;
             this.initGui();
         }
-        if (id > 20) {
-            this.activeTab = id - 20;
+        if (noppes.npcs.rework.clonetabs.CloneTabs.selected(guibutton) > 0) {
+            this.activeTab = noppes.npcs.rework.clonetabs.CloneTabs.selected(guibutton);
             this.initGui();
         }
     }

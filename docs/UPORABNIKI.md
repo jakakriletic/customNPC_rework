@@ -269,6 +269,19 @@ To add the **Konjenik** clone to tab 1 on your client, copy
 [`Konjenik.json`](../examples/clones/1/Konjenik.json) into `customnpcs/clones/1`.
 It spawns a rider with an iron sword on a saddled horse.
 
+### Clone tabs 1–39 and tab notes
+
+The cloner, the spawner clone selector and the mounter have **39 clone tabs**. A column at the
+far left of the window picks the page **1-9, 10-19, 20-29, 30-39**; the tab column next to it
+shows that page's tabs. Type a **note** for the selected tab in the "Tab N note" field on the
+right (for example "William's knights"); it appears in small text under the tab number. When
+saving a clone, pick the tab with `<` / `>` and its note is shown beside the number.
+
+Notes are kept only on your client in `.minecraft/customnpcs/clone-tab-notes.json`: local tabs
+under `local`, server tabs per server address (or per singleplayer world). Other players do not
+see your notes. Clones in tabs 10–39 are ordinary clone folders (`customnpcs/clones/10` …), so
+`/noppes clone` works with them; the original 05Jul20/01Oct19 mod shows only tabs 1–9.
+
 ### Readable clone files (M16.6)
 
 Readable clones are on by default (`RwReadableClones=1`, Q484). A config written by an older
@@ -310,7 +323,7 @@ NPC into `customnpcs/creatures/<id>/`, edit it, and pack a new standalone clone:
 /rwcreature pack my_knight 1 Edited Knight
 ```
 
-The clone tab is 1–9; clone names may contain spaces. Use a new lowercase folder ID
+The clone tab is 1–39; clone names may contain spaces. Use a new lowercase folder ID
 (letters, digits or underscores, at most 48 characters) and a new destination clone name.
 Existing folders and clones are never overwritten. The live capture uses normal clone
 cleanup on a copy and leaves the NPC unchanged.

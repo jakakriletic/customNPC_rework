@@ -12,6 +12,14 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — Zavihki klonov 1–39 z opombami.** Kloner, izbirnik za spawner in mounter: levo
+stolpec strani 1-9/10-19/20-29/30-39, pod številko zavihka lastnikova opomba (polje "Tab N note",
+shranjeno samo v klientu `customnpcs/clone-tab-notes.json`, ločeno lokalno/po strežniku); shranjevanje
+klona izbere zavihek 1–39 z `<`/`>`. `CloneWorkspace` sprejme 1–39. Zgrajeno v čistem worktreeju,
+979 + 51 testov PASS, `verify-package` PASS, z Varied 21Nov19 in LOTR gear; glede na prejšnji JAR
+se razlikuje samo 5 razredov + 3 novi. Nameščeno v Giga Advantura in novadvantura (`e4436719…`),
+prejšnji v `.overnight/clonetabs-deploy-20261213-174139/`. V igri ni preverjeno.
+
 **13. 12. — Behemoth popravljen.** Manjši (4,7 bloka, hitbox 2,3 × 4,7), `log_swing` z istim
 časom zdaj konča v globokem počepu s hlodom ravno na tleh (preverjeno v generatorju: ±2 px),
 novo lubje in koža, zvoki iz Siegiusa (`behemoth.whop` ob udarcu, `behemoth.die` ob smrti).
