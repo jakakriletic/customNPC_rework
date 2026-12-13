@@ -12,6 +12,10 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — Siegius v3.** Mysterious Man: senčen obraz s svetlečimi očmi, palica počez, ukrivljen ščit spredaj,
+aura (delci), napad izstreli letečo modro kroglo (`MagicOrb`). Mace Rider: resen obraz, mlatilo ves čas kroži
+nad glavo. [Meritev](meritve/2026-12-13-siegius.md).
+
 **13. 12. — Siegius modeli v2 in `/noppes slay body`.** Mysterious Man je navaden Steve z 64×64 kožo in 3D
 brado, klobukom, oklepom, plaščem in stolpnim ščitom; Mace Rider manjši barbar na novem merjascu, mlatilo v
 miru visi. Ločljivost Minecrafta (1 teksel/piksel). `CmdSlay` patch: tip `body` odstrani trupla.

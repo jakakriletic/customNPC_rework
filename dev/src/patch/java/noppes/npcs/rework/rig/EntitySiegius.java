@@ -16,6 +16,8 @@ import noppes.npcs.roles.JobGuard;
 // Constructor defaults precede saved NBT so editor changes survive.
 public abstract class EntitySiegius extends EntityCustomNpc {
     private final String attack;
+    /** Magic balls in flight (server only). */
+    private final java.util.List<MagicOrb> orbs = new java.util.ArrayList<MagicOrb>();
     private final float baseWidth, baseHeight;
 
     protected EntitySiegius(World world, String model, String name, String title, String attack,
@@ -89,6 +91,33 @@ public abstract class EntitySiegius extends EntityCustomNpc {
         }
         super.onUpdate();
         if (!world.isRemote && attack.equals(rwRigPlayer.clip())) { getNavigator().clearPath(); }
+        if (!orbs.isEmpty() && world instanceof net.minecraft.world.WorldServer) {
+            orbs.removeIf(o -> !o.tick(this, (net.minecraft.world.WorldServer) world));
+        }
+        if ("cast_bolt".equals(attack) && world instanceof net.minecraft.world.WorldServer && !isKilled()) {
+            aura((net.minecraft.world.WorldServer) world);
+        }
+    }
+
+    /** The mage's aura: the staff orb glows and sparks, a violet haze rises round his feet. */
+    private void aura(net.minecraft.world.WorldServer world) {
+        double k = width / .85;
+        if (ticksExisted % 4 == 0) {
+            double[] orb = RigEvents.local(this, .47 * k, -.36 * k);
+            MagicOrb.ball(world, orb[0], posY + height * .77, orb[1], 2, .2 * k);
+        }
+        if (ticksExisted % 9 == 0) {
+            world.spawnParticle(net.minecraft.util.EnumParticleTypes.SPELL_WITCH, posX, posY + .2, posZ, 2,
+                    width * .5, .1, width * .5, 0);
+        }
+    }
+
+    /** Casts a magic ball from the staff tip (in front and above the right hand) at the target. */
+    void launchOrb(net.minecraft.entity.EntityLivingBase target, float damage) {
+        // the orb at the end of the staff flung forward (cast_bolt at 11/30 s)
+        double k = width / .85;
+        double[] tip = RigEvents.local(this, .95 * k, .15 * k);
+        orbs.add(new MagicOrb(tip[0], posY + height * .62, tip[1], target, damage));
     }
 
     @Override public boolean attackEntityAsMob(Entity target) {

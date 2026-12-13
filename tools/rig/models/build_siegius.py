@@ -42,6 +42,8 @@ COLORS = dict(
     teal_dark=("006563", 4, None),
     gem=("39f3f0", 3, "plain"),
     skin=("d4a27c", 4, "plain"),
+    shadow=("2b2733", 3, "plain"),
+    glow=("7ffcff", 2, "plain"),
     face=("d4a27c", 3, "plain"),
     trousers=("2e2534", 5, "stitch"),
     boot=("231c18", 4, None),
@@ -64,6 +66,12 @@ COLORS = dict(
     hair=("3a2b22", 6, "fur"),
     helmet=("5a4436", 6, None),
 )
+
+# staff from the right hand: up, toward the left (+x) and forward (-z)
+# (cube rotation in the preview/GeoMesh: Rz(rz) Ry(-ry) Rx(-rx) on mirrored x; +y then points at STAFF_DIR)
+STAFF_TILT_Z, STAFF_TILT_X = 34, 20
+_z, _x = math.radians(STAFF_TILT_Z), math.radians(STAFF_TILT_X)
+STAFF_DIR = (math.sin(_z) * math.cos(_x), math.cos(_z) * math.cos(_x), -math.sin(_x))
 
 D = 1   # texels per model pixel: plain Minecraft resolution, as a vanilla skin
 
@@ -189,19 +197,26 @@ def d_chest(img, face):
 
 
 def d_rider_face(img, face):
-    """8x8 Steve-style face: brows, white + dark eye pixels, nose, brown beard."""
+    """8x8 face in the shadow of the helmet: fierce small eyes under a heavy brow, braided beard."""
     if face != "north":
         if face in ("south", "east", "west"):
             rect(img, 0, 0, 8, 8, rgb("hair"))
+            if face != "south":
+                rect(img, 2, 2, 6, 5, rgb("tan") * 0.55)
         return
-    rect(img, 0, 2, 8, 3, rgb("hair") * 1.1)
-    rect(img, 1, 3, 2, 4, rgb("white"))
-    rect(img, 2, 3, 3, 4, rgb("black"))
-    rect(img, 5, 3, 6, 4, rgb("black"))
-    rect(img, 6, 3, 7, 4, rgb("white"))
-    rect(img, 3, 4, 5, 5, rgb("tan") * 0.8)
-    rect(img, 1, 5, 7, 8, rgb("hair"))
-    rect(img, 3, 6, 5, 7, rgb("tan") * 0.55)
+    rect(img, 0, 0, 8, 8, rgb("tan") * 0.62)          # shadowed skin
+    rect(img, 0, 0, 8, 2, rgb("tan") * 0.38)          # deep shadow under the rim
+    rect(img, 1, 2, 3, 3, rgb("hair") * 0.7)          # brows slanting in
+    rect(img, 5, 2, 7, 3, rgb("hair") * 0.7)
+    rect(img, 3, 2, 5, 3, rgb("tan") * 0.5)
+    rect(img, 1, 3, 3, 4, rgb("black"))               # sockets with a white glint
+    rect(img, 5, 3, 7, 4, rgb("black"))
+    rect(img, 2, 3, 3, 4, rgb("white"))
+    rect(img, 5, 3, 6, 4, rgb("white"))
+    rect(img, 3, 4, 5, 5, rgb("tan") * 0.75)          # nose
+    rect(img, 0, 5, 8, 8, rgb("hair"))                # beard and moustache
+    rect(img, 2, 5, 6, 6, rgb("hair") * 0.7)
+    rect(img, 3, 6, 5, 7, rgb("black") * 1.5)         # mouth
 
 
 def d_boar_head(img, face):
@@ -254,6 +269,7 @@ def mage(bone):
         # diadem and cheek plates
         bx(-4.6, 30, -4.6, 9.2, 1.8, 9.2, "gold"),
         bx(-4.7, 29.6, -4.7, 9.4, 0.5, 9.4, "gold_dark"),
+        bx(-4.4, 29.4, -6.2, 8.8, 1.0, 2.0, "gold_dark"),               # brim shading the face
         bx(-1.4, 30.1, -5.1, 2.8, 2.8, 0.6, "light"),
         bx(-0.8, 30.7, -5.5, 1.6, 1.6, 0.5, "gem"),
         bx(-4.75, 26, -3.4, 0.6, 4.2, 5.6, "gold"),
@@ -294,39 +310,53 @@ def mage(bone):
             bx(lx - 0.25, 10.8, -2.9, 4.5, 1.2, 0.8, "purple"),
             bx(lx + (-0.6 if s < 0 else 4.0), 6.8, -2, 0.6, 5.6, 4, "purple"),  # tasset side
         ]
-    staff = bone("staff", "arm_r", (-6, 13, 0))
-    staff += [bx(-6.7, -1, -0.7, 1.4, 38, 1.4, "wood")]
-    for y in (-1.2, 8, 20, 30):
-        staff.append(bx(-7.0, y, -1.0, 2, 1.1, 2, "gold"))
+    # staff held across the body as in the game: butt behind on the right, glowing orb in front of the chest
+    hand = (-6, 12.5, -0.5)
+    staff = bone("staff", "arm_r", hand)
+    d = STAFF_DIR
+    def along(t):
+        return tuple(hand[i] + d[i] * t for i in range(3))
+    rot = (STAFF_TILT_X, 0, STAFF_TILT_Z)
+    staff += [cb(*along(4), 1.4, 38, 1.4, "wood", rot=rot)]
+    for t in (-14.6, -6, 2.5, 13):
+        staff.append(cb(*along(t), 2, 1.1, 2, "gold", rot=rot))
     for s in (-1, 1):                                                       # gold claws round the orb
-        staff.append(cb(-6 + s * 1.7, 37.6, 0, 0.9, 4.4, 1.2, "gold", rot=(0, 0, s * 22)))
-    crystal = bone("crystal", "staff", (-6, 39.6, 0))
+        tip = along(21.5)
+        staff.append(cb(tip[0] + s * 1.6, tip[1], tip[2], 0.9, 4.4, 1.2, "gold", rot=(STAFF_TILT_X, 0, STAFF_TILT_Z + s * 22)))
+    orb = along(24.5)
+    crystal = bone("crystal", "staff", orb)
     crystal += [
-        cb(-6, 39.8, 0, 4.6, 4.6, 4.6, "teal", rot=(45, 45, 0)),
-        cb(-6, 39.8, 0, 3.2, 6.0, 3.2, "gem", rot=(0, 45, 0)),
-        cb(-6, 40.4, -1.6, 0.8, 1.2, 0.5, "white"),
+        cb(*orb, 5.4, 5.4, 5.4, "teal", rot=(45, 45, 0)),
+        cb(*orb, 3.6, 7.0, 3.6, "gem", rot=(0, 45, 0)),
+        cb(*orb, 2.4, 2.4, 2.4, "glow"),
+        cb(orb[0], orb[1] + 0.8, orb[2] - 1.9, 0.8, 1.2, 0.5, "white"),
     ]
-    # tower shield on the left forearm, face to the front
-    shield = bone("shield", "arm_l", (7, 15, -2.5))
-    sx0, sy0, sz = 2.5, 3, -4.6
+    # curved tower shield (like a Roman scutum) held in front of the left half of the body
+    shield = bone("shield", "arm_l", (6, 13, -1))
+    cx, cz, R, top, bottom = 4.2, -6.6, 9.0, 27, 2.5
+    for i, a in enumerate((-40, -20, 0, 20, 40)):
+        th = math.radians(a)
+        x, z = cx + R * math.sin(th), cz + R * (1 - math.cos(th))
+        shield.append(cb(x, (top + bottom) / 2, z, 3.3, top - bottom, 0.9, "purple", "shield" if i == 2 else None,
+                         rot=(0, -a, 0)))
+        for y in (bottom, top):                                              # gold rims at top and bottom
+            shield.append(cb(x, y, z - 0.25, 3.4, 1.2, 1.4, "gold", rot=(0, -a, 0)))
+        if i in (0, 4):                                                      # gold side rims
+            ex = x + math.cos(th) * 1.6 * (1 if a > 0 else -1)
+            ez = z + math.sin(th) * 1.6 * (1 if a > 0 else -1)
+            shield.append(cb(ex, (top + bottom) / 2, ez - 0.2, 1.1, top - bottom + 1.2, 1.4, "gold", rot=(0, -a, 0)))
     shield += [
-        bx(sx0, sy0, sz, 12, 22, 1.0, "purple", "shield"),
-        bx(sx0 - 0.6, sy0 - 0.6, sz - 0.4, 1.2, 23.2, 1.6, "gold"),            # frame
-        bx(sx0 + 11.4, sy0 - 0.6, sz - 0.4, 1.2, 23.2, 1.6, "gold"),
-        bx(sx0 - 0.6, sy0 - 0.6, sz - 0.4, 13.2, 1.2, 1.6, "gold"),
-        bx(sx0 - 0.6, sy0 + 21.4, sz - 0.4, 13.2, 1.2, 1.6, "gold"),
-        bx(sx0 + 11.6, sy0 - 0.4, sz - 0.2, 0.6, 22.8, 1.2, "light"),          # sheen on the outer edge
-        bx(sx0 + 4, 13, sz + 1.0, 4, 1.2, 1.4, "leather"),                    # grip behind
+        cb(cx, 15, cz - 0.8, 3, 3, 1, "gold"),                             # boss
+        cb(cx, 15, cz - 1.2, 1.4, 1.4, 0.6, "light"),
     ]
-    # gold horn curling up and over from the outer top corner, one unbroken band
-    cx, cy, r = sx0 + 9.4, sy0 + 25.6, 3.4
+    # gold horn curling up and over from the outer top corner
+    hx, hy, r = cx + R * math.sin(math.radians(40)) - 0.8, top + 3.2, 3.0
+    hz = cz + R * (1 - math.cos(math.radians(40)))
     for i in range(12):
         a = math.radians(-35 + i * 19)
-        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
         t = i / 11
-        shield.append(cb(x, y, sz + 0.3, 1.9 - 0.8 * t, 2.4, 1.6 - 0.6 * t, "gold" if i % 3 else "gold_dark",
-                         rot=(0, 0, math.degrees(a))))
-    shield.append(cb(cx - r - 0.2, cy - 1.6, sz + 0.3, 1.2, 1.4, 1.0, "light"))
+        shield.append(cb(hx + r * math.cos(a), hy + r * math.sin(a), hz, 1.9 - 0.8 * t, 2.4, 1.6 - 0.6 * t,
+                         "gold" if i % 3 else "gold_dark", rot=(0, 0, math.degrees(a))))
 
 
 # ------------------------------------------------------------------------------------------- Mace Rider
@@ -405,7 +435,7 @@ def rider(bone):
         bx(-3.4, 41.8, 0.6, 6.8, 2, 6.8, "helmet"),
         bx(-2.2, 43.6, 1.8, 4.4, 1.6, 4.4, "helmet"),
         bx(-1, 45, 3, 2, 1.4, 2, "iron"),
-        bx(-0.6, 33.5, -1.2, 1.2, 5, 0.8, "iron"),              # nose guard
+        bx(-0.5, 35.2, -0.7, 1.0, 3.2, 0.7, "iron"),            # nose guard
     ]
     for s in (-1, 1):
         face += [
@@ -433,13 +463,15 @@ def rider(bone):
     flail += [bx(-6.8, 13, 3.2, 1.6, 9, 1.6, "blue"), bx(-7, 12, 3, 2, 1.2, 2, "steel")]
     bone("spin", "wrist", (-6, 12, 4))
     chain = bone("chain", "spin", (-6, 12, 4))
-    for i in range(6):
+    n = 11                                                   # a long chain: the ball whirls in a wide circle
+    for i in range(n):
         chain.append(cb(-6, 11 - i * 2, 4, 0.7 if i % 2 else 1.3, 2.2, 1.3 if i % 2 else 0.7, "steel"))
-    ball = bone("mace", "chain", (-6, -2, 4))
-    ball += [cb(-6, -2.5, 4, 4.6, 4.6, 4.6, "iron"), cb(-6, -2.5, 4, 3.6, 5.4, 3.6, "iron_dark")]
+    by = 11 - n * 2 - 2.5
+    ball = bone("mace", "chain", (-6, by, 4))
+    ball += [cb(-6, by, 4, 4.6, 4.6, 4.6, "iron"), cb(-6, by, 4, 3.6, 5.4, 3.6, "iron_dark")]
     for axis in range(3):
         for s in (-1, 1):
-            pos = [-6, -2.5, 4]
+            pos = [-6, by, 4]
             pos[axis] += s * 3
             size = [1.2, 1.2, 1.2]
             size[axis] = 2.2
@@ -477,18 +509,21 @@ def mage_skin():
             return "gold"
         if y == 2:
             return "beard"
+        # the face lies in the shadow of the hat: only two cold glowing eyes and the beard show
+        if y == 2:
+            return "shadow"
         if y == 3:
-            return {1: "white", 2: "teal_dark", 5: "teal_dark", 6: "white"}.get(x, "skin")
+            return "glow" if x in (1, 2, 5, 6) else rgb("shadow") * 0.8
         if y == 4:
-            return rgb("skin") * 0.82 if x in (3, 4) else "skin"
+            return rgb("teal_dark") * 0.6 if x in (1, 2, 5, 6) else rgb("shadow") * 1.15 if x in (3, 4) else "shadow"
         if y == 5:
-            return "beard" if x in (0, 1, 6, 7) else rgb("skin") * 0.7 if x in (3, 4) else "skin"
+            return "beard" if x in (0, 1, 6, 7) else "shadow"
         return "beard"
 
     fill("head", "north", face_px)
     for f in ("east", "west", "south"):
         fill("head", f, lambda y, x, w, h: "gold" if y < 2 else "beard" if f == "south" or y < 4 or x > 4 and f == "west"
-             or x < 3 and f == "east" else "skin")
+             or x < 3 and f == "east" else "shadow")
     fill("head", "up", lambda y, x, w, h: "white")
     fill("head", "down", lambda y, x, w, h: "beard")
 
@@ -608,39 +643,44 @@ def animations(mounted, attack):
                         track(f"hoof{s}_{z}", [a, -a, a])
             # the flail whirls overhead: arm up, wrist back, chain swung out and spun round the handle
             if strike:
+                # still whirling, then the ball is brought down forward onto the target
                 times = [0, 0.15, 0.25, 11 / 30, 0.46, 0.64, 0.8]
-                track("swing", [-30, -150, -170, -70, -55, -35, -30], times=times)
-                track("wrist", [0, 20, 40, -10, -20, 0, 0], times=times)
-                track("chain", [-10, -100, -120, -95, -70, -20, -10], times=times)
-                track("spin", [0, 300, 520, 640, 660, 700, 720], 1, times=times, ease="linear")
+                track("swing", [-176, -178, -178, -80, -70, -130, -176], times=times)
+                track("wrist", [0, 15, 30, -20, -25, -5, 0], times=times)
+                track("chain", [72, 75, 80, -15, -5, 40, 72], times=times)
+                track("spin", [0, 240, 400, 520, 540, 630, 720], 1, times=times, ease="linear")
                 track("body", [0, -8, -12, 14, 12, 4, 0], times=times)
             elif name == "death":
-                track("swing", [-30, -60, -20])
-                track("chain", [-10, 20, 0])
+                track("swing", [-176, -60, -20])
+                track("chain", [72, 20, 0])
             else:
-                # at rest the flail hangs beside the boar and sways
-                track("swing", [-45, -50, -45] if idle else [-38, -55, -38])
-                track("chain", [-10, 12, -10] if idle else [-25, 25, -25])
+                # as in the game the flail never stops whirling over his head
+                turns = 4 if idle else 1
+                track("swing", [-176, -178, -176])
+                track("chain", [72, 72])
+                track("spin", [i * 90 for i in range(4 * turns + 1)], 1, ease="linear")
                 track("body", [0, 0.4, 0] if idle else [0, 0.8, 0, 0.8, 0], 1, "position")
         else:
             track("cape", [8, 24 if walk or strike else 12, 8])
             track("crystal", [0, 90, 180, 270, 360], 1, ease="linear")
-            track("arm_l", [-30, -34, -30] if not walk else [-26, -36, -26])
-            track("shield", [0, 32, 0], 1, vec=lambda v: (0, 32, 0))
+            track("arm_l", [-16, -19, -16] if not walk else [-14, -22, -14])
             if walk:
                 for s in (-1, 1):
                     track("leg_r" if s < 0 else "leg_l", [s * 26, -s * 26, s * 26])
-                track("arm_r", [-14, 10, -14])
+                track("arm_r", [-8, 8, -8])
                 track("body", [0, 0.6, 0, 0.6, 0], 1, "position")
             elif strike:
                 times = [0, 0.16, 0.26, 11 / 30, 0.46, 0.8]
-                track("arm_r", [-10, -150, -165, -82, -78, -10], times=times)
-                track("staff", [0, 0, 0, -20, -16, 0], times=times)
+                # staff swept up and back over the shoulder, then flung forward: the ball leaves the orb
+                track("arm_r", [-6, -120, -150, -100, -92, -6], times=times)
+                # the staff turns straight in the hand so the orb points at the target on release
+                pose = [(0, 0, 0), (70, 0, -20), (120, 0, -30), (168, 0, -34), (164, 0, -34), (0, 0, 0)]
+                track("staff", list(range(6)), times=times, vec=lambda i: pose[i])
                 track("body", [0, -6, -4, 10, 8, 0], times=times)
                 track("head", [0, -6, -4, 6, 4, 0], times=times)
                 track("crystal", [0, 300, 520, 720, 760, 900], 1, times=times, ease="linear")
             else:
-                track("arm_r", [-10, -13, -10])
+                track("arm_r", [-6, -9, -6])
                 track("body", [0, 0.4, 0], 1, "position")
                 track("head", [0, 2, 0])
         if name == "hurt":

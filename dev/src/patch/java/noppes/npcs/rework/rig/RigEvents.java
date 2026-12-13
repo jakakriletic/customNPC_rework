@@ -66,6 +66,11 @@ public final class RigEvents {
         EntityLivingBase target = npc.getAttackTarget();
         if (target == null || !canHit(npc, target) || !npc.canEntityBeSeen(target)
                 || npc.getDistance(target) > event.getFloat("radius", 16) + target.width / 2) { return; }
+        if (npc instanceof EntitySiegius) {
+            // a visible blue ball that flies to the target and hurts it on contact
+            ((EntitySiegius) npc).launchOrb(target, npc.stats.melee.getStrength());
+            return;
+        }
         if (npc.world instanceof net.minecraft.world.WorldServer) {
             net.minecraft.world.WorldServer world = (net.minecraft.world.WorldServer) npc.world;
             double y = npc.posY + npc.height * .75;

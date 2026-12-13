@@ -394,6 +394,7 @@ task testOriginal(type: Test) {
     // Dead body: corpse entity, poses and the ModelBiped patch are new.
     exclude '**/CorpseModelPatchTest.class'
     exclude '**/CorpseTest.class'
+    exclude '**/MagicOrbTest.class'
     // P7c: reload codec, file validator and transaction are new.
     exclude '**/ReloadCodecTest.class'
     exclude '**/AnimFileValidatorTest.class'
