@@ -148,6 +148,11 @@ extends RenderLiving<T> {
     }
 
     protected void applyRotations(T npc, float f, float f1, float f2) {
+        // Dead body: a corpse stand-in lies down instead (rework.corpse).
+        if (((EntityNPCInterface)((Object)npc)).rwCorpseLook != null) {
+            noppes.npcs.rework.corpse.client.CorpseRender.layDown((EntityNPCInterface)((Object)npc));
+            return;
+        }
         if (((EntityNPCInterface)((Object)npc)).isEntityAlive() && ((EntityNPCInterface)((Object)npc)).isPlayerSleeping()) {
             GlStateManager.rotate((float)((EntityNPCInterface)((Object)npc)).ais.orientation, (float)0.0f, (float)1.0f, (float)0.0f);
             GlStateManager.rotate((float)this.getDeathMaxRotation(npc), (float)0.0f, (float)0.0f, (float)1.0f);
@@ -171,6 +176,11 @@ extends RenderLiving<T> {
 
     public void doRender(T npc, double d, double d1, double d2, float f, float f1) {
         if (((EntityNPCInterface)((Object)npc)).isKilled() && ((EntityNPCInterface)((Object)npc)).stats.hideKilledBody && ((EntityNPCInterface)((Object)npc)).deathTime > 20) {
+            return;
+        }
+        // Dead body: the fallen NPC is replaced by its corpse at once (no vanilla fall, no body until respawn).
+        if (((EntityNPCInterface)((Object)npc)).stats.rwDeadBody && ((EntityNPCInterface)((Object)npc)).rwCorpseLook == null
+                && (((EntityNPCInterface)((Object)npc)).getHealth() <= 0.0f || ((EntityNPCInterface)((Object)npc)).isKilled())) {
             return;
         }
         if (((EntityNPCInterface)((Object)npc)).display.getBossbar() != 1 && (((EntityNPCInterface)((Object)npc)).display.getBossbar() != 2 || !((EntityNPCInterface)((Object)npc)).isAttacking()) || ((EntityNPCInterface)((Object)npc)).isKilled() || ((EntityNPCInterface)((Object)npc)).deathTime > 20 || ((EntityNPCInterface)((Object)npc)).canSee((Entity)Minecraft.getMinecraft().player)) {
@@ -252,7 +262,7 @@ extends RenderLiving<T> {
     // M14.2: same visibility and texture bind as RenderLivingBase.renderModel; NpcBatch then draws
     // all main-model parts in one call where the original drew them, otherwise the original model.
     private boolean rwBatchModel(T npc, float par2, float par3, float par4, float par5, float par6, float par7) {
-        if (this.renderOutlines || !this.isVisible(npc) || !NpcBatch.accepts(this, this.mainModel, (EntityNPCInterface)((Object)npc))) {
+        if (this.renderOutlines || !this.isVisible(npc) || ((EntityNPCInterface)((Object)npc)).rwCorpseLook != null || !NpcBatch.accepts(this, this.mainModel, (EntityNPCInterface)((Object)npc))) {
             return false;
         }
         if (this.bindEntityTexture(npc) && !NpcBatch.render(this.mainModel, (EntityNPCInterface)((Object)npc), par7)) {

@@ -1,3 +1,5 @@
 entity.customnpcs.behemoth.name=Behemoth
 entity.customnpcs.mysterious_man.name=Mysterious Man
 entity.customnpcs.mace_rider.name=Mace Rider
+rework.deadbody=Dead body
+entity.customnpcs.corpse.name=Dead body

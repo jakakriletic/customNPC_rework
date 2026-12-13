@@ -7,14 +7,13 @@ winter soldiers, berserkers, archers, crossbowmen and riders (snow orcs in ice U
 ice magicians, an ice troll and an ice golem. Health, damage and speed follow clone tab 9 (Frostvojak 30/5,
 guards 45-50/7-8, Ice Zombie 100/10, boss 150), the troop kinds follow the army of tab 5. Every snow orc picks
 a random skin (and some a berserker helmet) the first time it spawns, so a spawned army is varied.
-Fallen troops leave their body for RwBodySeconds (SpawnCycle 3: they never come back).
+Fallen troops leave a dead body on the ground (RwDeadBody; SpawnCycle 3: they never come back).
 Needs the Rework jar with the LOTR gear (textures/entity/lotr, ice Uruk items) and RwAnimCore=1 for rigs.
 """
 import json
 import sys
 from pathlib import Path
 
-BODY_SECONDS = 300
 SNOW_ORCS = [f"customnpcs:textures/entity/lotr/snow_orc_{i}.png" for i in range(6)]
 LOTR = "customnpcs:lotr/"
 
@@ -108,7 +107,7 @@ def ranged(damage, speed, size, delay, rng, sound, hit, effect=0, dur=0, amp=0, 
 
 def clone(name, *, hp, dmg, interval, speed, texture, armor=(), weapons=(), rng=3, size=5, script="",
           rig=None, extra=None, frost=True):
-    raw = {"SpawnCycle": t("int", 3), "HideBodyWhenKilled": t("byte", 0), "RwBodySeconds": t("int", BODY_SECONDS),
+    raw = {"SpawnCycle": t("int", 3), "HideBodyWhenKilled": t("byte", 0), "RwDeadBody": t("byte", 1),
            "PersistenceRequired": t("byte", 1)}
     if frost:  # melee frost: Slowness I for 2 s (CustomNPCs melee potion 5)
         raw.update({"PotionEffect": t("int", 5), "PotionDuration": t("int", 2), "PotionAmp": t("int", 0)})

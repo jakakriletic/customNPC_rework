@@ -60,11 +60,14 @@ nobena nekvadratna tekstura brez `.mcmeta`. Nameščen `73b3653f…`, prejšnji 
   kot človeški klip). Test `RigCoreTest.pikemanHasItsPikeGearAndPikeClips`.
 - *Trupla:* tab 5/9 kloni imajo SpawnCycle 3 (808a99b: padli ne oživijo), zato izginejo po 1 s. Nov
   `RwBodySeconds` (privzeto 0 = original): telo leži N s (killedtime), nato `delete()`; nikoli `reset()`.
+  **Zamenjano isti dan** s stikalom Respawn → Dead body (`RwDeadBody`), glej
+  [2026-12-13-trupla.md](2026-12-13-trupla.md); `RwBodySeconds` ne obstaja več.
 - *Tab 11:* `make_elza_army.py` → 14 berljivih klonov, vsi SpawnCycle 3 + RwBodySeconds 300; HP/škoda/hitrost
   po tabu 9 (Frostvojak 30/5, straže 45–50/7–8, Ice Zombie 100/10, boss 150). Snežni orki ob prvem spawnu
   izberejo eno od 6 kož (LOTR uruk/orc v sivo-ledeni paleti), 30 % berserkersko čelado. Škratje z LOTR
   škratskimi kožami (64×64), magi z ledeno vilinsko kožo in VC `spell_ice` (počasnost), troll/golem na rigih
-  `troll`/`ogre` z ledeno teksturo, napadi iz rig klipov.- *Preverjanje in namestitev:* čist worktree, 980 + 51 testov PASS, `verify-package` PASS, Varied 21Nov19 +
+  `troll`/`ogre` z ledeno teksturo, napadi iz rig klipov.
+- *Preverjanje in namestitev:* čist worktree, 980 + 51 testov PASS, `verify-package` PASS, Varied 21Nov19 +
   LOTR gear (271 orožij, 240 oklepov, 39 ščitov, 14 tekstur vojske); glede na prejšnji JAR samo dodani vnosi
   (774) in 16 spremenjenih (LOTR razredi, `catalog.tsv`, `EntityNPCInterface`, `RigModels`). Vseh 14 klonov
   prebere `ReadableCloneFiles.parse` (začasni test). Nameščeno v Giga Advantura in novadvantura

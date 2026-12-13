@@ -1,0 +1,44 @@
+package noppes.npcs.rework.corpse.client;
+
+import net.minecraft.client.model.ModelBiped;
+import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.entity.Entity;
+import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.rework.corpse.CorpseLook;
+
+/**
+ * Dead body, client: called by the core patch at the end of ModelBiped.setRotationAngles (every biped model:
+ * the NPC's body, vanilla and modded armour). For a corpse stand-in it turns head and limbs towards the
+ * body's {@link CorpseLook} by the fall progress; for anything else it returns at once.
+ */
+public final class CorpseModelHook {
+    private CorpseModelHook() {
+    }
+
+    public static void limbs(ModelBiped model, Entity entity) {
+        if (!(entity instanceof EntityNPCInterface)) {
+            return;
+        }
+        CorpseLook look = ((EntityNPCInterface) entity).rwCorpseLook;
+        if (look == null) {
+            return;
+        }
+        float p = look.progress;
+        pose(model.bipedHead, look.head, p);
+        pose(model.bipedRightArm, look.rightArm, p);
+        pose(model.bipedLeftArm, look.leftArm, p);
+        pose(model.bipedRightLeg, look.rightLeg, p);
+        pose(model.bipedLeftLeg, look.leftLeg, p);
+        model.bipedBody.rotateAngleX = model.bipedBody.rotateAngleY = model.bipedBody.rotateAngleZ = 0;
+        ModelBiped.copyModelAngles(model.bipedHead, model.bipedHeadwear);
+    }
+
+    private static void pose(ModelRenderer part, float[] angles, float p) {
+        if (part == null) {
+            return;
+        }
+        part.rotateAngleX += (angles[0] - part.rotateAngleX) * p;
+        part.rotateAngleY += (angles[1] - part.rotateAngleY) * p;
+        part.rotateAngleZ += (angles[2] - part.rotateAngleZ) * p;
+    }
+}

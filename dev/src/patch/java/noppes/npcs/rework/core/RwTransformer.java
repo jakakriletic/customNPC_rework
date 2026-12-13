@@ -46,6 +46,9 @@ public class RwTransformer implements IClassTransformer {
         if (basicClass != null && AnimatedModelPatch.TARGET_CLASS.equals(transformedName)) {
             return AnimatedModelPatch.apply(basicClass);
         }
+        if (basicClass != null && CorpseModelPatch.TARGET_CLASS.equals(transformedName)) {
+            return CorpseModelPatch.apply(basicClass);
+        }
         return basicClass;
     }
 

@@ -282,19 +282,25 @@ under `local`, server tabs per server address (or per singleplayer world). Other
 see your notes. Clones in tabs 10–39 are ordinary clone folders (`customnpcs/clones/10` …), so
 `/noppes clone` works with them; the original 05Jul20/01Oct19 mod shows only tabs 1–9.
 
-### Fallen NPCs keep their body
+### Dead bodies
 
-An NPC that never respawns (Respawn: never, `SpawnCycle` 3, the army clones) normally falls and is
-gone after one second. Give it `RwBodySeconds` (NBT; in a readable clone under `_nbt.raw`, for example
-`"RwBodySeconds": {"type": "int", "value": 300}`) to leave the body lying that many seconds. It never
-comes back to life, keeps its time over a server restart and stays hidden with "Hide body when killed".
+Stats → Respawn → **Dead body: Yes** makes a fallen NPC leave its dead body on the ground (any respawn
+setting; a respawning NPC comes back as usual, its body stays). The body looks like the NPC (skin or URL,
+model parts, size, armour, held items; a rigged model in the last frame of its death clip) and falls over
+into a random lying pose: on its back, face down or curled on its side, with spread arms and legs, head
+turned. It is not an NPC: no AI, no collision, no hitbox, never hurt or pushed, so it costs nearly nothing
+on the server; clients draw it up to 128 blocks away. In a readable clone the switch is
+`"RwDeadBody": {"type": "byte", "value": 1}` under `_nbt.raw`. Bodies are removed after `RwCorpseSeconds`
+(default 600; 0 = never) and at most `RwCorpseMax` (default 300) stay loaded per world, the oldest go
+first. `/kill @e[type=customnpcs:corpse]` removes them all. This replaces the script bodies of
+"Črna armada" (a second NPC lying with the copied skin).
 
 **Elza army (clone tab 11).** `py -3 tools/clones/make_elza_army.py <world>/customnpcs/clones/11`
 writes 14 clones: Winter Pikeman (main infantry, `pikeman` rig: pike upright, lowered before the attack,
 thrust), Winter Soldier, Spearman, Berserker, Archer, Crossbowman and Rider (snow orcs in the ice set),
 Dwarf Warrior, Hammerer and Crossbowman, Ice Magician and Archmage (slowing ice spells), Ice Troll and Ice Golem.
 Every snow orc picks one of six skins on its first spawn (some a berserker helmet), and all leave
-their body for 5 minutes. Health, damage and speed follow clone tab 9. Needs the LOTR gear in the JAR.
+a dead body. Health, damage and speed follow clone tab 9. Needs the LOTR gear in the JAR.
 
 ### Readable clone files (M16.6)
 

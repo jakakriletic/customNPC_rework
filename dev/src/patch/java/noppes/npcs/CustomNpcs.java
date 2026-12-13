@@ -250,6 +250,10 @@ public class CustomNpcs {
     public static int RwGearLodStart = 0;
     @ConfigProp(info="Rework M14.5 (client): what RwGearLodStart leaves out beyond its distance. 1 = held items and shields (armour stays), 2 = held items, shields and armour. Default 1")
     public static int RwGearLodMode = 1;
+    @ConfigProp(info="Rework (13. 12. 2026): seconds a dead body (Respawn setting \"Dead body\" of an NPC) lies on the ground before it is removed; 0 = it stays until killed with /kill @e[type=customnpcs:corpse]. Bodies have no AI, collision or hitbox. Default 600")
+    public static int RwCorpseSeconds = 600;
+    @ConfigProp(info="Rework (13. 12. 2026): most dead bodies loaded in one world; when one more falls the oldest is removed. 0 = no limit. Default 300")
+    public static int RwCorpseMax = 300;
     @ConfigProp(info="Rework M12 (client): bounded asynchronous HTTP/HTTPS URL skins, four workers, size/time limits and bounded GPU uploads. 0 = original ImageDownloadAlt. Existing texture objects keep their loader until restart. Default 0")
     public static int RwSkinPipeline = 0;
     @ConfigProp(info="Rework M12.3 (client, only with RwSkinPipeline=1): disk cache of validated URL skins in customnpcs/cache/url-skins/v1, at most this many MiB; least recently used entries are removed first. Follows HTTP freshness: a fresh entry loads without a request, a stale or no-cache entry is checked with ETag/Last-Modified (304 keeps it), no-store is never written, 404/410 removes it, and a server error shows the stored skin unless it forbade that. A resource reload (F3+T) checks every entry with the server. A damaged entry is removed and downloaded again; an unwritable folder keeps the memory-only path. Read when the first URL skin loads. 0 = no disk cache. Default 256")
@@ -417,6 +421,13 @@ public class CustomNpcs {
         }
         // M11.8a/Q435: staff on every client, on a dedicated server only with the switch; no channel or action at 0.
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.army.ArmyStaff.Registration());
+        // Dead body: the corpse entity on both sides, its renderer on the client.
+        MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.corpse.Corpses.Registration());
+        if (ev.getSide().isClient()) {
+            try {
+                Class.forName("noppes.npcs.rework.corpse.client.CorpseRender").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) { LogWriter.error("RWCORPSE renderer", e); }
+        }
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {
