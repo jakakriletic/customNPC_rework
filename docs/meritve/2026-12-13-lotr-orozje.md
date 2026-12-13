@@ -27,3 +27,9 @@ je zdaj ločeno polje.
 `e4f66b88…` (eb8ea3c + Varied 21Nov19) + LOTR orožje, nameščen v Giga Advantura in novadvantura
 pri ustavljenih instancah, v vsakem natanko en CustomNPCs JAR, brez ločenega LOTR JAR-ja.
 Prejšnji v `.overnight/lotr-gear-deploy-20261213-152944/`.
+
+**Debelina v roki (15:36, po F2 lastnika).** Velike teksture (32/48 px) so bile povečane enako v vseh
+smereh, zato so bila kopja 2x in pike 3x predebela. LOTR (`LOTRRenderLargeItem`) poveča samo širino in
+višino (`glScalef(s,s,1)`). Modeli za roko imajo zdaj globino navadnega predmeta (0,68 prva oseba /
+0,85 tretja), loki/samostreli/pihalnike nespremenjeni. Nameščen `d853d8df…` v oba cilja, prejšnji v
+`.overnight/lotr-thickness-deploy-20261213-153622/`. V igri še ni preverjeno.

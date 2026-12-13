@@ -94,7 +94,10 @@ for name,(kind,title,uses,power,enchant,draw,factor) in sorted(records.items(),k
                         rot=[0,-90*sign,25*sign] if first else [0,-90*sign,55*sign]
                         pos=[1.1,2.6,.5] if first else [0,4,0]
                         if size==3: scale=1.38 if first else 2.3
-                    display[('firstperson_' if first else 'thirdperson_')+side]=dict(rotation=rot,translation=pos,scale=[scale]*3)
+                    # Like LOTRRenderLargeItem (glScalef(s,s,1)): a large sprite grows in width and height only,
+                    # so it keeps exactly the thickness of an ordinary held item (vanilla handheld .68 / .85).
+                    depth=(.68 if first else .85) if held and kind not in ('Bow','Crossbow','Blowgun') else scale
+                    display[('firstperson_' if first else 'thirdperson_')+side]=dict(rotation=rot,translation=pos,scale=[scale,scale,depth])
             data['display']=display
         write('assets/customnpcs/models/item/lotr/'+ident+'.json',json.dumps(data,separators=(',',':')))
     model('',name)
