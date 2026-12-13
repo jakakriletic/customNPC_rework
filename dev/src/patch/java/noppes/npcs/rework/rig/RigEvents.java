@@ -19,7 +19,7 @@ import noppes.npcs.entity.EntityNPCInterface;
 /**
  * M16: built-in server handling of clip events, so an attack can be pure data (as in customnpcentities):
  * <ul>
- * <li>{@code hit}: area damage {@code damage} x the NPC's melee strength; {@code shape} circle|arc,
+ * <li>{@code hit}: area damage {@code damage} x the NPC's melee strength; {@code shape} circle|arc|line,
  *   {@code forward}/{@code side} (blocks, NPC frame), {@code radius}, {@code arc} (degrees), {@code dir},
  *   {@code falloff}, {@code knockback} (blocks), {@code lift}, {@code effect} + {@code effect_seconds} +
  *   {@code effect_level}, {@code fire} (seconds). Only enemies are hit (CustomNPCs factions).</li>
@@ -44,6 +44,7 @@ public final class RigEvents {
     static void server(EntityNPCInterface npc, AnimEvent e) {
         events++;
         switch (e.type) {
+            case "magic_bolt": magicBolt(npc, e); break;
             case "hit": hit(npc, e); break;
             case "sound": for (String s : e.getStrings("sound")) { sound(npc, s, e.getFloat("volume", 1), e.getFloat("pitch", 1)); } break;
             case "lunge": lunge(npc, e); break;
@@ -58,6 +59,29 @@ public final class RigEvents {
         double yaw = npc.rotationYaw * 0.017453292F;
         double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = -Math.sin(yaw);
         return new double[] {npc.posX + fx * forward + rx * side, npc.posZ + fz * forward + rz * side};
+    }
+
+    // Resolve the cast at release so a dead, hidden or out-of-range target cannot be hit.
+    private static void magicBolt(EntityNPCInterface npc, AnimEvent event) {
+        EntityLivingBase target = npc.getAttackTarget();
+        if (target == null || !canHit(npc, target) || !npc.canEntityBeSeen(target)
+                || npc.getDistance(target) > event.getFloat("radius", 16) + target.width / 2) { return; }
+        if (npc.world instanceof net.minecraft.world.WorldServer) {
+            net.minecraft.world.WorldServer world = (net.minecraft.world.WorldServer) npc.world;
+            double y = npc.posY + npc.height * .75;
+            int steps = MathHelper.ceil(npc.getDistance(target) * 3);
+            for (int i = 1; i <= steps; i++) {
+                double f = (double) i / steps;
+                world.spawnParticle(net.minecraft.util.EnumParticleTypes.REDSTONE,
+                        npc.posX + f * (target.posX - npc.posX), y + f * (target.posY + target.height * .5 - y),
+                        npc.posZ + f * (target.posZ - npc.posZ), 0, .01, .95, .95, 1);
+            }
+        }
+        target.attackEntityFrom(DamageSource.causeIndirectMagicDamage(npc, npc), npc.stats.melee.getStrength());
+    }
+
+    static boolean inLine(double dx, double dz, double ax, double az, double halfWidth) {
+        return dx * ax + dz * az >= 0 && Math.abs(dx * az - dz * ax) <= halfWidth;
     }
 
     /** @return entities hit */
@@ -86,6 +110,8 @@ public final class RigEvents {
             if (!canHit(npc, victim)) { why.append(victim.getName()).append(":friend "); continue; }
             double dx = victim.posX - c[0], dz = victim.posZ - c[1], dist = Math.sqrt(dx * dx + dz * dz);
             if (dist > radius + victim.width / 2) { why.append(victim.getName()).append(":far ").append((float) dist).append(' '); continue; }
+            if (shape.equals("line") && (!inLine(dx, dz, ax, az, e.getFloat("width", .8F) * k + victim.width / 2)
+                    || !npc.canEntityBeSeen(victim))) { continue; }
             if (shape.equals("arc") && dist > 0.5) {
                 double cos = (dx * ax + dz * az) / dist;
                 if (Math.acos(MathHelper.clamp(cos, -1, 1)) > halfArc + Math.atan2(victim.width / 2, dist)) { continue; }

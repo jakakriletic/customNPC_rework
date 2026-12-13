@@ -29,7 +29,7 @@ import noppes.npcs.util.NBTJsonUtil;
 public final class CommandRwCreature extends CommandBase {
     @Override public String getName() { return "rwcreature"; }
     @Override public int getRequiredPermissionLevel() { return 2; }
-    @Override public String getUsage(ICommandSender sender) { return "/rwcreature list | reload | egg behemoth | spawn/deploy <pack> [x y z] | unpack clone <tab> <id> <name...> | unpack npc <target> <id> | pack <id> <tab> <name...>"; }
+    @Override public String getUsage(ICommandSender sender) { return "/rwcreature list | reload | egg <pack> | spawn/deploy <pack> [x y z] | unpack clone <tab> <id> <name...> | unpack npc <target> <id> | pack <id> <tab> <name...>"; }
 
     @Override public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         if (args.length == 0) { throw new WrongUsageException(getUsage(sender)); }
@@ -49,11 +49,14 @@ public final class CommandRwCreature extends CommandBase {
         if (args.length == 2 && "egg".equals(args[0])) {
             EntityPlayerMP player = getCommandSenderAsPlayer(sender);
             String id = args[1];
-            if (!"behemoth".equals(id) || !RigCreatureAssets.server().packs.containsKey(id)) {
+            net.minecraft.util.ResourceLocation entityId = "behemoth".equals(id) ? EntityBehemoth.ID
+                    : "mysterious_man".equals(id) ? EntityMysteriousMan.ID
+                    : "mace_rider".equals(id) ? EntityMaceRider.ID : null;
+            if (entityId == null || !RigCreatureAssets.server().packs.containsKey(id)) {
                 throw new CommandException("No creature egg for " + id);
             }
             ItemStack egg = new ItemStack(Items.SPAWN_EGG);
-            net.minecraft.item.ItemMonsterPlacer.applyEntityIdToItemStack(egg, EntityBehemoth.ID);
+            net.minecraft.item.ItemMonsterPlacer.applyEntityIdToItemStack(egg, entityId);
             if (!player.inventory.addItemStackToInventory(egg)) {
                 throw new CommandException("Free an inventory slot for the creature egg.");
             }
@@ -118,8 +121,10 @@ public final class CommandRwCreature extends CommandBase {
         RigCreatureAssets.Pack pack = RigCreatureAssets.server().packs.get(id);
         if (pack == null) { throw new CommandException("Unknown creature pack " + id); }
         BlockPos pos = checkPosition(world, location);
-        EntityCustomNpc npc = "behemoth".equals(id) ? new EntityBehemoth(world) : new EntityCustomNpc(world);
-        if (!(npc instanceof EntityBehemoth)) { configure(npc, pack, id); }
+        EntityCustomNpc npc = "behemoth".equals(id) ? new EntityBehemoth(world)
+                : "mysterious_man".equals(id) ? new EntityMysteriousMan(world)
+                : "mace_rider".equals(id) ? new EntityMaceRider(world) : new EntityCustomNpc(world);
+        if (!(npc instanceof EntitySiegius)) { configure(npc, pack, id); }
         npc.setPositionAndRotation(location.x, location.y, location.z, 0, 0);
         npc.ais.setStartPos(pos);
         if (!world.spawnEntity(npc)) { throw new CommandException("Could not spawn creature " + id); }
@@ -162,7 +167,7 @@ public final class CommandRwCreature extends CommandBase {
     @Override public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos) {
         if (args.length == 1) { return getListOfStringsMatchingLastWord(args, "list", "reload", "egg", "spawn", "deploy", "unpack", "pack"); }
         if (args.length == 2 && "unpack".equals(args[0])) { return getListOfStringsMatchingLastWord(args, "clone", "npc"); }
-        if (args.length == 2 && "egg".equals(args[0])) { return getListOfStringsMatchingLastWord(args, "behemoth"); }
+        if (args.length == 2 && "egg".equals(args[0])) { return getListOfStringsMatchingLastWord(args, "behemoth", "mysterious_man", "mace_rider"); }
         if (args.length == 2 && ("spawn".equals(args[0]) || "deploy".equals(args[0]))) {
             return getListOfStringsMatchingLastWord(args, RigCreatureAssets.ids());
         }

@@ -92,7 +92,7 @@ public final class RigCreatureAssets {
     static void clearServer() { publishServer(Snapshot.empty()); }
 
     /** Creature packs shipped inside the mod jar (assets/customnpcs/rig/creatures/&lt;id&gt;/). */
-    static final String[] BUNDLED = {"logbreaker", "behemoth"};
+    static final String[] BUNDLED = {"logbreaker", "behemoth", "mysterious_man", "mace_rider"};
     static final String[] PACK_FILES = {"creature.json", "animations.json", "model.geo.json", "texture.png", "script.js"};
 
     /**

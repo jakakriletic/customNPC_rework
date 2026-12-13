@@ -1,4 +1,18 @@
 {
+ "siegius.mage": {
+  "sounds": [
+   "rwrig:siegius/mage1",
+   "rwrig:siegius/mage2"
+  ]
+ },
+ "siegius.cut": {
+  "sounds": [
+   "rwrig:siegius/cut1",
+   "rwrig:siegius/cut2",
+   "rwrig:siegius/cut3",
+   "rwrig:siegius/cut4"
+  ]
+ },
  "behemoth.die": {
   "sounds": [
    "rwrig:behemoth/die1",

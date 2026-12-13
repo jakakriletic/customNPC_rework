@@ -57,6 +57,12 @@ public final class RigCreatureTransfer {
         event.getRegistry().register(net.minecraftforge.fml.common.registry.EntityEntryBuilder.create()
                 .entity(EntityBehemoth.class).id(EntityBehemoth.ID, 90).name("customnpcs.behemoth")
                 .tracker(128, 1, true).egg(0x66412A, 0x1694AB).build());
+        event.getRegistry().register(net.minecraftforge.fml.common.registry.EntityEntryBuilder.create()
+                .entity(EntityMysteriousMan.class).id(EntityMysteriousMan.ID, 91).name("customnpcs.mysterious_man")
+                .tracker(128, 1, true).egg(0x601090, 0x00E4E6).build());
+        event.getRegistry().register(net.minecraftforge.fml.common.registry.EntityEntryBuilder.create()
+                .entity(EntityMaceRider.class).id(EntityMaceRider.ID, 92).name("customnpcs.mace_rider")
+                .tracker(128, 1, true).egg(0x524136, 0x006A9F).build());
     }
 
     static void install() {
