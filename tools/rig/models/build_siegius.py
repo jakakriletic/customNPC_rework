@@ -1,334 +1,654 @@
-"""Siegius sprites 463 and 573, rebuilt as articulated Bedrock creature packs."""
+"""Siegius Mysterious Man (sprite 463) and Mace Rider (sprite 573) as articulated Bedrock creature packs.
+
+Second version (13. 12. 2026, owner: the first was "goofy"). Mysterious Man is a plain Steve body
+(head 8, body 8x12x4, arms and legs 4x12x4) wearing a painted skin, with 3D beard, hat (gold diadem, white
+sickle crown, teal crest), armour (breastplate, pauldrons, belt, tassets), a long cape, a staff with a
+teal crystal and a tower shield (purple, gold frame and horn, teal wave). Mace Rider is a Steve-sized
+barbarian (braided beard, horned helmet) on a wedge-headed boar with a short chain flail he whirls.
+
+    py -3 tools/rig/models/build_siegius.py
+"""
 
 import json
+import math
 import sys
 from pathlib import Path
 
-from geobuild import ROOT, box, build
+import numpy as np
+
+from geobuild import ROOT, build
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "anim"))
 from preview import Scene
 from rig import Clip, RigConfig
 
+# name: (hex, noise, style)  style None = soft outline per box
 COLORS = dict(
-    black="17141c",
-    iron="383541",
-    steel="666574",
-    shine="aaaabb",
-    gold="c99639",
-    light="ffe39a",
-    beard="eee9da",
-    silver="cfced6",
-    purple="601090",
-    violet="9d19dc",
-    dark="350955",
-    teal="00898c",
-    gem="00e4e6",
-    white="ffffff",
-    skin="634032",
-    tan="d7a785",
-    hide="524136",
-    fur="382923",
-    leather="805342",
-    horn="d5c293",
-    blue="006a9f",
-    sky="1697ba",
-    pink="ae726e",
-    wood="946448",
+    black=("17141c", 2, "plain"),
+    iron=("3a3844", 5, None),
+    iron_dark=("26242e", 4, None),
+    steel=("6d6c7a", 6, None),
+    shine=("b9b9c6", 4, "plain"),
+    gold=("cf9c3c", 6, None),
+    gold_dark=("8d6624", 5, None),
+    light=("ffe39a", 3, "plain"),
+    beard=("eceae2", 5, "fur"),
+    white=("f4f4f0", 3, "plain"),
+    cloth=("dcdcd8", 5, "stitch"),
+    purple=("5e1190", 6, "stitch"),
+    violet=("8e1fd0", 5, None),
+    dark=("33094f", 4, None),
+    teal=("00a3a3", 5, None),
+    teal_dark=("006563", 4, None),
+    gem=("39f3f0", 3, "plain"),
+    skin=("d4a27c", 4, "plain"),
+    face=("d4a27c", 3, "plain"),
+    trousers=("2e2534", 5, "stitch"),
+    boot=("231c18", 4, None),
+    wood=("8e5f3f", 6, "grain"),
+    # rider and boar
+    tan=("c99474", 5, "plain"),
+    chest=("c99474", 4, "plain"),
+    hide=("4a3a30", 8, "fur"),
+    hide_dark=("2e241e", 6, "fur"),
+    mane=("1e1814", 6, "fur"),
+    belly=("6a5444", 7, "fur"),
+    snout=("a36c66", 5, "plain"),
+    pink=("8f5653", 4, "plain"),
+    tusk=("e2d6b4", 4, "plain"),
+    horn=("d8c596", 5, "grain"),
+    leather=("6b4532", 6, "strap"),
+    saddle=("231d19", 5, "strap"),
+    blue=("0d6aa6", 6, "stitch"),
+    sky=("1f97c4", 5, None),
+    hair=("3a2b22", 6, "fur"),
+    helmet=("5a4436", 6, None),
 )
 
-
-def part(x, y, z, w, h, d, mat, tilt=0, roll=0):
-    return box(
-        (x - w / 2, y - h / 2, z - d / 2),
-        (w, h, d),
-        mat,
-        2,
-        (tilt, 0, roll) if tilt or roll else None,
-        (x, y, z),
-    )
+D = 1   # texels per model pixel: plain Minecraft resolution, as a vanilla skin
 
 
+def bx(x, y, z, w, h, d, mat, tag=None, rot=None, pivot=None, density=D):
+    """A box by its lowest corner (x, y, z) and size."""
+    b = {"origin": [x, y, z], "size": [w, h, d], "mat": mat, "density": density, "tag": tag}
+    if rot:
+        b["rotation"] = list(rot)
+        b["pivot"] = list(pivot if pivot is not None else (x + w / 2, y + h / 2, z + d / 2))
+    return b
+
+
+def cb(x, y, z, w, h, d, mat, tag=None, rot=None, density=D):
+    """A box by its centre, rotated about its centre."""
+    return bx(x - w / 2, y - h / 2, z - d / 2, w, h, d, mat, tag, rot, (x, y, z) if rot else None, density)
+
+
+# ----------------------------------------------------------------------------------------------- decals
+def rgb(name):
+    return np.array(list(bytes.fromhex(COLORS[name][0])), np.float32)
+
+
+def rect(img, u0, v0, u1, v1, colour, alpha=1.0):
+    h, w = img.shape[:2]
+    u0, v0, u1, v1 = max(0, int(u0)), max(0, int(v0)), min(w, int(u1)), min(h, int(v1))
+    if u1 > u0 and v1 > v0:
+        img[v0:v1, u0:u1] = img[v0:v1, u0:u1] * (1 - alpha) + colour * alpha
+
+
+def d_face(img, face):
+    """Steve face, 16x16 texels: white brows, dark eyes under the diadem shadow, tanned nose."""
+    if face != "north":
+        # long white hair at the back and the sides, under the crown
+        h, w = img.shape[:2]
+        if face in ("south", "up"):
+            img[:] = rgb("beard") * np.linspace(1.0, 0.86, h)[:, None, None]
+        elif face in ("east", "west"):
+            rect(img, 0, 0, w, h, rgb("beard"))
+            rect(img, 0, h * 0.35, w * 0.45, h, rgb("skin") * 0.9)
+        return
+    rect(img, 0, 0, 16, 4, rgb("iron_dark") * 0.8)                      # shadow of the diadem
+    for u in (3, 10):
+        rect(img, u, 5, u + 3, 6, rgb("beard"))                           # brows
+        rect(img, u, 6, u + 3, 8, rgb("white"))                           # eye
+        rect(img, u + (1 if u < 8 else 0), 6, u + (3 if u < 8 else 2), 8, rgb("teal_dark"))
+    rect(img, 7, 7, 9, 10, rgb("skin") * 0.82)                            # nose
+
+
+def d_torso(img, face):
+    """Breastplate under the armour shell: dark iron, gold bands, a purple tabard strip."""
+    if face in ("north", "south"):
+        for v in (6, 12, 17):
+            rect(img, 0, v, img.shape[1], v + 1, rgb("gold"))
+        if face == "north":
+            rect(img, 6, 0, 10, img.shape[0], rgb("purple"))
+            rect(img, 7, 2, 9, 4, rgb("gem"))
+
+
+def d_stripes(img, face):
+    """White and teal lames under a pauldron or on a tasset."""
+    if face in ("up", "down"):
+        return
+    h, w = img.shape[:2]
+    for u in range(0, w, 3):
+        rect(img, u, 0, u + 2, h - 2, rgb("cloth"))
+    rect(img, 0, h - 2, w, h, rgb("teal_dark"))
+
+
+def d_arm(img, face):
+    """Sleeve: purple upper arm, gold bracer, bare hand at the bottom."""
+    if face == "up":
+        return
+    h, w = img.shape[:2]
+    if face == "down":
+        img[:] = rgb("skin") * 0.85
+        return
+    rect(img, 0, 0, w, h * 0.55, rgb("purple"))
+    rect(img, 0, h * 0.55, w, h * 0.78, rgb("gold"))
+    rect(img, 0, h * 0.62, w, h * 0.66, rgb("gold_dark"))
+    rect(img, 0, h * 0.78, w, h, rgb("skin"))
+
+
+def d_leg(img, face):
+    if face in ("up", "down"):
+        return
+    h, w = img.shape[:2]
+    rect(img, 0, h * 0.5, w, h * 0.53, rgb("gold_dark"))
+
+
+def d_shield(img, face):
+    """Tower shield front: purple field, violet sheen, a teal wave band down the middle."""
+    if face != "north":
+        return
+    h, w = img.shape[:2]
+    rect(img, w * 0.08, 0, w * 0.2, h, rgb("violet"), 0.6)
+    for v in range(h):
+        c = w * 0.62 + math.sin(v / h * math.pi * 3) * w * 0.13
+        rect(img, c - w * 0.16, v, c + w * 0.16, v + 1, rgb("teal_dark"))
+        rect(img, c - w * 0.06, v, c + w * 0.14, v + 1, rgb("teal"))
+
+
+def d_cape(img, face):
+    if face not in ("north", "south"):
+        return
+    h, w = img.shape[:2]
+    for u in range(1, w, 4):
+        rect(img, u, 0, u + 1, h, rgb("dark"), 0.5)
+    rect(img, 0, h - 2, w, h, rgb("violet"))
+
+
+def d_chest(img, face):
+    """Rider's bare chest with a leather strap across."""
+    if face not in ("north", "south"):
+        return
+    h, w = img.shape[:2]
+    for v in range(h):
+        u = int(w * 0.15 + v / h * w * 0.7)
+        rect(img, u - 1, v, u + 2, v + 1, rgb("leather"))
+    if face == "north":
+        rect(img, w * 0.3, h * 0.3, w * 0.34, h * 0.34, rgb("chest") * 0.85)
+        rect(img, w * 0.66, h * 0.3, w * 0.7, h * 0.34, rgb("chest") * 0.85)
+
+
+def d_rider_face(img, face):
+    """8x8 Steve-style face: brows, white + dark eye pixels, nose, brown beard."""
+    if face != "north":
+        if face in ("south", "east", "west"):
+            rect(img, 0, 0, 8, 8, rgb("hair"))
+        return
+    rect(img, 0, 2, 8, 3, rgb("hair") * 1.1)
+    rect(img, 1, 3, 2, 4, rgb("white"))
+    rect(img, 2, 3, 3, 4, rgb("black"))
+    rect(img, 5, 3, 6, 4, rgb("black"))
+    rect(img, 6, 3, 7, 4, rgb("white"))
+    rect(img, 3, 4, 5, 5, rgb("tan") * 0.8)
+    rect(img, 1, 5, 7, 8, rgb("hair"))
+    rect(img, 3, 6, 5, 7, rgb("tan") * 0.55)
+
+
+def d_boar_head(img, face):
+    if face not in ("east", "west"):
+        return
+    h, w = img.shape[:2]
+    # eye with a white glint, toward the front (north is u=0 on the side faces of a -Z facing model)
+    u = int(w * 0.32) if face == "west" else int(w * 0.62)
+    rect(img, u, h * 0.28, u + 3, h * 0.28 + 3, rgb("black"))
+    rect(img, u + 1, h * 0.28, u + 2, h * 0.28 + 1, rgb("white"))
+
+
+DECALS = dict(face=d_face, torso=d_torso, stripes=d_stripes, arm=d_arm, leg=d_leg, shield=d_shield,
+              cape=d_cape, chest=d_chest, rider_face=d_rider_face, boar_head=d_boar_head)
+
+
+# ------------------------------------------------------------------------------------------ Mysterious Man
 def mage(bone):
-    p = part
-    body = bone("body", "root", (0, 10, 0))
-    body.extend(
-        [
-            p(0, 16, 0, 10, 12, 7, "iron"),
-            p(0, 11, 0, 11, 2, 8, "gold"),
-            p(0, 11, -4.3, 3, 3, 1, "light"),
-            p(0, 11, -5, 1.8, 1.8, 0.6, "gem", 0, 45),
-            p(0, 8.5, 0, 12, 4, 8, "purple"),
-            p(0, 7, 0, 12.4, 1, 8.4, "violet"),
-            p(0, 20, 0, 13, 3, 9, "dark"),
-            p(0, 21, 0, 13.2, 1, 9.3, "violet"),
-        ]
-    )
-    for y in (14, 17, 19):
-        body.append(p(0, y, -3.6, 10.2, 0.65, 0.6, "gold"))
-    for x in range(-5, 6, 2):
-        body.append(p(x, 8.6, -4.1, 1.6, 3, 0.6, "silver"))
-    cape = bone("cape", "body", (0, 21, 4))
-    cape.append(p(0, 13, 5, 14, 17, 1.4, "purple"))
-    for i in range(-3, 4):
-        cape.append(p(i * 2, 12, 6, 1.8, 17 - abs(i), 1, "dark" if i % 2 else "violet"))
-    head = bone("head", "body", (0, 21, -1))
-    head.extend(
-        [
-            p(0, 25, -1, 9, 8, 8, "skin"),
-            p(0, 26, -5, 9.2, 3, 1, "black"),
-            p(0, 23, -5.7, 7, 2, 2, "beard"),
-            p(0, 21, -6, 5, 4, 2, "silver"),
-            p(0, 20, -7, 3, 5, 1, "beard", -12),
-            p(0, 24, -6, 1.6, 1.6, 1.5, "skin"),
-            p(0, 28, -1, 13, 1.5, 12, "gold"),
-            p(0, 30, 0, 12, 3, 10, "silver"),
-            p(0, 32, 1, 10, 2, 9, "beard"),
-            p(0, 34, 2, 7, 3, 7, "silver", -14),
-            p(0, 36, 3.5, 4, 2, 5, "beard", -24),
-            p(0, 37.5, 5, 2, 2, 3, "white", -35),
-            p(0, 29, -7, 3, 3, 1, "light", 0, 45),
-            p(0, 29, -7.7, 2, 2, 0.6, "gem", 0, 45),
-        ]
-    )
+    body = bone("body", "root", (0, 12, 0))
+    body += [
+        bx(-4, 12, -2, 8, 12, 4, "iron", "skin"),
+        bx(-4.5, 15, -2.6, 9, 8.6, 0.7, "iron_dark"),                    # breastplate front
+        bx(-4.5, 15, 1.9, 9, 8.6, 0.7, "iron_dark"),                     # back plate
+        bx(-4.7, 22.6, -2.8, 9.4, 1.6, 5.6, "gold"),                     # collar
+        bx(-4.6, 12, -2.8, 9.2, 2.2, 5.6, "gold"),                       # belt
+        bx(-1.2, 12.2, -3.3, 2.4, 1.8, 0.6, "gem"),                      # buckle
+        bx(-0.5, 7.5, -3.2, 1, 4.6, 0.6, "gold"),                        # hanging ornament
+        bx(-1.8, 7.6, -3.25, 3.6, 0.9, 0.6, "gold"),
+        bx(-1.5, 6.5, -3.2, 3, 1.2, 0.6, "gold_dark"),
+    ]
+    for x in (-4.5, 4.5):                                                # gold cords on the plate
+        body.append(bx(x - 0.3, 16, -2.75, 0.6, 7, 0.3, "gold"))
+    cape = bone("cape", "body", (0, 24, 2.4))
+    cape += [
+        bx(-5, 1.5, 2.4, 10, 22.5, 0.8, "purple", "cape"),
+        bx(-5.2, 22.6, 2.2, 10.4, 1.6, 1.2, "violet"),
+        bx(-5.6, 21.6, 1.6, 1.6, 2, 1.6, "gold"),
+        bx(4.0, 21.6, 1.6, 1.6, 2, 1.6, "gold"),
+    ]
+    head = bone("head", "body", (0, 24, 0))
+    head += [
+        bx(-4, 24, -4, 8, 8, 8, "face", "skin"),
+        # 3D beard: moustache, full beard down to the chest, side whiskers
+        bx(-3.2, 25.6, -4.7, 6.4, 1.2, 0.9, "beard"),
+        bx(-3.8, 21.2, -4.6, 7.6, 4.6, 1.3, "beard"),
+        bx(-3, 18.8, -4.5, 6, 2.6, 1.1, "beard"),
+        bx(-1.8, 17.2, -4.3, 3.6, 1.8, 0.9, "beard"),
+        bx(-4.5, 24.2, -4.4, 0.8, 4.2, 4, "beard"),
+        bx(3.7, 24.2, -4.4, 0.8, 4.2, 4, "beard"),
+        # diadem and cheek plates
+        bx(-4.6, 30, -4.6, 9.2, 1.8, 9.2, "gold"),
+        bx(-4.7, 29.6, -4.7, 9.4, 0.5, 9.4, "gold_dark"),
+        bx(-1.4, 30.1, -5.1, 2.8, 2.8, 0.6, "light"),
+        bx(-0.8, 30.7, -5.5, 1.6, 1.6, 0.5, "gem"),
+        bx(-4.75, 26, -3.4, 0.6, 4.2, 5.6, "gold"),
+        bx(4.15, 26, -3.4, 0.6, 4.2, 5.6, "gold"),
+        # white crown
+        bx(-4.2, 31.6, -4.2, 8.4, 2.6, 8.4, "white"),
+    ]
+    # the sickle: a white crest sweeping up and back, thinning to a point
+    for i in range(8):
+        t = i / 7
+        w = 6.6 - 4.8 * t
+        head.append(cb(0, 34.6 + i * 2.1 + 0.6 * math.sin(t * 3), 0.4 + i * 1.75 + t * t * 3,
+                       w, 3.2, 3.4 - 1.6 * t, "white" if i % 3 else "cloth", rot=(-18 - 40 * t, 0, 0)))
+    # teal crest at the front of the crown
+    head += [
+        cb(0, 36.2, -2.6, 5.6, 5.2, 1.4, "teal", rot=(14, 0, 0)),
+        cb(0, 36.4, -3.25, 3.6, 3.8, 0.5, "teal_dark", rot=(14, 0, 0)),
+        cb(0, 39.4, -1.8, 3.2, 2.4, 1.2, "teal", rot=(26, 0, 0)),
+    ]
     for s in (-1, 1):
-        head.extend(
-            [
-                p(s * 2.4, 26, -5.6, 1.6, 0.8, 0.5, "white", 0, s * 12),
-                p(s * 4.6, 24, -2, 2, 6, 6.3, "beard"),
-                p(s * 5, 25, 0, 2, 6, 7, "gold"),
-                p(s * 5.6, 32, 0, 1.4, 7, 5, "teal", 0, s * 16),
-            ]
-        )
-        x = s * 7
-        arm = bone("staff_arm" if s < 0 else "sleeve", "body", (x, 20, 0))
-        arm.extend(
-            [
-                p(x, 17, 0, 4, 8, 5, "iron"),
-                p(x, 20, 0, 5, 3, 6, "gold"),
-                p(x, 14, 0, 4.6, 2.9, 5.5, "silver"),
-                p(x, 13, 0, 4.8, 1, 5.7, "teal"),
-                p(x, 12, -2, 3.9, 4, 5, "skin"),
-            ]
-        )
-        leg = bone("leg" + str(s), "root", (s * 3, 10, 0))
-        leg.extend(
-            [
-                p(s * 3, 6, 0, 4, 9, 5, "iron"),
-                p(s * 3, 2, -1, 5, 4, 7, "black"),
-                p(s * 3, 4, 0, 5.15, 1, 6.2, "gold"),
-            ]
-        )
-    staff = bone("staff", "staff_arm", (-7, 12, -3))
-    staff.extend(
-        [p(-7, 17, -3, 1.5, 29, 1.5, "wood"), p(-7, 3, -3, 2, 2, 2, "gold"), p(-7, 30, -3, 3, 2, 3, "light")]
-    )
-    for y in (8, 16, 24, 27):
-        staff.append(p(-7, y, -3, 2, 1, 2, "gold"))
-    for s in (-1, 1):
-        staff.append(p(-7 + s * 2.3, 32, -3, 1, 6, 2, "gold", 0, s * 28))
-    crystal = bone("crystal", "staff", (-7, 35, -3))
-    crystal.extend(
-        [
-            p(-7, 35, -3, 4, 4, 4, "teal", 0, 45),
-            p(-7, 35, -3, 3, 6, 3, "gem"),
-            p(-7, 36, -5, 1, 2, 0.5, "white"),
+        x = s * 6
+        arm = bone("arm_r" if s < 0 else "arm_l", "body", (s * 5, 22, 0))
+        arm += [
+            bx(x - 2, 12, -2, 4, 12, 4, "purple", "skin"),
+            bx(x - 2.7 + s * 0.4, 20.2, -2.8, 5.4, 4.4, 5.6, "iron_dark"),     # pauldron
+            bx(x - 2.85 + s * 0.4, 20, -2.95, 5.7, 0.8, 5.9, "gold"),
+            bx(x - 2.8 + s * 0.4, 24.1, -2.9, 5.6, 0.7, 5.8, "gold"),
+            bx(x - 2.55 + s * 0.4, 18.2, -2.6, 5.1, 2.2, 5.2, "cloth", "stripes"),
+            bx(x - 2.3, 13.6, -2.3, 4.6, 2.6, 4.6, "gold"),                  # bracer
         ]
-    )
+        leg = bone("leg_r" if s < 0 else "leg_l", "root", (s * 1.9, 12, 0))
+        lx = s * 1.9 - 2
+        leg += [
+            bx(lx, 0, -2, 4, 12, 4, "trousers", "skin"),
+            bx(lx - 0.25, 0, -2.4, 4.5, 4, 4.7, "boot"),
+            bx(lx - 0.3, 3.6, -2.5, 4.6, 0.7, 4.8, "gold_dark"),
+            bx(lx - 0.2, 6.8, -2.75, 4.4, 5.6, 0.6, "cloth", "stripes"),     # tasset front
+            bx(lx - 0.25, 10.8, -2.9, 4.5, 1.2, 0.8, "purple"),
+            bx(lx + (-0.6 if s < 0 else 4.0), 6.8, -2, 0.6, 5.6, 4, "purple"),  # tasset side
+        ]
+    staff = bone("staff", "arm_r", (-6, 13, 0))
+    staff += [bx(-6.7, -1, -0.7, 1.4, 38, 1.4, "wood")]
+    for y in (-1.2, 8, 20, 30):
+        staff.append(bx(-7.0, y, -1.0, 2, 1.1, 2, "gold"))
+    for s in (-1, 1):                                                       # gold claws round the orb
+        staff.append(cb(-6 + s * 1.7, 37.6, 0, 0.9, 4.4, 1.2, "gold", rot=(0, 0, s * 22)))
+    crystal = bone("crystal", "staff", (-6, 39.6, 0))
+    crystal += [
+        cb(-6, 39.8, 0, 4.6, 4.6, 4.6, "teal", rot=(45, 45, 0)),
+        cb(-6, 39.8, 0, 3.2, 6.0, 3.2, "gem", rot=(0, 45, 0)),
+        cb(-6, 40.4, -1.6, 0.8, 1.2, 0.5, "white"),
+    ]
+    # tower shield on the left forearm, face to the front
+    shield = bone("shield", "arm_l", (7, 15, -2.5))
+    sx0, sy0, sz = 2.5, 3, -4.6
+    shield += [
+        bx(sx0, sy0, sz, 12, 22, 1.0, "purple", "shield"),
+        bx(sx0 - 0.6, sy0 - 0.6, sz - 0.4, 1.2, 23.2, 1.6, "gold"),            # frame
+        bx(sx0 + 11.4, sy0 - 0.6, sz - 0.4, 1.2, 23.2, 1.6, "gold"),
+        bx(sx0 - 0.6, sy0 - 0.6, sz - 0.4, 13.2, 1.2, 1.6, "gold"),
+        bx(sx0 - 0.6, sy0 + 21.4, sz - 0.4, 13.2, 1.2, 1.6, "gold"),
+        bx(sx0 + 11.6, sy0 - 0.4, sz - 0.2, 0.6, 22.8, 1.2, "light"),          # sheen on the outer edge
+        bx(sx0 + 4, 13, sz + 1.0, 4, 1.2, 1.4, "leather"),                    # grip behind
+    ]
+    # gold horn curling up and over from the outer top corner, one unbroken band
+    cx, cy, r = sx0 + 9.4, sy0 + 25.6, 3.4
+    for i in range(12):
+        a = math.radians(-35 + i * 19)
+        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+        t = i / 11
+        shield.append(cb(x, y, sz + 0.3, 1.9 - 0.8 * t, 2.4, 1.6 - 0.6 * t, "gold" if i % 3 else "gold_dark",
+                         rot=(0, 0, math.degrees(a))))
+    shield.append(cb(cx - r - 0.2, cy - 1.6, sz + 0.3, 1.2, 1.4, 1.0, "light"))
 
 
+# ------------------------------------------------------------------------------------------- Mace Rider
 def rider(bone):
-    p = part
-    boar = bone("boar", "root", (0, 11, 0))
-    boar.extend(
-        [
-            p(0, 12, 0, 15, 12, 25, "hide"),
-            p(0, 12, -6, 17, 14, 12, "fur"),
-            p(0, 12, 10, 14, 11, 9, "hide"),
-            p(0, 17, 2, 17, 4, 14, "leather"),
-            p(0, 16, 13, 2, 2, 8, "hide", 18),
-        ]
-    )
-    head = bone("snout", "boar", (0, 14, -10))
-    head.extend(
-        [
-            p(0, 12, -15, 13, 11, 11, "hide"),
-            p(0, 9, -21, 10, 7, 7, "hide"),
-            p(0, 9, -25, 9, 5, 2, "pink"),
-            p(0, 10, -22, 10.6, 7.3, 1.6, "black"),
-            p(0, 14, -16, 13.4, 8, 1.4, "black"),
-        ]
-    )
-    for i in range(6):
-        head.append(p(0, 17 + i * 0.48, -17 + 2 * i, 4, 5, 3, "black", 32))
-    torso = bone("body", "boar", (0, 19, 1))
-    torso.extend(
-        [
-            p(0, 25, 1, 11, 12, 8, "tan"),
-            p(0, 21, 1, 12, 4, 9, "black"),
-            p(0, 19, 1, 14, 3, 11, "blue"),
-            p(0, 25, -3.15, 2, 12, 1, "leather", 0, 34),
-        ]
-    )
-    face = bone("head", "body", (0, 30, 0))
-    face.extend(
-        [
-            p(0, 34, -1, 10, 8, 9, "tan"),
-            p(0, 35, -5.5, 10, 3, 1, "black"),
-            p(0, 31, -6, 8, 4, 2.1, "fur"),
-            p(0, 29, -6.2, 5, 4, 2, "hide"),
-            p(0, 33, -6, 2, 2, 2, "tan"),
-            p(0, 37, -1, 12, 2, 11, "iron"),
-            p(0, 39, -1, 11, 3, 10, "leather"),
-            p(0, 41, -1, 8, 2, 8, "hide"),
-            p(0, 42.5, -1, 4, 1.5, 5, "leather"),
-        ]
-    )
+    boar = bone("boar", "root", (0, 12, 0))
+    boar += [
+        cb(0, 14, 2, 13, 11, 22, "hide"),                       # barrel
+        cb(0, 15.5, -6, 14.5, 13.5, 10, "hide"),                # heavy shoulders
+        cb(0, 10, 2, 11, 3, 20, "belly"),
+        cb(0, 13.5, 13, 11, 9, 5, "hide"),                      # rump
+        cb(0, 18, 4, 9, 2, 9, "saddle"),                        # saddle
+        cb(0, 19.2, 9, 7, 2.4, 2, "saddle"),                    # cantle
+        cb(0, 19, -0.6, 4, 2.2, 2, "saddle"),                   # pommel
+        cb(0, 15, 14.8, 1.2, 1.2, 3, "hide_dark", rot=(-40, 0, 0)),
+    ]
+    for i in range(7):                                         # bristly mane along the back
+        boar.append(cb(0, 21.5 - i * 0.55, -11 + i * 2.6, 3 - i * 0.2, 4 - i * 0.35, 2.4, "mane", rot=(-25, 0, 0)))
     for s in (-1, 1):
-        head.extend(
-            [
-                p(s * 6.6, 14, -18.5, 0.55, 2.4, 3, "black"),
-                p(s * 6.95, 14, -19, 0.3, 1.1, 1.2, "white"),
-                p(s * 2.4, 9, -26, 1.4, 2, 0.5, "fur"),
-                p(s * 5, 13, -20.6, 3.3, 2.6, 1, "black", 0, s * 18),
-                p(s * 5, 13, -21.3, 1.3, 1.1, 0.65, "white"),
-                p(s * 5.8, 9, -23, 2, 4, 2, "horn", 0, s * 25),
-                p(s * 6.6, 11.4, -23.5, 1.2, 3, 1.3, "beard", 20),
-                p(s * 6, 18, -12, 3, 5, 2, "pink", 0, s * 24),
-                p(s * 6.7, 10, -18, 1, 1.4, 8, "black", -22),
-                p(s * 7, 11, -16, 1, 2, 2, "steel"),
-            ]
-        )
-        boar.extend(
-            [
-                p(s * 8, 12, 3, 1.55, 12, 10, "blue"),
-                p(s * 8, 7, 3, 1.8, 1, 10, "sky"),
-                p(s * 8.6, 14, -6, 2, 9, 10, "iron"),
-                p(s * 9.6, 14, -6, 1, 7, 8, "fur"),
-                p(s * 8, 14, 10, 2, 7, 8, "fur"),
-            ]
-        )
-        for z in (-8, 10):
-            leg = bone(f"hoof{s}_{z}", "root", (s * 5, 10, z))
-            leg.extend([p(s * 5, 6, z, 4, 9, 5, "hide"), p(s * 5, 1.5, z - 0.5, 4.2, 3, 5.2, "black")])
-        torso.extend(
-            [
-                p(s * 7, 18, 0, 4, 5, 7, "fur"),
-                p(s * 9, 15, -1, 3, 7, 4, "leather"),
-                p(s * 9, 12, -2, 3.6, 3, 6, "black"),
-                p(s * 9, 14, -1, 3.5, 1, 4.5, "gold"),
-            ]
-        )
-        face.extend(
-            [
-                p(s * 2.5, 35, -6.2, 1.2, 0.8, 0.5, "white"),
-                p(s * 6, 39, -1, 2, 4, 4, "iron"),
-                p(s * 8, 40, -1, 5, 3, 3, "horn", 0, s * 20),
-                p(s * 11, 40.5, -1, 4, 2, 2, "horn", 0, -s * 12),
-                p(s * 13.4, 40, -1, 2, 1, 1, "beard", 0, -s * 15),
-            ]
-        )
-        for i in range(4):
-            face.append(p(s * 4.6, 34 - i * 2, -5.3, 2, 2.5, 2 + i * 0.08, "hide", 0, (-1) ** i * 22))
-        face.append(p(s * 4.6, 27, -5.3, 2.1, 1, 2.1, "blue"))
-        x = s * 8
-        torso.extend([p(x, 29, 1, 6, 6, 8, "blue"), p(x + s * 3, 29, 1, 1, 3, 3, "steel")])
-    torso.extend([p(8, 24, -2, 4, 10, 5, "leather", -30), p(8, 21, -5, 4, 4, 4, "tan")])
-    arm = bone("swing", "body", (-9, 30, 0))
-    arm.extend(
-        [
-            p(-9, 36, 0, 4, 11, 4, "leather"),
-            p(-9, 42, 0, 4, 4, 4, "tan"),
-            p(-9, 43, 0, 1.6, 10, 1.6, "iron"),
-            p(-9, 46, 0, 2, 2, 2, "sky"),
+        boar += [
+            cb(s * 6.8, 13, 4, 0.8, 9, 9, "blue"),               # saddle cloth, ragged
+            cb(s * 6.9, 8.6, 2.5, 0.8, 2, 3, "blue"),
+            cb(s * 6.9, 8.8, 6.5, 0.8, 2.6, 2.5, "sky"),
+            cb(s * 6.5, 17, 4, 0.8, 1, 9.4, "leather"),
         ]
-    )
-    for y in (33, 36, 39):
-        arm.append(p(-9, y, 0, 4.3, 1, 4.3, "fur"))
-    bone("wrist", "swing", (-9, 48, 0))
-    chain = bone("chain", "wrist", (-9, 48, 0))
-    for i in range(16):
-        for s in (-1, 1):
-            a = s * 0.7
-            chain.append(
-                p(-9 + (a if i % 2 else 0), 48 + (0 if i % 2 else a), -1.5 - 3 * i, 0.65, 0.65, 3.5, "steel")
-            )
-            chain.append(
-                p(-9, 48, -1.5 - 3 * i + s * 1.6, 2 if i % 2 else 0.65, 0.65 if i % 2 else 2, 0.6, "iron")
-            )
-    ball = bone("mace", "chain", (-9, 48, -48))
-    ball.extend([p(-9, 48, -48, 6, 6, 6, "iron"), p(-9, 48, -48, 5, 5, 7, "steel")])
+    tail = bone("tail", "boar", (0, 16, 15.5))
+    tail += [cb(0, 13.5, 16.3, 1, 5, 1, "hide_dark", rot=(20, 0, 0)), cb(0, 10.6, 17.3, 2.2, 2.4, 1.4, "mane")]
+    head = bone("snout", "boar", (0, 15, -11))
+    head += [
+        cb(0, 14, -15, 11, 10, 9, "hide", "boar_head"),
+        cb(0, 11.5, -21, 8, 7, 6, "hide"),
+        cb(0, 10.5, -24.5, 6.4, 5.4, 2, "snout"),
+        cb(0, 10.5, -25.6, 5.4, 4.2, 0.4, "pink"),
+        cb(-1.3, 10.6, -25.9, 1, 1.4, 0.3, "black"),
+        cb(1.3, 10.6, -25.9, 1, 1.4, 0.3, "black"),
+        cb(0, 17.6, -14, 5, 3, 8, "mane", rot=(-12, 0, 0)),
+        cb(0, 13, -20, 8.6, 0.8, 0.6, "leather"),                # bridle
+    ]
+    for s in (-1, 1):
+        head += [
+            cb(s * 5.6, 19.4, -12.5, 1.2, 4, 3, "hide_dark", rot=(-20, 0, s * 28)),   # ears
+            cb(s * 5.75, 19.2, -12.6, 0.4, 2.8, 2, "pink", rot=(-20, 0, s * 28)),
+            cb(s * 4.6, 9.5, -23, 1.4, 2.4, 1.4, "tusk", rot=(0, 0, s * 18)),        # tusks curve up
+            cb(s * 5.2, 11.6, -23.5, 1.1, 2.2, 1.1, "tusk", rot=(-15, 0, s * 38)),
+            cb(s * 5.5, 13.4, -24, 0.8, 1.4, 0.8, "tusk", rot=(-25, 0, s * 60)),
+            cb(s * 4.3, 13, -18.5, 0.6, 0.8, 4, "leather"),
+            cb(s * 4.7, 13, -17.5, 1, 1, 1, "steel"),
+        ]
+    for s in (-1, 1):
+        for z in (-8, 11):
+            leg = bone(f"hoof{s}_{z}", "root", (s * 4.2, 9, z))
+            leg += [
+                cb(s * 4.2, 6.5, z, 3.6, 6, 3.6, "hide"),
+                cb(s * 4.2, 2.5, z, 2.8, 3, 2.8, "hide_dark"),
+                cb(s * 4.2, 0.6, z - 0.3, 3.2, 1.2, 3.4, "black"),
+            ]
+    # the rider: a Steve-sized barbarian on the saddle
+    torso = bone("body", "boar", (0, 20, 4))
+    torso += [
+        bx(-4, 21, 2, 8, 11, 4, "chest", "chest"),
+        bx(-4.3, 20.2, 1.7, 8.6, 2, 4.6, "leather"),
+        bx(-1, 20.3, 1.4, 2, 1.6, 0.5, "steel"),
+        bx(-4.4, 17.2, 1.6, 8.8, 3.2, 4.8, "blue"),             # loincloth over the saddle
+    ]
+    for s in (-1, 1):                                          # legs astride, thigh forward, shin down
+        torso += [
+            bx(s * 2 - 2 + s * 3.2, 17.2, -0.8, 4, 4, 6.4, "leather"),
+            bx(s * 2 - 2 + s * 4.6, 9.6, -1.3, 4, 8, 4, "leather"),
+            bx(s * 2 - 2.25 + s * 4.6, 9.2, -1.8, 4.5, 3.2, 4.8, "boot"),
+            bx(s * 2 - 2.3 + s * 4.6, 14.8, -1.6, 4.6, 1, 4.6, "hair"),
+        ]
+    face = bone("head", "body", (0, 32, 4))
+    face += [
+        bx(-4, 32, 0, 8, 8, 8, "tan", "rider_face"),
+        bx(-4.6, 38, -0.6, 9.2, 1.6, 9.2, "iron"),             # helmet rim
+        bx(-4.3, 39.4, -0.3, 8.6, 2.6, 8.6, "helmet"),
+        bx(-3.4, 41.8, 0.6, 6.8, 2, 6.8, "helmet"),
+        bx(-2.2, 43.6, 1.8, 4.4, 1.6, 4.4, "helmet"),
+        bx(-1, 45, 3, 2, 1.4, 2, "iron"),
+        bx(-0.6, 33.5, -1.2, 1.2, 5, 0.8, "iron"),              # nose guard
+    ]
+    for s in (-1, 1):
+        face += [
+            cb(s * 5.6, 40.4, 4, 2.4, 2.4, 2.4, "horn"),
+            cb(s * 7.6, 41.6, 4, 2.6, 2, 2, "horn", rot=(0, 0, s * 30)),
+            cb(s * 9.4, 43.6, 4, 2.2, 1.7, 1.7, "horn", rot=(0, 0, s * 55)),
+            cb(s * 10.2, 45.8, 4, 1.6, 1.4, 1.4, "white", rot=(0, 0, s * 80)),
+        ]
+        for i in range(4):                                     # braids
+            face.append(cb(s * 2.6, 31.2 - i * 1.9, -0.4, 1.8 - i * 0.1, 2.1, 1.8, "hair", rot=(0, 0, (-1) ** i * 15)))
+        face.append(cb(s * 2.6, 23.8, -0.4, 1.6, 1, 1.6, "blue"))
+    reins = bone("arm_l", "body", (5, 30, 4))
+    reins += [
+        bx(4, 19.5, 2, 4, 11, 4, "tan", rot=(-55, 0, 0), pivot=(5, 30, 4)),
+        bx(3.9, 21.5, 1.9, 4.2, 2.4, 4.2, "leather", rot=(-55, 0, 0), pivot=(5, 30, 4)),
+    ]
+    arm = bone("swing", "body", (-5, 30, 4))
+    arm += [
+        bx(-8, 19, 2, 4, 11, 4, "tan"),
+        bx(-8.2, 21, 1.8, 4.4, 3, 4.4, "leather"),
+        bx(-8.3, 27.4, 1.7, 4.6, 3, 4.6, "hair"),               # fur shoulder
+    ]
+    # flail: handle in the fist, a short chain, spiked ball; "spin" turns it round the handle
+    flail = bone("wrist", "swing", (-6, 19.5, 4))
+    flail += [bx(-6.8, 13, 3.2, 1.6, 9, 1.6, "blue"), bx(-7, 12, 3, 2, 1.2, 2, "steel")]
+    bone("spin", "wrist", (-6, 12, 4))
+    chain = bone("chain", "spin", (-6, 12, 4))
+    for i in range(6):
+        chain.append(cb(-6, 11 - i * 2, 4, 0.7 if i % 2 else 1.3, 2.2, 1.3 if i % 2 else 0.7, "steel"))
+    ball = bone("mace", "chain", (-6, -2, 4))
+    ball += [cb(-6, -2.5, 4, 4.6, 4.6, 4.6, "iron"), cb(-6, -2.5, 4, 3.6, 5.4, 3.6, "iron_dark")]
     for axis in range(3):
         for s in (-1, 1):
-            for j in range(3):
-                pos, size = [-9, 48, -48], [2.4 - j * 0.85] * 3
-                pos[axis] += s * (3.4 + j)
-                size[axis] = 1.1
-                ball.append(p(*pos, *size, "shine"))
+            pos = [-6, -2.5, 4]
+            pos[axis] += s * 3
+            size = [1.2, 1.2, 1.2]
+            size[axis] = 2.2
+            ball.append(cb(*pos, *size, "shine"))
 
 
+# --------------------------------------------------------------------------------- Steve skin (64x64)
+# Java/Bedrock box UV of a player skin: part -> (u, v, w, h, d)
+SKIN_PARTS = {"head": (0, 0, 8, 8, 8), "body": (16, 16, 8, 12, 4), "arm_r": (40, 16, 4, 12, 4),
+              "arm_l": (32, 48, 4, 12, 4), "leg_r": (0, 16, 4, 12, 4), "leg_l": (16, 48, 4, 12, 4)}
+
+
+def box_uv(u, v, w, h, d):
+    return {"up": (u + d, v, w, d), "down": (u + d + w, v, w, d), "east": (u, v + d, d, h),
+            "north": (u + d, v + d, w, h), "west": (u + d + w, v + d, d, h), "south": (u + 2 * d + w, v + d, w, h)}
+
+
+def mage_skin():
+    """The Mysterious Man as an ordinary 64x64 Minecraft skin, pixel by pixel."""
+    rng = np.random.default_rng(463)
+    img = np.zeros((64, 64, 4), np.float32)
+
+    def fill(part, face, colour_rows):
+        """colour_rows(y, x, w, h) -> colour name or rgb for each pixel of that face."""
+        u, v, w, h = box_uv(*SKIN_PARTS[part])[face]
+        for y in range(h):
+            for x in range(w):
+                c = colour_rows(y, x, w, h)
+                c = rgb(c) if isinstance(c, str) else np.array(c, np.float32)
+                img[v + y, u + x, :3] = np.clip(c * (1 + rng.normal(0, 0.045)), 0, 255)
+                img[v + y, u + x, 3] = 255
+
+    def face_px(y, x, w, h):
+        if y < 2:
+            return "gold"
+        if y == 2:
+            return "beard"
+        if y == 3:
+            return {1: "white", 2: "teal_dark", 5: "teal_dark", 6: "white"}.get(x, "skin")
+        if y == 4:
+            return rgb("skin") * 0.82 if x in (3, 4) else "skin"
+        if y == 5:
+            return "beard" if x in (0, 1, 6, 7) else rgb("skin") * 0.7 if x in (3, 4) else "skin"
+        return "beard"
+
+    fill("head", "north", face_px)
+    for f in ("east", "west", "south"):
+        fill("head", f, lambda y, x, w, h: "gold" if y < 2 else "beard" if f == "south" or y < 4 or x > 4 and f == "west"
+             or x < 3 and f == "east" else "skin")
+    fill("head", "up", lambda y, x, w, h: "white")
+    fill("head", "down", lambda y, x, w, h: "beard")
+
+    def torso(y, x, w, h):
+        if y >= 10:
+            return "gem" if x in (3, 4) and y == 10 else "gold"
+        if y in (3, 6, 9):
+            return "gold"
+        if 3 <= x <= 4:
+            return "purple"
+        return "iron_dark" if (x + y) % 5 else "iron"
+    fill("body", "north", torso)
+    fill("body", "south", lambda y, x, w, h: "gold" if y >= 10 else "purple")
+    for f in ("east", "west"):
+        fill("body", f, lambda y, x, w, h: "gold" if y >= 10 or y in (3, 6, 9) else "iron_dark")
+    fill("body", "up", lambda y, x, w, h: "gold")
+    fill("body", "down", lambda y, x, w, h: "purple")
+
+    def arm(y, x, w, h):
+        if y < 7:
+            return "violet" if x == 0 and y < 6 else "purple"
+        if y < 10:
+            return "gold_dark" if y == 8 else "gold"
+        return "skin"
+    for part in ("arm_r", "arm_l"):
+        for f in ("north", "south", "east", "west"):
+            fill(part, f, arm)
+        fill(part, "up", lambda y, x, w, h: "purple")
+        fill(part, "down", lambda y, x, w, h: "skin")
+
+    def leg(y, x, w, h):
+        if y < 4:
+            return "purple"
+        if y < 8:
+            return "trousers"
+        if y == 8:
+            return "gold_dark"
+        return "boot"
+    for part in ("leg_r", "leg_l"):
+        for f in ("north", "south", "east", "west"):
+            fill(part, f, leg)
+        fill(part, "up", lambda y, x, w, h: "purple")
+        fill(part, "down", lambda y, x, w, h: "boot")
+    return img.astype(np.uint8)
+
+
+def apply_skin(geo_path, tex_path, folder):
+    """Body, head, arms and legs read an ordinary 64x64 skin pasted below the gear atlas."""
+    from PIL import Image
+    skin = mage_skin()
+    Image.fromarray(skin, "RGBA").save(folder / "skin.png")
+    atlas = Image.open(tex_path).convert("RGBA")
+    W, H = atlas.size
+    out = Image.new("RGBA", (W, H + 64), (0, 0, 0, 0))
+    out.paste(atlas, (0, 0))
+    out.paste(Image.fromarray(skin, "RGBA"), (0, H))
+    out.save(tex_path)
+    geo = json.loads(Path(geo_path).read_text(encoding="utf-8"))
+    desc = geo["minecraft:geometry"][0]
+    desc["description"]["texture_height"] = H + 64
+    for b in desc["bones"]:
+        part = b["name"]
+        if part in SKIN_PARTS and b.get("cubes"):
+            cube = b["cubes"][0]
+            cube["uv"] = {f: {"uv": [u, H + v], "uv_size": [w, h]} for f, (u, v, w, h) in box_uv(*SKIN_PARTS[part]).items()}
+    Path(geo_path).write_text(json.dumps(geo, indent=1) + "\n", encoding="utf-8")
+
+
+RIDER_BONES = ("body", "head", "arm_l", "swing", "wrist", "spin", "chain", "mace")
+
+
+def scale_bones(bones, names, k, origin):
+    """The rider smaller on his boar: boxes and pivots of these bones scaled about the saddle."""
+    def at(p):
+        return [origin[i] + (p[i] - origin[i]) * k for i in range(3)]
+    for i, (name, parent, pivot, boxes) in enumerate(bones):
+        if name not in names:
+            continue
+        for b in boxes:
+            b["origin"] = at(b["origin"])
+            b["size"] = [v * k for v in b["size"]]
+            if "pivot" in b:
+                b["pivot"] = at(b["pivot"])
+        bones[i] = (name, parent, tuple(at(pivot)), boxes)
+
+
+# ---------------------------------------------------------------------------------------------- clips
 def animations(mounted, attack):
     clips = {}
     for name, length in (("idle", 2.4), ("walk", 0.8), ("hurt", 0.4), ("death", 1.1), (attack, 0.8)):
         tracks = {}
         clip = clips[name] = dict(animation_length=length, bones=tracks)
-        walk, strike = name == "walk", name == attack
-        if walk or name == "idle":
+        walk, strike, idle = name == "walk", name == attack, name == "idle"
+        if walk or idle:
             clip["loop"] = True
         if walk:
-            clip["stride"] = 2.8 if mounted else 1.6
+            clip["stride"] = 2.6 if mounted else 1.6
 
-        def track(b, values, axis=0, channel="rotation", times=None, ease="easeInOutSine"):
+        def track(b, values, axis=0, channel="rotation", times=None, ease="easeInOutSine", vec=None):
             if times is None:
                 times = [length * i / (len(values) - 1) for i in range(len(values))]
             keys = tracks.setdefault(b, {})[channel] = {}
             for t, v in zip(times, values):
-                vec = [0, 0, 0]
-                vec[axis] = v
-                keys[str(round(t, 5))] = dict(vector=vec, easing=ease)
+                out = list(vec(v)) if vec else [0, 0, 0]
+                if not vec:
+                    out[axis] = v
+                keys[str(round(t, 5))] = dict(vector=out, easing=ease)
 
         if mounted:
-            track("snout", [0, 6 if walk else 3, 0])
-            track("boar", [0, 1, 0, 1, 0] if walk else [0, 0.45, 0], 1, "position")
+            track("snout", [0, 7 if walk else 3, 0])
+            track("tail", [0, 25, 0, -25, 0] if walk else [0, 12, 0])
+            track("boar", [0, 1, 0, 1, 0] if walk else [0, 0.35, 0], 1, "position")
             if walk:
                 for s in (-1, 1):
-                    for z in (-8, 10):
-                        a = s * (30 if z < 0 else -30)
+                    for z in (-8, 11):
+                        a = s * (32 if z < 0 else -32)
                         track(f"hoof{s}_{z}", [a, -a, a])
-            times = [0, 0.15, 0.25, 11 / 30, 0.46, 0.64, 0.8]
+            # the flail whirls overhead: arm up, wrist back, chain swung out and spun round the handle
             if strike:
-                angles = [0, -15, 14, 91, 92, 32, 0]
-                track("swing", angles, times=times)
-                track("wrist", [-a for a in angles], times=times)
-                track("chain", [-360, -200, -80, -11, -7, 0, 0], 1, times=times, ease="linear")
-                track("body", [0, -10, 0, 14, 12, 4, 0], times=times)
+                times = [0, 0.15, 0.25, 11 / 30, 0.46, 0.64, 0.8]
+                track("swing", [-30, -150, -170, -70, -55, -35, -30], times=times)
+                track("wrist", [0, 20, 40, -10, -20, 0, 0], times=times)
+                track("chain", [-10, -100, -120, -95, -70, -20, -10], times=times)
+                track("spin", [0, 300, 520, 640, 660, 700, 720], 1, times=times, ease="linear")
+                track("body", [0, -8, -12, 14, 12, 4, 0], times=times)
             elif name == "death":
-                track("swing", [0, 70, 100])
-                track("wrist", [0, -70, -100])
+                track("swing", [-30, -60, -20])
+                track("chain", [-10, 20, 0])
             else:
-                turns = 2 if name == "idle" else 1
-                track("chain", [i * 90 for i in range(4 * turns + 1)], 1, ease="linear")
+                # at rest the flail hangs beside the boar and sways
+                track("swing", [-45, -50, -45] if idle else [-38, -55, -38])
+                track("chain", [-10, 12, -10] if idle else [-25, 25, -25])
+                track("body", [0, 0.4, 0] if idle else [0, 0.8, 0, 0.8, 0], 1, "position")
         else:
-            track("cape", [12, 28 if walk or strike else 18, 12])
+            track("cape", [8, 24 if walk or strike else 12, 8])
             track("crystal", [0, 90, 180, 270, 360], 1, ease="linear")
-            track("sleeve", [-10, -48, -10] if strike else [-16, 17, -16] if walk else [-10, -14, -10])
+            track("arm_l", [-30, -34, -30] if not walk else [-26, -36, -26])
+            track("shield", [0, 32, 0], 1, vec=lambda v: (0, 32, 0))
             if walk:
                 for s in (-1, 1):
-                    track("leg" + str(s), [s * 24, -s * 24, s * 24])
-            if strike:
+                    track("leg_r" if s < 0 else "leg_l", [s * 26, -s * 26, s * 26])
+                track("arm_r", [-14, 10, -14])
+                track("body", [0, 0.6, 0, 0.6, 0], 1, "position")
+            elif strike:
                 times = [0, 0.16, 0.26, 11 / 30, 0.46, 0.8]
-                track("staff_arm", [-24, -72, -88, -57, -54, -24], times=times)
-                track("staff", [15, 95, 96, 116, 112, 15], times=times)
-                track("body", [0, -8, -4, 12, 10, 0], times=times)
+                track("arm_r", [-10, -150, -165, -82, -78, -10], times=times)
+                track("staff", [0, 0, 0, -20, -16, 0], times=times)
+                track("body", [0, -6, -4, 10, 8, 0], times=times)
+                track("head", [0, -6, -4, 6, 4, 0], times=times)
+                track("crystal", [0, 300, 520, 720, 760, 900], 1, times=times, ease="linear")
             else:
-                track("staff_arm", [-24, -29, -24])
-                track("staff", [15, 19, 15])
-                track("body", [0, 0.6, 0], 1, "position")
+                track("arm_r", [-10, -13, -10])
+                track("body", [0, 0.4, 0], 1, "position")
+                track("head", [0, 2, 0])
         if name == "hurt":
-            track("body", [0, -18, 0])
+            track("body", [0, -16, 0])
+            track("head", [0, -10, 0])
         if name == "death":
             track("root", [0, 12, 85, 90], 2)
-            track("root", [0, 1, 9 if mounted else 6, 8 if mounted else 5], 1, "position")
+            track("root", [0, 1, 9 if mounted else 4, 8 if mounted else 3], 1, "position")
             clip["events"] = [dict(t=0.65, type="sound", sound="troll.body_fall")]
         if strike:
             event = (
@@ -353,22 +673,19 @@ def generate(model, key, title, attack):
 
     bone("root", None, (0, 0, 0))
     model(bone)
+    if model == rider:
+        scale_bones(bones, RIDER_BONES, 0.8, (0, 18.5, 4))
     path = ROOT / "rig_src/examples/creatures" / key
     path.mkdir(exist_ok=True)
-    materials = {
-        k: (tuple(bytes.fromhex(c)), 3, None, 0, "fur" if k == "fur" else "plain") for k, c in COLORS.items()
-    }
+    materials = {k: (tuple(bytes.fromhex(c)), n, None, 0, s) for k, (c, n, s) in COLORS.items()}
     rig = RigConfig("troll")
     rig.floor = 0
     rig.geo, rig.texture = build(
-        key,
-        bones,
-        materials,
-        atlas_width=512,
-        seed=573 if model == rider else 463,
-        visible=(9, 7, 2),
-        output_dir=path,
+        key, bones, materials, decals=DECALS, atlas_width=512,
+        seed=573 if model == rider else 463, visible=(9, 7, 2), output_dir=path,
     )
+    if model == mage:
+        apply_skin(rig.geo, rig.texture, path)
     clips = animations(model == rider, attack)
     config = dict(name=title, idle="idle", walk="walk", hurt="hurt", death="death")
     data = dict(
@@ -382,11 +699,12 @@ def generate(model, key, title, attack):
         (dest / name).write_bytes((path / name).read_bytes())
     scene = Scene(rig)
     for name, t in (("idle", 0.31), (attack, 11 / 30)):
-        pose = Clip(name, clips[name]).sample(t)
-        pic = scene.renderer.render(
-            pose, yaw=42, pitch=-9, size=(680, 490), px_per_unit=6 if model == rider else 9, center=(300, 424)
-        )[0]
-        pic.save(ROOT / "downloads" / f"{key}-{name}.png")
+        for yaw, tag in ((42, ""), (200, "-back"), (-60, "-left")):
+            pose = Clip(name, clips[name]).sample(t)
+            pic = scene.renderer.render(
+                pose, yaw=yaw, pitch=-9, size=(680, 560), px_per_unit=6 if model == rider else 8, center=(340, 500)
+            )[0]
+            pic.save(ROOT / "downloads" / f"{key}-{name}{tag}.png")
 
 
 if __name__ == "__main__":

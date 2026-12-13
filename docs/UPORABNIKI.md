@@ -292,7 +292,7 @@ turned. It is not an NPC: no AI, no collision, no hitbox, never hurt or pushed, 
 on the server; clients draw it up to 128 blocks away. In a readable clone the switch is
 `"RwDeadBody": {"type": "byte", "value": 1}` under `_nbt.raw`. Bodies are removed after `RwCorpseSeconds`
 (default 600; 0 = never) and at most `RwCorpseMax` (default 300) stay loaded per world, the oldest go
-first. `/kill @e[type=customnpcs:corpse]` removes them all. This replaces the script bodies of
+first. `/noppes slay body [range]` removes the bodies around you (default range 120), `/kill @e[type=customnpcs:corpse]` all loaded ones. This replaces the script bodies of
 "Črna armada" (a second NPC lying with the copied skin).
 
 **Elza army (clone tab 11).** `py -3 tools/clones/make_elza_army.py <world>/customnpcs/clones/11`

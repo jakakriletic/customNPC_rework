@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — Siegius modeli v2 in `/noppes slay body`.** Mysterious Man je navaden Steve z 64×64 kožo in 3D
+brado, klobukom, oklepom, plaščem in stolpnim ščitom; Mace Rider manjši barbar na novem merjascu, mlatilo v
+miru visi. Ločljivost Minecrafta (1 teksel/piksel). `CmdSlay` patch: tip `body` odstrani trupla.
+[Meritev](meritve/2026-12-13-siegius.md). Trupla v igri potrjena (lastnik).
+
 **13. 12. — Mrtva trupla: Stats → Respawn → Dead body.** Lastnik je zavrnil `RwBodySeconds` (odstranjen).
 Padli NPC z vklopljenim `RwDeadBody` pusti lahko entiteto `customnpcs:corpse` (brez AI, trkov, hitboxa;
 strežnik samo preveri starost) z videzom NPC-ja; klient nariše nadomestnega NPC-ja, ki pade in obleži na
