@@ -21,6 +21,10 @@ from rig import Clip, RigConfig
 PACK = ROOT / "rig_src/examples/creatures/behemoth"
 BUNDLED = ROOT / "dev/src/patch/resources/assets/customnpcs/rig/creatures/behemoth"
 IMPACT = 17 / 30  # 5 initial game ticks + three 4-tick drawings; damage on drawing 4.
+# Final size: the owner found 5.75 blocks a little too big. Every length (model, offsets, reach,
+# stride) is scaled after solving, so poses and grips stay exact. 5.75 * .82 = 4.7 blocks.
+SIZE = .82
+LOG_RADIUS = 15.6   # bark radius at the bands; the slammed log rests on it
 SHOULDER = (-31, 88, 6)
 LEFT_GRIP = [-1, 19.5, -8]
 
@@ -113,10 +117,10 @@ def geometry():
     for i, part in enumerate(log_parts):
         if part.get("tag") == "bark":
             part["tag"] = f"log_piece_{i}"
-            log_decals[part["tag"]] = cut_face(part)
+            log_decals[part["tag"]] = cut_face(part, i)
     bones += [("log", "torso", SHOULDER, [], lb.SHOULDER_TILT),
               ("held_log", "handR", lb.FIST_R, log_parts)]
-    palette = {"skin": (188, 147, 119), "leather": (61, 55, 44), "linen": (157, 145, 117),
+    palette = {"skin": (214, 156, 126), "leather": (61, 55, 44), "linen": (157, 145, 117),
                "blue": (5, 98, 137), "tattoo": (124, 145, 250), "bracer": (76, 91, 103),
                "beard": (65, 40, 32), "mask": (57, 59, 59), "bark": (43, 35, 43),
                "wood": (101, 82, 98), "log_band": (92, 75, 93)}
@@ -140,12 +144,12 @@ def leather(img, face):
         img[-2:] *= .65
 
 
-def cut_face(part):
+def cut_face(part, index=0):
     """Project one continuous end-grain pattern across all the octagon's pieces.
     Independent mini-rings on each bevel would look like noise at the cut end."""
     def paint(img, face):
         if face not in ("north", "south"):
-            bark(img, face)
+            bark(img, face, index)
             return
         h, w = img.shape[:2]
         v, u = np.indices((h, w))
@@ -218,20 +222,38 @@ def cloth(img, face):
         img[-2:] *= .65
 
 
-def bark(img, face):
+def bark(img, face, index=0):
     if face in ("north", "south"):
         img[:] = (101, 82, 98)
         endgrain(img, face)
         return
     h, w = img.shape[:2]
-    # The source has broad purple-black longitudinal furrows, not noisy grey speckles.
-    for v in range(h):
-        img[v] *= 1 + .14 * math.sin(v * .34)
-    for row in range(2, h, 7):
-        for u in range(w):
-            v = min(h - 1, max(0, row + int(math.sin(u * .09 + row) * 1.6)))
-            if (u + row * 3) % 39 < 31:
-                img[v:v + 2, u] = (21, 17, 22)
+    # The source bark: long purple-black furrows running ALONG the trunk (rows = trunk
+    # length on these faces), lighter ridges between them, and thin glowing blue veins.
+    long_axis = 0 if h >= w else 1
+    if long_axis == 1:
+        img = img.transpose(1, 0, 2)
+        h, w = w, h
+    rng = np.random.default_rng(579 + index)
+    v = np.arange(h)[:, None]
+    for k, u0 in enumerate(np.linspace(w * .18, w * .82, max(1, w // 5))):
+        wobble = np.sin(v * (.05 + .02 * k) + index * 1.7 + k) * 1.1
+        u = np.clip((u0 + wobble).astype(int)[:, 0], 0, w - 1)
+        broken = (np.arange(h) + 13 * k + 7 * index) % 47 < 41
+        img[np.arange(h)[broken], u[broken]] = (22, 17, 24)
+        ridge = np.clip(u + 1, 0, w - 1)
+        img[np.arange(h)[broken], ridge[broken]] *= 1.22
+    if index % 3 == 1 and w >= 4:
+        centre = w * (.35 + .3 * rng.random())
+        u = np.clip((centre + np.sin(v[:, 0] * .11 + index) * w * .22).astype(int), 0, w - 1)
+        span = (v[:, 0] > h * .12) & (v[:, 0] < h * .78)
+        rows = np.arange(h)[span]
+        img[rows, u[span]] = (96, 170, 255)
+        for d in (-1, 1):
+            side = np.clip(u[span] + d, 0, w - 1)
+            img[rows, side] = img[rows, side] * .45 + np.array((60, 120, 220)) * .55
+    img[:, :1] *= .7
+    img[:, -1:] *= .7
     img[0:1] *= .6
     img[-1:] *= .6
 
@@ -266,7 +288,7 @@ def seam(img, face):
             img[v, max(0, u - 3):min(w, u + 4)] *= .4
 
 
-def animations(rig):
+def animations(rig, drop=0.0):
     lib = Library(rig)
     for name in lb.CARRIED + ("death_kneel", "death_fall"):
         lib.poses[name].pop("solve", None)
@@ -280,11 +302,18 @@ def animations(rig):
         lib.poses[name].update(carry)
     # Frame 2 raises the forearm; frame 3 drives the log across the front;
     # frame 4 holds the impact; frame 5 pulls the log upright for recovery.
+    # Drawing 3 of the source is the overhead arc, drawing 4 the log lying flat on the ground
+    # in front of a deeply bent giant, drawing 5 the log pulled upright in front of him.
     targets = {
         "bh_raise": ([-17, 96, -22], [-17, 111, 50], -8),
-        "bh_hit": ([-17, 63, -22], [-17, 50, -95], 28),
-        "bh_recover": ([-17, 49, -36], [-17, 119, -60], 14),
+        "bh_swing": ([-17, 78, -46], [-17, 118, -106], 20),
+        "bh_hit": ([-15, 14 - drop, -44], [-15, 14 - drop, -118], 70),
+        "bh_recover": ([-17, 40, -44], [-17, 112, -64], 20),
     }
+    crouch = {"bh_hit": {"leg_r.raise": 40, "leg_l.raise": 40, "knee_r.bend": 64, "knee_l.bend": 64,
+                         "leg_r.out": 14, "leg_l.out": 14, "head.nod": -40},
+              "bh_recover": {"leg_r.raise": 16, "leg_l.raise": 16, "knee_r.bend": 26, "knee_l.bend": 26,
+                             "head.nod": -20}}
     # Fix the arm's roll about the log axis as well as its two endpoints.
     # An unconstrained endpoint fit has many solutions, some of which twist the
     # supporting wrist away from the bark between the attack drawings.
@@ -293,8 +322,11 @@ def animations(rig):
         "bh_hit": (-2.75, 11.83, -20.16, 125.47, -64.25, -118.45),
         "bh_recover": (25, 54.5, -4.4, 85.2, -12.6, -56.2),
     }
+    previous = None
+    seeds["bh_swing"] = seeds["bh_raise"]   # same wrist roll as its neighbour: the grip stays reachable
     for name, (near, far, bend) in targets.items():
         lib.poses[name] = dict({"base": "stand", "torso.bend": bend, "head.nod": -bend}, **carry)
+        lib.poses[name].update(crouch.get(name, {}))
         goals = [("held_log", [lb.HAND_X, lb.HAND_Y, 4], "body", near),
                  ("held_log", [lb.HAND_X, lb.HAND_Y, -70], "body", far)]
         errors = lb.reach(lib, name, lb.RIGHT_ARM, goals, start=dict(zip(lb.RIGHT_ARM, seeds[name])))
@@ -303,6 +335,12 @@ def animations(rig):
             raise ValueError(f"unreachable log pose {name}: {errors}")
         grip_miss = max(lb.reach(lib, name, lb.LEFT_ARM,
                         [("handL", lb.FIST_L, "held_log", LEFT_GRIP)]))
+        if grip_miss > 4 and previous:
+            # Start from the previous drawing's grip: the default search can settle in a
+            # far-off local minimum when the log points steeply upward.
+            grip_miss = max(lb.reach(lib, name, lb.LEFT_ARM,
+                            [("handL", lb.FIST_L, "held_log", LEFT_GRIP)], start=previous))
+        previous = {c: lib.poses[name][c] for c in lb.LEFT_ARM}
         print(f"{name}: other fist fit {grip_miss / 16:.3f} blocks")
         if grip_miss > 4:
             raise ValueError(f"other hand cannot reach the log: {name}")
@@ -310,6 +348,7 @@ def animations(rig):
     docs.append({"name": "log_swing", "length": 1.05, "beats": [
         {"t": 0, "pose": "stand", "hold": 5 / 30},
         {"t": 9 / 30, "pose": "bh_raise", "ease": "out"},
+        {"t": 11 / 30, "pose": "bh_swing", "ease": "in"},
         {"t": 13 / 30, "pose": "bh_hit", "ease": "strike", "hold": 4 / 30},
         {"t": 21 / 30, "pose": "bh_recover", "ease": "out"},
         {"t": 1.05, "pose": "stand", "ease": "smooth"}],
@@ -326,7 +365,15 @@ def animations(rig):
         for warning in warnings:
             print(f"{doc['name']}: {warning}")
     bake_grip(clips["log_swing"], lib)
-    return clips
+    return clips, impact_heights(rig, lib, clips["log_swing"])
+
+
+def impact_heights(rig, lib, data):
+    """World height (px, after grounding) of the bottom of the log at both ends on impact."""
+    mats = lib.model.world_matrices(Clip("log_swing", data).sample(IMPACT))
+    near = lib.model.point(mats, "held_log", [lb.HAND_X, lb.HAND_Y, 4])
+    far = lib.model.point(mats, "held_log", rig.tips["club"]["at"])
+    return near[1] - LOG_RADIUS, far[1] - LOG_RADIUS, -far[2] / 16
 
 
 def bake_grip(data, lib):
@@ -348,6 +395,15 @@ def bake_grip(data, lib):
         lib.poses["bh_grip"] = dict(raw, **initial)
         miss = max(lb.reach(lib, "bh_grip", lb.LEFT_ARM,
                    [("handL", lb.FIST_L, "held_log", LEFT_GRIP)], start=initial))
+        if miss > 2:
+            # The warm start can stall on the steep part of the swing: search afresh too.
+            kept = dict(lib.poses["bh_grip"])
+            lib.poses["bh_grip"] = dict(raw)
+            fresh = max(lb.reach(lib, "bh_grip", lb.LEFT_ARM, [("handL", lb.FIST_L, "held_log", LEFT_GRIP)]))
+            if fresh < miss:
+                miss = fresh
+            else:
+                lib.poses["bh_grip"] = kept
         worst = max(worst, miss / 16)
         initial = {c: lib.poses["bh_grip"][c] for c in lb.LEFT_ARM}
         rotations = {b: [0, 0, 0] for b in bones}
@@ -362,6 +418,36 @@ def bake_grip(data, lib):
     print(f"Supporting hand, 60 Hz grip keys: worst fit {worst:.3f} blocks")
 
 
+def shrink(clips, geo_path, k):
+    """Scale the finished giant uniformly: geometry, bone offsets and every distance in blocks."""
+    geo = json.loads(Path(geo_path).read_text(encoding="utf-8"))
+    desc = geo["minecraft:geometry"][0]
+    for bone in desc["bones"]:
+        bone["pivot"] = [round(v * k, 4) for v in bone["pivot"]]
+        for cube in bone.get("cubes", []):
+            for key in ("origin", "size", "pivot"):
+                if key in cube:
+                    cube[key] = [round(v * k, 4) for v in cube[key]]
+    d = desc["description"]
+    for key in ("visible_bounds_width", "visible_bounds_height"):
+        d[key] = round(d[key] * k, 3)
+    d["visible_bounds_offset"] = [round(v * k, 3) for v in d["visible_bounds_offset"]]
+    Path(geo_path).write_text(json.dumps(geo, separators=(",", ":")) + "\n", encoding="utf-8")
+    lengths = ("radius", "above", "forward", "side")   # lift and knockback are speeds
+    for clip in clips.values():
+        if "stride" in clip:
+            clip["stride"] = round(clip["stride"] * k, 4)
+        for channels in clip.get("bones", {}).values():
+            for key in channels.get("position", {}).values():
+                key["vector"] = [round(v * k, 4) for v in key["vector"]]
+        for event in clip.get("events", []):
+            if event["type"] in ("hit", "dust", "camera_shake"):
+                for name in lengths:
+                    if name in event and not (event["type"] == "camera_shake" and name == "radius"):
+                        event[name] = round(event[name] * k, 3)
+    return clips
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", type=Path)
@@ -371,8 +457,23 @@ def main():
     rig.controls["log.hand"] = [("held_log", "scale", 3, 1.0)]
     rig.tips["club"] = {"bone": "held_log", "at": lb.LOG_TIP}
     rig.trace = ["club", "hand_r"]
-    clips = animations(rig)
-    payload = {"format_version": "1.8.0", "rig": {"head": "head", "shadow": 1.9}, "animations": clips}
+    # The giant's crouch lowers the body after the arm is solved; aim the log again until it
+    # rests on the ground (bottom of the bark within 2 px of the floor at both ends).
+    drop = 0.0
+    for attempt in range(4):
+        clips, (near, far, reach) = animations(rig, drop)
+        print(f"Impact: log bottom near {near / 16:.3f}, far {far / 16:.3f} blocks; reaches {reach:.2f} blocks")
+        low = min(near, far)
+        if abs(low) <= 2.0 and max(near, far) <= 4.0:
+            break
+        drop += low
+    else:
+        raise ValueError(f"log does not rest on the ground: {near:.1f} / {far:.1f} px")
+    for event in clips["log_swing"]["events"]:
+        if event["type"] == "hit":
+            event["radius"] = round(reach + .6, 2)
+    clips = shrink(clips, rig.geo, SIZE)
+    payload = {"format_version": "1.8.0", "rig": {"head": "head", "shadow": round(1.9 * SIZE, 3)}, "animations": clips}
     (PACK / "animations.json").write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
     BUNDLED.mkdir(parents=True, exist_ok=True)
     for name in lb.PACK_FILES:
@@ -380,7 +481,7 @@ def main():
     if args.preview:
         clip = Clip("log_swing", clips["log_swing"])
         frames = [(label, clip.sample(t)) for label, t in
-                  (("Carry", 0), ("Raise", .3), ("Swing", .4333), ("Hit", IMPACT), ("Recover", .7), ("Carry", 1.05))]
+                  (("Carry", 0), ("Raise", .3), ("Swing", 11 / 30), ("Hit", IMPACT), ("Recover", .7), ("Carry", 1.05))]
         args.preview.parent.mkdir(parents=True, exist_ok=True)
         rig.preview["side"] = .45
         rig.preview["three_quarter"] = .45

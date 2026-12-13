@@ -60,8 +60,8 @@ public final class EntityBehemoth extends EntityCustomNpc {
 
     @Override public void updateHitbox() {
         float size = (display == null ? 1 : display.getSize() / 5F) * (rwRig == null ? 1 : rwRig.scale);
-        width = display != null && !display.getHasHitbox() ? 1.0E-5F : 2.8F * size;
-        height = 5.75F * size;
+        width = display != null && !display.getHasHitbox() ? 1.0E-5F : 2.3F * size;
+        height = 4.7F * size;
         World.MAX_ENTITY_RADIUS = Math.max(World.MAX_ENTITY_RADIUS, width / 2);
         setPosition(posX, posY, posZ);
     }
