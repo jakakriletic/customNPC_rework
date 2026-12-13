@@ -12,6 +12,13 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — Special NPC models v urejevalniku modela.** Model → Entity ima gumb "Special NPC
+models": seznam creature modelov in vgrajenih rigov (`RigModels.ids`) z lepimi imeni, predogled takoj,
+shrani se prek `RwRigGuiModel` ob izhodu (ista pot kot Display → Rig model). LOTR: vseh 259 orožij in
+streliv iz v36.15 + 2 ancient = 261 v katalogu (preverjeno po imenih). Nameščeno (`4c13da6d…`), razlika
+do prejšnjega samo `GuiCreationEntities`; prejšnji v `.overnight/special-models-deploy-20261213-180052/`.
+V igri ni preverjeno.
+
 **13. 12. — Zavihki klonov 1–39 z opombami.** Kloner, izbirnik za spawner in mounter: levo
 stolpec strani 1-9/10-19/20-29/30-39, pod številko zavihka lastnikova opomba (polje "Tab N note",
 shranjeno samo v klientu `customnpcs/clone-tab-notes.json`, ločeno lokalno/po strežniku); shranjevanje

@@ -379,7 +379,10 @@ server and the clients, then `/rwrig reload`.
 
 **In game:** open an NPC with the wand and choose **Display → Rig model...**. Choose a built-in
 rig or a server creature model, or **Original** to clear the rig. The selection saves with the
-rest of the Display settings. The equivalent commands are `/rwrig set @near knight` (nearest NPC
+rest of the Display settings. The same list is in the model editor: **Model → Entity →
+Special NPC models** lists the creature models (Behemoth ...) and the built-in rigs (Troll, Warg,
+Giant Spider, Ogre, Cave Bear ...) with readable names; click one to see it in the preview, and
+**Normal NPC model** clears it. The choice is saved when you leave the editor. The equivalent commands are `/rwrig set @near knight` (nearest NPC
 within 16 blocks, or a name prefix), `/rwrig clear @near` and `/rwrig play @near leap_slam`.
 
 **Everything is in the NPC (`RwRig` in its NBT)**, so the clone tab, `/noppes clone` and spawners
