@@ -12,6 +12,12 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**13. 12. — Behemoth popravljen.** Manjši (4,7 bloka, hitbox 2,3 × 4,7), `log_swing` z istim
+časom zdaj konča v globokem počepu s hlodom ravno na tleh (preverjeno v generatorju: ±2 px),
+novo lubje in koža. 1028 testov PASS, `verify-package` PASS. Nameščeno (`c5f6cde9…`), paket v
+obeh `customnpcs/creatures/behemoth` zamenjan ročno; v igri ni preverjeno.
+[Zapis](meritve/2026-12-12-behemoth.md).
+
 **13. 12. — LOTR orožje v Rework JAR.** 261 orožij in streliva iz lokalnega LOTR 36.15 kot
 `customnpcs:lotr/*` (`integrations/lotr-gear`, `bundle-lotr.ps1`), z metanjem, samostreli,
 lokom, sijem vilinskih rezil in Sword of Command za najete NPC-je. Strežniški test PASS, vsi

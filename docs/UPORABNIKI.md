@@ -455,6 +455,9 @@ hits enemies in a forward arc once, with faction filtering and camera shake. Its
 preserves subsequent stat edits and does not heal on reload. `RwAnimCore=1` and
 `EnableScripting=true` are required. The server installs the bundled pack on first start;
 existing creature folders are preserved. Preview: `/rwrig play Behemoth log_swing`.
+Since 13. 12. he is 4.7 blocks tall and the swing ends with the log lying on the ground in
+front of him. An older copy in `customnpcs/creatures/behemoth` is not replaced by a new JAR:
+delete that folder (with the server stopped) to get the new model.
 [Reference and verification](meritve/2026-12-12-behemoth.md).
 
 ## 4. Java NPC scripts
