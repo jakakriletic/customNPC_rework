@@ -253,9 +253,25 @@ def dwarf64(raw):
     full=Image.new('RGBA',(64,64)); full.paste(im.crop((0,0,64,32)),(0,0))
     full.paste(im.crop((0,16,16,32)),(16,48)); full.paste(im.crop((40,16,56,32)),(32,48))
     b=io.BytesIO(); full.save(b,'PNG'); return b.getvalue()
-skins=[]
+skins=[]; skins_raw=[]
 for i,src in enumerate(['orc/urukHai/0','orc/urukHai/1','orc/urukHai/2','orc/orc/0','orc/orc/2','orc/orc/5']):
-    skins.append('snow_orc_%d'%i); write('assets/customnpcs/textures/entity/lotr/snow_orc_%d.png'%i,skin64(icy(z.read('assets/lotr/mob/'+src+'.png'),stops=SNOW)))
+    skins_raw.append(icy(z.read('assets/lotr/mob/'+src+'.png'),stops=SNOW))
+    skins.append('snow_orc_%d'%i); write('assets/customnpcs/textures/entity/lotr/snow_orc_%d.png'%i,skin64(skins_raw[-1]))
+# Armoured snow orcs (owner 14. 12.: infantry wears its armour on the skin, not as armour items, which lag
+# in big armies). The ice Uruk armour layers (64x32, same UVs as the top half of a skin) are drawn over the
+# orc in wear order: leggings (uruk_2), chestplate (body and arms of uruk_1), boots (legs of uruk_1), helmet
+# (uruk_helmet; berserker helmet on the 7th and 8th skin, as the old random berserker helmet).
+iced=lambda layer:Image.open(io.BytesIO(icy(z.read('assets/lotr/armor/'+layer+'.png')))).convert('RGBA')
+legs,body,helmets=iced('uruk_2'),iced('uruk_1'),{h:iced(h) for h in ('uruk_helmet','uruk_helmet_berserker')}
+def piece(layer,box):
+    out=Image.new('RGBA',(64,32)); out.paste(layer.crop(box),box[:2]); return out
+for i,(src,helm) in enumerate([(0,'uruk_helmet'),(1,'uruk_helmet'),(2,'uruk_helmet'),(3,'uruk_helmet'),(4,'uruk_helmet'),
+                               (5,'uruk_helmet'),(0,'uruk_helmet_berserker'),(3,'uruk_helmet_berserker')]):
+    orc=Image.open(io.BytesIO(skins_raw[src])).convert('RGBA').crop((0,0,64,32))
+    for layer in (piece(legs,(0,16,40,32)),piece(body,(16,16,56,32)),piece(body,(0,16,16,32)),piece(helmets[helm],(0,0,64,16))):
+        orc=Image.alpha_composite(orc,layer)
+    b=io.BytesIO(); orc.save(b,'PNG')
+    skins.append('snow_orc_armored_%d'%i); write('assets/customnpcs/textures/entity/lotr/snow_orc_armored_%d.png'%i,skin64(b.getvalue()))
 for i in range(3):
     skins.append('winter_dwarf_%d'%i); write('assets/customnpcs/textures/entity/lotr/winter_dwarf_%d.png'%i,dwarf64(z.read('assets/lotr/mob/dwarf/dwarf_male/%d.png'%i)))
 for i,n in enumerate([3,7,11]):

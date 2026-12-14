@@ -6,6 +6,7 @@ Troops: winter pikemen (main infantry, `pikeman` rig: pike upright, lowered befo
 winter soldiers, berserkers, archers, crossbowmen and riders (snow orcs in ice Uruk gear), a dwarf troop,
 ice magicians, an ice troll and an ice golem. The troop kinds follow the army of tab 5. Every snow orc picks
 a random skin (and some a berserker helmet) the first time it spawns, so a spawned army is varied.
+Pikemen, soldiers and spearmen wear their armour on the skin (no armour items, which lag in big armies).
 Stats (owner, 14. 12. 2026): like the long-fighting armies of client tabs 4 and 6 (williams/svinjak/jug):
 walking speed 3, health 80-250, melee 5-12 with 35-50 tick intervals, ranged 10-15. The rider rides an ice
 skeleton horse in ice armour (RwCloneHorse Type "skeleton", customnpcs:mount, 100 HP); a clone horse dies with
@@ -19,6 +20,9 @@ import sys
 from pathlib import Path
 
 SNOW_ORCS = [f"customnpcs:textures/entity/lotr/snow_orc_{i}.png" for i in range(6)]
+# Infantry wears its ice Uruk armour on the skin (owner 14. 12.: armour items lag in big armies; NPC armour
+# items only drew, EntityNPCInterface.applyArmorCalculations ignores them). Skins 6 and 7: berserker helmet.
+ARMORED_ORCS = [f"customnpcs:textures/entity/lotr/snow_orc_armored_{i}.png" for i in range(8)]
 LOTR = "customnpcs:lotr/"
 
 
@@ -158,19 +162,24 @@ def clone(name, *, hp, dmg, interval, speed, texture, armor=(), weapons=(), rng=
     return doc
 
 
-def orc(name, helmet_variation=True, **kw):
-    script = VARIATION % (json.dumps(SNOW_ORCS), "true" if helmet_variation else "false") + kw.pop("script", "")
-    return clone(name, texture=SNOW_ORCS[0], script=script, **kw)
+def orc(name, helmet_variation=True, skins=SNOW_ORCS, **kw):
+    script = VARIATION % (json.dumps(skins), "true" if helmet_variation else "false") + kw.pop("script", "")
+    return clone(name, texture=skins[0], script=script, **kw)
+
+
+def infantry(name, **kw):
+    """Snow orc in ice Uruk armour drawn on the skin, no armour items."""
+    return orc(name, helmet_variation=False, skins=ARMORED_ORCS, **kw)
 
 
 def troops():
-    yield orc("Winter Pikeman", hp=130, dmg=9, interval=45, speed=3, rng=3, armor=ICE_ARMOR,
-              weapons=[item(0, LOTR + "ice_pike_uruk")], script=PIKE,
-              rig={"model": "pikeman", "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
-    yield orc("Winter Soldier", hp=100, dmg=8, interval=40, speed=3, armor=ICE_ARMOR,
-              weapons=[item(0, LOTR + "ice_scimitar_uruk"), item(2, LOTR + "shield_ice_uruk")])
-    yield orc("Winter Spearman", hp=110, dmg=8, interval=45, speed=3, rng=3, armor=ICE_ARMOR,
-              weapons=[item(0, LOTR + "ice_spear_uruk"), item(2, LOTR + "shield_ice_uruk")])
+    yield infantry("Winter Pikeman", hp=130, dmg=9, interval=45, speed=3, rng=3,
+                   weapons=[item(0, LOTR + "ice_pike_uruk")], script=PIKE,
+                   rig={"model": "pikeman", "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
+    yield infantry("Winter Soldier", hp=100, dmg=8, interval=40, speed=3,
+                   weapons=[item(0, LOTR + "ice_scimitar_uruk"), item(2, LOTR + "shield_ice_uruk")])
+    yield infantry("Winter Spearman", hp=110, dmg=8, interval=45, speed=3, rng=3,
+                   weapons=[item(0, LOTR + "ice_spear_uruk"), item(2, LOTR + "shield_ice_uruk")])
     yield orc("Winter Berserker", helmet_variation=False, hp=180, dmg=12, interval=40, speed=3,
               armor=[item(0, LOTR + "ice_helmet_uruk_berserker"), item(1, LOTR + "ice_body_uruk"),
                      item(2, LOTR + "ice_legs_uruk")],

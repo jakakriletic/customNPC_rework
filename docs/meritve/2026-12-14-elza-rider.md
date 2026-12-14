@@ -54,3 +54,12 @@ EntityClass`) z ledeno teksturo `lotr/ice_golem.png` (vanilla iron golem, paleta
 250 HP / 12. (4) Roke škratov: JAR se še ni namestil (klient in strežnik nista bila hkrati ugasnjena 60 s).
 Nov JAR `a3b883f8…` (jedro bajtno enako testirani gradnji, Q90 brez ponovnih testov; spremenjena samo
 `ice_golem.png`), `verify-package` PASS; čakalna skripta zdaj zahteva le ~10 s, ko sta oba ugasnjena.
+
+**Oklep na skinu (lastnik, zvečer).** Pehota (Pikeman, Soldier, Spearman) nima več armor itemov: ledeni
+Uruk oklep (`uruk_2` hlače, `uruk_1` prsni oklep in škornji, `uruk_helmet`/`_berserker`) je narisan na 8
+skinov `snow_orc_armored_0–7` (zadnja dva z berserker čelado), ker armor itemi pri velikih vojskah stanejo
+risanje. Ravnotežje se ne spremeni: `EntityNPCInterface.applyArmorCalculations` armor itemov NPC-ja nikoli
+ne upošteva (razen companion). Živi strežnik (brez igralca): vseh 14 klonov se spawna s polnim HP in
+`FactionID` 2 (`testfor`); konja riderja brez igralca ni bilo mogoče preveriti, ker Forge brez igralcev po
+300 tikih ustavi posodabljanje entitet (konj se doda v prvem tiku). JAR `9dc43f5b…` (od `a3b883f8` se
+razlikuje le z 8 novimi teksturami; jedro nespremenjeno, Q90) nameščen na klient in strežnik 21:08.
