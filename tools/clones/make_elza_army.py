@@ -111,7 +111,10 @@ def ranged(damage, speed, size, delay, rng, sound, hit, effect=0, dur=0, amp=0, 
 def clone(name, *, hp, dmg, interval, speed, texture, armor=(), weapons=(), rng=3, size=5, script="",
           rig=None, extra=None, frost=True):
     raw = {"SpawnCycle": t("int", 3), "HideBodyWhenKilled": t("byte", 0), "RwDeadBody": t("byte", 1),
-           "PersistenceRequired": t("byte", 1)}
+           "PersistenceRequired": t("byte", 1),
+           # Faction tab, as in every client army: attack hostile factions and defend their own faction.
+           # Faction 0 (novadvantura "Sever") is what these clones already had implicitly.
+           "AttackOtherFactions": t("byte", 1), "DefendFaction": t("byte", 1), "FactionID": t("int", 0)}
     if frost:  # melee frost: Slowness I for 2 s (CustomNPCs melee potion 5)
         raw.update({"PotionEffect": t("int", 5), "PotionDuration": t("int", 2), "PotionAmp": t("int", 0)})
     raw.update(extra or {})

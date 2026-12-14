@@ -39,3 +39,8 @@ kopija v `.overnight/elza-rider-deploy-20261214-170617/clones11`, novi zapisani 
 **Namestitev.** Klient in strežnik sta med delom tekla, zato `deploy-when-stopped.ps1` v isti mapi počaka,
 da sta oba ustavljena, nato zamenja JAR na obeh (kopija prejšnjih `0.previous`/`1.previous`, preveri SHA,
 povrne delno posodobitev); izid v `deploy.log`. **V igri ni preverjeno** (konj, smrt konja, novi škratje).
+
+**Frakcije (dopolnitev).** Kloni tab 11 niso imeli nastavitev frakcije, zato so dobili `FactionID` 0
+(»Sever«) brez »Attack hostile factions« in »Defend faction«. Zdaj, kot vse vojske v tabih 4/6/9:
+`AttackOtherFactions` 1, `DefendFaction` 1, `FactionID` 0 (Sever napada Aggressive, barbar, sluzoidi,
+Nether, adis). Na strežnik zapisano; prejšnji kloni v `clones11-before-factions`. JAR se ne spremeni.

@@ -301,7 +301,7 @@ thrust), Winter Soldier, Spearman, Berserker, Archer, Crossbowman and Rider (sno
 Dwarf Warrior, Hammerer and Crossbowman, Ice Magician and Archmage (slowing ice spells), Ice Troll and Ice Golem.
 Every snow orc picks one of six skins on its first spawn (some a berserker helmet), and all leave
 a dead body. Stats follow the long-fighting armies of tabs 4 and 6: walking speed 3, health 80–250,
-melee 5–12, ranged 10–15. The Rider swings an Ice Uruk Battleaxe from an ice skeleton horse in ice
+melee 5–12, ranged 10–15. All attack hostile factions and defend their faction (faction 0). The Rider swings an Ice Uruk Battleaxe from an ice skeleton horse in ice
 armour. Needs the LOTR gear in the JAR.
 
 **Clone riders.** A clone with `RwCloneHorse` under `_nbt.raw` spawns on a saddled horse. Without
