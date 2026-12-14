@@ -428,6 +428,13 @@ public class CustomNpcs {
                 Class.forName("noppes.npcs.rework.corpse.client.CorpseRender").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWCORPSE renderer", e); }
         }
+        // Clone mount (skeleton horse with its own texture) on both sides, its renderer on the client.
+        MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.mount.CloneMounts.Registration());
+        if (ev.getSide().isClient()) {
+            try {
+                Class.forName("noppes.npcs.rework.mount.client.MountRender").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) { LogWriter.error("RWMOUNT renderer", e); }
+        }
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {

@@ -12,6 +12,14 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**14. 12. — Elzina vojska: škratje z rokami in nogami, statsi, ledeni jezdec.** LOTR kože škratov (64×64 z
+brado spodaj) dobijo levo roko/nogo, brada ne leži več na prekrivni plasti. Tab 11: hitrost 3, HP 80–250,
+melee 5–12, strelci 10–15 (po vojskah tabov 4/6). Winter Rider: Ice Uruk Battleaxe na novem
+`customnpcs:mount` (ledeni skeleton konj z ledenim oklepom, `RwCloneHorse Type "skeleton"`). Pravilo: konj
+klona umre z jezdecem. 994 + 51 PASS, `verify-package` PASS, kloni zapisani na strežnik; JAR `b2618944…`
+čaka na ustavitev klienta in strežnika (samodejna namestitev). [Meritev](meritve/2026-12-14-elza-rider.md).
+V igri ni preverjeno.
+
 **13. 12. — Siegius v3.** Mysterious Man: senčen obraz s svetlečimi očmi, palica počez, ukrivljen ščit spredaj,
 aura (delci), napad izstreli letečo modro kroglo (`MagicOrb`). Mace Rider: resen obraz, mlatilo ves čas kroži
 nad glavo. [Meritev](meritve/2026-12-13-siegius.md).

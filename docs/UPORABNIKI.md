@@ -300,7 +300,16 @@ writes 14 clones: Winter Pikeman (main infantry, `pikeman` rig: pike upright, lo
 thrust), Winter Soldier, Spearman, Berserker, Archer, Crossbowman and Rider (snow orcs in the ice set),
 Dwarf Warrior, Hammerer and Crossbowman, Ice Magician and Archmage (slowing ice spells), Ice Troll and Ice Golem.
 Every snow orc picks one of six skins on its first spawn (some a berserker helmet), and all leave
-a dead body. Health, damage and speed follow clone tab 9. Needs the LOTR gear in the JAR.
+a dead body. Stats follow the long-fighting armies of tabs 4 and 6: walking speed 3, health 80–250,
+melee 5–12, ranged 10–15. The Rider swings an Ice Uruk Battleaxe from an ice skeleton horse in ice
+armour. Needs the LOTR gear in the JAR.
+
+**Clone riders.** A clone with `RwCloneHorse` under `_nbt.raw` spawns on a saddled horse. Without
+`Type` it is a vanilla horse (`Variant`, iron armour, 28 health). With `"Type": "skeleton"` it is a
+`customnpcs:mount`: a skeleton horse with its own `Texture` (128×128 horse sheet, default vanilla
+skeleton), `Health` (float, default 60), `Armor` (double, default 8) and `Speed` (double, default 0.275);
+it drops nothing when it dies. **A clone horse always dies with its rider** (also when the rider is
+removed or despawned); a horse the rider mounted another way is not touched.
 
 ### Readable clone files (M16.6)
 

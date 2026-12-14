@@ -491,20 +491,7 @@ IAnimals {
     private void mountCloneHorse() {
         NBTTagCompound data = this.pendingCloneHorse;
         this.pendingCloneHorse = null;
-        if (this.isRiding()) { return; }
-        net.minecraft.entity.passive.EntityHorse horse = new net.minecraft.entity.passive.EntityHorse(this.world);
-        horse.setHorseVariant(data.getInteger("Variant") & 0x3ff);
-        horse.setHorseTamed(true);
-        horse.enablePersistence();
-        horse.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(28);
-        horse.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.275);
-        horse.setHealth(28);
-        horse.replaceItemInInventory(400, new ItemStack(net.minecraft.init.Items.SADDLE));
-        horse.replaceItemInInventory(401, new ItemStack(net.minecraft.init.Items.IRON_HORSE_ARMOR));
-        horse.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, 0);
-        if (this.world.spawnEntity(horse) && !this.startRiding(horse, true)) {
-            horse.setDead();
-        }
+        noppes.npcs.rework.mount.CloneMounts.mount(this, data);
     }
 
     public boolean attackEntityAsMob(Entity par1Entity) {
@@ -1519,6 +1506,7 @@ IAnimals {
             Entity attackingEntity = NoppesUtilServer.GetDamageSourcee(damagesource);
             EventHooks.onNPCDied(this, attackingEntity, damagesource);
             noppes.npcs.rework.army.ArmyCommandService.memberFell(this);
+            noppes.npcs.rework.mount.CloneMounts.riderGone(this);
             this.bossInfo.setVisible(false);
             this.inventory.dropStuff(attackingEntity, damagesource);
             if (this.stats.rwDeadBody && !this.rwCorpseLeft) {
@@ -1545,6 +1533,7 @@ IAnimals {
 
     public void setDead() {
         this.hasDied = true;
+        noppes.npcs.rework.mount.CloneMounts.riderGone(this);
         this.removePassengers();
         this.dismountRidingEntity();
         if (this.world.isRemote || this.stats.spawnCycle == 3 || this.stats.spawnCycle == 4) {
@@ -1568,6 +1557,7 @@ IAnimals {
     }
 
     public void delete() {
+        noppes.npcs.rework.mount.CloneMounts.riderGone(this);
         if (this.advanced.role != 0 && this.roleInterface != null) {
             this.roleInterface.delete();
         }

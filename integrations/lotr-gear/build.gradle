@@ -9,13 +9,16 @@ repositories { mavenCentral() }
 def data = layout.buildDirectory.dir('lotrData')
 def donor = providers.gradleProperty('lotrJar')
 def java8 = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(8) }
+// Vanilla 1.12.2 client jar (RetroFuturaGradle cache) for the ice skeleton horse texture.
+def vanillaClient = new File(gradle.gradleUserHomeDir, 'caches/retro_futura_gradle/mc-vanilla/1.12.2/client.jar')
 tasks.register('importGear', Exec) {
     inputs.file('generate.py')
     inputs.file(donor)
     outputs.dir(data)
+    dependsOn 'downloadVanillaJars'
     doFirst {
         def javap = new File(java8.get().executablePath.asFile.parentFile, System.getProperty('os.name').startsWith('Windows') ? 'javap.exe' : 'javap')
-        commandLine providers.gradleProperty('python').getOrElse('python'), 'generate.py', donor.get(), javap, data.get().asFile
+        commandLine providers.gradleProperty('python').getOrElse('python'), 'generate.py', donor.get(), javap, data.get().asFile, vanillaClient
     }
 }
 sourceSets.main.resources.srcDir(data)

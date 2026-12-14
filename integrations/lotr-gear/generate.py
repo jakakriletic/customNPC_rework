@@ -3,7 +3,7 @@ import hashlib, io, json, math, os, re, subprocess, sys, zipfile
 from PIL import Image
 from pathlib import Path
 
-source,javap,dest=sys.argv[1:]
+source,javap,dest,client=sys.argv[1:]
 if hashlib.sha256(Path(source).read_bytes()).hexdigest() != '4f296e749c0d4739ecf859217a526b4218a2a45a768c08d3d551af0d0d3d5635':
     raise ValueError('Expected LOTRMod v36.15')
 def inspect(cls):
@@ -245,14 +245,32 @@ def skin64(raw):
         full=Image.new('RGBA',(64,64)); full.paste(im,(0,0))
         full.paste(im.crop((0,16,16,32)),(16,48)); full.paste(im.crop((40,16,56,32)),(32,48)); im=full
     b=io.BytesIO(); im.save(b,'PNG'); return b.getvalue()
+def dwarf64(raw):
+    """A LOTR dwarf skin (64x64, but the lower half holds the beard of the LOTR dwarf model, not the
+    left limbs and overlays of a player skin) as a player skin: lower half cleared, left arm and leg
+    copied from the right, as skin64 does for legacy skins (owner 14. 12.: dwarves without a leg and arm)."""
+    im=Image.open(io.BytesIO(raw)).convert('RGBA')
+    full=Image.new('RGBA',(64,64)); full.paste(im.crop((0,0,64,32)),(0,0))
+    full.paste(im.crop((0,16,16,32)),(16,48)); full.paste(im.crop((40,16,56,32)),(32,48))
+    b=io.BytesIO(); full.save(b,'PNG'); return b.getvalue()
 skins=[]
 for i,src in enumerate(['orc/urukHai/0','orc/urukHai/1','orc/urukHai/2','orc/orc/0','orc/orc/2','orc/orc/5']):
     skins.append('snow_orc_%d'%i); write('assets/customnpcs/textures/entity/lotr/snow_orc_%d.png'%i,skin64(icy(z.read('assets/lotr/mob/'+src+'.png'),stops=SNOW)))
 for i in range(3):
-    skins.append('winter_dwarf_%d'%i); write('assets/customnpcs/textures/entity/lotr/winter_dwarf_%d.png'%i,skin64(z.read('assets/lotr/mob/dwarf/dwarf_male/%d.png'%i)))
+    skins.append('winter_dwarf_%d'%i); write('assets/customnpcs/textures/entity/lotr/winter_dwarf_%d.png'%i,dwarf64(z.read('assets/lotr/mob/dwarf/dwarf_male/%d.png'%i)))
 for i,n in enumerate([3,7,11]):
     skins.append('ice_mage_%d'%i); write('assets/customnpcs/textures/entity/lotr/ice_mage_%d.png'%i,skin64(icy(z.read('assets/lotr/mob/elf/highElf_male/%d.png'%n),shade=0.85)))
 rig=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','dev','src','patch','resources','assets','customnpcs','textures','rig')
 for out,src,pal in [('ice_troll','troll',ICE),('ice_golem','ogre',GLACIER)]:
     skins.append(out); write('assets/customnpcs/textures/entity/lotr/'+out+'.png',icy(open(os.path.join(rig,src+'.png'),'rb').read(),stops=pal))
+# Ice skeleton horse with ice armour (Elza rider's mount, customnpcs:mount): the vanilla 1.12.2 skeleton
+# horse in glacier colours under the LOTR mithril horse armour in ice steel, one 128x128 horse sheet.
+vanilla=zipfile.ZipFile(client)
+bones=vanilla.read('assets/minecraft/textures/entity/horse/horse_skeleton.png')
+if hashlib.sha256(bones).hexdigest()!='0ec777bb1c821216c8637542c0b148e7e36a419a4dd3581999a369dcb6831a5a':
+    raise ValueError('Expected the Minecraft 1.12.2 client jar')
+horse=Image.alpha_composite(Image.open(io.BytesIO(icy(bones,stops=GLACIER))).convert('RGBA'),
+                            Image.open(io.BytesIO(icy(z.read('assets/lotr/armor/mount/horse_mithril.png')))).convert('RGBA'))
+b=io.BytesIO(); horse.save(b,'PNG'); write('assets/customnpcs/textures/entity/lotr/ice_skeleton_horse.png',b.getvalue())
+skins.append('ice_skeleton_horse')
 print(len(skins),'army textures')

@@ -4,9 +4,12 @@
 
 Troops: winter pikemen (main infantry, `pikeman` rig: pike upright, lowered before the attack, thrust),
 winter soldiers, berserkers, archers, crossbowmen and riders (snow orcs in ice Uruk gear), a dwarf troop,
-ice magicians, an ice troll and an ice golem. Health, damage and speed follow clone tab 9 (Frostvojak 30/5,
-guards 45-50/7-8, Ice Zombie 100/10, boss 150), the troop kinds follow the army of tab 5. Every snow orc picks
+ice magicians, an ice troll and an ice golem. The troop kinds follow the army of tab 5. Every snow orc picks
 a random skin (and some a berserker helmet) the first time it spawns, so a spawned army is varied.
+Stats (owner, 14. 12. 2026): like the long-fighting armies of client tabs 4 and 6 (williams/svinjak/jug):
+walking speed 3, health 80-250, melee 5-12 with 35-50 tick intervals, ranged 10-15. The rider rides an ice
+skeleton horse in ice armour (RwCloneHorse Type "skeleton", customnpcs:mount, 100 HP); a clone horse dies with
+its rider.
 Fallen troops leave a dead body on the ground (RwDeadBody; SpawnCycle 3: they never come back).
 Needs the Rework jar with the LOTR gear (textures/entity/lotr, ice Uruk items) and RwAnimCore=1 for rigs.
 """
@@ -136,59 +139,63 @@ def orc(name, helmet_variation=True, **kw):
 
 
 def troops():
-    yield orc("Winter Pikeman", hp=45, dmg=7, interval=30, speed=4, rng=3, armor=ICE_ARMOR,
+    yield orc("Winter Pikeman", hp=130, dmg=9, interval=45, speed=3, rng=3, armor=ICE_ARMOR,
               weapons=[item(0, LOTR + "ice_pike_uruk")], script=PIKE,
               rig={"model": "pikeman", "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
-    yield orc("Winter Soldier", hp=45, dmg=7, interval=30, speed=4, armor=ICE_ARMOR,
+    yield orc("Winter Soldier", hp=100, dmg=8, interval=40, speed=3, armor=ICE_ARMOR,
               weapons=[item(0, LOTR + "ice_scimitar_uruk"), item(2, LOTR + "shield_ice_uruk")])
-    yield orc("Winter Spearman", hp=45, dmg=7, interval=35, speed=4, rng=3, armor=ICE_ARMOR,
+    yield orc("Winter Spearman", hp=110, dmg=8, interval=45, speed=3, rng=3, armor=ICE_ARMOR,
               weapons=[item(0, LOTR + "ice_spear_uruk"), item(2, LOTR + "shield_ice_uruk")])
-    yield orc("Winter Berserker", helmet_variation=False, hp=80, dmg=10, interval=30, speed=5,
+    yield orc("Winter Berserker", helmet_variation=False, hp=180, dmg=12, interval=40, speed=3,
               armor=[item(0, LOTR + "ice_helmet_uruk_berserker"), item(1, LOTR + "ice_body_uruk"),
                      item(2, LOTR + "ice_legs_uruk")],
               weapons=[item(0, LOTR + "ice_scimitar_uruk_berserker")])
-    yield orc("Winter Archer", hp=30, dmg=4, interval=20, speed=5, armor=ICE_ARMOR[:2],
+    yield orc("Winter Archer", hp=80, dmg=5, interval=35, speed=3, armor=ICE_ARMOR[:2],
               weapons=[item(0, LOTR + "ice_uruk_bow"), item(1, "minecraft:arrow")],
-              extra=ranged(6, 10, 8, 40, 48, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
+              extra=ranged(12, 10, 8, 40, 48, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
                            effect=5, dur=2))
-    yield orc("Winter Crossbowman", hp=35, dmg=4, interval=20, speed=4, armor=ICE_ARMOR[:3],
+    yield orc("Winter Crossbowman", hp=90, dmg=5, interval=35, speed=3, armor=ICE_ARMOR[:3],
               weapons=[item(0, LOTR + "ice_uruk_crossbow"), item(1, LOTR + "crossbow_bolt")],
-              extra=ranged(9, 14, 8, 60, 40, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
+              extra=ranged(15, 14, 8, 60, 40, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
                            effect=5, dur=3, accuracy=90))
-    yield orc("Winter Rider", hp=50, dmg=8, interval=25, speed=5, armor=ICE_ARMOR[:3],
-              weapons=[item(0, LOTR + "ice_spear_uruk")],
-              extra={"RwCloneHorse": t("compound", {"Variant": t("int", 0)})})
+    # Rider on an ice skeleton horse in ice armour (customnpcs:mount); the horse dies with its rider.
+    yield orc("Winter Rider", hp=150, dmg=10, interval=40, speed=3, armor=ICE_ARMOR[:3],
+              weapons=[item(0, LOTR + "ice_battleaxe_uruk")],
+              extra={"RwCloneHorse": t("compound", {
+                  "Type": t("string", "skeleton"),
+                  "Texture": t("string", "customnpcs:textures/entity/lotr/ice_skeleton_horse.png"),
+                  "Health": t("float", 100.0), "Armor": t("double", 8.0), "Speed": t("double", 0.275)})})
     dwarf_set = [item(0, LOTR + "helmet_dwarven"), item(1, LOTR + "body_dwarven"),
                  item(2, LOTR + "legs_dwarven"), item(3, LOTR + "boots_dwarven")]
-    yield clone("Dwarf Warrior", hp=60, dmg=8, interval=35, speed=3, size=4, frost=False,
+    yield clone("Dwarf Warrior", hp=160, dmg=9, interval=45, speed=3, size=4, frost=False,
                 texture="customnpcs:textures/entity/lotr/winter_dwarf_0.png", armor=dwarf_set,
                 weapons=[item(0, LOTR + "axe_dwarven"), item(2, LOTR + "shield_dwarf")])
-    yield clone("Dwarf Hammerer", hp=70, dmg=10, interval=40, speed=3, size=4, frost=False,
+    yield clone("Dwarf Hammerer", hp=220, dmg=12, interval=50, speed=3, size=4, frost=False,
                 texture="customnpcs:textures/entity/lotr/winter_dwarf_1.png",
                 armor=[item(0, LOTR + "helmet_dwarven_silver"), item(1, LOTR + "body_dwarven_silver"),
                        item(2, LOTR + "legs_dwarven_silver"), item(3, LOTR + "boots_dwarven_silver")],
                 weapons=[item(0, LOTR + "hammer_dwarven")])
-    yield clone("Dwarf Crossbowman", hp=45, dmg=5, interval=25, speed=3, size=4, frost=False,
+    yield clone("Dwarf Crossbowman", hp=100, dmg=5, interval=35, speed=3, size=4, frost=False,
                 texture="customnpcs:textures/entity/lotr/winter_dwarf_2.png", armor=dwarf_set[:2],
                 weapons=[item(0, LOTR + "ice_uruk_crossbow"), item(1, LOTR + "crossbow_bolt")],
-                extra=ranged(8, 14, 8, 50, 40, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
+                extra=ranged(15, 14, 8, 50, 40, "minecraft:entity.arrow.shoot", "minecraft:entity.arrow.hit",
                              accuracy=90))
     spell = ("minecraft:entity.evocation_illager.cast_spell", "minecraft:block.glass.break")
-    yield clone("Ice Magician", hp=35, dmg=4, interval=30, speed=4,
+    yield clone("Ice Magician", hp=80, dmg=5, interval=35, speed=3,
                 texture="customnpcs:textures/entity/lotr/ice_mage_0.png",
                 weapons=[item(0, "variedcommodities:frost_staff"), item(1, "variedcommodities:spell_ice")],
-                extra=ranged(7, 12, 10, 40, 28, *spell, effect=5, dur=4, amp=1, glows=1, render3d=0, physics=0,
+                extra=ranged(10, 12, 10, 40, 28, *spell, effect=5, dur=4, amp=1, glows=1, render3d=0, physics=0,
                              accuracy=90, trail=3))
-    yield clone("Ice Archmage", hp=60, dmg=5, interval=30, speed=4,
+    yield clone("Ice Archmage", hp=150, dmg=6, interval=35, speed=3,
                 texture="customnpcs:textures/entity/lotr/ice_mage_1.png",
                 weapons=[item(0, "variedcommodities:frost_staff"), item(1, "variedcommodities:spell_ice")],
-                extra=ranged(9, 12, 14, 60, 32, *spell, effect=5, dur=5, amp=2, glows=1, render3d=0, physics=0,
+                extra=ranged(14, 12, 14, 60, 32, *spell, effect=5, dur=5, amp=2, glows=1, render3d=0, physics=0,
                              accuracy=95, area=2, trail=3))
-    yield clone("Ice Troll", hp=150, dmg=12, interval=40, speed=3, rng=4, size=8, script=GIANT % "Ice Troll",
+    yield clone("Ice Troll", hp=250, dmg=12, interval=45, speed=3, rng=4, size=8, script=GIANT % "Ice Troll",
                 texture="customnpcs:textures/entity/humanmale/steve.png",
                 rig={"model": "troll", "texture": "customnpcs:textures/entity/lotr/ice_troll.png", "scale": 0.5,
                      "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
-    yield clone("Ice Golem", hp=120, dmg=11, interval=45, speed=3, rng=4, size=7, script=GIANT % "Ice Golem",
+    yield clone("Ice Golem", hp=250, dmg=11, interval=50, speed=3, rng=4, size=7, script=GIANT % "Ice Golem",
                 texture="customnpcs:textures/entity/humanmale/steve.png",
                 extra={"Resistances": t("compound", {"Arrow": t("float", 0.5), "Explosion": t("float", 1.0),
                                                        "Knockback": t("float", 0.2), "Melee": t("float", 0.9)})},

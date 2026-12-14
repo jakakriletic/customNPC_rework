@@ -48,8 +48,9 @@ try {
     if (!$npc.GetEntry('noppes/npcs/rework/core/RwCoreMod.class') -or $npc.GetEntry('noppes/vc/VariedCommodities.class')) {
         throw 'Supply the built CustomNPCs Rework jar before Varied Commodities has been bundled.'
     }
-    $descriptions = @(Read-Entry $npc 'mcmod.info' | ConvertFrom-Json)
-    $descriptions += @(Read-Entry $varied 'mcmod.info' | ConvertFrom-Json)
+    # ForEach-Object unrolls the array: Windows PowerShell 5.1 ConvertFrom-Json returns it as one object.
+    $descriptions = @(Read-Entry $npc 'mcmod.info' | ConvertFrom-Json | ForEach-Object { $_ })
+    $descriptions += @(Read-Entry $varied 'mcmod.info' | ConvertFrom-Json | ForEach-Object { $_ })
     $bundle = [IO.Compression.ZipFile]::Open($temporary, [IO.Compression.ZipArchiveMode]::Create)
     $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($entry in $npc.Entries) {
