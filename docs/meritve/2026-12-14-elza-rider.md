@@ -44,3 +44,13 @@ povrne delno posodobitev); izid v `deploy.log`. **V igri ni preverjeno** (konj, 
 (»Sever«) brez »Attack hostile factions« in »Defend faction«. Zdaj, kot vse vojske v tabih 4/6/9:
 `AttackOtherFactions` 1, `DefendFaction` 1, `FactionID` 0 (Sever napada Aggressive, barbar, sluzoidi,
 Nether, adis). Na strežnik zapisano; prejšnji kloni v `clones11-before-factions`. JAR se ne spremeni.
+
+**Popravki istega dne (lastnik).** (1) Frakcija 2 »Aggressive« namesto 0 (sovražna vojska kot tab 9).
+(2) Kloni so se spawnali z ~20 HP: brez `Attributes`/`Health` Minecraft prebere zdravje pred dvigom max HP
+na vrednost CNPC (klientovi kloni imajo oboje). Generator zdaj zapiše `generic.maxHealth` in `Health`; na
+živem strežniku preverjeno: Winter Soldier 100/100, `FactionID` 2, `AttackOtherFactions` 1 (`testfor`).
+(3) Ice Golem ni več rig `ogre` (videti kot troll), temveč model vanilla Iron Golem (`NpcModelData
+EntityClass`) z ledeno teksturo `lotr/ice_golem.png` (vanilla iron golem, paleta GLACIER), velikost 5,
+250 HP / 12. (4) Roke škratov: JAR se še ni namestil (klient in strežnik nista bila hkrati ugasnjena 60 s).
+Nov JAR `a3b883f8…` (jedro bajtno enako testirani gradnji, Q90 brez ponovnih testov; spremenjena samo
+`ice_golem.png`), `verify-package` PASS; čakalna skripta zdaj zahteva le ~10 s, ko sta oba ugasnjena.

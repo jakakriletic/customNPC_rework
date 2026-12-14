@@ -261,7 +261,7 @@ for i in range(3):
 for i,n in enumerate([3,7,11]):
     skins.append('ice_mage_%d'%i); write('assets/customnpcs/textures/entity/lotr/ice_mage_%d.png'%i,skin64(icy(z.read('assets/lotr/mob/elf/highElf_male/%d.png'%n),shade=0.85)))
 rig=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','dev','src','patch','resources','assets','customnpcs','textures','rig')
-for out,src,pal in [('ice_troll','troll',ICE),('ice_golem','ogre',GLACIER)]:
+for out,src,pal in [('ice_troll','troll',ICE)]:
     skins.append(out); write('assets/customnpcs/textures/entity/lotr/'+out+'.png',icy(open(os.path.join(rig,src+'.png'),'rb').read(),stops=pal))
 # Ice skeleton horse with ice armour (Elza rider's mount, customnpcs:mount): the vanilla 1.12.2 skeleton
 # horse in glacier colours under the LOTR mithril horse armour in ice steel, one 128x128 horse sheet.
@@ -273,4 +273,7 @@ horse=Image.alpha_composite(Image.open(io.BytesIO(icy(bones,stops=GLACIER))).con
                             Image.open(io.BytesIO(icy(z.read('assets/lotr/armor/mount/horse_mithril.png')))).convert('RGBA'))
 b=io.BytesIO(); horse.save(b,'PNG'); write('assets/customnpcs/textures/entity/lotr/ice_skeleton_horse.png',b.getvalue())
 skins.append('ice_skeleton_horse')
+# Ice Golem (owner 14. 12.: a smaller golem, not a second troll): the vanilla iron golem sheet in glacier colours,
+# drawn on an NPC with the iron golem model.
+skins.append('ice_golem'); write('assets/customnpcs/textures/entity/lotr/ice_golem.png',icy(vanilla.read('assets/minecraft/textures/entity/iron_golem.png'),stops=GLACIER))
 print(len(skins),'army textures')

@@ -9,7 +9,8 @@ a random skin (and some a berserker helmet) the first time it spawns, so a spawn
 Stats (owner, 14. 12. 2026): like the long-fighting armies of client tabs 4 and 6 (williams/svinjak/jug):
 walking speed 3, health 80-250, melee 5-12 with 35-50 tick intervals, ranged 10-15. The rider rides an ice
 skeleton horse in ice armour (RwCloneHorse Type "skeleton", customnpcs:mount, 100 HP); a clone horse dies with
-its rider.
+its rider. All are in faction 2 (Aggressive), attack hostile factions, defend their faction and spawn at full
+health. The Ice Golem is an iron golem model with an ice texture, the Ice Troll the troll rig.
 Fallen troops leave a dead body on the ground (RwDeadBody; SpawnCycle 3: they never come back).
 Needs the Rework jar with the LOTR gear (textures/entity/lotr, ice Uruk items) and RwAnimCore=1 for rigs.
 """
@@ -108,13 +109,34 @@ def ranged(damage, speed, size, delay, rng, sound, hit, effect=0, dur=0, amp=0, 
             "HitSound": t("string", hit), "FireIndirect": t("int", 0)}
 
 
+def model_data(entity_class):
+    """NpcModelData of a CustomNPCs NPC drawn with another entity's model (default parts, as CNPC writes them)."""
+    part = {"NotShared": t("byte", 0), "ScaleX": t("float", 1.0), "ScaleY": t("float", 1.0), "ScaleZ": t("float", 1.0),
+            "TransX": t("float", 0.0), "TransY": t("float", 0.0), "TransZ": t("float", 0.0)}
+    return t("compound", {
+        "ArmsConfig": t("compound", dict(part)), "BodyConfig": t("compound", dict(part)),
+        "HeadConfig": t("compound", dict(part)), "LegsConfig": t("compound", dict(part)),
+        "EntityClass": t("string", entity_class), "ExtraData": t("compound", {}),
+        "Eyes": t("compound", {"BrowColor": t("int", 5982516), "BrowThickness": t("int", 4), "Color": t("int", 4210943),
+                               "Glint": t("byte", 1), "Pattern": t("byte", 0), "PlayerTexture": t("byte", 0),
+                               "PositionY": t("int", 1), "SkinColor": t("int", 11830381), "Type": t("byte", 0)}),
+        "LegParts": t("compound", {"Color": t("int", 16777215), "Pattern": t("byte", 0), "PlayerTexture": t("byte", 0),
+                                   "Type": t("byte", 0)}),
+        "Parts": {"type": "list", "elementType": "end", "value": []}})
+
+
 def clone(name, *, hp, dmg, interval, speed, texture, armor=(), weapons=(), rng=3, size=5, script="",
           rig=None, extra=None, frost=True):
     raw = {"SpawnCycle": t("int", 3), "HideBodyWhenKilled": t("byte", 0), "RwDeadBody": t("byte", 1),
            "PersistenceRequired": t("byte", 1),
            # Faction tab, as in every client army: attack hostile factions and defend their own faction.
-           # Faction 0 (novadvantura "Sever") is what these clones already had implicitly.
-           "AttackOtherFactions": t("byte", 1), "DefendFaction": t("byte", 1), "FactionID": t("int", 0)}
+           # Faction 2 (novadvantura "Aggressive", owner 14. 12.): an enemy army, like the frost army of tab 9.
+           "AttackOtherFactions": t("byte", 1), "DefendFaction": t("byte", 1), "FactionID": t("int", 2),
+           # Current health and the max-health attribute: without them a clone spawns with the default 20 HP
+           # (Minecraft reads Health before CustomNPCs raises the max health; client clones store both).
+           "Attributes": {"type": "list", "elementType": "compound", "value": [t("compound", {
+               "Base": t("double", float(hp)), "Name": t("string", "generic.maxHealth")})]},
+           "Health": t("float", float(hp))}
     if frost:  # melee frost: Slowness I for 2 s (CustomNPCs melee potion 5)
         raw.update({"PotionEffect": t("int", 5), "PotionDuration": t("int", 2), "PotionAmp": t("int", 0)})
     raw.update(extra or {})
@@ -198,12 +220,13 @@ def troops():
                 texture="customnpcs:textures/entity/humanmale/steve.png",
                 rig={"model": "troll", "texture": "customnpcs:textures/entity/lotr/ice_troll.png", "scale": 0.5,
                      "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
-    yield clone("Ice Golem", hp=250, dmg=11, interval=50, speed=3, rng=4, size=7, script=GIANT % "Ice Golem",
-                texture="customnpcs:textures/entity/humanmale/steve.png",
+    # Ice Golem (owner 14. 12.: not a second troll, a smaller golem creature): the NPC takes the vanilla iron
+    # golem model (CustomNPCs Display -> Model) with an ice iron golem texture from the LOTR gear, ~2.7 blocks.
+    yield clone("Ice Golem", hp=250, dmg=12, interval=45, speed=3, rng=3, size=5,
+                texture="customnpcs:textures/entity/lotr/ice_golem.png",
                 extra={"Resistances": t("compound", {"Arrow": t("float", 0.5), "Explosion": t("float", 1.0),
-                                                       "Knockback": t("float", 0.2), "Melee": t("float", 0.9)})},
-                rig={"model": "ogre", "texture": "customnpcs:textures/entity/lotr/ice_golem.png", "scale": 0.5,
-                     "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"})
+                                                       "Knockback": t("float", 0.2), "Melee": t("float", 0.9)}),
+                       "NpcModelData": model_data("net.minecraft.entity.monster.EntityIronGolem")})
 
 
 if __name__ == "__main__":
