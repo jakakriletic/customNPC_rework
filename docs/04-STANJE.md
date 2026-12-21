@@ -94,7 +94,8 @@ Advantura in novadvantura z začetno migracijo 829 klonov in zunanjimi backupi.
 [Dokaz in meje](meritve/2026-12-12-behemoth.md).
 
 **8. 12. — M4.11.1 v delu (Q635), brez novih rezultatov.**
-Izvedba diagonal pod stikalom 0 in JUnit pripravljena; naslednji so
+**21. 12.:** unit (1007 + 51), build in package PASS, commit na zahtevo lastnika; živi sprejem še manjka.
+Stanje 8. 12.: izvedba diagonal pod stikalom 0 in JUnit pripravljena; naslednji so
 controller unit/build/package, nato živi sprejem po pogodbi M4.11.0.
 Paket ni sprejet, commit/push po dokazih. [Zapis](meritve/2026-12-08-M4.11.1-kopenske-diagonale.md).
 
