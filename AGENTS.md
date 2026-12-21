@@ -6,6 +6,24 @@
 - Before pushing, integrate remote changes safely. Never force-push or rewrite shared history unless explicitly requested.
 - If a push is rejected or a merge/rebase conflict occurs, stop and resolve it carefully without discarding anyone's work.
 
+## Automatic Rework deployment (owner instruction, 2026-12-12)
+
+After every verified change affecting the shipped Rework mod, automatically build
+and deploy the same full production JAR to both local targets without asking again:
+
+- Giga Advantura client: `C:\Users\jakak\curseforge\minecraft\Instances\Giga Advantura\mods`
+- novadvantura server: `C:\Users\jakak\Desktop\Servers\novadvantura\mods`
+
+This applies to manual and overnight development. In controller sessions use the
+controller for builds and tests. Documentation-only changes require no deployment.
+Check both targets before replacing either JAR. If the original 05Jul20 mod is
+still installed, complete the initial migration with the current verified build
+first. On subsequent updates preserve worlds, clones, scripts, configs and add-ons.
+Back up the previous JARs outside mods, replace them while both instances are
+stopped, and verify exactly one CustomNPCs JAR per target with the build's SHA-256.
+Roll back partial updates. If blocked, report deployment as pending and retry
+when possible. A Git push alone does not complete local deployment.
+
 ## Unattended controller sessions
 
 When the direct task prompt says `DIRECT OWNER INSTRUCTION` for the local `overnight/`

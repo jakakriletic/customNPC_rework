@@ -4,7 +4,8 @@
 #   -BuildMap   najprej zgradi modul zemljevida (../advantura_estetika_mod/xaero-winter-storm)
 #   -Online     brez --offline (enkrat, ce v ~/.gradle manjka odvisnost)
 #   -Scenarij   ime datoteke v tools/qa (npr. bojisce): odpre svet "QA Bojisce" (ustvari ga, ce ga ni) in izvede ukaze
-param([switch]$BuildMap, [switch]$Online, [string]$Scenarij)
+#   -Stikala    dodatna stikala, npr. RwAnimCore=1,RwHitbox=1 (pregled vseh novosti: glej docs/QA-ZAPISNIK.md)
+param([switch]$BuildMap, [switch]$Online, [string]$Scenarij, [string]$Stikala)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $run = Join-Path $root 'dev/run-qa'
@@ -61,6 +62,6 @@ if ($Scenarij) {
 }
 
 $gradleArgs = @('runClient', '--no-daemon', '-PrwRunDir=run-qa', '-PrwUsername=QA_Poveljnik',
-    '-PrwSet=RwArmies=1,RwCommandStaff=1')
+    ('-PrwSet=RwArmies=1,RwCommandStaff=1' + $(if ($Stikala) { ",$Stikala" } else { '' })))
 if (-not $Online) { $gradleArgs += '--offline' }
 & (Join-Path $root 'dev.ps1') @gradleArgs

@@ -1,0 +1,14 @@
+# QA pregled vseh novosti: prazno izhodisce, igralec v kreativnem nacinu na odprtem travniku (glej docs/QA-ZAPISNIK.md).
+/kill @e[type=customnpcs:customnpc]
+/kill @e[type=minecraft:horse]
+/time set 1000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamerule commandBlockOutput false
+/gamerule maxEntityCramming 24
+/weather clear 1000000
+/gamemode creative
+!ground -215 470
+!wait 20
+/rwarmy list
+!echo pregled-pripravljen
