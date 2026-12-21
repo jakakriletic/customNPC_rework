@@ -198,6 +198,7 @@ param([string[]]$Variants = @('idle', 'boj', 'skripte'), [Alias('Counts')][strin
       [switch]$DovoliTuje, [int]$RwTarget = -1, [switch]$Jfr, [int]$RwPath = -1,
       [switch]$RwPathCas, [Alias('RwPathAB')][string]$RwPathABNiz = '', [int]$RwPathOkno = 15, [int]$RwCollide = -1,
       [switch]$RwPathIskanje, [int]$RwPathNeg = -1, [int]$RwPathNegTtl = 0, [switch]$RwPathNegDelne, [int]$RwPathMemo = -1, [int]$RwData = -1, [int]$RwMove = -1, [int]$RwBlink = -1, [switch]$RwBlinkCas, [Alias('RwBlinkAB')][string]$RwBlinkABNiz = '', [int]$RwBlinkOkno = 15, [int]$RwVidno = -1, [ValidateSet(-1, 0, 1)][int]$RwMehko = -1,
+      [ValidateSet(-1, 0, 1)][int]$RwDiagonala = -1,
       [ValidateSet(-1, 0, 1, 2)][int]$FlightMode = -1,
       [ValidateSet(-1, 0, 1)][int]$NavBackend = -1, [string]$BaritoneRoot = '',
       [ValidateSet(25, 50)][int]$MrezaSirina = 25, [switch]$ZiviHeap,
@@ -393,6 +394,11 @@ function Send-RwPath($Srv, [string]$Cmd) {
         $u = $mh[$mh.Count - 1].Groups
         $r['mehko'] = [int]$u[1].Value; $r['mehSledenj'] = [long]$u[2].Value; $r['mehDoseglo'] = [long]$u[3].Value
         $r['mehPreslo'] = [long]$u[4].Value; $r['mehBrezRezanja'] = [long]$u[5].Value
+    }
+    $dg = [regex]::Matches((Get-MarkerText $Srv.Log), ' diagonala=(\d) diagAi=(\d+) diagSonda=(\d+)')
+    if ($dg.Count -gt 0) {
+        $g = $dg[$dg.Count - 1].Groups
+        $r['diagonala'] = [int]$g[1].Value; $r['diagAi'] = [long]$g[2].Value; $r['diagSonda'] = [long]$g[3].Value
     }
     # M5.11: stevci po nacinu "m:tickov:sledenj:sledenjNs:kandidatov:kandidatNs;..."
     $pn = [regex]::Matches((Get-MarkerText $Srv.Log), 'RWPATH nacin=\d+ .*? poNacinu=([\d:;]*)')
@@ -964,6 +970,10 @@ try {
         $rv = Send-RwPath $srv ("rwpath vidno {0}" -f $RwVidno)
         Check ("stikalo RwFlyLineOfSight je {0}" -f $RwVidno) (($null -ne $rv) -and ($rv['vidno'] -eq $RwVidno))
     }
+    if ($RwDiagonala -ge 0) {
+        $rv = Send-RwPath $srv ("rwpath diagonala {0}" -f $RwDiagonala)
+        Check 'M4.11 graph selected before combat warmup' (($null -ne $rv) -and ($rv['diagonala'] -eq $RwDiagonala))
+    }
     if ($RwMehko -ge 0) {
         $rv = Send-RwPath $srv ("rwpath mehko {0}" -f $RwMehko)
         Check ("stikalo RwPathFollowSoft je {0}" -f $RwMehko) (($null -ne $rv) -and ($rv['mehko'] -eq $RwMehko))
@@ -1229,6 +1239,16 @@ try {
                 }
             } else {
                 Check 'stevci RwFlyLineOfSight so berljivi' $false
+            }
+        }
+        $diagonalStats = $null
+        if ($RwDiagonala -ge 0) {
+            $diagonalStats = Send-RwPath $srv 'rwpath'
+            Check 'M4.11 graph unchanged during measurement' (($null -ne $diagonalStats) -and ($diagonalStats['diagonala'] -eq $RwDiagonala))
+            if ($RwDiagonala -eq 1) {
+                Check 'M4.11 combat really searched diagonal paths' (($null -ne $diagonalStats) -and ($diagonalStats['diagAi'] -gt 0))
+            } else {
+                Check 'M4.11 combat used original search only' (($null -ne $diagonalStats) -and ($diagonalStats['diagAi'] -eq 0))
             }
         }
         $rwMehkoStevci = $null
@@ -1624,6 +1644,10 @@ try {
             if ($null -ne $rwPathStevci) {
                 foreach ($k in @('klicev', 'ocen', 'izracunov', 'primerjav', 'neujemanj')) { $vel['rwpath.' + $k] = $rwPathStevci[$k] }
             }
+        }
+        if ($RwDiagonala -ge 0) {
+            $odtis['rwdiagonala'] = $RwDiagonala
+            if ($null -ne $diagonalStats) { $vel['rwdiagonala.iskanj'] = $diagonalStats['diagAi'] }
         }
         if ($RwMehko -ge 0) {
             $odtis['rwmehko'] = $RwMehko

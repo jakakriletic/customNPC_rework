@@ -93,6 +93,11 @@ Build/paket in dedicated zadetek PASS; končni JAR `3afcc320…` nameščen v Gi
 Advantura in novadvantura z začetno migracijo 829 klonov in zunanjimi backupi.
 [Dokaz in meje](meritve/2026-12-12-behemoth.md).
 
+**8. 12. — M4.11.1 v delu (Q635), brez novih rezultatov.**
+Izvedba diagonal pod stikalom 0 in JUnit pripravljena; naslednji so
+controller unit/build/package, nato živi sprejem po pogodbi M4.11.0.
+Paket ni sprejet, commit/push po dokazih. [Zapis](meritve/2026-12-08-M4.11.1-kopenske-diagonale.md).
+
 **8. 12. — M4.11.0 raziskava zaključena (Q631–Q634/D-112).**
 Lokalna bajtkoda potrdi: vanilla na ravnem `WALKABLE` brez kazni ne ponudi
 diagonal; cena je v `PathFinder`. Popravljena pogodba: varni sosedi in metrika
@@ -344,8 +349,8 @@ teksture in klipov klientom ter izbira modela v Display. [Zapis](meritve/2026-11
 
 | | |
 |---|---|
-| Zadnja posodobitev | **2026-12-08** (seja 267) — M4.11.0 raziskava zaključena: varni diagonalni sosedi in cena/hevristika morajo biti popravljeni skupaj (D-112). Produkcija/testni vhodi isti `d2511f2…`; brez novih zagonov. [Pogodba](raziskave/M4.11.0-kopenske-diagonale.md). |
-| Trenutni milestone | **v2 gibanje za vojske (Q610).** M4.14d/c in M4.13 sprejeti; M4.11.0 zaključen, naslednji M4.11.1. Funkcija M4.11 še odprta, privzetki enaki. |
+| Zadnja posodobitev | **2026-12-08** (seja 268) — M4.11.1 izvedba v delu, pripravljeni prvi controller testi. Nobenega novega rezultata, paket ni sprejet. [Zapis](meritve/2026-12-08-M4.11.1-kopenske-diagonale.md). |
+| Trenutni milestone | **v2 gibanje za vojske (Q610).** M4.11.1 v delu po D-112; najprej unit/build/package, nato živa varnost, M2.7 3+3 in cena. M4.14d/c ter M4.13 sprejeti. |
 | Naslednji paketi | **Q610:** **M4.11.1** izvedba/sprejem po pogodbi M4.11.0, nato M5.10, letenje (M4.8, M4.5, M4.6, M4.7), M9, M1.4/M1.7/M1.8, M3.10, M7.11, K1/K6–K9. M10.3 blokiran Q1. Q90/Q92/Q407 ostajajo; uspešnih nespremenjenih testov ne ponavljamo, pri novem stikalu 0 cena samo podatek, kratka dokumentacija. Obseg `10-OBSEG-V1.md`. |
 | Baritone (M7, izven vrstnega reda) | **V4 sprejet 28. 9.** (M7.10c): z `crowdYield` 8/8 na obeh grlih (vanilla 1/8, 6/8) in odprtem, razpon 0; izbirno ozadje, privzeto izklopljeno (`RwNavBackend=0`). [meritev](meritve/2026-09-28-M7.10-cakanje-v-gneci.md) |
 | Prevedljivih razredov | **376** datotek `.java` v `src/patch`, od tega **294** rework (prešteto brez gradnje). Build/package M4.13 PASS na `4985085…`, 1716 originalnih vnosov in 90 pričakovanih sprememb. |
@@ -389,7 +394,18 @@ Polna tabela s podrobnimi opombami in tabeli **M1 po paketih** / **M2 po paketih
 ## Dnevnik sej
 
 *V tej datoteki ostaneta samo zadnja 2 vnosa (novejši zgoraj). Starejši:
-[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 265 → 1, novejši zgoraj).*
+[`arhiv/04-STANJE-dnevnik.md`](arhiv/04-STANJE-dnevnik.md) (vnosi 266 → 1, novejši zgoraj).*
+
+### 2026-12-08 (268) — M4.11.1: izvedba pripravljena za prve teste
+
+**Paket:** M4.11.1 (Q635) · **Stanje:** v delu, ni sprejeto.
+`RwPathDiagonal=0`: varni ravni sosedi in octile/√2 metrika, skupna
+izbira iskalnika v AI/sondi, oba overload-a, invalidacija poti/cache-a
+ob preklopu. JUnit nad pravim procesorjem in metrika pripravljena;
+M2.7 parameter in en boj-500 cenovni par pripravljena. Nobenega novega
+rezultata; controller najprej unit/build/package. Nato živa varnost 0/1/0,
+M2.7 3+3 z mehko 1 in cena. Merila/privzetki enaki, nepovezano ohranjeno.
+Commit/push po sprejemu. [Zapis](meritve/2026-12-08-M4.11.1-kopenske-diagonale.md).
 
 ### 2026-12-08 (267) — M4.11.0: raziskava kopenskih diagonal
 
@@ -402,16 +418,3 @@ M2.7 z `mehko 1`. Pred/po isti SHA manifest 1697 merilnih vhodov; produkcija,
 harnessi in okolje nespremenjeni, brez novih testov/meritev. Nepovezano ohranjeno.
 Naslednji **M4.11.1 izvedba in sprejem**; celoten M4.11 še ni sprejet.
 [Raziskava in merila](raziskave/M4.11.0-kopenske-diagonale.md).
-
-### 2026-12-08 (266) — M4.13: mehkejše sledenje poti sprejeto
-
-**Paket:** M4.13 (Q622–Q630) · **Stanje:** sprejet, stikalo privzeto 0.
-`PathFollowSoft` v `RwPathNavigateGround`: napredovanje po 1.21.1 brez
-`isDirectPathBetweenPoints`, doseg točke kot 1.12, vrata/nevarnost brez preskoka.
-Unit 1019 (11 novih), build, package, `m413-nav-orig/mehko-v1` (M2.7 3+3, MS1)
-in `m413-cost-v2` PASS. Cena (podatek): sledenje 33,6 → 0,9 % ticka, MSPT p50
-−30 %, alokacija 53,3 → 34,8 MB/s. Kakovost: G 6/8 skozi vrata namesto 1/8,
-O faza B mediana/zadnji +40/+60 tickov, večji razpon. Harness cene: veji v
-podprocesih zaradi zaklepa (Q628). Q630: pogoj D-038 izpolnjen, naslednji M4.11
-(A/B z `mehko 1`). Samo controller je zaganjal; nepovezano ohranjeno.
-[Dokaz in meje](meritve/2026-12-08-M4.13-mehko-sledenje.md).

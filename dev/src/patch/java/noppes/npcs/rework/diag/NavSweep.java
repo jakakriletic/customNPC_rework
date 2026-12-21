@@ -12,6 +12,7 @@ import net.minecraft.world.ChunkCache;
 import net.minecraft.world.WorldServer;
 import noppes.npcs.LogWriter;
 import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.rework.nav.PathDiagonal;
 
 /**
  * Pometanje sonde: vsak merjeni NPC poisce pot do istega cilja (M2.7).
@@ -140,6 +141,7 @@ public final class NavSweep {
                 + " preskocenih=" + skipped
                 + " naTleh=" + onGround
                 + " predpona=" + (prefix.isEmpty() ? "-" : prefix)
+                + " diagonala=" + PathDiagonal.mode()
                 + " chunkiForced=" + DiagChunkLoader.forcedChunks();
     }
 
@@ -151,7 +153,7 @@ public final class NavSweep {
             PathNavigate navigator, NodeProcessor processor, BlockPos goal, int passes,
             NavProbe sweepProbe) {
         float range = navigator.getPathSearchRange();
-        PathFinder finder = new PathFinder(processor);
+        PathFinder finder = PathDiagonal.finder(processor, true);
         int reach = (int) (range + 8.0F);
         for (int pass = 0; pass < passes; pass++) {
             BlockPos origin = new BlockPos(npc);

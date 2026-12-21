@@ -356,6 +356,8 @@ task testOriginal(type: Test) {
     exclude '**/FlightFollowTest.class'
     // M4.13: mehko sledenje poti (rework/nav/PathFollowSoft) je novo.
     exclude '**/PathFollowSoftTest.class'
+    exclude '**/PathDiagonalTest*.class'
+    exclude '**/GroundMetricTest*.class'
     exclude '**/RwPathFinderTest.class'
     // M4.2: flight selection and its NBT schema are new (no original counterpart).
     exclude '**/FlightModeTest.class'

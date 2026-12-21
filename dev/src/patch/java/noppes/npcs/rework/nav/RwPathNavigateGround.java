@@ -48,6 +48,17 @@ public class RwPathNavigateGround extends PathNavigateGround {
     private boolean resumeSearch;
     /** Klic znotraj vanilla (pot do entitete, {@code updatePath}): ni ukaz, predpomnilnik velja. */
     private boolean passThrough;
+    private long diagonalEpoch;
+
+    private void syncDiagonal() {
+        if (this.diagonalEpoch != PathDiagonal.epoch()) {
+            this.diagonalEpoch = PathDiagonal.epoch();
+            this.currentPath = null;
+            this.memoHasFail = false;
+            this.resume.cancel();
+            this.commandPath = null;
+        }
+    }
 
     public RwPathNavigateGround(EntityLiving entity, World world) {
         super(entity, world);
@@ -62,7 +73,7 @@ public class RwPathNavigateGround extends PathNavigateGround {
     protected PathFinder getPathFinder() {
         this.nodeProcessor = new RwWalkNodeProcessor();
         this.nodeProcessor.setCanEnterDoors(true);
-        return new PathFinder(this.nodeProcessor);
+        return PathDiagonal.finder(this.nodeProcessor, false);
     }
 
     /**
@@ -84,6 +95,7 @@ public class RwPathNavigateGround extends PathNavigateGround {
      */
     @Override
     public Path getPathToPos(BlockPos pos) {
+        this.syncDiagonal();
         if (!PathResume.on() || this.resumeSearch || this.passThrough) {
             return this.searchCounted(pos);
         }
@@ -100,6 +112,7 @@ public class RwPathNavigateGround extends PathNavigateGround {
     /** M4.10: pot do entitete ni ukaz do bloka; nadaljevanje se prekine. */
     @Override
     public Path getPathToEntityLiving(Entity entityIn) {
+        this.syncDiagonal();
         this.resume.cancel();
         boolean outer = this.passThrough;
         this.passThrough = true;
@@ -137,6 +150,7 @@ public class RwPathNavigateGround extends PathNavigateGround {
      */
     @Override
     public void onUpdateNavigation() {
+        this.syncDiagonal();
         super.onUpdateNavigation();
         if (this.resume.active()) {
             this.continuePath();

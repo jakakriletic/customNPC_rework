@@ -59,7 +59,8 @@ param([switch]$AcceptEula, [int]$ChunkRadius = 2, [int]$WarmupSeconds = 10,
       [ValidateSet('vanilla', 'baritone')][string]$Ozadje = 'vanilla',
       [string]$BaritoneRoot = '',
       [switch]$Sled, [switch]$Umik, [ValidateSet(-1, 0, 1)][int]$Nadaljevanje = -1,
-      [ValidateSet(-1, 0, 1)][int]$Mehko = -1)
+      [ValidateSet(-1, 0, 1)][int]$Mehko = -1,
+      [ValidateSet(-1, 0, 1)][int]$Diagonala = -1)
 
 $ErrorActionPreference = 'Stop'
 $root   = $PSScriptRoot
@@ -772,6 +773,13 @@ try {
         }
         if ($failures.Count -gt 0) { throw "Baritone ni pripet; A/B zagon nima smisla. Glej $($s.Log)" }
     }
+    # M4.11: choose the graph BEFORE warmup and the first probe sweep, not just before AI.
+    if ($Diagonala -ge 0) {
+        if ($baritone) { throw '-Diagonala measures the ground vanilla backend, not Baritone.' }
+        Send-Command $s ("rwpath diagonala {0}" -f $Diagonala)
+        Check 'M4.11: graph mode selected before probe warmup' (Wait-ForMarker $s (" diagonala={0} " -f $Diagonala) 30)
+        Send-Command $s 'rwpath reset'
+    }
     Write-Host ("  ogrevanje {0} s" -f $WarmupSeconds)
     Start-Sleep -Seconds $WarmupSeconds
     Send-Command $s 'rwdiag on'
@@ -879,6 +887,27 @@ try {
         } else {
             Check 'M4.13: stevci mehkega sledenja so berljivi' $false
         }
+    }
+
+    $diagonalCounters = $null
+    if ($Diagonala -ge 0) {
+        $beforeDiag = ([regex]::Matches((Get-MarkerText $s.Log), 'RWPATH nacin=')).Count
+        Send-Command $s 'rwpath'
+        Check 'M4.11: final graph counters returned' (Wait-ForCount $s 'RWPATH nacin=' ($beforeDiag + 1) 30)
+        $matchesDiag = [regex]::Matches((Get-MarkerText $s.Log), ' diagonala=(\d) diagAi=(\d+) diagSonda=(\d+)')
+        if ($matchesDiag.Count -gt 0) {
+            $dg = $matchesDiag[$matchesDiag.Count - 1].Groups
+            $diagonalCounters = @{ ai=[long]$dg[2].Value; probe=[long]$dg[3].Value }
+            Check 'DG1: graph mode unchanged through AI and probes' ([int]$dg[1].Value -eq $Diagonala)
+            if ($Diagonala -eq 1) {
+                Check 'DG2: AI and probe both executed the diagonal finder' (($diagonalCounters.ai -gt 0) -and ($diagonalCounters.probe -gt 0))
+            } else {
+                Check 'DG2: at zero neither AI nor probe used diagonal search' (($diagonalCounters.ai -eq 0) -and ($diagonalCounters.probe -eq 0))
+            }
+        } else { Check 'M4.11: graph counters readable' $false }
+        $probeLines = [regex]::Matches((Get-MarkerText $s.Log), 'RWNAV-POMET [^\r\n]* diagonala=(\d) ')
+        Check 'DG3: every warmup and measured sweep used requested graph' (($probeLines.Count -eq (($OgrevalnihPometanj + 2) * 2)) -and
+            (@($probeLines | Where-Object { [int]$_.Groups[1].Value -ne $Diagonala }).Count -eq 0))
     }
 
     Step 9 'Posnetek meritve in ustavitev'
@@ -1177,7 +1206,12 @@ try {
     $odtis = $zapis.Odtis
     if ($Nadaljevanje -ge 0) { $odtis['nadaljuj'] = $Nadaljevanje }
     if ($Mehko -ge 0) { $odtis['mehko'] = $Mehko }
+    if ($Diagonala -ge 0) { $odtis['diagonala'] = $Diagonala }
     $vel   = $zapis.Velicine
+    if ($null -ne $diagonalCounters) {
+        $vel['diagonala.ai'] = $diagonalCounters.ai
+        $vel['diagonala.sonda'] = $diagonalCounters.probe
+    }
     if ($null -ne $mehkoStevci) {
         foreach ($k in @('sledenj', 'doseglo', 'preslo', 'brezRezanja')) { $vel['mehko.' + $k] = $mehkoStevci[$k] }
     }

@@ -137,6 +137,7 @@ import noppes.npcs.rework.nav.CommandRwNav;
 import noppes.npcs.rework.nav.NegativePathCache;
 import noppes.npcs.rework.nav.FlightFollow;
 import noppes.npcs.rework.nav.PathFollowSoft;
+import noppes.npcs.rework.nav.PathDiagonal;
 import noppes.npcs.rework.nav.PathResume;
 import noppes.npcs.rework.nav.PathSearchMemo;
 import noppes.npcs.rework.entity.RiderState;
@@ -224,6 +225,8 @@ public class CustomNpcs {
     public static int RwFlyLineOfSight = 0;
     @ConfigProp(info="Rework M4.13 (S15): softer path following for walking NPCs, as in Minecraft 1.21.1. Every tick the vanilla 1.12 navigator checks, from the last path point at the same height backwards, whether the NPC can walk straight to that point (it reads the blocks of the whole box between them) and skips to the first one it can; this cuts corners and costs about a third of the tick in large fights. With 1 the NPC moves on to the next path point when it reaches the current one (same distance as vanilla), or when it is within 2 blocks of the current point, the next point is closer and the NPC has already passed the current point; no blocks are read for this. Path points of doors and danger (fire, cactus) are never skipped. Stuck detection is unchanged. This CHANGES BEHAVIOUR: a walking NPC goes from path point to path point instead of cutting corners in a straight line. Flying NPCs are not affected. 0 = original, 1 = soft following. Default 0")
     public static int RwPathFollowSoft = 0;
+    @ConfigProp(info="Rework M4.11: safe level diagonals for walking NPCs, sqrt(2) step cost and octile heuristic. Full hitbox, both sides and solid support must be clear of doors, water and danger. Cardinal steps, priorities, range and 200-node budget unchanged. CHANGES BEHAVIOUR. 0 = original, 1 = ground diagonals. Default 0")
+    public static int RwPathDiagonal = 0;
     @ConfigProp(info="Rework M5.12 (S4): an NPC without enabled scripts skips the collide area query (every 4th tick) when nothing listens for NpcEvent.CollideEvent on the CustomNPCs event bus; with no script and no listener the original query has no effect. Listeners are checked on every call. 0 = original, 1 = skip without an observer, 2 = verify (original, counts calls and events that would be skipped). Default 1 since 2026-10-09 (D-032)")
     public static int RwCollideSkip = 1;
     @ConfigProp(info="Rework M5.13 (S7): recipients of the eye blink packet (every NPC blinks about once every 140 ticks) are found by walking world.playerEntities with the same selection the vanilla area query makes, instead of scanning every loaded chunk in a 160 block cube (about 441 chunks). Same recipients. 0 = original, 1 = walk playerEntities, 2 = verify (runs both, sends by the original list, counts mismatches; double cost, for test scenarios only). Default 1 since 2026-10-10 (D-032)")
@@ -638,6 +641,7 @@ public class CustomNpcs {
         PathResume.setMode(RwPathResume);
         FlightFollow.setMode(RwFlyLineOfSight);
         PathFollowSoft.setMode(RwPathFollowSoft);
+        PathDiagonal.setMode(RwPathDiagonal);
         PathSearchMemo.setMode(RwPathSearchMemo);
         // M5.13 (S7): prejemniki utripa oci; /rwblink jih med tekom preklopi.
         event.registerServerCommand((ICommand)new CommandRwBlink());

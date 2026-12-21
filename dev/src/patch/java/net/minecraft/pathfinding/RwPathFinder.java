@@ -29,10 +29,17 @@ public final class RwPathFinder {
     private final PathPoint[] pathOptions = new PathPoint[32];
     private final NodeProcessor nodeProcessor;
     private final int maxNodes;
+    private final boolean groundDiagonal;
 
     public RwPathFinder(NodeProcessor processor, int maxNodes) {
+        this(processor, maxNodes, false);
+    }
+
+    /** M4.11: octile ground metric; the P3/flying constructor remains Manhattan. */
+    public RwPathFinder(NodeProcessor processor, int maxNodes, boolean groundDiagonal) {
         this.nodeProcessor = processor;
         this.maxNodes = maxNodes;
+        this.groundDiagonal = groundDiagonal;
     }
 
     public int maxNodes() {
@@ -42,21 +49,40 @@ public final class RwPathFinder {
     /** Enako {@code PathFinder.findPath(IBlockAccess, EntityLiving, BlockPos, float)}. */
     @Nullable
     public Path findPath(IBlockAccess worldIn, EntityLiving entityIn, BlockPos targetPos, float maxDistance) {
+        return this.findPath(worldIn, entityIn, (double) ((float) targetPos.getX() + 0.5F),
+                (double) ((float) targetPos.getY() + 0.5F), (double) ((float) targetPos.getZ() + 0.5F), maxDistance);
+    }
+
+    /** Entity targets use their precise coordinates, exactly like the vanilla overload. */
+    @Nullable
+    public Path findPath(IBlockAccess worldIn, EntityLiving entityIn, double x, double y, double z, float maxDistance) {
         this.path.clearPath();
         this.nodeProcessor.init(worldIn, entityIn);
-        PathPoint from = this.nodeProcessor.getStart();
-        PathPoint to = this.nodeProcessor.getPathPointToCoords((double) ((float) targetPos.getX() + 0.5F),
-                (double) ((float) targetPos.getY() + 0.5F), (double) ((float) targetPos.getZ() + 0.5F));
-        Path result = this.findPath(from, to, maxDistance);
-        this.nodeProcessor.postProcess();
-        return result;
+        try {
+            PathPoint from = this.nodeProcessor.getStart();
+            PathPoint to = this.nodeProcessor.getPathPointToCoords(x, y, z);
+            return this.findPath(from, to, maxDistance);
+        } finally {
+            this.nodeProcessor.postProcess();
+        }
+    }
+
+    /** Cost and admissible heuristic for flat diagonals plus cardinal vertical steps. */
+    public static float groundDistance(PathPoint a, PathPoint b) {
+        int dx = Math.abs(a.x - b.x), dz = Math.abs(a.z - b.z);
+        return (float) (Math.max(dx, dz) + (Math.sqrt(2.0D) - 1.0D) * Math.min(dx, dz)
+                + Math.abs(a.y - b.y));
+    }
+
+    private float distance(PathPoint a, PathPoint b) {
+        return this.groundDiagonal ? groundDistance(a, b) : a.distanceManhattan(b);
     }
 
     /** Vanilla {@code PathFinder.findPath(PathPoint, PathPoint, float)}, meja {@link #maxNodes}. */
     @Nullable
     Path findPath(PathPoint pathFrom, PathPoint pathTo, float maxDistance) {
         pathFrom.totalPathDistance = 0.0F;
-        pathFrom.distanceToNext = pathFrom.distanceManhattan(pathTo);
+        pathFrom.distanceToNext = this.distance(pathFrom, pathTo);
         pathFrom.distanceToTarget = pathFrom.distanceToNext;
         this.path.clearPath();
         this.closedSet.clear();
@@ -74,21 +100,22 @@ public final class RwPathFinder {
                 best = pathTo;
                 break;
             }
-            if (current.distanceManhattan(pathTo) < best.distanceManhattan(pathTo)) {
+            if (this.distance(current, pathTo) < this.distance(best, pathTo)) {
                 best = current;
             }
             current.visited = true;
             int j = this.nodeProcessor.findPathOptions(this.pathOptions, current, pathTo, maxDistance);
             for (int k = 0; k < j; ++k) {
                 PathPoint next = this.pathOptions[k];
-                float f = current.distanceManhattan(next);
-                next.distanceFromOrigin = current.distanceFromOrigin + f;
+                float f = this.distance(current, next);
+                // Range is a separate, unchanged Manhattan budget (not the cheaper diagonal g).
+                next.distanceFromOrigin = current.distanceFromOrigin + current.distanceManhattan(next);
                 next.cost = f + next.costMalus;
                 float f1 = current.totalPathDistance + next.cost;
                 if (next.distanceFromOrigin < maxDistance && (!next.isAssigned() || f1 < next.totalPathDistance)) {
                     next.previous = current;
                     next.totalPathDistance = f1;
-                    next.distanceToNext = next.distanceManhattan(pathTo) + next.costMalus;
+                    next.distanceToNext = this.distance(next, pathTo) + (this.groundDiagonal ? 0.0F : next.costMalus);
                     if (next.isAssigned()) {
                         this.path.changeDistance(next, next.totalPathDistance + next.distanceToNext);
                     } else {

@@ -39,7 +39,7 @@ public class CommandRwPath extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/rwpath [0|1|2|reset|cas N|iskanje N|neg N|negttl T|negtol B|negdelne N|memo N|nadaljuj N|vidno N|mehko N]";
+        return "/rwpath [0|1|2|reset|cas N|iskanje N|neg N|negttl T|negtol B|negdelne N|memo N|nadaljuj N|vidno N|mehko N|diagonala N]";
     }
 
     @Override
@@ -60,6 +60,7 @@ public class CommandRwPath extends CommandBase {
                 PathResume.reset();
                 FlightFollow.reset();
                 PathFollowSoft.reset();
+                PathDiagonal.reset();
             } else if ("cas".equals(args[0])) {
                 if (args.length < 2 || !("0".equals(args[1]) || "1".equals(args[1]))) {
                     throw new WrongUsageException(getUsage(sender));
@@ -84,6 +85,11 @@ public class CommandRwPath extends CommandBase {
                     throw new WrongUsageException(getUsage(sender));
                 }
                 PathResume.setMode(Integer.parseInt(args[1]));
+            } else if ("diagonala".equals(args[0])) {
+                if (args.length < 2 || !("0".equals(args[1]) || "1".equals(args[1]))) {
+                    throw new WrongUsageException(getUsage(sender));
+                }
+                PathDiagonal.setMode(Integer.parseInt(args[1]));
             } else if ("mehko".equals(args[0])) {
                 if (args.length < 2 || !("0".equals(args[1]) || "1".equals(args[1]))) {
                     throw new WrongUsageException(getUsage(sender));
@@ -172,7 +178,8 @@ public class CommandRwPath extends CommandBase {
                 + " memoNeujemanj=" + PathSearchMemo.mismatches()
                 + " nadaljuj=" + PathResume.mode() + " " + PathResume.counters()
                 + " vidno=" + FlightFollow.mode() + " " + FlightFollow.counters() + " vidKomolcev=" + FlightFollow.elbows()
-                + " mehko=" + PathFollowSoft.mode() + " " + PathFollowSoft.counters();
+                + " mehko=" + PathFollowSoft.mode() + " " + PathFollowSoft.counters()
+                + " diagonala=" + PathDiagonal.mode() + " " + PathDiagonal.counters();
         sender.sendMessage(new TextComponentString(msg));
         LogWriter.info(msg);
     }

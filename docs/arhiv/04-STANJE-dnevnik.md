@@ -1,4 +1,4 @@
-# Arhiv: dnevnik sej (vnosi 265 → 1)
+# Arhiv: dnevnik sej (vnosi 266 → 1)
 
 Dobesedno prenesen iz `docs/04-STANJE.md` (razdelek "Dnevnik sej") 2026-10-19. Novejši vnosi so
 zgoraj. Povezave so popravljene na relativno pot iz mape `docs/arhiv/`; besedilo je nespremenjeno.
@@ -6,6 +6,19 @@ V `docs/04-STANJE.md` ostaneta samo zadnja 2 vnosa; ko se doda nov, se najstarej
 prestavi **na vrh** te datoteke (pod ta uvod).
 
 ---
+
+### 2026-12-08 (266) — M4.13: mehkejše sledenje poti sprejeto
+
+**Paket:** M4.13 (Q622–Q630) · **Stanje:** sprejet, stikalo privzeto 0.
+`PathFollowSoft` v `RwPathNavigateGround`: napredovanje po 1.21.1 brez
+`isDirectPathBetweenPoints`, doseg točke kot 1.12, vrata/nevarnost brez preskoka.
+Unit 1019 (11 novih), build, package, `m413-nav-orig/mehko-v1` (M2.7 3+3, MS1)
+in `m413-cost-v2` PASS. Cena (podatek): sledenje 33,6 → 0,9 % ticka, MSPT p50
+−30 %, alokacija 53,3 → 34,8 MB/s. Kakovost: G 6/8 skozi vrata namesto 1/8,
+O faza B mediana/zadnji +40/+60 tickov, večji razpon. Harness cene: veji v
+podprocesih zaradi zaklepa (Q628). Q630: pogoj D-038 izpolnjen, naslednji M4.11
+(A/B z `mehko 1`). Samo controller je zaganjal; nepovezano ohranjeno.
+[Dokaz in meje](../meritve/2026-12-08-M4.13-mehko-sledenje.md).
 
 ### 2026-12-08 (265) — M4.14c: cena formacij 50/200 sprejeta
 
