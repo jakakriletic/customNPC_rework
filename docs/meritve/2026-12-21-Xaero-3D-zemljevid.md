@@ -13,5 +13,5 @@ nov za 1.12.2. Samo klient; mreža ostane `0.6.2-armies`. Gumb **3D** ali tipka 
 - Ni preverjeno: pravi modpack, večigralski strežnik v živo, zastave vojsk in ladje v 3D pogledu na pravih podatkih.
 
 Jar SHA-256 `aad5ac36…edb40`. Zamenjano: CNPC Rework Vojske, RLCraft, RLCRAFT - Vegova edition, piratka server,
-_packlab-multiplayer-20261031, novadvantura (14:07:57, med ponovnim zagonom). Giga Advantura je tekla: `namesti.ps1 -Wait`
-jo zamenja, ko se zapre. Stari jarji in skripta: `.overnight/backup-xaero-20261221/`. Varnostna kopija strežnika novadvantura ostane pri v0.1.13.
+_packlab-multiplayer-20261031, novadvantura (14:07:57) in
+Giga Advantura (14:41:42, ko se je igra zaprla). Stari jarji in skripta: `.overnight/backup-xaero-20261221/`. Varnostna kopija strežnika novadvantura ostane pri v0.1.13.
