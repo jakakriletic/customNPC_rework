@@ -82,10 +82,19 @@ class Renderer:
         self._draw_floor(color, V, px_per_unit, cx, cy)
         for poly, rgb in floor_marks:
             self._draw_floor_poly(color, zbuf, V, px_per_unit, cx, cy, poly, rgb)
-        for bone, pts, uv in self.faces:
+        # As the game: solid bones first, then the see-through ones over them.
+        modes = {name: self.model.bones[name].render for name in self.model.order}
+        for bone, pts, uv in sorted(self.faces, key=lambda f: modes[f[0]] in ("add", "flare", "fade")):
             m = mats.get(bone)
             if m is None:
                 continue
+            mode = modes[bone]
+            if mode == "flare":         # turned to the camera, only its place and size follow the bone
+                m = m.copy()
+                pivot = np.append(self.model.bones[bone].pivot, 1.0)
+                at = (m @ pivot)[:3]
+                m[:3, :3] = V[:3, :3].T * np.cbrt(abs(np.linalg.det(m[:3, :3])))
+                m[:3, 3] = at - m[:3, :3] @ pivot[:3]
             w = (V @ m @ pts.T).T[:, :3]
             sx = cx + w[:, 0] * px_per_unit
             sy = cy - w[:, 1] * px_per_unit
@@ -94,10 +103,10 @@ class Renderer:
             nn = np.linalg.norm(n)
             if nn < 1e-9:
                 continue
-            shade = mc_light(n / nn)
+            shade = 1.0 if mode in ("glow", "add", "flare") else mc_light(n / nn)
             for tri in ((0, 1, 2), (0, 2, 3)):
                 t = list(tri)
-                self._raster(color, zbuf, sx[t], sy[t], w[t, 2], uv[t], shade)
+                self._raster(color, zbuf, sx[t], sy[t], w[t, 2], uv[t], shade, mode)
         return Image.fromarray(np.clip(color, 0, 255).astype(np.uint8)), mats, V, (cx, cy)
 
     def project(self, V, point, ppu, center):
@@ -143,7 +152,7 @@ class Renderer:
         region = color[y0:y1 + 1, x0:x1 + 1]
         region[inside] = region[inside] * (1 - alpha) + np.array(rgb) * alpha
 
-    def _raster(self, color, zbuf, xs, ys, zs, uv, shade):
+    def _raster(self, color, zbuf, xs, ys, zs, uv, shade, mode=""):
         H, W = zbuf.shape
         x0, x1 = max(int(math.floor(xs.min())), 0), min(int(math.ceil(xs.max())), W - 1)
         y0, y1 = max(int(math.floor(ys.min())), 0), min(int(math.ceil(ys.max())), H - 1)
@@ -166,8 +175,14 @@ class Renderer:
         vi = np.clip(np.floor(v).astype(int), 0, self.th - 1)
         texel = self.tex[vi, ui]
         region_z = zbuf[y0:y1 + 1, x0:x1 + 1]
-        mask = inside & (texel[..., 3] > 25) & (z < region_z)
+        see_through = mode in ("add", "flare", "fade")
+        mask = inside & (texel[..., 3] > (1 if see_through else 25)) & (z < region_z)
         if not mask.any():
+            return
+        if see_through:
+            region_c = color[y0:y1 + 1, x0:x1 + 1]
+            a = texel[..., 3][mask][:, None] / 255
+            region_c[mask] = region_c[mask] * (1 - a if mode == "fade" else 1) + texel[..., :3][mask] * shade * a
             return
         region_z[mask] = z[mask]
         region_c = color[y0:y1 + 1, x0:x1 + 1]

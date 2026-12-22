@@ -36,21 +36,97 @@ public class SiegiusPackTest {
                 assertTrue(mesh.hasBone("orb_tip"));
                 float[] tip = new float[6];
                 assertTrue(clip.samplePosition("orb_tip", 11F / 30, tip));
-                assertEquals(3.03F, tip[Pose.POS], .1F);
-                assertEquals(20.12F, tip[Pose.POS + 1], .1F);
-                assertEquals(-27.29F, tip[Pose.POS + 2], .1F);
+                // the crystal at the release: pushed well forward of him, at the height of his chest or higher
+                assertTrue("forward " + tip[Pose.POS + 2], tip[Pose.POS + 2] < -24 && tip[Pose.POS + 2] > -48);
+                assertTrue("height " + tip[Pose.POS + 1], tip[Pose.POS + 1] > 18 && tip[Pose.POS + 1] < 44);
+                assertTrue("side " + tip[Pose.POS], Math.abs(tip[Pose.POS]) < 16);
+                for (String each : model.clips.clipNames()) {
+                    assertTrue(each, model.clips.clipOrNull(each).samplePosition("orb_tip", 0, tip));
+                }
                 assertFalse(clip.samplePosition("missing", 0, tip));
             }
             int impacts = 0;
             for (AnimEvent e : clip.events) {
-                if (e.type.equals("sound")) { continue; }
+                if (e.type.equals("sound") || e.type.equals("camera_shake")) { continue; }
                 assertEquals(rider ? "hit" : "magic_bolt", e.type);
                 if (rider) { assertEquals("line", e.getString("shape","")); }
                 assertEquals(11F / 30, e.time, .0001F);
                 impacts++;
             }
             assertEquals(1, impacts);
+            float[] spin = model.clips.clipOrNull("idle").spin.get(rider ? "spin" : "crystal");
+            assertNotNull("turns without end", spin);
+            assertTrue(mesh.hasBone(rider ? "spin" : "crystal"));
+            assertTrue("a full turn at least twice a second", !rider || spin[1] >= 720);
+            AnimClip second = model.clips.clipOrNull(rider ? "boar_charge" : "staff_whirl");
+            assertTrue(second.events.stream().anyMatch(e -> e.type.equals("hit")));
+            assertTrue(!rider || second.events.stream().anyMatch(e -> e.type.equals("lunge")));
         }
+    }
+
+    /** The mace keeps turning the same way, without a jump, through a strike begun at any moment. */
+    @Test public void whirlingMaceNeverJumpsOrTurnsBack() throws Exception {
+        Path dir = temp.newFolder().toPath();
+        RigCreatureAssets.installBundled(dir);
+        AnimLibrary clips = RigCreatureAssets.read(dir, false).models.get("mace_rider").clips;
+        AnimClip idle = clips.clipOrNull("idle"), strike = clips.clipOrNull("chain_strike");
+        float fade = .25F, step = 1F / 60;
+        for (float begin = 0; begin < 1; begin += .07F) {
+            Float last = null;
+            for (float at = -.2F; at < strike.length + .3F; at += step) {
+                float time = 100 + begin + at;
+                Pose pose = idle.sample(time, new Pose());
+                idle.turn(pose, time);
+                if (at >= 0 && at <= strike.length) {
+                    idle.meet(strike, pose, at, time, .12F, fade);
+                    pose.blendOnly(strike.sample(at, new Pose()), Math.min(1, at / .12F) * Math.min(1, (strike.length - at) / fade));
+                }
+                float angle = pose.get("spin")[Pose.ROT + 1];
+                if (last != null) {
+                    float moved = ((angle - last) % 360 + 540) % 360 - 180;
+                    assertTrue("begin " + begin + " at " + at + " moved " + moved, moved > -1 && moved < 90);
+                }
+                last = angle;
+            }
+        }
+    }
+
+    @Test public void meetingAngleLiesOnTheTurningSide() {
+        for (float start = -700; start < 700; start += 37) {
+            for (float rate : new float[]{720, -720}) {
+                float in = AnimClip.meeting(start, 40, rate, false), out = AnimClip.meeting(start, 40, rate, true);
+                assertEquals(0, Math.IEEEremainder(in - start, 360), .01);
+                assertEquals(0, Math.IEEEremainder(out - start, 360), .01);
+                assertTrue(rate > 0 ? in <= 40 && in > -320 : in >= 40 && in < 400);
+                assertTrue(rate > 0 ? out >= 40 && out < 400 : out <= 40 && out > -320);
+            }
+        }
+    }
+
+    @Test public void combatScriptsChooseTheAttackByDistance() throws Exception {
+        String world = "var active='', plays=[], now=1000, clears=0, canceled=0, sees=true, distance=2;"
+                + "var target={getX:function(){return distance;},getY:function(){return 64;},getZ:function(){return 0;},getWidth:function(){return .6;},isAlive:function(){return true;}};"
+                + "var npc={getX:function(){return 0;},getY:function(){return 64;},getZ:function(){return 0;},getAttackTarget:function(){return target;},"
+                + "getWorld:function(){return {getTotalTime:function(){return now;}};},canSeeEntity:function(o){return sees;},clearNavigation:function(){clears++;}};"
+                + "Animators={of:function(n){return {getClip:function(){return active;},play:function(v){active=v;plays.push(v);}};}};"
+                + "var e={npc:npc,target:target,setCanceled:function(v){canceled++;}};";
+        javax.script.ScriptEngine mage = script("mysterious_man");
+        mage.eval(world + "meleeAttack(e); meleeAttack(e); active=''; distance=9; meleeAttack(e);");
+        assertEquals("staff_whirl,cast_bolt", mage.eval("plays.join()"));
+        assertEquals("vanilla melee is always cancelled", 3, ((Number) mage.eval("canceled")).intValue());
+        javax.script.ScriptEngine rider = script("mace_rider");
+        rider.eval(world + "tick(e); distance=7; sees=false; tick(e); sees=true; tick(e); active=''; tick(e); now+=119; tick(e); now+=1; tick(e);"
+                + "active=''; distance=3; meleeAttack(e); meleeAttack(e);");
+        assertEquals("boar_charge,boar_charge,chain_strike", rider.eval("plays.join()"));
+    }
+
+    private static javax.script.ScriptEngine script(String pack) throws Exception {
+        javax.script.ScriptEngine engine = new javax.script.ScriptEngineManager().getEngineByName("nashorn");
+        assertNotNull(engine);
+        try (java.io.InputStream in = SiegiusPackTest.class.getResourceAsStream("/assets/customnpcs/rig/creatures/" + pack + "/script.js")) {
+            engine.eval(new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+        return engine;
     }
 
     @Test public void lineHasConstantWidthAndExcludesRear() {

@@ -191,13 +191,19 @@ class Clip:
                 self.tracks[(bone, ch)] = channel_frames(value)
         self.length = float(data.get("animation_length", 1.0))
         self.events = [dict(e) for e in data.get("events", [])]
+        # degrees per second added without end (a whirling weapon); the game takes it from the idle clip
+        self.spin = data.get("spin", {})
 
     def sample(self, t):
+        turned = {bone: [v * t for v in rate] for bone, rate in self.spin.items()}
         if self.loop and self.length > 0:
             t = t % self.length
         out = {}
         for (bone, ch), frames in self.tracks.items():
             out.setdefault(bone, {})[ch] = sample_frames(frames, t)
+        for bone, add in turned.items():
+            rot = out.setdefault(bone, {}).get("rotation", [0, 0, 0])
+            out[bone]["rotation"] = [a + b for a, b in zip(rot, add)]
         return out
 
 
@@ -236,6 +242,7 @@ class Bone:
         r = raw.get("rotation", [0, 0, 0])
         self.bind_rot = np.radians([-r[0], -r[1], r[2]])
         self.cubes = [Cube(c) for c in raw.get("cubes", [])]
+        self.render = raw.get("render", "")     # "", glow, add, flare or fade (GeoMesh.java)
         self.children = []
 
 

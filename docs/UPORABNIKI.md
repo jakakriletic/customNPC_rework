@@ -430,6 +430,11 @@ keyframes in seconds, `easing`, `loop`); they add to and replace the model's by 
 blocks and degrees, measured from the NPC and scaled with its size; `knockback`, `lift`, `effect`, `fire`; only enemies by faction), `sound`
 (`minecraft:...` or a built-in `troll.roar`), `lunge` (`forward`, `up`), `heal` (`amount`),
 and `camera_shake` (`strength` in degrees, `radius` in blocks, `duration` in seconds).
+Two optional keys add light and endless motion. In `model.geo.json` a bone may have `"render"`:
+`glow` (full bright in the dark), `add` (full bright, added to what is behind it: magic trails),
+`flare` (as `add`, always turned to the camera: a halo) or `fade` (see-through: motion blur).
+In `animations.json` the idle clip may have `"spin": {"bone": [x, y, z]}` in degrees per second;
+the bone keeps turning through walking and attacks without a jump.
 Camera shake fades over time and with distance from `forward`/`side` at the point of impact. Every
 event also calls the script hook `animationEvent` (`event.type`, `event.data` = the event's JSON),
 plus `animationStart` and `animationEnd`.
@@ -505,6 +510,17 @@ Since 13. 12. he is 4.7 blocks tall and the swing ends with the log lying on the
 front of him. An older copy in `customnpcs/creatures/behemoth` is not replaced by a new JAR:
 delete that folder (with the server stopped) to get the new model.
 [Reference and verification](meritve/2026-12-12-behemoth.md).
+
+**Mysterious Man and Mace Rider (Siegius).** `/rwcreature spawn mysterious_man` and
+`/rwcreature spawn mace_rider` (or `/rwcreature egg …`). The Mysterious Man casts a glowing blue
+ball from his staff at up to 16 blocks: it follows its target, bursts on contact or on a wall and
+deals half damage to enemies within 2.2 blocks. Enemies closer than about 3 blocks are thrown back
+by a whirl of the staff. The Mace Rider whirls his chain mace over his head all the time, strikes in
+a line up close, and from 5 to 9 blocks away charges with the boar's tusks (at most every 6 seconds).
+The choice of attack is in each pack's `script.js`. NPCs placed before 22. 12. get the new look but
+keep their saved script, so spawn new ones for the new attacks. As with Behemoth, an older copy in
+`customnpcs/creatures` is not replaced by a new JAR.
+[Pictures and verification](meritve/2026-12-13-siegius.md).
 
 ## 4. Java NPC scripts
 

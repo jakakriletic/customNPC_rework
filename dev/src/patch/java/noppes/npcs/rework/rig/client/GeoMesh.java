@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
@@ -29,6 +30,11 @@ import org.lwjgl.opengl.GL11;
  * The maths matches tools/anim/rig.py and render.py exactly ("Gecko space":
  * Bedrock x mirrored, the model faces -Z, its right hand is at +X), so the
  * preview pictures show what the game draws.  Units are model pixels.
+ *
+ * <p>A bone may carry {@code "render"}: {@code glow} full bright (a crystal, eyes); {@code add} full bright
+ * and added to the picture behind it (a magic trail); {@code flare} as add, but always turned to the camera
+ * (a halo); {@code fade} see-through in ordinary light (motion blur). The see-through ones are drawn after
+ * all solid bones. Without the key a bone is drawn as before.
  */
 @SideOnly(Side.CLIENT)
 public final class GeoMesh {
@@ -46,6 +52,9 @@ public final class GeoMesh {
 
     private final List<Bone> roots = new ArrayList<>();
     private final Map<String, Bone> bones = new HashMap<>();
+    private static final int SOLID = 0, GLOW = 1, FADE = 2, ADD = 3, FLARE = 4;
+    private static final java.nio.FloatBuffer MATRIX = GLAllocation.createDirectFloatBuffer(16);
+    private boolean seeThrough;
 
     public GeoMesh(ResourceLocation location) {
         this(read(location));
@@ -67,6 +76,7 @@ public final class GeoMesh {
             if (parent != null) parent.children.add(bone);
             else roots.add(bone);
         }
+        for (Bone root : roots) seeThrough |= root.findSeeThrough();
     }
 
     private static JsonObject read(ResourceLocation location) {
@@ -107,7 +117,27 @@ public final class GeoMesh {
     /** Draws the model in the current GL frame (model pixels, Y up, facing -Z). */
     public void render(Pose pose) {
         Tessellator tessellator = Tessellator.getInstance();
-        for (Bone root : roots) root.render(pose, tessellator);
+        for (Bone root : roots) root.render(pose, tessellator, false);
+        if (!seeThrough) return;
+        GlStateManager.enableBlend();
+        GlStateManager.depthMask(false);
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.004F);
+        for (Bone root : roots) root.render(pose, tessellator, true);
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
+        GlStateManager.depthMask(true);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager.disableBlend();
+    }
+
+    private static int mode(JsonObject bone) {
+        String name = bone.has("render") ? bone.get("render").getAsString() : "";
+        switch (name) {
+            case "glow": return GLOW;
+            case "fade": return FADE;
+            case "add": return ADD;
+            case "flare": return FLARE;
+            default: return SOLID;
+        }
     }
 
     private static float[] vec(JsonObject o, String key, float x, float y, float z) {
@@ -126,9 +156,12 @@ public final class GeoMesh {
         final List<Bone> children = new ArrayList<>();
         final float[] quads;     // per vertex: x y z u v nx ny nz
         private int displayList = -1;   // compiled on first draw, like vanilla ModelRenderer
+        final int mode;
+        private boolean leadsToSeeThrough;  // this bone or one below it is drawn in the second pass
 
         Bone(JsonObject json, float texW, float texH) {
             name = json.get("name").getAsString();
+            mode = mode(json);
             parent = json.has("parent") ? json.get("parent").getAsString() : null;
             float[] p = vec(json, "pivot", 0, 0, 0);
             pivot = new float[]{-p[0], p[1], p[2]};
@@ -223,8 +256,42 @@ public final class GeoMesh {
             return new float[]{a[0] - b[0], a[1] - b[1], a[2] - b[2]};
         }
 
-        void render(Pose pose, Tessellator tessellator) {
-            if (Pose.isProp(name) && (!pose.has(name) || pose.get(name)[Pose.SCALE] < 0.01F)) return;
+        boolean findSeeThrough() {
+            leadsToSeeThrough = mode >= FADE && quads.length > 0;
+            for (Bone child : children) leadsToSeeThrough |= child.findSeeThrough();
+            return leadsToSeeThrough;
+        }
+
+        private void drawList(boolean second) {
+            if (mode == SOLID || mode == FADE) {
+                if (second) GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+                GlStateManager.callList(displayList);
+                return;
+            }
+            float x = OpenGlHelper.lastBrightnessX, y = OpenGlHelper.lastBrightnessY;
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
+            GlStateManager.disableLighting();
+            if (second) GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
+            if (mode == FLARE) {
+                // keep the place and the size, drop the turning: the picture faces the camera
+                GlStateManager.translate(pivot[0], pivot[1], pivot[2]);
+                MATRIX.clear();
+                GlStateManager.getFloat(GL11.GL_MODELVIEW_MATRIX, MATRIX);
+                float a = MATRIX.get(0), b = MATRIX.get(1), c = MATRIX.get(2);
+                float size = (float) Math.sqrt(a * a + b * b + c * c);
+                for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) MATRIX.put(i * 4 + j, i == j ? size : 0);
+                GL11.glLoadMatrix(MATRIX);
+                GlStateManager.translate(-pivot[0], -pivot[1], -pivot[2]);
+            }
+            GlStateManager.callList(displayList);
+            GlStateManager.enableLighting();
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, x, y);
+        }
+
+        void render(Pose pose, Tessellator tessellator, boolean second) {
+            if (second && !leadsToSeeThrough) return;
+            if ((Pose.isProp(name) || mode >= FADE) && pose.get(name)[Pose.SCALE] < 0.01F) return;
+            if (Pose.isProp(name) && !pose.has(name)) return;
             float[] ch = pose.get(name);
             GlStateManager.pushMatrix();
             // Same order as rig.py: T(position) T(pivot) Rz Ry Rx S T(-pivot).
@@ -240,16 +307,23 @@ public final class GeoMesh {
                 GlStateManager.scale(ch[Pose.SCALE], ch[Pose.SCALE + 1], ch[Pose.SCALE + 2]);
             }
             GlStateManager.translate(-pivot[0], -pivot[1], -pivot[2]);
-            if (quads.length > 0) {
+            boolean drawn = quads.length > 0 && second == mode >= FADE;
+            if (drawn) {
                 if (displayList < 0) {
                     displayList = GLAllocation.generateDisplayLists(1);
                     GlStateManager.glNewList(displayList, GL11.GL_COMPILE);
                     draw(tessellator);
                     GlStateManager.glEndList();
                 }
-                GlStateManager.callList(displayList);
+                if (mode == FLARE) {
+                    GlStateManager.pushMatrix();
+                    drawList(second);
+                    GlStateManager.popMatrix();
+                } else {
+                    drawList(second);
+                }
             }
-            for (Bone child : children) child.render(pose, tessellator);
+            for (Bone child : children) child.render(pose, tessellator, second);
             GlStateManager.popMatrix();
         }
     }

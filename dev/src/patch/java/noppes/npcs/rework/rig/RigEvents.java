@@ -68,7 +68,7 @@ public final class RigEvents {
                 || npc.getDistance(target) > event.getFloat("radius", 16) + target.width / 2) { return; }
         if (npc instanceof EntitySiegius) {
             // a visible blue ball that flies to the target and hurts it on contact
-            ((EntitySiegius) npc).launchOrb(target, npc.stats.melee.getStrength(), event.time);
+            ((EntitySiegius) npc).launchOrb(target, npc.stats.melee.getStrength(), event.time, event.getFloat("splash", 0));
             return;
         }
         if (npc.world instanceof net.minecraft.world.WorldServer) {

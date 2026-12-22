@@ -65,6 +65,19 @@ public final class RigNet {
     /** Camera-only impulse. Old clients ignore this reserved entity id. */
     public static final int CAMERA_SHAKE = -2;
 
+    /** A magic ball leaves its caster: the text is {@link MagicOrb#encode}. Old clients ignore this id. */
+    public static final int ORB = -3;
+
+    static void sendOrb(EntityNPCInterface caster, String flight) {
+        if (channel == null || !(caster.world instanceof WorldServer)) { return; }
+        byte[] data = encode(ORB, flight, 0, 0, 0);
+        for (EntityPlayer p : ((WorldServer) caster.world).getEntityTracker().getTrackingPlayers(caster)) {
+            if (p instanceof EntityPlayerMP) {
+                channel.sendTo(new FMLProxyPacket(new PacketBuffer(Unpooled.wrappedBuffer(data)), CHANNEL), (EntityPlayerMP) p);
+            }
+        }
+    }
+
     static void sendShake(EntityNPCInterface npc, AnimEvent event) {
         if (channel == null || !(npc.world instanceof WorldServer)) { return; }
         float radius = event.getFloat("radius", 12);

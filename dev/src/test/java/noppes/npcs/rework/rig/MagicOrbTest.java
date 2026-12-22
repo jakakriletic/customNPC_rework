@@ -24,4 +24,16 @@ public class MagicOrbTest {
         orb.step(0.7, 0, 10);
         assertTrue(orb.z > 0.6);
     }
+
+    @Test public void flightMessageFitsAndSurvivesTheWire() {
+        String far = MagicOrb.encode(Integer.MAX_VALUE, Integer.MIN_VALUE, -29999999.994, 255.5, 29999999.99);
+        assertTrue(far, far.length() <= 64);
+        double[] m = MagicOrb.decode(far);
+        assertEquals(Integer.MAX_VALUE, (int) m[0]);
+        assertEquals(Integer.MIN_VALUE, (int) m[1]);
+        assertEquals(-29999999.99, m[2], .011);
+        assertEquals(255.5, m[3], .006);
+        assertEquals(29999999.99, m[4], .006);
+        for (String bad : new String[]{null, "", "1,2,3", "1,2,3,4,x", "1,2,3,4,5,6"}) { assertNull(bad, MagicOrb.decode(bad)); }
+    }
 }

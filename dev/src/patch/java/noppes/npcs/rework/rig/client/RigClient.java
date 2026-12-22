@@ -60,6 +60,7 @@ public final class RigClient {
         if (RigNet.channel() != null) { RigNet.channel().register(l); }
         MinecraftForge.EVENT_BUS.register(l);
         RigCreatureClient.install();
+        RigOrbs.install();
     }
 
     public static final class Listener {
@@ -80,6 +81,7 @@ public final class RigClient {
             mc.addScheduledTask(() -> {
                 if ((Integer) m[0] == RigNet.RELOAD) { RigModels.reload(); return; }
                 if (mc.world == null) { return; }
+                if ((Integer) m[0] == RigNet.ORB) { RigOrbs.accept(mc.world, (String) m[1]); return; }
                 if ((Integer) m[0] == RigNet.CAMERA_SHAKE) {
                     int amplitude = (Integer) m[2], ticks = (Integer) m[3];
                     if (mc.player == null || !Integer.toString(mc.player.dimension).equals(m[1])
@@ -269,6 +271,7 @@ public final class RigClient {
             float t = walk.stride > 0 ? limbSwing / 4F / walk.stride * walk.length : time;
             pose.blend(walk.sample(t, new Pose()), walkWeight);
         }
+        if (idle != null) { idle.turn(pose, time); }
         float actionWeight = 0;
         Pose props = null;
         if (npc.deathTime > 0) {
@@ -276,6 +279,7 @@ public final class RigClient {
             if (death != null) {
                 float t = Math.min(death.length, (npc.deathTime - 1 + partial) / 20F);
                 actionWeight = Math.min(1, (npc.deathTime + partial) / 2F);
+                if (idle != null) { idle.meet(death, pose, t, time, .1F, 0); }
                 pose.blend(death.sample(t, new Pose()), actionWeight);
             }
         } else if (player.playing()) {
@@ -286,6 +290,7 @@ public final class RigClient {
                 actionWeight = MathHelper.clamp(Math.min(1, t / in) * Math.min(1, (clip.length - t) / FADE_OUT), 0, 1);
                 if (clip.loop) { actionWeight = Math.min(1, t / in); }
                 Pose action = clip.sample(t, new Pose());
+                if (idle != null) { idle.meet(clip, pose, t, time, in, clip.loop ? 0 : FADE_OUT); }
                 pose.blendOnly(action, actionWeight);
                 props = action;
             }

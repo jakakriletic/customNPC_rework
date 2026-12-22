@@ -2,6 +2,11 @@
 
 ## v2 development
 
+- The Siegius Mysterious Man and Mace Rider are remade: new models, textures and animations,
+  a glowing magic ball with a burst and splash damage, a staff whirl, and a boar charge.
+  Rig packs gain the bone key `render` (`glow`, `add`, `flare`, `fade`) and the idle clip key `spin`.
+  [Pictures and verification](meritve/2026-12-13-siegius.md).
+
 - M4.11.0 research is complete: flat-ground diagonals require changes to both
   neighbours and search costs. M4.11 remains unimplemented; runtime behaviour and
   defaults are unchanged. [Implementation contract](raziskave/M4.11.0-kopenske-diagonale.md).

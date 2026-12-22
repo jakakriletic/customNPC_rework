@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**22. 12. — Siegius v4.** Mysterious Man in Mace Rider na novo po izvirnih risbah: modela, teksture, vse
+animacije. Žareč kristal in oči, sledi zamahov, svetleča krogla z eksplozijo (pol škode sosedom, zid jo ustavi),
+sunek s palico od blizu, nalet merjasca s 5–9 blokov, mlatilo se vrti brez preskoka. Novo v formatu rigov:
+`render` in `spin`. Preverjeno v pravem klientu (10/10, slike) in na strežniku; nameščeno (`e73c56bd…`, brez nesprejetega M4.11.1). [Meritev](meritve/2026-12-13-siegius.md).
+
 **14. 12. — Elzina vojska: škratje z rokami in nogami, statsi, ledeni jezdec.** LOTR kože škratov (64×64 z
 brado spodaj) dobijo levo roko/nogo, brada ne leži več na prekrivni plasti. Tab 11: hitrost 3, HP 80–250,
 melee 5–12, strelci 10–15 (po vojskah tabov 4/6). Winter Rider: Ice Uruk Battleaxe na novem

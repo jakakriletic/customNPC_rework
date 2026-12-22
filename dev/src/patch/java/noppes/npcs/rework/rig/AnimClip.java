@@ -21,6 +21,11 @@ public final class AnimClip {
     public final float stride;
     public final List<AnimEvent> events;
     private final List<Track> tracks = new ArrayList<>();
+    /**
+     * Bones that turn without end: degrees per second (x, y, z). Taken from the idle clip and driven by the
+     * NPC's age alone, so walking, a changed speed or a new clip never makes a whirling weapon jump.
+     */
+    public final Map<String, float[]> spin;
 
     AnimClip(String name, JsonObject json) {
         this.name = name;
@@ -33,6 +38,18 @@ public final class AnimClip {
         }
         list.sort((a, b) -> Float.compare(a.time, b.time));
         this.events = Collections.unmodifiableList(list);
+        Map<String, float[]> turning = new java.util.LinkedHashMap<>();
+        if (json.has("spin")) {
+            for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("spin").entrySet()) {
+                float[] rate = new float[3];
+                for (int i = 0; i < 3; i++) {
+                    rate[i] = e.getValue().getAsJsonArray().get(i).getAsFloat();
+                    if (!(Math.abs(rate[i]) <= 7200)) throw new IllegalArgumentException("spin of " + e.getKey());
+                }
+                turning.put(e.getKey(), rate);
+            }
+        }
+        this.spin = Collections.unmodifiableMap(turning);
         if (json.has("bones")) {
             for (Map.Entry<String, JsonElement> bone : json.getAsJsonObject("bones").entrySet()) {
                 for (Map.Entry<String, JsonElement> ch : bone.getValue().getAsJsonObject().entrySet()) {
@@ -64,6 +81,65 @@ public final class AnimClip {
         }
         for (Track track : tracks) track.sample(t, out.edit(track.bone));
         return out;
+    }
+
+    boolean rotates(String bone) {
+        for (Track track : tracks) {
+            if (track.offset == Pose.ROT && track.bone.equals(bone)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Adds the endless turning of this (idle) clip to a pose. time: the NPC's age in seconds.
+     */
+    public void turn(Pose pose, float time) {
+        for (Map.Entry<String, float[]> e : spin.entrySet()) {
+            float[] v = pose.edit(e.getKey());
+            for (int i = 0; i < 3; i++) v[Pose.ROT + i] += angle(e.getValue()[i], time);
+        }
+    }
+
+    /**
+     * Before an action clip is laid over the pose: a turning bone that the action also turns is given an
+     * equal angle from which the fade goes on in the turning direction, both into the action and out of it.
+     * at: seconds into the action, time: the NPC's age in seconds, fadeIn and fadeOut: lengths of the fades.
+     */
+    public void meet(AnimClip action, Pose pose, float at, float time, float fadeIn, float fadeOut) {
+        if (spin.isEmpty()) return;
+        Pose target = null;
+        for (Map.Entry<String, float[]> e : spin.entrySet()) {
+            if (!action.rotates(e.getKey())) continue;
+            if (target == null) target = new Pose();
+            boolean leaving = at > action.length - fadeOut;
+            float from = leaving ? action.length - fadeOut : 0;
+            target.bones.clear();
+            action.sample(leaving ? action.length : 0, target);
+            for (int i = 0; i < 3; i++) {
+                float rate = e.getValue()[i];
+                if (rate == 0) continue;
+                float goal = target.get(e.getKey())[Pose.ROT + i];
+                float start = angle(rate, time - at + from);
+                // it goes on turning while it fades in, so it has to start that much farther back
+                float lead = leaving ? 0 : rate * fadeIn;
+                pose.edit(e.getKey())[Pose.ROT + i] = meeting(start, goal - lead, rate, leaving) + rate * (at - from);
+            }
+        }
+    }
+
+    /** start plus whole turns: just behind goal (arriving) or just ahead of it (leaving), seen along rate. */
+    static float meeting(float start, float goal, float rate, boolean leaving) {
+        float ahead = (start - goal) % 360;
+        if (rate > 0 != leaving) {
+            if (ahead > 0) ahead -= 360;    // turning up into it, or turning down out of it
+        } else if (ahead < 0) {
+            ahead += 360;
+        }
+        return goal + ahead;
+    }
+
+    private static float angle(float rate, float time) {
+        return (float) ((double) rate * time % 360);
     }
 
     /** Sample one baked root-space marker without allocating a complete pose on the server. */
@@ -132,8 +208,11 @@ public final class AnimClip {
             if (t <= times[0]) v = values[0];
             else if (t >= times[n - 1]) v = values[n - 1];
             else {
-                int i = 1;
-                while (times[i] < t) i++;
+                int low = 0, i = n - 1;     // the first key at or after t
+                while (i - low > 1) {
+                    int mid = (low + i) >>> 1;
+                    if (times[mid] < t) low = mid; else i = mid;
+                }
                 float span = times[i] - times[i - 1];
                 float k = span <= 0 ? 1 : Easing.apply(easing[i], (t - times[i - 1]) / span);
                 float[] a = values[i - 1], b = values[i];

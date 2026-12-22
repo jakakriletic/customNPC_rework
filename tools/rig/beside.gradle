@@ -1,0 +1,21 @@
+// gradlew runClient -I tools/rig/beside.gradle: the game window opens beside the screen, so an automatic
+// check does not cover what the owner is doing. The picture is drawn to a framebuffer as usual.
+allprojects { afterEvaluate {
+    def run = tasks.findByName('runClient')
+    if (run == null) { return }
+    run.doFirst {
+        def dir = file("$buildDir/beside")
+        dir.mkdirs()
+        new File(dir, 'Beside.java').text = '''public final class Beside {
+    public static void main(String[] a) throws Exception {
+        org.lwjgl.opengl.Display.setLocation(-12000, 100);
+        Class.forName(a[0]).getMethod("main", String[].class).invoke(null, (Object) java.util.Arrays.copyOfRange(a, 1, a.length));
+    }
+}'''
+        ant.javac(srcdir: dir, destdir: dir, classpath: run.classpath.asPath, includeantruntime: false)
+        run.classpath += files(dir)
+        run.args = [run.main] + run.args + ['--width', '1280', '--height', '720']
+        run.main = 'Beside'
+        run.systemProperty 'org.lwjgl.librarypath', new File(gradle.gradleUserHomeDir, 'caches/minecraft/net/minecraft/natives/1.12.2').absolutePath
+    }
+} }
