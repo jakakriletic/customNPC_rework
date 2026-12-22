@@ -117,8 +117,10 @@ def inside(poly, x, y):
 
 
 class Kit:
-    def __init__(self, key, width=256, skin=False):
-        self.key, self.width = key, width
+    def __init__(self, key, width=256, skin=False, scale=1):
+        """scale: the drawing is enlarged so many times when saved (a giant drawn at a man's size keeps
+        the calm big texels of a man)."""
+        self.key, self.width, self.scale = key, width, scale
         self.bones, self.index = [], {}
         self.jobs = []
         self.skin = np.zeros((64, 64, 4), np.uint8) if skin else None
@@ -273,6 +275,10 @@ class Kit:
         if self.skin is not None:
             tex[:64, :64] = self.skin
         for b in self.bones:
+            for part in [b] + b["cubes"]:
+                for what in ("pivot", "origin", "size"):
+                    if what in part:
+                        part[what] = [round(v * self.scale, 3) for v in part[what]]
             if not b["cubes"]:
                 del b["cubes"]
         geo = {"format_version": "1.12.0", "minecraft:geometry": [{

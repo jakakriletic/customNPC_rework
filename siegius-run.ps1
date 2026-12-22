@@ -1,7 +1,7 @@
-# Siegius Mysterious Man and Mace Rider in a real integrated dev client, isolated run directory
+# Siegius Mysterious Man and Mace Rider (-What behemoth: the Behemoth) in a real integrated dev client, isolated run directory
 # (.overnight/siegius/run-<time>), window beside the screen and silent. Pictures and proof go to -Out.
 # Functional check with pictures, not a timing run.
-param([string]$Out = (Join-Path $PSScriptRoot '.overnight/siegius'), [int]$Seconds = 420,
+param([string]$Out = (Join-Path $PSScriptRoot '.overnight/siegius'), [int]$Seconds = 420, [ValidateSet('pair','behemoth')][string]$What = 'pair',
       [string]$BaseConfig = (Join-Path $PSScriptRoot 'dev/run/config'), [string]$Jdk = (Join-Path $PSScriptRoot '.tools/jdk8'))
 $ErrorActionPreference = 'Stop'
 $work = Join-Path $PSScriptRoot ('.overnight/siegius/run-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss'))
@@ -14,7 +14,7 @@ Set-Content -LiteralPath (Join-Path $work 'options.txt') -Encoding ascii -Value 
     'fov:0.0', 'maxFps:60', 'enableVsync:false', 'guiScale:2', 'renderDistance:8', 'tutorialStep:none', 'particles:0')
 $job = Join-Path $work 'siegius.job'
 $proof = Join-Path $Out 'proof.json'
-[IO.File]::WriteAllLines($job, @('siegius=1', ('out=' + $proof.Replace('\', '/'))))
+[IO.File]::WriteAllLines($job, @('siegius=1', ('what=' + $What), ('out=' + $proof.Replace('\', '/'))))
 Remove-Item -LiteralPath $proof -ErrorAction SilentlyContinue
 $log = Join-Path $work 'client.log'
 $env:JAVA_HOME = $Jdk

@@ -35,7 +35,7 @@ import noppes.npcs.rework.rig.client.RigClient;
 import noppes.npcs.rework.rig.client.RigOrbs;
 
 /**
- * Siegius pair in a real integrated client: the Mysterious Man and the Mace Rider at rest, by night, in each
+ * Siegius pair (or, with {@code what=behemoth}, the Behemoth) in a real integrated client: the Mysterious Man and the Mace Rider at rest, by night, in each
  * attack and dying, with pictures; the ball hurts its target, its neighbours less and nobody behind a wall;
  * both fight on their own by their scripts. Explicit functional job ({@code siegius=1}), never a timing run.
  */
@@ -60,7 +60,8 @@ public final class SiegiusHarness {
     private SiegiusHarness(Properties job) {
         this.job = job;
         out = new File(job.getProperty("out"));
-        plan();
+        world0();
+        if ("behemoth".equals(job.getProperty("what"))) { giant(); } else { plan(); }
     }
 
     static boolean installIfRequested(String path) throws Exception {
@@ -180,7 +181,7 @@ public final class SiegiusHarness {
 
     private final EntityLivingBase[] target = new EntityLivingBase[1];
 
-    private void plan() {
+    private void world0() {
         step(() -> {
             if (!(mc.currentScreen instanceof GuiMainMenu)) { return false; }
             mc.gameSettings.pauseOnLostFocus = false;
@@ -194,6 +195,9 @@ public final class SiegiusHarness {
         command("gamerule doMobSpawning false", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "time set 5000",
                 "weather clear 100000", "setworldspawn 0 4 0", "tp @a 0 5 2 0 5", "kill @e[type=!player]");
         pause(20);
+    }
+
+    private void plan() {
         server(() -> { mage = spawn("mysterious_man", -2.2, 8, 180, false); rider = spawn("mace_rider", 2.6, 8, 180, false); });
         camera(0, 4.4, 2.6, 0, 4);
         pause(60);
@@ -280,6 +284,60 @@ public final class SiegiusHarness {
         pause(30);
         server(() -> { mage.attackEntityFrom(DamageSource.OUT_OF_WORLD, 1e6F); rider.attackEntityFrom(DamageSource.OUT_OF_WORLD, 1e6F); });
         for (int i = 1; i <= 5; i++) { pause(7); shot("death-" + i); }
+    }
+
+    /** The Behemoth at rest, by night, walking, both attacks, a fight of his own, his death ({@code what=behemoth}). */
+    private void giant() {
+        server(() -> { rider = spawn("behemoth", 0, 12, 180, false); });
+        camera(0, 5.4, 4.2, 0, 2);
+        pause(60);
+        check("client-mesh", () -> {
+            Entity e = mc.world.getEntityByID(rider.getEntityId());
+            return e instanceof EntitySiegius && RigClient.active((EntitySiegius) e) ? "yes" : "!no";
+        });
+        shot("giant-front");
+        camera(-5.4, 6.4, 6.2, -44, 8); shot("giant-right");
+        camera(5.6, 6.4, 6.4, 45, 8); shot("giant-left");
+        camera(4.0, 6.6, 18.4, 148, 8); shot("giant-back");
+        camera(-1.2, 6.2, 8.2, -18, -2); shot("giant-face");
+        command("time set 18000");
+        camera(0, 5.4, 4.2, 0, 2); pause(20); shot("giant-night");
+        command("time set 5000");
+        // the swing: one in front, one behind him
+        server(() -> { near = dummy(0, 7); beside = dummy(0, 15.5); target[0] = near; });
+        camera(-11, 6.8, 7.5, -80, 10);
+        act(() -> rider, "log_swing", target, "swing", 5, 8, 9, 10, 11, 12, 14, 19);
+        check("swing-damage", () -> (lost(near) > 0 && lost(beside) == 0 ? "" : "!") + "front -" + lost(near) + " behind -" + lost(beside));
+        server(() -> { near.setDead(); beside.setDead(); near = dummy(0, 8.4); beside = dummy(-.8, 15.5); target[0] = near; });
+        camera(-8.5, 9.4, 5.0, -52, 28);
+        act(() -> rider, "log_slam", target, "slam", 8, 10, 12, 13, 14, 15, 17, 20);
+        check("slam-damage", () -> (lost(near) > 0 && lost(beside) > 0 ? "" : "!") + "front -" + lost(near) + " behind -" + lost(beside));
+        // on his own: he walks up, swings, and slams once the second one stands behind him
+        server(() -> {
+            near.setDead(); beside.setDead(); rider.setDead();
+            rider = spawn("behemoth", 0, 12, 180, true); near = dummy(0, 2); beside = null;
+        });
+        camera(-9, 6.2, 5.5, -70, 7);
+        int[] ticks = new int[1];
+        step(() -> {
+            if (!rider.rwRigPlayer.clip().isEmpty()) { riderClips.add(rider.rwRigPlayer.clip()); }
+            if (ticks[0] > 20 && ticks[0] <= 50 && ticks[0] % 5 == 0) { save("giant-walk-" + ticks[0]); }
+            return ++ticks[0] > 200 && lost(near) > 0 && rider.rwRigPlayer.clip().isEmpty() || ticks[0] > 600;
+        });
+        check("walks-up-and-swings", () -> (riderClips.contains("log_swing") && !riderClips.contains("log_slam") && lost(near) > 0 ? "" : "!")
+                + riderClips + " -" + lost(near) + " distance " + rider.getDistance(near));
+        server(() -> { beside = dummy(rider.posX + .6, rider.posZ + 2.4); beside.setAttackTarget(rider); });
+        step(() -> { ticks[0] = 0; return true; });
+        step(() -> {
+            if (!rider.rwRigPlayer.clip().isEmpty()) { riderClips.add(rider.rwRigPlayer.clip()); }
+            return ++ticks[0] > 40 && lost(beside) > 0 || ticks[0] > 200;
+        });
+        check("slams-when-surrounded", () -> (riderClips.contains("log_slam") && lost(beside) > 0 ? "" : "!") + riderClips + " behind -" + lost(beside));
+        server(() -> { near.setDead(); beside.setDead(); rider.setDead(); rider = spawn("behemoth", 0, 12, 180, false); });
+        camera(-6.5, 8.0, 5.0, -48, 20);
+        pause(30);
+        server(() -> rider.attackEntityFrom(DamageSource.OUT_OF_WORLD, 1e6F));
+        for (int i = 1; i <= 7; i++) { pause(3); shot("giant-death-" + i); }
     }
 
     @SubscribeEvent

@@ -498,17 +498,17 @@ It uses normal faction rules. To preview the slam as an operator, run
 `/rwrig play Logbreaker log_slam`. Nearby players feel the impact even when they take no damage.
 The shake lasts about 0.65 seconds, fading to zero at 16 blocks from the end of the log.
 
-**Behemoth (Siegius).** `/rwcreature spawn behemoth` places the Gallic giant with a slotted
-mask, brown beard, leather shoulders, blue markings and a bound log. The 3D model and
-`log_swing` follow the original game's five attack drawings; this is a 3D reconstruction
-of its 2D art. New NPCs start with 500 HP, 50 melee strength and slow walking. The swing
-hits enemies in a forward arc once, with faction filtering and camera shake. Its script
-preserves subsequent stat edits and does not heal on reload. `RwAnimCore=1` and
-`EnableScripting=true` are required. The server installs the bundled pack on first start;
-existing creature folders are preserved. Preview: `/rwrig play Behemoth log_swing`.
-Since 13. 12. he is 4.7 blocks tall and the swing ends with the log lying on the ground in
-front of him. An older copy in `customnpcs/creatures/behemoth` is not replaced by a new JAR:
-delete that folder (with the server stopped) to get the new model.
+**Behemoth (Siegius).** `/rwcreature spawn behemoth` (or `/rwcreature egg behemoth`) places the
+Gallic giant: 4.7 blocks tall, iron mask with glowing eyes, red-brown beard, a painted tree trunk on
+his shoulder. New NPCs start with 500 HP, 50 melee strength and slow walking; later stat edits are kept
+and a reload does not heal him. He has two attacks, both with faction filtering and camera shake:
+`log_swing` smashes the log down in front of him (arc of 6.9 blocks), and `log_slam` rams it into the
+ground, which hurts (60 %) and throws back everyone within 5.2 blocks. His `script.js` chooses the slam
+when at least two enemies (his target, whoever attacks him, players of a hostile faction) are within
+5 blocks and one of them is beside or behind him, at most every 7 seconds. `RwAnimCore=1` is required; preview with `/rwrig play Behemoth log_slam`. NPCs placed before
+22. 12. get the new look but keep their saved script and only swing. An older copy in
+`customnpcs/creatures/behemoth` is not replaced by a new JAR: delete that folder (with the server
+stopped) to get the new model.
 [Reference and verification](meritve/2026-12-12-behemoth.md).
 
 **Mysterious Man and Mace Rider (Siegius).** `/rwcreature spawn mysterious_man` and

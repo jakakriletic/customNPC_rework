@@ -32,7 +32,7 @@ public class BehemothPackTest {
             RigModels.Model model = snapshot.models.get("behemoth");
             assertNotNull(model);
             assertTrue(model.errors.toString(), model.errors.isEmpty());
-            for (String role : new String[]{"idle", "walk", "hurt", "death", "log_swing"}) {
+            for (String role : new String[]{"idle", "walk", "hurt", "death", "log_swing", "log_slam"}) {
                 assertTrue(role, model.clips.has(role));
             }
             JsonObject geo = new JsonParser().parse(new String(model.geometry, StandardCharsets.UTF_8))
@@ -55,6 +55,12 @@ public class BehemothPackTest {
             for (float t = 0; t <= swing.length; t += 0.025F) {
                 assertEquals("the log never disappears", 1, swing.sample(t, new Pose()).get("held_log")[Pose.SCALE], 0);
             }
+            AnimClip slam = model.clips.clipOrNull("log_slam");
+            hits = 0;
+            for (AnimEvent e : slam.events) {
+                if (e.type.equals("hit")) { hits++; assertEquals("circle", e.getString("shape", "")); }
+            }
+            assertEquals("one shock wave", 1, hits);
             Path config = root.resolve("creatures/behemoth/creature.json");
             String own = "{\"name\":\"My Behemoth\"}";
             Files.write(config, own.getBytes(StandardCharsets.UTF_8));
@@ -76,13 +82,19 @@ public class BehemothPackTest {
         try (InputStream in = resource("script.js")) {
             engine.eval(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
-        engine.eval("var health=0, strength=0, speed=0, initialized=false, active='', plays=0, clears=0, canceled=false;"
+        // the NPC looks along +z; foe(id, x, z) is a mob that attacks it
+        engine.eval("var near=[], now=0; var world={getTotalTime:function(){return now;},getNearbyEntities:function(p,r,t){return near;}};"
+                + "function foe(id,x,z){return {getX:function(){return x;},getZ:function(){return z;},isAlive:function(){return true;},"
+                + "getType:function(){return 3;},getUUID:function(){return id;},getAttackTarget:function(){return npc;}};}"
+                + "var health=0, strength=0, speed=0, initialized=false, active='', plays=0, clears=0, canceled=false;"
                 + "var melee={setStrength:function(v){strength=v;},setRange:function(v){},setDelay:function(v){}};"
                 + "var stats={setMaxHealth:function(v){},getMelee:function(){return melee;}};"
                 + "var npc={getStats:function(){return stats;},setHealth:function(v){health=v;},"
                 + "getDisplay:function(){return {setTitle:function(v){}};},"
                 + "getAi:function(){return {setWalkingSpeed:function(v){speed=v;}};},"
                 + "getStoreddata:function(){return {has:function(k){return initialized;},put:function(k,v){initialized=true;}};},"
+                + "getWorld:function(){return world;},getPos:function(){return null;},getX:function(){return 0;},getZ:function(){return 0;},"
+                + "getRotation:function(){return 0;},getUUID:function(){return 'me';},getAttackTarget:function(){return near[0];},"
                 + "updateClient:function(){},clearNavigation:function(){clears++;}};"
                 + "Animators={of:function(n){return {getClip:function(){return active;},play:function(v){active=v;plays++;}};}};"
                 + "var e={npc:npc,setCanceled:function(v){canceled=v;}}; init(e);");
@@ -99,5 +111,16 @@ public class BehemothPackTest {
         assertEquals(2, ((Number) engine.eval("clears")).intValue());
         engine.eval("active=''; meleeAttack(e);");
         assertEquals(2, ((Number) engine.eval("plays")).intValue());
+        assertEquals("alone: the swing", "log_swing", engine.eval("active"));
+        engine.eval("near=[foe('a',0,3), foe('b',1,3)]; active=''; meleeAttack(e);");
+        assertEquals("both in front: the swing", "log_swing", engine.eval("active"));
+        engine.eval("near=[foe('a',0,3), foe('b',-1,-3)]; active=''; meleeAttack(e);");
+        assertEquals("one behind him: the slam", "log_slam", engine.eval("active"));
+        engine.eval("active=''; now=60; meleeAttack(e);");
+        assertEquals("not again so soon", "log_swing", engine.eval("active"));
+        engine.eval("active=''; now=200; meleeAttack(e);");
+        assertEquals("log_slam", engine.eval("active"));
+        engine.eval("near=[foe('a',0,3), foe('b',0,-7)]; active=''; now=400; meleeAttack(e);");
+        assertEquals("too far behind", "log_swing", engine.eval("active"));
     }
 }

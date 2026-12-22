@@ -2,6 +2,10 @@
 
 ## v2 development
 
+- The Behemoth is remade in the style of the other two Siegius NPCs: a plain blocky model with calm
+  textures, new animations with both hands on the log, and a second attack, `log_slam`, against enemies
+  all round him. [Pictures and verification](meritve/2026-12-12-behemoth.md).
+
 - The Siegius Mysterious Man and Mace Rider are remade: new models, textures and animations,
   a glowing magic ball with a burst and splash damage, a staff whirl, and a boar charge.
   Rig packs gain the bone key `render` (`glow`, `add`, `flare`, `fade`) and the idle clip key `spin`.

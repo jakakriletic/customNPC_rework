@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**22. 12. — Behemoth na novo.** Blokovski model v velikosti človeka, 2-krat povečan, mirne teksture z barvami
+Mace Riderja, žareče oči in obroča. Vsi gibi na novo z obema rokama na hlodu; nov napad `log_slam` (krog 5,2 bloka)
+proti obkolitvi. Preverjeno v pravem klientu (5/5, slike), testi 1011 + 51, na strežniku s produkcijskim JAR;
+nameščeno na oba cilja (`f623e03a…4737`, brez M4.11.1). [Meritev](meritve/2026-12-12-behemoth.md).
+
 **22. 12. — Siegius v4.** Mysterious Man in Mace Rider na novo po izvirnih risbah: modela, teksture, vse
 animacije. Žareč kristal in oči, sledi zamahov, svetleča krogla z eksplozijo (pol škode sosedom, zid jo ustavi),
 sunek s palico od blizu, nalet merjasca s 5–9 blokov, mlatilo se vrti brez preskoka. Novo v formatu rigov:
