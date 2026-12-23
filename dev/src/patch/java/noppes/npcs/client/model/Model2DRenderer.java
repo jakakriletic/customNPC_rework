@@ -24,7 +24,6 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.opengl.GL11;
 
 public class Model2DRenderer
 extends ModelRenderer {
@@ -104,7 +103,7 @@ extends ModelRenderer {
             GlStateManager.rotate((float)180.0f, (float)0.0f, (float)1.0f, (float)0.0f);
         }
         Model2DRenderer.renderItemIn2D(Tessellator.getInstance().getBuffer(), this.x1, this.y1, this.x2, this.y2, this.width, this.height, scale);
-        GL11.glEndList();
+        GlStateManager.glEndList();
         this.isCompiled = true;
     }
 
@@ -148,7 +147,7 @@ extends ModelRenderer {
         }
         noppes.npcs.rework.render.HeadwearQuads.emit(Tessellator.getInstance().getBuffer(), this.x1, this.y1, this.x2, this.y2, this.width, this.height, scale, keep);
         Tessellator.getInstance().draw();
-        GL11.glEndList();
+        GlStateManager.glEndList();
         return list;
     }
 

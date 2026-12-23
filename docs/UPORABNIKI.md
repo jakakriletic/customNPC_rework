@@ -66,7 +66,8 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 | `RwPathNegCache` | 1 | server | an NPC with no path to its target waits 20 ticks before searching again (reacts up to 20 ticks later) |
 | `RwHeadwearSkip` | 1 | client | 3D headwear skips fully transparent quads; single edge pixels may differ |
 | `RwRenderBox` | 1 | client | culling box covers the whole model; NPCs without a hitbox are visible as far as NPCs with one |
-| `RwNpcInstancing` | 1 | client | draws the twelve main parts of an ordinary NPC model in one call. Unsupported cases use the original renderer |
+| `RwNpcScene` | 1 | client | draws all NPCs of a frame together (models, armour, items, eyes, names) in a few calls. Unsupported cases use the original renderer; 0 = every NPC on its own |
+| `RwNpcInstancing` | 1 | client | used where `RwNpcScene` is off or not available: draws the twelve main parts of an ordinary NPC model in one call. Unsupported cases use the original renderer |
 | `RwLodStart` | 32 | client | beyond this many blocks, L1 omits the extra eyes, name and chat bubbles and uses flat headwear (0 disables L1) |
 | `RwFarView` | 2 | both | NPCs beyond the tracker range are sent as light placeholders and drawn as impostors (no limb animation, eyes or name) |
 | `RwFarRange` | 384 | server | max placeholder distance, also limited by (view distance − 1) × 16 |
@@ -76,7 +77,7 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 | `RwCombatEntryCap` | 64 | server | keeps the newest 64 hits per NPC to bound combat history memory (0 removes the cap) |
 
 Existing `CustomNpcs.cfg` values override these defaults. To apply the new defaults in an
-existing installation, set `RwNpcInstancing=1` and `RwLodStart=32` on the client and
+existing installation, set `RwNpcScene=1`, `RwNpcInstancing=1` and `RwLodStart=32` on the client and
 `RwCombatEntryCap=64` on the server, then restart the affected game instances.
 
 ### Off by default — opt-in features
@@ -682,7 +683,17 @@ Not proven, so not claimed:
 - **No real modpack test** (M10.3 blocked, Q1). OptiFine, shaders and Entity Culling are handled
   by fallbacks but were not checked in a full modpack; the client coremod in a packaged client was
   not tested.
-- **Armed and armoured NPCs are not faster (M14.5).** Batching (`RwNpcInstancing`) does not apply
+- **All NPCs drawn together (M17, `RwNpcScene=1` by default).** In the owner's mod pack 200 NPCs with LOTR
+  gear went from 101 to 253 FPS, in the dev client 200 with iron gear from 99 to 422 FPS (one RTX 3080, flat
+  test world; the gain in a real world is smaller, because terrain and other mods take their share).
+  Drawn the original way, so slower but correct: speech bubbles, elytra, stuck arrows, Armourer's Workshop
+  skins and unknown layers or models of other mods; the client log names each reason once
+  (`RWSCENE drawn the original way`). It needs OpenGL 3.3 with base instance and does not run with
+  OptiFine or shader packs. Known differences: a title under the name stays visible in front of NPCs
+  behind it, blinking moves in steps of 1/16, enchantment glint can be up to 3 of 255 brighter, single
+  edge pixels. Not tested on AMD or Intel graphics. Set `RwNpcScene=0` if anything looks wrong.
+  [Evidence](meritve/2026-12-22-M17-skupni-izris-NPC.md).
+- **Without M17, armed and armoured NPCs are not faster (M14.5).** This applies with OptiFine or `RwNpcScene=0`. Batching (`RwNpcInstancing`) does not apply
   to NPCs with armour, held items or a mount. On one RTX 3080 dev client, 200 NPCs with iron armour,
   sword and shield took 11.1 ms per frame against 4.9 ms bare (armour ~3.5 ms, sword and shield
   ~2.6 ms). Two image-identical candidates were measured and rejected because the frame time did

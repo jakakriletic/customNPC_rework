@@ -2,6 +2,13 @@
 
 ## v2 development
 
+- M17: all NPCs of a frame are now drawn together (`RwNpcScene`, client, on by default). The original
+  model, armour, item and name code still runs, but its GL calls are collected and sent in a few draw
+  calls. 200 NPCs of the owner's army in the owner's mod pack went from 101 to 253 FPS, 200 with iron
+  gear from 99 to 422 FPS, 500 from 47.5 to 224.5 FPS; the picture stays the same within edge-pixel noise.
+  Unsupported cases keep the original renderer, and 0 restores it completely.
+  [Measurements and limits](meritve/2026-12-22-M17-skupni-izris-NPC.md).
+
 - The Behemoth is remade in the style of the other two Siegius NPCs: a plain blocky model with calm
   textures, new animations with both hands on the log, and a second attack, `log_slam`, against enemies
   all round him. [Pictures and verification](meritve/2026-12-12-behemoth.md).

@@ -328,6 +328,10 @@ task testOriginal(type: Test) {
     // M5.16: razredi coremoda (rework/core) jih v originalu ni.
     exclude '**/CollisionGateTest.class'
     exclude '**/CollisionClassesTest.class'
+    // M17: skupni izris NPC-jev (rework/render/scene) in njegov poseg sta nova.
+    exclude 'noppes/npcs/rework/render/scene/**'
+    exclude '**/SceneTapPatchTest.class'
+    exclude '**/RenderCallsPatchTest.class'
     exclude '**/CollisionBoxesPatchTest.class'
     // M5-V.2: paket rework/far je nov, v originalu ga ni.
     exclude '**/FarBandTest.class'

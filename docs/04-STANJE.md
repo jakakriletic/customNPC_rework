@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**23. 12. — M17 skupni izris vseh NPC-jev sprejet (`RwNpcScene`, privzeto 1).** Originalna koda teče naprej, njeni klici GL
+se zajamejo in cela vojska se nariše v nekaj klicih. V lastnikovem paketu modov 200 NPC-jev 100,7 → 253,4 FPS, z železno opremo
+99 → 422, 500 NPC-jev 47,5 → 224,5; slika v šumu originala, tudi rigi, preobrazbe, sence, boj in začarana oprema. Kar zajem ne
+zna, se nariše po starem. Testi 1011 + 51; nameščeno na oba cilja (`03799510…7713`, brez M4.11.1). [Meritev in meje](meritve/2026-12-22-M17-skupni-izris-NPC.md).
+
 **22. 12. — Behemoth na novo.** Blokovski model v velikosti človeka, 2-krat povečan, mirne teksture z barvami
 Mace Riderja, žareče oči in obroča. Vsi gibi na novo z obema rokama na hlodu; nov napad `log_slam` (krog 5,2 bloka)
 proti obkolitvi. Preverjeno v pravem klientu (5/5, slike), testi 1011 + 51, na strežniku s produkcijskim JAR;

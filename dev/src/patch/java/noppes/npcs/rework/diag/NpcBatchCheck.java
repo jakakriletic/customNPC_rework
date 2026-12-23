@@ -300,7 +300,7 @@ public final class NpcBatchCheck {
     }
 
     /** PNG of one pass (bottom-up rows), or 32x amplified |A - B| when {@code other} is given. */
-    private static String png(ByteBuffer c, int w, int h, String path, ByteBuffer other) {
+    static String png(ByteBuffer c, int w, int h, String path, ByteBuffer other) {
         try {
             BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
             for (int y = 0; y < h; y++) {

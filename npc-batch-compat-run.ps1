@@ -115,7 +115,7 @@ try {
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $env:ComSpec
     $psi.WorkingDirectory = Join-Path $root 'dev'
-    $psi.Arguments = ('/c gradlew.bat runClient --offline --no-daemon --console=plain "-PrwRunDir={0}" "-PrwHarness={1}" -PrwSet=RwNpcInstancing=0 > "{2}" 2>&1' -f $work.Replace('\', '/'), $job.Replace('\', '/'), $log)
+    $psi.Arguments = ('/c gradlew.bat runClient --offline --no-daemon --console=plain "-PrwRunDir={0}" "-PrwHarness={1}" "-PrwSet=RwNpcInstancing=0,RwNpcScene=0" > "{2}" 2>&1' -f $work.Replace('\', '/'), $job.Replace('\', '/'), $log)
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
     $client = [Diagnostics.Process]::Start($psi)

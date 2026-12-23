@@ -82,10 +82,19 @@ public class RenderEntitiesPatchTest {
         byte[] popravljen = RenderEntitiesPatch.apply(original);
         assertTrue("poseg mora uspeti", RenderEntitiesPatch.patched());
         MethodNode po = metoda(popravljen);
-        assertEquals(pred.instructions.size() + 4, po.instructions.size());
+        // Stirje ukazi pred "blockentities" in (M17) en klic brez argumentov pred "entities".
+        assertEquals(pred.instructions.size() + 5, po.instructions.size());
         AbstractInsnNode[] ins = po.instructions.toArray();
         int klicev = 0;
+        int vstopov = 0;
         for (int i = 0; i < ins.length; ++i) {
+            if (ins[i] instanceof MethodInsnNode && RenderEntitiesPatch.ENTRY_OWNER.equals(((MethodInsnNode) ins[i]).owner)) {
+                ++vstopov;
+                assertEquals(RenderEntitiesPatch.ENTRY_NAME, ((MethodInsnNode) ins[i]).name);
+                assertEquals("()V", ((MethodInsnNode) ins[i]).desc);
+                assertEquals(RenderEntitiesPatch.ENTRY_ANCHOR, ((LdcInsnNode) ins[i + 1]).cst);
+                assertEquals("vstop mora biti pred izrisom", 0, klicev);
+            }
             if (ins[i] instanceof MethodInsnNode && RenderEntitiesPatch.HOOK_OWNER.equals(((MethodInsnNode) ins[i]).owner)) {
                 ++klicev;
                 MethodInsnNode m = (MethodInsnNode) ins[i];
@@ -101,6 +110,7 @@ public class RenderEntitiesPatchTest {
             }
         }
         assertEquals(1, klicev);
+        assertEquals(1, vstopov);
         // Vstavek je nevtralen za sklad; najvecja globina se lahko samo poveca.
         assertTrue(po.maxStack >= pred.maxStack);
         assertEquals(pred.maxLocals, po.maxLocals);

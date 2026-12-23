@@ -39,6 +39,10 @@ public final class RenderEntitiesPatch {
     static final String HOOK_NAME = "renderEntities";
     static final String HOOK_DESC = TARGET_DESC;
 
+    static final String ENTRY_ANCHOR = "entities";
+    static final String ENTRY_OWNER = "noppes/npcs/rework/render/scene/NpcScene";
+    static final String ENTRY_NAME = "enter";
+
     private static final Logger LOG = LogManager.getLogger("customnpcs-rework-core");
 
     private RenderEntitiesPatch() {
@@ -65,8 +69,14 @@ public final class RenderEntitiesPatch {
                 return fail(basicClass, "metoda renderEntities je staticna");
             }
             LdcInsnNode anchor = null;
+            LdcInsnNode entry = null;
+            int entries = 0;
             AbstractInsnNode[] insns = target.instructions.toArray();
             for (int i = 0; i < insns.length; ++i) {
+                if (insns[i] instanceof LdcInsnNode && ENTRY_ANCHOR.equals(((LdcInsnNode) insns[i]).cst)) {
+                    entry = (LdcInsnNode) insns[i];
+                    ++entries;
+                }
                 if (insns[i] instanceof LdcInsnNode && ANCHOR.equals(((LdcInsnNode) insns[i]).cst)) {
                     if (anchor != null) {
                         return fail(basicClass, "sidro \"" + ANCHOR + "\" se v metodi pojavi veckrat");
@@ -83,6 +93,13 @@ public final class RenderEntitiesPatch {
             call.add(new VarInsnNode(Opcodes.FLOAD, 3));
             call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK_OWNER, HOOK_NAME, HOOK_DESC, false));
             target.instructions.insertBefore(anchor, call);
+            // M17: the entity loop starts; without this call the NPC scene never opens (original renderer).
+            if (entries == 1) {
+                target.instructions.insertBefore(entry,
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, ENTRY_OWNER, ENTRY_NAME, "()V", false));
+            } else {
+                LOG.warn(RwCoreMod.MARKER + " sidro \"" + ENTRY_ANCHOR + "\": " + entries + "x; skupni izris NPC-jev ostane izklopljen");
+            }
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
             node.accept(writer);
             System.setProperty(PROP_PATCH, "1");

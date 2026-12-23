@@ -49,6 +49,7 @@ import noppes.npcs.rework.render.HeadwearSkip;
 import noppes.npcs.rework.render.Lod;
 import noppes.npcs.rework.render.LabelCache;
 import noppes.npcs.rework.render.NpcBatch;
+import noppes.npcs.rework.render.scene.NpcScene;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -138,6 +139,19 @@ public final class ClientHarness {
     private ImpostorCheck impostorCheck;
     /** M14.2: image proof of RwNpcInstancing and batch counters at the measurement bounds. */
     private NpcBatchCheck instancingCheck;
+    /** M17: image proof of RwNpcScene and its counters at the measurement bounds. */
+    private SceneCheck sceneCheck;
+    private final long[] sceneAtMeasure = new long[7], sceneAtEnd = new long[7];
+
+    private static void sceneCounters(long[] c) {
+        c[0] = NpcScene.frames;
+        c[1] = NpcScene.npcs;
+        c[2] = NpcScene.npcsOriginal;
+        c[3] = NpcScene.unitsLive;
+        c[4] = NpcScene.instancesDrawn;
+        c[5] = NpcScene.drawCalls();
+        c[6] = NpcScene.flushNanos;
+    }
     private long batchDrawsAtMeasure;
     private long batchDrawsAtEnd;
     private long[] batchFallbacksAtMeasure = new long[NpcBatch.REASONS.length];
@@ -356,6 +370,7 @@ public final class ClientHarness {
                     if (secondsInPhase() >= this.job.warmupSeconds && ((this.job.headwearCheck && this.headwearCheck == null)
                             || (this.job.labelCheck && this.labelCheck == null)
                             || (this.job.impostorCheck && this.impostorCheck == null)
+                            || (this.job.sceneCheck && this.sceneCheck == null)
                             || (this.job.instancingCheck && this.instancingCheck == null))) {
                         // M5-K K14b: preverba v naslednjem RenderWorldLastEvent, merjenje po njej.
                         this.headwearCheckPending = true;
@@ -386,6 +401,7 @@ public final class ClientHarness {
                         this.rigFramesAtMeasure = rigFrames();
                         this.batchDrawsAtMeasure = NpcBatch.draws;
                         this.batchFallbacksAtMeasure = NpcBatch.fallbacks();
+                        sceneCounters(this.sceneAtMeasure);
                         this.farBytesAtMeasure = FarClient.payloadBytes;
                         FarRender.resetStats();
                         this.measureStartNs = System.nanoTime();
@@ -406,6 +422,7 @@ public final class ClientHarness {
                         this.rigFramesAtEnd = rigFrames();
                         this.batchDrawsAtEnd = NpcBatch.draws;
                         this.batchFallbacksAtEnd = NpcBatch.fallbacks();
+                        sceneCounters(this.sceneAtEnd);
                         if ((this.job.seamCheck || this.job.walk) && this.errors.isEmpty()) {
                             // M5-V.5: JSON merjenja zdaj; skripta ob fazi SEAM prebere streznik.
                             this.jsonBody = buildJson(mc, Phase.MEASURE);
@@ -521,6 +538,17 @@ public final class ClientHarness {
             }
             System.out.println("RWHARNESS-NAPISI ok=" + r.ok() + " npc=" + r.npcs + " vDometu=" + r.labelled + " obcutljivost=" + r.sensitivity + s + " " + r.error);
             this.labelCheck = r;
+        }
+        if (this.job.sceneCheck) {
+            if (this.job.sceneReload) {
+                Minecraft.getMinecraft().refreshResources();
+            }
+            SceneCheck r = SceneCheck.run(Minecraft.getMinecraft(), ev.getPartialTicks(), this.job.out.replaceAll("\\.json$", ""));
+            System.out.println("RWHARNESS-SCENA ok=" + r.ok() + " npc=" + r.npcs + " zajetih=" + r.captured + " enot po originalu=" + r.live
+                    + " | brez imen " + r.plain + " | z imeni " + r.names + " | ranjeni " + r.hurt + " | z nazivi " + r.titles + " | sum " + r.noise + " | kontrola " + r.control
+                    + " | posamez " + r.singlesEqual + "/" + r.singles + " najslabsi " + r.worst + " | gl=" + r.glError
+                    + " slike=" + r.images + " " + r.error);
+            this.sceneCheck = r;
         }
         if (this.job.instancingCheck) {
             NpcBatchCheck r = NpcBatchCheck.run(Minecraft.getMinecraft(), ev.getPartialTicks(), this.job.out.replaceAll("\\.json$", ""));
@@ -1009,6 +1037,45 @@ public final class ClientHarness {
             kv(b, "instancingPrviPadli", ncheck.firstFailed);
             kv(b, "instancingSlike", ncheck.images);
             kv(b, "instancingNapaka", ncheck.error);
+        }
+        // M17: the NPC scene; everything per measurement window except the last frame's sizes.
+        long[] sc = new long[this.sceneAtEnd.length];
+        for (int i = 0; i < sc.length; i++) {
+            sc[i] = this.sceneAtEnd[i] - this.sceneAtMeasure[i];
+        }
+        num(b, "rwNpcScene", CustomNpcs.RwNpcScene);
+        num(b, "scenaPripravljena", NpcScene.ready() ? 1 : 0);
+        num(b, "scenaSlicic", sc[0]);
+        num(b, "scenaNpc", sc[1]);
+        num(b, "scenaNpcOriginal", sc[2]);
+        num(b, "scenaEnotOriginal", sc[3]);
+        num(b, "scenaKosovNaSliko", sc[0] == 0 ? 0 : sc[4] / (double) sc[0]);
+        num(b, "scenaKlicevNaSliko", sc[0] == 0 ? 0 : sc[5] / (double) sc[0]);
+        num(b, "scenaIzrisUs", sc[0] == 0 ? 0 : sc[6] / 1000.0 / sc[0]);
+        num(b, "scenaMrez", NpcScene.meshes());
+        num(b, "scenaOglisc", NpcScene.meshVertices());
+        kv(b, "scenaZavrnjeno", NpcScene.refusedText());
+        kv(b, "scenaPrekinjeno", NpcScene.abortText());
+        kv(b, "scenaZapisi", NpcScene.listText());
+        SceneCheck scene = this.sceneCheck;
+        num(b, "scenaPreverba", scene == null ? -1 : (scene.ok() ? 1 : 0));
+        if (scene != null) {
+            kv(b, "scenaBrezImen", String.valueOf(scene.plain));
+            kv(b, "scenaZImeni", String.valueOf(scene.names));
+            kv(b, "scenaRanjeni", String.valueOf(scene.hurt));
+            kv(b, "scenaKontrola", String.valueOf(scene.control));
+            kv(b, "scenaOblacek", String.valueOf(scene.bubbles));
+            num(b, "scenaSencnih", scene.shadows);
+            num(b, "scenaZajetih", scene.captured);
+            num(b, "scenaZivih", scene.live);
+            num(b, "scenaSijaj", scene.glint ? 1 : 0);
+            kv(b, "scenaSum", scene.noise + " (premiki:" + scene.noises + ")");
+            kv(b, "scenaZNazivi", String.valueOf(scene.titles));
+            kv(b, "scenaPosamez", scene.singlesEqual + "/" + scene.singles);
+            kv(b, "scenaNajslabsi", scene.worst);
+            kv(b, "scenaSlike", scene.images);
+            kv(b, "scenaNapaka", scene.error);
+            num(b, "scenaGlNapaka", scene.glError);
         }
         num(b, "rwRenderBox", CustomNpcs.RwRenderBox);
         kv(b, "okvir", RenderBoxAudit.summary(mc.world, mc.getRenderViewEntity(), FarRender.specialPrefix));

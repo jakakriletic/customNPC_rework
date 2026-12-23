@@ -49,7 +49,20 @@ public class RwTransformer implements IClassTransformer {
         if (basicClass != null && CorpseModelPatch.TARGET_CLASS.equals(transformedName)) {
             return CorpseModelPatch.apply(basicClass);
         }
+        if (basicClass != null && (RenderCallsPatch.MANAGER.equals(transformedName) || RenderCallsPatch.ARMOR.equals(transformedName))) {
+            return RenderCallsPatch.apply(transformedName, basicClass);
+        }
+        if (basicClass != null && scene(transformedName)) {
+            return SceneTapPatch.apply(transformedName, basicClass);
+        }
         return basicClass;
+    }
+
+    // M17: only compile-time constants here. A call into SceneTapPatch for every class would load that class
+    // from inside its own transformation (ClassCircularityError).
+    static boolean scene(String name) {
+        return SceneTapPatch.GSM.equals(name) || SceneTapPatch.UPLOADER.equals(name) || SceneTapPatch.HELPER.equals(name)
+                || SceneTapPatch.ITEM.equals(name) || SceneTapPatch.FORGE.equals(name);
     }
 
     /** Stevilo razredov, ki so sla skozi (natancno; samo v nalagalniku transformerja). */

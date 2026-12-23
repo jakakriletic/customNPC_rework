@@ -113,6 +113,7 @@ extends LayerInterface {
                 this.playerdata.eyes.blinkStart = 0L;
                 f = 0.0f;
             }
+            f = noppes.npcs.rework.render.scene.NpcScene.step(f);
             offsetY = (float)(this.playerdata.eyes.type == 1 ? 2 : 1) * f;
             this.drawRect(-3.0, -5.0, -1.0, -5.0f + offsetY, this.playerdata.eyes.skinColor, 4.013);
             this.drawRect(3.0, -5.0, 1.0, -5.0f + offsetY, this.playerdata.eyes.skinColor, 4.013);

@@ -249,6 +249,8 @@ public class CustomNpcs {
     public static int RwReadableClones = 1;
     @ConfigProp(info="Rework M14 (client): draw the twelve main parts of an ordinary CNPC player model in one draw call. Requires OpenGL 3.2 compatibility and ARB_gpu_shader5. Uses the original renderer with OptiFine, unsupported render states or NPC models, and on batch failure. 0 = original renderer. Default 1")
     public static int RwNpcInstancing = 1;
+    @ConfigProp(info="Rework M17 (client): draw all NPCs of a frame together. Models, armour, held items, eyes and names are collected on the CPU and sent in a few draw calls instead of about a hundred per armed NPC; the picture stays the same. Needs OpenGL 3.3 with base instance; steps aside with OptiFine or when the engine patch did not apply. Speech bubbles, elytra, Armourer's Workshop skins and unknown layers of other mods are drawn the original way. 0 = every NPC on its own (then RwNpcInstancing applies). Default 1")
+    public static int RwNpcScene = 1;
     @ConfigProp(info="Rework M14.5 (client): equipment level of detail. NPCs farther than this many blocks from the camera are drawn without held items (RwGearLodMode=1) or without held items and armour (RwGearLodMode=2); nearer NPCs and impostors keep everything. Saves frame time with large armed armies. CHANGES THE LOOK. 0 = original (all equipment at every distance). Default 0")
     public static int RwGearLodStart = 0;
     @ConfigProp(info="Rework M14.5 (client): what RwGearLodStart leaves out beyond its distance. 1 = held items and shields (armour stays), 2 = held items, shields and armour. Default 1")

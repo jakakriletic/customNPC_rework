@@ -829,6 +829,11 @@ potrebi). M15 nato uporablja M16 namesto notranjosti `customnpcentities`.
 **Izhodni kriterij:** AI napiše eno YAML/JSON datoteko z novo animacijo, jo prevede, vidi predogled,
 `/npcanim reload` jo prikaže na živem NPC-ju brez restarta; deluje brez `customnpcentities`.
 
+## M17 — Skupni izris vseh NPC-jev (zahteva lastnika 22. 12.)
+
+**Sprejeto 23. 12. (D-113).** `RwNpcScene`, privzeto 1: klici GL originalne kode se zajamejo in cela vojska gre na kartico v nekaj klicih.
+Lastnikov paket, 200 NPC-jev: 100,7 → 253,4 FPS; slika v šumu originala. [Meritev in meje](meritve/2026-12-22-M17-skupni-izris-NPC.md).
+
 ---
 
 ## Kaj je izrecno izven obsega

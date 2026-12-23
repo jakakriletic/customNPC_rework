@@ -280,7 +280,9 @@ public final class GeoMesh {
                 float a = MATRIX.get(0), b = MATRIX.get(1), c = MATRIX.get(2);
                 float size = (float) Math.sqrt(a * a + b * b + c * c);
                 for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) MATRIX.put(i * 4 + j, i == j ? size : 0);
-                GL11.glLoadMatrix(MATRIX);
+                // glLoadMatrix, through the helper that the NPC scene (M17) can follow
+                GlStateManager.loadIdentity();
+                GlStateManager.multMatrix(MATRIX);
                 GlStateManager.translate(-pivot[0], -pivot[1], -pivot[2]);
             }
             GlStateManager.callList(displayList);

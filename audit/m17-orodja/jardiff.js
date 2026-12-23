@@ -1,0 +1,3 @@
+const cp=require('child_process');const list=j=>{const m=new Map();for(const l of cp.execFileSync('unzip',['-v',j],{maxBuffer:1<<28}).toString().split('\n')){const a=l.trim().split(/\s+/);if(a.length>=8&&/^[0-9a-f]{8}$/.test(a[6]))m.set(a.slice(7).join(' '),a[6]);}return m;};
+const A=list(process.argv[2]),B=list(process.argv[3]);const add=[],del=[],chg=[];for(const [k,v] of B)if(!A.has(k))add.push(k);else if(A.get(k)!==v)chg.push(k);for(const k of A.keys())if(!B.has(k))del.push(k);
+console.log('vnosov',A.size,B.size,'\nNOVI',add.length,'\n '+add.join('\n '),'\nODSTRANJENI',del.length,'\n '+del.join('\n '),'\nSPREMENJENI',chg.length,'\n '+chg.join('\n '));

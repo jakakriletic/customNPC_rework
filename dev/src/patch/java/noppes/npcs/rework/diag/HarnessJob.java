@@ -30,6 +30,8 @@ import java.util.Properties;
  *                             integrirani streznik si delita JVM); -1 = pusti nastavitev iz CustomNpcs.cfg
  * headwearCheck=0             M5-K K14b: 1 = po ogrevanju primerjaj piksle in globino z RwHeadwearSkip 0 in 1
  *                             ({@link HeadwearCheck}); izid v JSON
+ * sceneCheck=0               M17: 1 = po ogrevanju primerjaj sliko RwNpcScene 0/1/0 ({@link SceneCheck}); izid v JSON;
+ *                            2 = prej se znova nalozi vse vire (kot F3+T), da se izmeri slika po izgubi tekstur
  * instancingCheck=0           M14.2: 1 = po ogrevanju primerjaj sliko RwNpcInstancing 0/1/0 ({@link NpcBatchCheck}); izid v JSON
  * labelCache=-1               M5-K K4: &gt;= 0 = ob vstopu nastavi {@code CustomNpcs.RwLabelCache}; -1 = iz konfiguracije
  * labelCheck=0                M5-K K4: 1 = po ogrevanju primerjaj piksle in globino z RwLabelCache 0 in 1 ({@link LabelCheck})
@@ -92,6 +94,7 @@ public final class HarnessJob {
     public final boolean headwearCheck;
     /** M14.2: A/B/A2 image proof of the one-draw NPC model ({@link NpcBatchCheck}). */
     public final boolean instancingCheck;
+    public final boolean sceneCheck, sceneReload;
     /** M5-K K4: RwLabelCache za zagon, -1 = iz konfiguracije. */
     public final int labelCache;
     /** M5-K K4: preverba enakosti slike napisov po ogrevanju. */
@@ -158,6 +161,8 @@ public final class HarnessJob {
         this.headwearSkip = intValue(p, "headwearSkip", -1);
         this.headwearCheck = intValue(p, "headwearCheck", 0) != 0;
         this.instancingCheck = intValue(p, "instancingCheck", 0) != 0;
+        this.sceneCheck = intValue(p, "sceneCheck", 0) != 0;
+        this.sceneReload = intValue(p, "sceneCheck", 0) == 2;
         this.labelCache = intValue(p, "labelCache", -1);
         this.labelCheck = intValue(p, "labelCheck", 0) != 0;
         this.lodStart = intValue(p, "lodStart", -1);

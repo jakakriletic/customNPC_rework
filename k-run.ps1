@@ -60,16 +60,26 @@ param(
     [ValidateRange(-1, 1)][int]$RenderBox = -1,
     # M16.5: model z rigom (npr. knight) za vse NPC-je idle: klon RWRIG_Idle = PERF_Idle z NBT RwRig {Model}; merilo K19.
     [string]$Rig = '',
+    # M17: NPC-ji idle kot drugo bitje (npr. net.minecraft.entity.passive.EntityHorse): klon RWMORF_Idle = PERF_Idle z EntityClass.
+    [ValidatePattern('^$|^[A-Za-z0-9_.]+$')][string]$Morf = '',
     # M16.5: RwAnimCore za ta zagon (bere se ob zagonu, zato gradle -PrwSet); -1 = iz CustomNpcs.cfg.
     [ValidateRange(-1, 1)][int]$AnimCore = -1,
     # M14.2: RwNpcInstancing za ta zagon (gradle -PrwSet); -1 = iz CustomNpcs.cfg; merilo K21.
     [ValidateRange(-1, 1)][int]$Instancing = -1,
     # M14.2: po ogrevanju primerjaj sliko z RwNpcInstancing 0/1/0 po merilih M14.0 5.2 (merilo K22).
     [switch]$PreveriInstancing,
+    # M17: RwNpcScene za ta zagon (gradle -PrwSet); -1 = iz CustomNpcs.cfg; merilo K23.
+    [ValidateRange(-1, 1)][int]$Scena = -1,
+    # M17: po ogrevanju primerjaj sliko z RwNpcScene 0/1/0 (merilo K24).
+    [switch]$PreveriSceno,
+    # M17: pred to primerjavo znova nalozi vire (F3+T).
+    [switch]$ScenaReload,
     # M14.5: oprema za vse NPC-je idle: klon RWEQ_Idle = PERF_Idle z zeleznim oklepom (4 mesta), zeleznim mecem v
     # desni in scitom v levi roki (vojska iz Giga Advantura, samo vanilla predmeti). 0 = brez (privzeto),
     # 2 = samo oklep, 3 = samo mec in scit (razclenitev cene opreme).
-    [ValidateRange(0, 3)][int]$Oprema = 0,
+    # 4 (M17) = mesano: zacaran prsni oklep, zlata celada, barvane usnjene hlace, diamantni skornji, bakla.
+    # 5 = 4 in zacaran mec (sijaj meca tece po uri, zato slika ni primerljiva; samo za hitrost).
+    [ValidateRange(0, 5)][int]$Oprema = 0,
     # M14.5: dodatna celostevilska stikala za ta zagon (gradle -PrwSet), npr. 'RwGearLodStart=16,RwGearLodMode=2'.
     [ValidatePattern('^$|^Rw[A-Za-z]+=-?[0-9]+(,Rw[A-Za-z]+=-?[0-9]+)*$')][string]$Set = ''
 )
@@ -157,6 +167,14 @@ if ($Rig -ne '') {
     [System.IO.File]::WriteAllText((Join-Path $save 'customnpcs\clones\1\RWRIG_Idle.json'), $tRig, (New-Object System.Text.UTF8Encoding($false)))
     Check ("M16.5: klon RWRIG_Idle z RwRig Model={0} zapisan v svet" -f $Rig) $true
 }
+if ($Morf -ne '') {
+    if ($Variant -ne 'idle' -or $Rig -ne '' -or $Oprema -ge 1) { throw '-Morf potrebuje -Variant idle brez -Rig in -Oprema' }
+    $vzorMorf = [System.IO.File]::ReadAllText((Join-Path $save 'customnpcs\clones\1\PERF_Idle.json'))
+    $tMorf = $vzorMorf.Replace('"Name": "PERF_Idle",', '"Name": "RWMORF_Idle",').Replace('"NpcModelData": {', ('"NpcModelData": {"EntityClass": "' + $Morf + '",'))
+    if ($tMorf -notmatch 'RWMORF_Idle' -or $tMorf -notmatch 'EntityClass": "[a-z]') { throw 'klon RWMORF_Idle: vzorca Name/NpcModelData nista v PERF_Idle.json' }
+    [System.IO.File]::WriteAllText((Join-Path $save 'customnpcs\clones\1\RWMORF_Idle.json'), $tMorf, (New-Object System.Text.UTF8Encoding($false)))
+    Check ("M17: klon RWMORF_Idle kot {0} zapisan v svet" -f $Morf) $true
+}
 if ($Oprema -ge 1) {
     if ($Variant -ne 'idle' -or $Rig -ne '') { throw '-Oprema potrebuje -Variant idle brez -Rig' }
     $vzorEq = [System.IO.File]::ReadAllText((Join-Path $save 'customnpcs\clones\1\PERF_Idle.json'))
@@ -164,6 +182,15 @@ if ($Oprema -ge 1) {
     $tEq = [regex]::Replace($tEq, '"Weapons": \[\s*\]', '"Weapons": [{"Slot": 0b, "id": "minecraft:iron_sword", "Count": 1b, "Damage": 0s}, {"Slot": 2b, "id": "minecraft:shield", "Count": 1b, "Damage": 0s}]')
     $tEq = [regex]::Replace($tEq, '"Armor": \[\s*\]', '"Armor": [{"Slot": 0b, "id": "minecraft:iron_helmet", "Count": 1b, "Damage": 0s}, {"Slot": 1b, "id": "minecraft:iron_chestplate", "Count": 1b, "Damage": 0s}, {"Slot": 2b, "id": "minecraft:iron_leggings", "Count": 1b, "Damage": 0s}, {"Slot": 3b, "id": "minecraft:iron_boots", "Count": 1b, "Damage": 0s}]')
     if ($tEq -notmatch 'RWEQ_Idle' -or $tEq -notmatch 'iron_sword' -or $tEq -notmatch 'iron_boots') { throw 'klon RWEQ_Idle: vzorci Name/Weapons/Armor niso v PERF_Idle.json' }
+    if ($Oprema -ge 4) {
+        $ench = ', "tag": {"ench": [{"id": 16s, "lvl": 1s}]}}'
+        if ($Oprema -eq 5) { $tEq = $tEq.Replace('"minecraft:iron_sword", "Count": 1b, "Damage": 0s}', '"minecraft:iron_sword", "Count": 1b, "Damage": 0s' + $ench) }
+        $tEq = $tEq.Replace('"minecraft:iron_chestplate", "Count": 1b, "Damage": 0s}', '"minecraft:iron_chestplate", "Count": 1b, "Damage": 0s' + $ench)
+        $tEq = $tEq.Replace('"minecraft:iron_helmet"', '"minecraft:golden_helmet"').Replace('"minecraft:iron_boots"', '"minecraft:diamond_boots"')
+        $tEq = $tEq.Replace('"minecraft:iron_leggings", "Count": 1b, "Damage": 0s}', '"minecraft:leather_leggings", "Count": 1b, "Damage": 0s, "tag": {"display": {"color": 3949738}}}')
+        $tEq = $tEq.Replace('"minecraft:shield"', '"minecraft:torch"')
+        if ($tEq -notmatch 'leather_leggings' -or $tEq -notmatch 'torch' -or $tEq -notmatch 'ench') { throw 'klon RWEQ_Idle: mesana oprema ni vstavljena' }
+    }
     if ($Oprema -eq 2) { $tEq = [regex]::Replace($tEq, '"Weapons": \[\{.*?\}\]', '"Weapons": []') }
     if ($Oprema -eq 3) { $tEq = [regex]::Replace($tEq, '"Armor": \[\{.*?\}\]', '"Armor": []') }
     [System.IO.File]::WriteAllText((Join-Path $save 'customnpcs\clones\1\RWEQ_Idle.json'), $tEq, (New-Object System.Text.UTF8Encoding($false)))
@@ -227,6 +254,7 @@ foreach ($l in (Get-Content (Join-Path $seed 'perf-setup-commands.txt'))) {
 $cmds += 'difficulty 0'
 $cmds += @(Get-SpawnCommands $Variant $N)
 if ($Rig -ne '') { $cmds = @($cmds | ForEach-Object { $_ -replace '^noppes clone grid PERF_Idle ', 'noppes clone grid RWRIG_Idle ' }) }
+if ($Morf -ne '') { $cmds = @($cmds | ForEach-Object { $_ -replace '^noppes clone grid PERF_Idle ', 'noppes clone grid RWMORF_Idle ' }) }
 if ($Oprema -ge 1) { $cmds = @($cmds | ForEach-Object { $_ -replace '^noppes clone grid PERF_Idle ', 'noppes clone grid RWEQ_Idle ' }) }
 $pricakovano = $N
 if ($Variant -eq 'boj' -or $Variant -eq 'nedosegljiva') {
@@ -251,7 +279,7 @@ $jobPath = Join-Path $audit "k-$Variant-$N-$stamp.job"
 $job = @("world=$world", 'createSeed=customnpc-rework', "expectNpc=$pricakovano", "expectNpcMin=$pricakovanoMin",
          # Invariantna kultura: v sl-SI bi -f dal decimalne vejice in HarnessJob kamere ne bi prebral.
          [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, 'cam={0},{1},{2},180,{3}', $camX, $camY, $camZ, $pitch),
-         "renderDistance=$RenderDistance", "fov=$Fov", ('hideGui={0}' -f [int][bool]$SkrijGui), "sampleMs=$Vzorci", "headwearSkip=$Pokrivalo", ('headwearCheck={0}' -f [int][bool]$PreveriPokrivalo), ('instancingCheck={0}' -f [int][bool]$PreveriInstancing), "labelCache=$Napisi", ('labelCheck={0}' -f [int][bool]$PreveriNapise), "lodStart=$Lod", "farView=$Far", "impostorStart=$ImpostorStart", "renderBox=$RenderBox", ('specialPrefix={0}' -f $(if ($Posebni -eq 1) { 'RWV7_' } else { '' })), ('settle={0}' -f (3 + [int]($N / 250))),
+         "renderDistance=$RenderDistance", "fov=$Fov", ('hideGui={0}' -f [int][bool]$SkrijGui), "sampleMs=$Vzorci", "headwearSkip=$Pokrivalo", ('headwearCheck={0}' -f [int][bool]$PreveriPokrivalo), ('instancingCheck={0}' -f [int][bool]$PreveriInstancing), ('sceneCheck={0}' -f $(if ($ScenaReload -and $PreveriSceno) { 2 } else { [int][bool]$PreveriSceno })), "labelCache=$Napisi", ('labelCheck={0}' -f [int][bool]$PreveriNapise), "lodStart=$Lod", "farView=$Far", "impostorStart=$ImpostorStart", "renderBox=$RenderBox", ('specialPrefix={0}' -f $(if ($Posebni -eq 1) { 'RWV7_' } else { '' })), ('settle={0}' -f (3 + [int]($N / 250))),
          "warmup=$Warmup", "measure=$Measure", ('out=' + ($out -replace '\\', '/')))
 for ($i = 0; $i -lt $cmds.Count; $i++) { $job += ('cmd.{0}={1}' -f ($i + 1), $cmds[$i]) }
 [System.IO.File]::WriteAllLines($jobPath, $job, (New-Object System.Text.UTF8Encoding($false)))
@@ -265,8 +293,11 @@ $log = Join-Path $audit "k-$Variant-$N-$stamp.log"
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $env:ComSpec
 $rwOverrides = @()
+# M17: K21 steje izrise RwNpcInstancing, ki ob sceni sploh ne pride na vrsto.
+if ($Instancing -ge 0 -and $Scena -lt 0) { $Scena = 0 }
 if ($AnimCore -ge 0) { $rwOverrides += "RwAnimCore=$AnimCore" }
 if ($Instancing -ge 0) { $rwOverrides += "RwNpcInstancing=$Instancing" }
+if ($Scena -ge 0) { $rwOverrides += "RwNpcScene=$Scena" }
 if ($Set -ne '') { $rwOverrides += $Set }
 $rwSet = if ($rwOverrides.Count) { ' "-PrwSet={0}"' -f ($rwOverrides -join ',') } else { '' }
 $psi.Arguments = ('/c gradlew.bat runClient --offline --no-daemon --console=plain "-PrwHarness={0}"{2} > "{1}" 2>&1' -f ($jobPath -replace '\\', '/'), $log, $rwSet)
@@ -371,6 +402,8 @@ if ($r -and $Napisi -ge 0) {
         else { $napisiOk = $true }
         $napisiOpis = ', NPC-jev v dometu imen {0}..{1}' -f $imenGotovo, $imenMorda
     }
+    # M17: s sceno napise rise ona (K23), stevec listov K12 zato stoji.
+    if ($r.scenaNpc -gt 0) { $napisiOk = $true }
     Check ("K12: RwLabelCache {0} (zahtevano {1}), napisov z listom {2}, original {3}, prevodov {4}{5}" -f $r.rwLabelCache, $Napisi, $r.napisiZListom, $r.napisiOriginal, $r.napisiPrevodov, $napisiOpis) (($r.rwLabelCache -eq $Napisi) -and ($PreveriNapise -or $napisiOk))
 }
 if ($r -and $PreveriNapise) {
@@ -522,6 +555,14 @@ if ($r -and $Instancing -ge 0) {
     $batchOk = ($r.rwNpcInstancing -eq $Instancing) -and ($r.instancingGlNapaka -eq 0) -and $(if ($Instancing -eq 1) { ($r.instancingIzrisov -ge $batchMin) -and ($r.instancingZivih -gt 0) -and ($r.instancingProgram -eq 1) } else { ($r.instancingIzrisov -eq 0) -and ($r.instancingZivih -eq 0) -and ($r.instancingRezerv -eq 0) })
     Check ("K21: RwNpcInstancing {0} (zahtevano {1}), izrisov {2} (pricakovano {3}), rezerv {4} ({5}), zivih {6}, program {7}, GL napaka {8}" -f $r.rwNpcInstancing, $Instancing, $r.instancingIzrisov, $(if ($Instancing -eq 1) { '>= ' + $batchMin } else { '0' }), $r.instancingRezerv, $r.instancingRezerveRazlogi, $r.instancingZivih, $r.instancingProgram, $r.instancingGlNapaka) $batchOk
 }
+if ($r -and $Scena -ge 0) {
+    $scOk = ($r.rwNpcScene -eq $Scena) -and $(if ($Scena -eq 1) { ($r.scenaPripravljena -eq 1) -and ($r.scenaSlicic -gt 0) -and ($r.scenaNpc -ge $r.slicic) } else { $r.scenaNpc -eq 0 })
+    Check ("K23: RwNpcScene {0} (zahtevano {1}): NPC-jev zajetih {2}, po originalu {3}, enot po originalu {4}; na sliko kosov {5:N0}, klicev {6:N1}, izris {7:N0} us; mrez {8} ({9} oglisc); zavrnjeno {10}; prekinjeno {11}; {12}" -f $r.rwNpcScene, $Scena, $r.scenaNpc, $r.scenaNpcOriginal, $r.scenaEnotOriginal, $r.scenaKosovNaSliko, $r.scenaKlicevNaSliko, $r.scenaIzrisUs, $r.scenaMrez, $r.scenaOglisc, $r.scenaZavrnjeno, $r.scenaPrekinjeno, $r.scenaZapisi) $scOk
+}
+if ($r -and $PreveriSceno) {
+    foreach ($k in @('scenaBrezImen', 'scenaZImeni', 'scenaRanjeni', 'scenaOblacek', 'scenaSencnih', 'scenaZajetih', 'scenaZivih', 'scenaSijaj', 'scenaZNazivi', 'scenaSum', 'scenaKontrola', 'scenaPosamez', 'scenaNajslabsi', 'scenaSlike')) { Write-Host ("    {0}: {1}" -f $k, $r.$k) }
+    Check ("K24: slika RwNpcScene 0/1/0 enaka (brez imen, z imeni, ranjeni, posamez {0}); zamaknjena kontrola zavrnjena; GL {1} {2}" -f $r.scenaPosamez, $r.scenaGlNapaka, $r.scenaNapaka) ($r.scenaPreverba -eq 1)
+}
 if ($r -and $PreveriInstancing) {
     foreach ($k in @('instancingScena', 'instancingPoza', 'instancingUv', 'instancingNajslabsi', 'instancingPrviPadli', 'instancingSlike')) { Write-Host ("    {0}: {1}" -f $k, $r.$k) }
     Check ("K22: slika RwNpcInstancing 0/1/0 po merilih M14.0 5.2 (scena in vsak NPC posebej {0}/{1}, padlih {2}; kontroli poze in UV zavrnjeni) {3}" -f $r.instancingNpcOk, $r.instancingNpc, $r.instancingNpcPadlih, $r.instancingNapaka) ($r.instancingPreverba -eq 1)
@@ -577,8 +618,11 @@ if ($r) {
         if ($Posebni -ne 0) { $odtis['posebni'] = $Posebni }
         if ($RenderBox -ge 0) { $odtis['rwRenderBox'] = $RenderBox }
         if ($Rig -ne '') { $odtis['rig'] = $Rig }
+        if ($Morf -ne '') { $odtis['morf'] = $Morf }
         if ($AnimCore -ge 0) { $odtis['rwAnimCore'] = $AnimCore }
         if ($Instancing -ge 0) { $odtis['rwNpcInstancing'] = $Instancing }
+        if ($Scena -ge 0) { $odtis['rwNpcScene'] = $Scena }
+        if ($PreveriSceno) { $odtis['preveriSceno'] = 1 }
         if ($Oprema -ne 0) { $odtis['oprema'] = $Oprema }
         if ($Set -ne '') { $odtis['set'] = $Set }
         if ($PreveriInstancing) { $odtis['preveriInstancing'] = 1 }

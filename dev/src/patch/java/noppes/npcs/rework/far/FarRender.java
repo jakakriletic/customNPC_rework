@@ -287,6 +287,8 @@ public final class FarRender {
      * argumenti te metode.
      */
     public static void renderEntities(Entity view, ICamera camera, float partialTicks) {
+        // M17: the NPCs collected in the entity loop are drawn here, before anything that follows them.
+        noppes.npcs.rework.render.scene.NpcScene.flush();
         if (MinecraftForgeClient.getRenderPass() != 0) {
             return;
         }

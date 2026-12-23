@@ -22,7 +22,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import noppes.npcs.ModelPartConfig;
 import noppes.npcs.constants.EnumParts;
-import org.lwjgl.opengl.GL11;
 
 public class ModelScaleRenderer
 extends ModelRenderer {
@@ -91,7 +90,7 @@ extends ModelRenderer {
         for (int i = 0; i < this.cubeList.size(); ++i) {
             ((ModelBox)this.cubeList.get(i)).render(tessellator, par1);
         }
-        GL11.glEndList();
+        GlStateManager.glEndList();
         this.isCompiled = true;
     }
 }

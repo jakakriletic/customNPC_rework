@@ -1213,3 +1213,12 @@ iskalnika mora biti skupen navigatorju (oba javna overload-a) in sondi,
 sicer bi M2.7 meril napačen algoritem. Sledi unit/živa varnost, M2.7 3+3
 z `mehko 1` ter en par cene kot podatek (Q92); izboljšava še ni dokazana.
 [Raziskava, kritika in sprejemna pogodba](raziskave/M4.11.0-kopenske-diagonale.md).
+
+### D-113 — M17: zajem klicev GL namesto novega izrisovalnika (2026-12-23)
+
+Ozko grlo oboroženih vojsk so klici gonilnika (okoli sto na NPC), ne grafična kartica. Namesto novega
+izrisovalnika za vsako vrsto modela se originalna koda izvede nespremenjena, njeni klici GL pa se na procesorju
+zapišejo in pošljejo skupaj. Tako veljajo isti oklepi, predmeti, rigi in preobrazbe brez podvojene logike; neznano
+gre po starem na svojem mestu. Privzeto 1 po D-032 (slika v šumu originala, 2,5- do 5,2-krat hitreje).
+Nadomesti `RwNpcInstancing` (D-109/Q545), ki ostane za primere brez M17. Povratek: `RwNpcScene=0`.
+[Meritev in meje](meritve/2026-12-22-M17-skupni-izris-NPC.md).

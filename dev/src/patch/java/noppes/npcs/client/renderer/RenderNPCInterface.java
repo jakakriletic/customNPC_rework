@@ -30,9 +30,13 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.IImageBuffer;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderLiving;
+import net.minecraft.client.renderer.entity.RwRenderAccess;
+import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.DefaultPlayerSkin;
@@ -40,6 +44,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.common.MinecraftForge;
 import noppes.npcs.client.ImageDownloadAlt;
 import noppes.npcs.client.renderer.ImageBufferDownloadAlt;
 import noppes.npcs.entity.EntityCustomNpc;
@@ -48,6 +55,7 @@ import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.rework.render.LabelCache;
 import noppes.npcs.rework.render.Lod;
 import noppes.npcs.rework.render.NpcBatch;
+import noppes.npcs.rework.render.scene.NpcScene;
 import org.lwjgl.opengl.GL11;
 
 public class RenderNPCInterface<T extends EntityNPCInterface>
@@ -82,13 +90,15 @@ extends RenderLiving<T> {
         EntityNPCInterface npc = (EntityNPCInterface)par1Entity;
         this.shadowSize = npc.width;
         if (!npc.isKilled()) {
-            super.doRenderShadowAndFire(par1Entity, par2, par4, par6, par8, par9);
+            this.rwShadowAndFire(npc, par2, par4, par6, par8, par9);
         }
     }
 
     // M5-K K4: napis iz display lista (rework/render/LabelCache); z RwLabelCache 0 original.
     private void rwDrawLabel(FontRenderer fontrenderer, String text, int color) {
-        if (CustomNpcs.RwLabelCache != 0) {
+        if (NpcScene.capturing()) {
+            NpcScene.text(fontrenderer, text, color);
+        } else if (CustomNpcs.RwLabelCache != 0) {
             LabelCache.drawCentered(fontrenderer, text, color);
         } else {
             fontrenderer.drawString(text, -fontrenderer.getStringWidth(text) / 2, 0, color);
@@ -101,7 +111,7 @@ extends RenderLiving<T> {
         float f2 = 0.01666667f * f1;
         GlStateManager.pushMatrix();
         GlStateManager.translate((float)d, (float)d1, (float)d2);
-        GL11.glNormal3f((float)0.0f, (float)1.0f, (float)0.0f);
+        GlStateManager.glNormal3f((float)0.0f, (float)1.0f, (float)0.0f);
         GlStateManager.rotate((float)(-this.renderManager.playerViewY), (float)0.0f, (float)1.0f, (float)0.0f);
         GlStateManager.rotate((float)this.renderManager.playerViewX, (float)1.0f, (float)0.0f, (float)0.0f);
         float height = f1 / 6.5f * 2.0f;
@@ -191,6 +201,25 @@ extends RenderLiving<T> {
         }
         // M16: an NPC wearing a rig is drawn as that model (name label as usual).
         if (noppes.npcs.rework.rig.client.RigClient.active((EntityNPCInterface)((Object)npc))) {
+            if (!this.renderOutlines && NpcScene.accepts(this, (EntityNPCInterface)((Object)npc)) && NpcScene.begin()) {
+                try {
+                    NpcScene.beginUnit(0, 0);
+                    noppes.npcs.rework.rig.client.RigClient.render(this, (EntityNPCInterface)((Object)npc), d, d1, d2, f1);
+                    if (!NpcScene.endUnit()) {
+                        NpcScene.live();
+                        try {
+                            noppes.npcs.rework.rig.client.RigClient.render(this, (EntityNPCInterface)((Object)npc), d, d1, d2, f1);
+                        } finally {
+                            NpcScene.endLive();
+                        }
+                    }
+                    this.rwSceneName(npc, d, d1, d2);
+                } finally {
+                    NpcScene.end();
+                }
+                return;
+            }
+            NpcScene.settle();
             noppes.npcs.rework.rig.client.RigClient.render(this, (EntityNPCInterface)((Object)npc), d, d1, d2, f1);
             this.renderName(npc, d, d1, d2);
             return;
@@ -199,7 +228,12 @@ extends RenderLiving<T> {
         boolean gearFar = this.rwGearFar;
         this.rwGearFar = noppes.npcs.rework.render.GearLod.far(d * d + d1 * d1 + d2 * d2);
         try {
-            super.doRender(npc, d, d1, d2, f, f1);
+            if (!this.renderOutlines && NpcScene.accepts(this, (EntityNPCInterface)((Object)npc))) {
+                this.rwScene(npc, d, d1, d2, f, f1);
+            } else {
+                NpcScene.settle();
+                super.doRender(npc, d, d1, d2, f, f1);
+            }
         } finally {
             this.rwGearFar = gearFar;
         }
@@ -207,8 +241,239 @@ extends RenderLiving<T> {
 
     private boolean rwGearFar;
 
+    // M17 (RwNpcScene): RenderLiving.doRender step by step, with the GL calls of the NPC itself captured
+    // instead of sent (rework.render.scene). Events, leash and speech bubbles stay ordinary GL. A unit
+    // (main model, one layer, name) the capture cannot repeat is drawn the original way at its place.
+    private void rwScene(T npc, double x, double y, double z, float yaw, float partialTicks) {
+        boolean cancelled;
+        boolean moved = true;
+        NpcScene.watch();
+        try {
+            cancelled = MinecraftForge.EVENT_BUS.post(new RenderLivingEvent.Pre<T>(npc, this, partialTicks, x, y, z));
+        } finally {
+            moved = NpcScene.endWatch();
+        }
+        if (!cancelled) {
+            boolean captured = !moved && NpcScene.begin();
+            if (!captured) {
+                NpcScene.settle();
+            }
+            boolean named = false;
+            try {
+                named = this.rwSceneBody(npc, x, y, z, partialTicks, captured);
+            } finally {
+                if (captured) {
+                    NpcScene.end();
+                }
+            }
+            if (!named) {
+                this.renderName(npc, x, y, z);
+            }
+            NpcScene.watch();
+            try {
+                MinecraftForge.EVENT_BUS.post(new RenderLivingEvent.Post<T>(npc, this, partialTicks, x, y, z));
+            } finally {
+                NpcScene.endWatch();
+            }
+        }
+        if (npc.getLeashHolder() != null) {
+            NpcScene.settle();
+        }
+        this.renderLeash(npc, x, y, z, yaw, partialTicks);
+    }
+
+    // Shadow and fire follow doRender in RenderManager.renderEntity. NPCs of the scene leave their shadow to it.
+    private void rwShadowAndFire(EntityNPCInterface entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (this.renderOutlines || !NpcScene.accepts(this, entity)) {
+            NpcScene.settle();
+            super.doRenderShadowAndFire(entity, x, y, z, yaw, partialTicks);
+            return;
+        }
+        if (this.renderManager.options == null) {
+            return;
+        }
+        if (this.renderManager.options.entityShadows && this.shadowSize > 0.0f && !entity.isInvisible() && this.renderManager.isRenderShadow()) {
+            double d = this.renderManager.getDistanceToCamera(entity.posX, entity.posY, entity.posZ);
+            float f = (float)((1.0 - d / 256.0) * (double)this.shadowOpaque);
+            if (f > 0.0f) {
+                NpcScene.shadow(entity, x, y, z, this.shadowSize, f, partialTicks);
+            }
+        }
+        if (entity.canRenderOnFire()) {
+            NpcScene.settle();
+            float size = this.shadowSize;
+            this.shadowSize = 0.0f;
+            try {
+                super.doRenderShadowAndFire(entity, x, y, z, yaw, partialTicks);
+            } finally {
+                this.shadowSize = size;
+            }
+        }
+    }
+
+    /** RenderLivingBase.doRender between its events; true when the name needs no further drawing. */
+    private boolean rwSceneBody(T npc, double x, double y, double z, float partialTicks, boolean captured) {
+        GlStateManager.pushMatrix();
+        GlStateManager.disableCull();
+        this.mainModel.swingProgress = this.getSwingProgress(npc, partialTicks);
+        boolean sits = npc.isRiding() && npc.getRidingEntity() != null && npc.getRidingEntity().shouldRiderSit();
+        this.mainModel.isRiding = sits;
+        this.mainModel.isChild = npc.isChild();
+        try {
+            float body = this.interpolateRotation(npc.prevRenderYawOffset, npc.renderYawOffset, partialTicks);
+            float head = this.interpolateRotation(npc.prevRotationYawHead, npc.rotationYawHead, partialTicks);
+            float turn = head - body;
+            if (sits && npc.getRidingEntity() instanceof EntityLivingBase) {
+                EntityLivingBase mount = (EntityLivingBase)npc.getRidingEntity();
+                body = this.interpolateRotation(mount.prevRenderYawOffset, mount.renderYawOffset, partialTicks);
+                float side = MathHelper.wrapDegrees(head - body);
+                side = Math.max(-85.0f, Math.min(85.0f, side));
+                body = head - side;
+                if (side * side > 2500.0f) {
+                    body += side * 0.2f;
+                }
+                turn = head - body;
+            }
+            float pitch = npc.prevRotationPitch + (npc.rotationPitch - npc.prevRotationPitch) * partialTicks;
+            this.renderLivingAt(npc, x, y, z);
+            float age = this.handleRotationFloat(npc, partialTicks);
+            this.applyRotations(npc, age, body, partialTicks);
+            float scale = this.prepareScale(npc, partialTicks);
+            float amount = 0.0f;
+            float swing = 0.0f;
+            if (!npc.isRiding()) {
+                amount = npc.prevLimbSwingAmount + (npc.limbSwingAmount - npc.prevLimbSwingAmount) * partialTicks;
+                swing = npc.limbSwing - npc.limbSwingAmount * (1.0f - partialTicks);
+                if (npc.isChild()) {
+                    swing *= 3.0f;
+                }
+                if (amount > 1.0f) {
+                    amount = 1.0f;
+                }
+                turn = head - body;
+            }
+            GlStateManager.enableAlpha();
+            this.mainModel.setLivingAnimations(npc, swing, amount, partialTicks);
+            this.mainModel.setRotationAngles(swing, amount, age, turn, pitch, scale, npc);
+
+            boolean hurt = npc.hurtTime > 0 || npc.deathTime > 0;
+            boolean plain = (this.getColorMultiplier(npc, npc.getBrightness(), partialTicks) >>> 24) == 0;
+            boolean done = false;
+            if (captured && plain) {
+                NpcScene.beginUnit(0, hurt ? NpcScene.hurtOverlay() : 0);
+                this.renderModel(npc, swing, amount, age, turn, pitch, scale);
+                done = NpcScene.endUnit();
+                if (done && hurt) {
+                    NpcScene.white();
+                }
+            }
+            if (!done) {
+                if (captured) {
+                    NpcScene.live();
+                }
+                try {
+                    boolean tinted = this.setDoRenderBrightness(npc, partialTicks);
+                    this.renderModel(npc, swing, amount, age, turn, pitch, scale);
+                    if (tinted) {
+                        this.unsetBrightness();
+                    }
+                } finally {
+                    if (captured) {
+                        NpcScene.endLive();
+                    }
+                }
+            }
+            GlStateManager.depthMask(true);
+            int unit = 0;
+            // An NPC drawn as another creature has that creature's layers (RenderCustomNpc.renderLayers).
+            EntityLivingBase morph = captured ? NpcScene.morph((EntityNPCInterface)((Object)npc)) : null;
+            if (!captured || morph != null) {
+                done = false;
+                if (captured && NpcScene.capturable(morph)) {
+                    NpcScene.beginUnit(1, 0);
+                    RwRenderAccess.renderLayers(this, npc, swing, amount, partialTicks, age, turn, pitch, scale);
+                    done = NpcScene.endUnit();
+                }
+                if (!done) {
+                    if (captured) {
+                        NpcScene.live();
+                    }
+                    try {
+                        RwRenderAccess.renderLayers(this, npc, swing, amount, partialTicks, age, turn, pitch, scale);
+                    } finally {
+                        if (captured) {
+                            NpcScene.endLive();
+                        }
+                    }
+                }
+            } else for (LayerRenderer<T> layer : this.layerRenderers) {
+                ++unit;
+                if (this.rwGearFar && noppes.npcs.rework.render.GearLod.skips(layer)) {
+                    noppes.npcs.rework.render.GearLod.skippedLayers++;
+                    continue;
+                }
+                boolean combine = layer.shouldCombineTextures();
+                done = false;
+                if (captured && plain && NpcScene.capturable(layer, (EntityNPCInterface)((Object)npc), (ModelBiped)this.mainModel)) {
+                    NpcScene.beginUnit(Math.min(unit, 30), hurt && combine ? NpcScene.hurtOverlay() : 0);
+                    layer.doRenderLayer(npc, swing, amount, partialTicks, age, turn, pitch, scale);
+                    done = NpcScene.endUnit();
+                    if (done && hurt && combine) {
+                        NpcScene.white();
+                    }
+                }
+                if (!done) {
+                    if (captured) {
+                        NpcScene.live();
+                    }
+                    try {
+                        boolean tinted = this.setBrightness(npc, partialTicks, combine);
+                        layer.doRenderLayer(npc, swing, amount, partialTicks, age, turn, pitch, scale);
+                        if (tinted) {
+                            this.unsetBrightness();
+                        }
+                    } finally {
+                        if (captured) {
+                            NpcScene.endLive();
+                        }
+                    }
+                }
+            }
+            if (this.rwGearFar) {
+                noppes.npcs.rework.render.GearLod.farDraws++;
+            }
+            GlStateManager.disableRescaleNormal();
+        } catch (Exception exception) {
+            if (captured) {
+                NpcScene.dropUnit();
+            }
+            noppes.npcs.LogWriter.error("Couldn't render entity", exception);
+        }
+        GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GlStateManager.enableTexture2D();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        GlStateManager.enableCull();
+        GlStateManager.popMatrix();
+        if (!captured) {
+            return false;
+        }
+        this.rwSceneName(npc, x, y, z);
+        return true;
+    }
+
+    private void rwSceneName(T npc, double x, double y, double z) {
+        if (((EntityNPCInterface)((Object)npc)).messages == null && NpcScene.textUsable(this.getFontRendererFromRenderManager())) {
+            NpcScene.beginUnit(31, 0);
+            this.renderName(npc, x, y, z);
+            if (NpcScene.endUnit()) {
+                return;
+            }
+        }
+        NpcScene.nameLater(this, (EntityNPCInterface)((Object)npc), x, y, z);
+    }
+
     protected void renderModel(T npc, float par2, float par3, float par4, float par5, float par6, float par7) {
-        if (CustomNpcs.RwNpcInstancing != 1 || !this.rwBatchModel(npc, par2, par3, par4, par5, par6, par7)) {
+        if (NpcScene.capturing() || CustomNpcs.RwNpcInstancing != 1 || !this.rwBatchModel(npc, par2, par3, par4, par5, par6, par7)) {
             super.renderModel(npc, par2, par3, par4, par5, par6, par7);
         }
         if (!((EntityNPCInterface)((Object)npc)).display.getOverlayTexture().isEmpty()) {

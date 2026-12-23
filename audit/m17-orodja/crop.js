@@ -1,0 +1,6 @@
+const fs=require('fs'),z=require('zlib');const src=fs.readFileSync(require('path').join(__dirname,'pngdiff.js'),'utf8').split('\n').slice(0,3).join('\n');
+const dec=new Function('require',src.replace(/^const fs.*$/m,"const fs=require('fs'),z=require('zlib');")+';return dec;')(require);
+function crc(b){let c,t=crc.t||(crc.t=[...Array(256)].map((_,n)=>{c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0;}));c=0xffffffff;for(const x of b)c=t[(c^x)&255]^(c>>>8);return(c^0xffffffff)>>>0;}
+function enc(w,h,rgb,f){const r=Buffer.alloc(h*(w*3+1));for(let y=0;y<h;y++)rgb.copy(r,y*(w*3+1)+1,y*w*3,(y+1)*w*3);const ch=(t,d)=>{const b=Buffer.alloc(12+d.length);b.writeUInt32BE(d.length);b.write(t,4,'latin1');d.copy(b,8);b.writeUInt32BE(crc(b.slice(4,8+d.length)),8+d.length);return b;};const i=Buffer.alloc(13);i.writeUInt32BE(w);i.writeUInt32BE(h,4);i[8]=8;i[9]=2;fs.writeFileSync(f,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),ch('IHDR',i),ch('IDAT',z.deflateSync(r)),ch('IEND',Buffer.alloc(0))]));}
+const [,,a,b,x0,y0,w,h,s,out]=process.argv;const S=+s,W=+w,H=+h,A=dec(a),B=dec(b);const o=Buffer.alloc(W*S*(H*S*2+8)*3,128);
+[A,B].forEach((I,k)=>{for(let y=0;y<H*S;y++)for(let x=0;x<W*S;x++){const p=((+y0+Math.floor(y/S))*I.w+ +x0+Math.floor(x/S))*I.bpp;I.out.copy(o,((y+k*(H*S+8))*W*S+x)*3,p,p+3);}});enc(W*S,H*S*2+8,o,out);
