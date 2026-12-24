@@ -1017,7 +1017,9 @@ public final class ArmyFreeMarch {
         for (Member m : members) {
             if (!m.ticking) { continue; }
             any = true;
-            if (m.busy || m.phase != Phase.HOLD && !m.walk.gaveUp(ticks)) { return false; }
+            // Somebody locked in for good does not keep the others on the march.
+            boolean lost = m.cut && m.out == null && m.left == MarchField.INF && m.walk.fails() >= 2;
+            if (m.busy || m.phase != Phase.HOLD && !lost && !m.walk.gaveUp(ticks)) { return false; }
         }
         return any;
     }
@@ -1111,6 +1113,8 @@ public final class ArmyFreeMarch {
     private static void face(EntityNPCInterface npc, double yaw, boolean persist) {
         float y = (float) yaw;
         npc.rotationYaw = y; npc.rotationYawHead = y; npc.renderYawOffset = y;
+        EntityLiving horse = mount(npc);
+        if (horse != null) { horse.rotationYaw = horse.prevRotationYaw = y; horse.rotationYawHead = y; horse.renderYawOffset = y; }
         if (persist) {
             int orientation = (int) Math.round(((yaw % 360.0) + 360.0) % 360.0);
             if (npc.ais.orientation != orientation) { npc.ais.orientation = orientation; npc.updateClient = true; }
