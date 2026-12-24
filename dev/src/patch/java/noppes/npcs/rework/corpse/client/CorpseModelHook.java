@@ -16,6 +16,7 @@ public final class CorpseModelHook {
     }
 
     public static void limbs(ModelBiped model, Entity entity) {
+        noppes.npcs.rework.battle.client.BattlePose.limbs(model, entity);
         if (!(entity instanceof EntityNPCInterface)) {
             return;
         }
@@ -24,6 +25,7 @@ public final class CorpseModelHook {
             return;
         }
         float p = look.progress;
+        noppes.npcs.rework.battle.client.BattlePose.lies((EntityNPCInterface) entity, p);
         pose(model.bipedHead, look.head, p);
         pose(model.bipedRightArm, look.rightArm, p);
         pose(model.bipedLeftArm, look.leftArm, p);

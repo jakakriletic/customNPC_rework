@@ -1,0 +1,73 @@
+package noppes.npcs.rework.battle;
+
+/** A man of an army who fights. {@link Battle} thinks for him; the adapter carries out what he wants. */
+final class Fighter extends Body {
+    enum State {
+        /** Runs at the enemy. */
+        CHARGE,
+        /** Has his man in front of him. */
+        DUEL,
+        /** Behind the first line: keeps his distance, waits for a gap or goes round. */
+        WAIT,
+        /** Hurt: gives up his place to the man behind him. */
+        BACK,
+        /** In a block of pikes, at his place. */
+        BLOCK,
+        /** Shoots over the others. */
+        SHOOT,
+        /** On a horse: through them, out on the other side, round and again. */
+        RIDE, WHEEL,
+        /** Nobody left. */
+        CHEER,
+        /** No enemy he can get at. */
+        IDLE
+    }
+
+    Arms arms = Arms.BLADE;
+    /** From his stats: reach of a blow and shot (blocks), ticks between blows and shots, running factor, share of health. */
+    double reach = 2.1, range, pace = 1, health = 1;
+    /** His own measure ({@link Tempo}) of blows and steps, and how tired the fight has made him, 0..1. */
+    double tempo = 1, tired;
+    int delay = 30, shotDelay = 40;
+    /** Stands where he is until they come close (an army that holds its ground). */
+    boolean holds;
+    /** What makes him himself, 0..1, and the hand he circles to. */
+    double bold = 0.5, wild = 0.5;
+    int hand = 1;
+
+    State state = State.IDLE;
+    int since, thinkAt, readyAt, busyUntil, hitAt = -1, wardAt = -1, reelUntil, backUntil, retired, turnAt, lostAt = -1;
+    /** His man, and whether he counts among those who go for him. */
+    Body foe;
+    boolean claimed, warded;
+    Move move, last;
+    /** His block and his place in it; until when he keeps out of one; for sorting. */
+    Block block;
+    int rank, file, loose;
+    double key;
+    /** Rides for the archers. */
+    boolean hunts;
+    /** His horse has shied: until when it is slow. */
+    int shyAt, trampleAt;
+    /** Which side round he goes while he waits. */
+    int drift;
+    /** Push still in his legs (blocks per tick), fades. */
+    double shoveX, shoveZ;
+    /** Out of the melee on horseback: where to. */
+    double outX, outZ;
+    /** Where he last got nearer, for finding out that he does not. */
+    double bestAway = 1e9;
+    int bestAt, shunUntil = -1;
+    Body shun;
+
+    // ---- what he wants this tick
+    /** Blocks per tick. */
+    double wx, wz;
+    /** Where he looks (blocks in the world). */
+    double lookX, lookZ;
+    boolean runs;
+    /** Straight on is blocked for him: the adapter may look for a path to his man. */
+    boolean stuck;
+
+    boolean busy(int now) { return now < busyUntil; }
+}

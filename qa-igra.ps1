@@ -57,12 +57,13 @@ if ($Scenarij) {
     if (-not (Test-Path -LiteralPath $file)) { throw "Ni scenarija $file" }
     $izhod = Join-Path $run 'qa/izhod.txt'
     if (Test-Path $izhod) { Remove-Item $izhod }
-    if ($Scenarij -in 'boj', 'bitka') {
+    if ($Scenarij -in 'boj', 'bitka', 'spopad') {
         # Privzete frakcije CNPC se ne napadajo: Friendly in Aggressive postaneta sovrazni (svet mora obstajati).
-        $npcs = Join-Path $run 'saves/QA Bojisce/customnpcs'
-        if (Test-Path -LiteralPath $npcs) { & node (Join-Path $root 'tools/qa/sovrazni-frakciji.mjs') (Join-Path $npcs 'factions.dat') }
+        $svet = if ($Scenarij -eq 'spopad') { 'QA Bitka' } else { 'QA Bojisce' }
+        $npcs = Join-Path $run "saves/$svet/customnpcs"
+        if (Test-Path -LiteralPath $npcs) { & node (Join-Path $root 'tools/qa/sovrazni-frakciji.mjs') (Join-Path $npcs 'factions.dat') $(if ($Scenarij -eq 'spopad') { 'barve' }) }
     }
-    [IO.File]::WriteAllLines((Join-Path $run 'qa/ukazi.txt'), [string[]](@('!load QA Bojisce', '!wait 100') + [IO.File]::ReadAllLines($file)))
+    [IO.File]::WriteAllLines((Join-Path $run 'qa/ukazi.txt'), [string[]](@("!load $(if ($Scenarij -eq 'spopad') { 'QA Bitka' } else { 'QA Bojisce' })", '!wait 100') + [IO.File]::ReadAllLines($file)))
 }
 
 $gradleArgs = @('runClient', '--no-daemon', '-PrwRunDir=run-qa', '-PrwUsername=QA_Poveljnik',

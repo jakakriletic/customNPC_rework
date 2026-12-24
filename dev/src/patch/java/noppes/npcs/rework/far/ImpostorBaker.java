@@ -87,13 +87,24 @@ public final class ImpostorBaker {
     /** Videz z znanim opisom naj se speče (ce se ni in ni propadel). */
     static void want(long hash) {
         if (hash != 0L && !FAILED.contains(hash) && (atlas == null || !atlas.contains(hash))) {
+            OPTIONAL.remove(hash);
             QUEUE.add(hash);
         }
     }
 
+    /** Kot {@link #want}, a samo ce je v atlasu prostor: sledenega NPC-ja lahko namesto slicice narise model. */
+    static void wantIfRoom(long hash) {
+        if ((atlas == null || atlas.room()) && !QUEUE.contains(hash)) {
+            want(hash);
+            OPTIONAL.add(hash);
+        }
+    }
+    private static final java.util.Set<Long> OPTIONAL = new java.util.HashSet<Long>();
+
     /** Ob izklopu {@code RwFarView}: sprosti atlas in framebuffer. */
     static void release() {
         QUEUE.clear();
+        OPTIONAL.clear();
         WAITS.clear();
         DOWNLOAD_SINCE.clear();
         if (atlas != null) {
@@ -187,7 +198,8 @@ public final class ImpostorBaker {
             Iterator<Long> it = QUEUE.iterator();
             long hash = it.next();
             it.remove();
-            if (FAILED.contains(hash) || atlas().contains(hash)) {
+            boolean optional = OPTIONAL.remove(hash);
+            if (FAILED.contains(hash) || atlas().contains(hash) || optional && !atlas().room()) {
                 continue;
             }
             NBTTagCompound desc = FarClient.DESCS.get(hash);

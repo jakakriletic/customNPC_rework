@@ -108,6 +108,8 @@ extends EntityThrowable {
     public int throwableShake = 0;
     public int arrowShake = 0;
     public boolean canBePickedUp = false;
+    /** M19, server: shot in a battle of armies; in the ground it becomes a picture on the clients instead of an entity. */
+    public boolean rwShaft;
     public boolean destroyedOnEntityHit = true;
     private EntityLivingBase thrower;
     private EntityNPCInterface npc;
@@ -205,6 +207,9 @@ extends EntityThrowable {
         this.accelerationZ = par5 / (double)f2 * 0.1;
         this.ticksInGround = 0;
     }
+
+    /** M19: fall per tick. */
+    public float rwGravity() { return this.getGravityVelocity(); }
 
     public float getAngleForXYZ(double varX, double varY, double varZ, double horiDist, boolean arc) {
         float g = this.getGravityVelocity();
@@ -484,6 +489,7 @@ extends EntityThrowable {
                 this.posZ -= this.motionZ / (double)f2 * (double)0.05f;
                 this.inGround = true;
                 this.arrowShake = 7;
+                if (this.rwShaft && !this.world.isRemote && this.isArrow() && !this.canBePickedUp && noppes.npcs.rework.battle.Battles.stuck(this)) { this.setDead(); }
                 if (!this.hasGravity()) {
                     this.dataManager.set(Gravity, true);
                 }

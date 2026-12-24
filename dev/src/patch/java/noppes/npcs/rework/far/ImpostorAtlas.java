@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.BufferUtils;
@@ -31,6 +32,8 @@ public final class ImpostorAtlas {
         /** Spodnji rob ploskve glede na noge (bloki). */
         public final float bottom;
         public final float height;
+        /** Kdaj je bil nazadnje narisan (ms). */
+        long used = System.currentTimeMillis();
 
         Entry(long hash, int slot, int tw, int th, float width, float bottom, float height) {
             this.hash = hash;
@@ -98,8 +101,57 @@ public final class ImpostorAtlas {
         Entry e = this.entries.get(hash);
         if (e != null) {
             this.slots.touch(hash);
+            e.used = System.currentTimeMillis();
         }
         return e;
+    }
+
+    private final Map<Long, long[]> traits = new HashMap<Long, long[]>();
+    private final Map<Long, Long> stand = new HashMap<Long, Long>();
+
+    /** M19: najbolj podoben pecen videz za videz, za katerega ni prostora; {@code null}, ce ni nobenega z enakim telesom. */
+    Entry similar(long hash) {
+        Long s = this.stand.get(hash);
+        if (s != null && this.entries.containsKey(s)) {
+            return this.get(s);
+        }
+        NBTTagCompound d = FarClient.DESCS.get(hash);
+        if (d == null) {
+            return null;
+        }
+        long[] own = FarLook.traits(d);
+        long best = 0L;
+        int most = -1;
+        for (Long h : this.entries.keySet()) {
+            long[] t = this.traits.get(h);
+            if (t == null) {
+                NBTTagCompound o = FarClient.DESCS.get(h);
+                if (o == null) {
+                    continue;
+                }
+                this.traits.put(h, t = FarLook.traits(o));
+            }
+            int n = FarLook.likeness(own, t);
+            if (n > most) {
+                most = n;
+                best = h;
+            }
+        }
+        if (most < 0) {
+            return null;
+        }
+        if (this.stand.size() > 4096) {
+            this.stand.clear();
+        }
+        this.stand.put(hash, best);
+        return this.get(best);
+    }
+
+    /** M19: ali je prostor za nov videz, ne da bi izrinil takega, ki se zdaj rise (vec videzov kot trakov = nenehna peka). */
+    boolean room() {
+        long hash = this.slots.eldest();
+        Entry e = hash == 0L ? null : this.entries.get(hash);
+        return e == null || System.currentTimeMillis() - e.used > 5000L;
     }
 
     /**
@@ -110,6 +162,7 @@ public final class ImpostorAtlas {
     Entry store(long hash, int[][][] cells, int tw, int th, float width, float bottom, float height) {
         int slot = this.slots.allocate(hash);
         if (this.slots.lastEvicted != 0L) {
+            this.traits.remove(this.slots.lastEvicted);
             this.entries.remove(this.slots.lastEvicted);
         }
         GlStateManager.bindTexture(textureId());

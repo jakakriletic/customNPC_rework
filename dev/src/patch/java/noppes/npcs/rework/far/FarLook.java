@@ -94,6 +94,52 @@ public final class FarLook {
         return x == 0L ? 1L : x;
     }
 
+    /**
+     * M19: poteze videza, po katerih se izbere najbolj podoben pecen videz, ko v atlasu ni prostora za vse:
+     * telo (razred, velikost, model), oprsnik, hlace, celada, skornji, orozje, koza.
+     */
+    static long[] traits(NBTTagCompound d) {
+        long[] t = new long[7];
+        NBTTagCompound body = new NBTTagCompound();
+        for (String k : new String[] {CLS, "Size", "ModelData"}) {
+            copy(d, body, k);
+        }
+        t[0] = hash(body);
+        int[] at = {3, 1, 2, 4}; // rezi: celada, oprsnik, hlace, skornji
+        NBTTagList armor = d.getTagList("Armor", 10);
+        for (int i = 0; i < armor.tagCount(); ++i) {
+            NBTTagCompound item = armor.getCompoundTagAt(i);
+            int slot = item.getByte("Slot");
+            if (slot >= 0 && slot < 4) {
+                t[at[slot]] = hash(item);
+            }
+        }
+        NBTTagList weapons = d.getTagList("Weapons", 10);
+        for (int i = 0; i < weapons.tagCount(); ++i) {
+            t[5] ^= hash(weapons.getCompoundTagAt(i));
+        }
+        NBTTagCompound skin = new NBTTagCompound();
+        for (String k : new String[] {"Texture", "SkinUrl", "UsingSkinUrl", "SkinUsername"}) {
+            copy(d, skin, k);
+        }
+        t[6] = hash(skin);
+        return t;
+    }
+
+    private static final int[] WEIGHT = {0, 16, 8, 4, 2, 1, 2};
+
+    /** Podobnost po {@link #traits}: -1 = drugacno telo, sicer vec = bolj podoben. */
+    static int likeness(long[] a, long[] b) {
+        if (a[0] != b[0]) {
+            return -1;
+        }
+        int n = 0;
+        for (int i = 1; i < a.length; ++i) {
+            n += a[i] == b[i] ? WEIGHT[i] : 0;
+        }
+        return n;
+    }
+
     private static void feed(long[] h, NBTBase tag) {
         int id = tag.getId();
         b(h, id);

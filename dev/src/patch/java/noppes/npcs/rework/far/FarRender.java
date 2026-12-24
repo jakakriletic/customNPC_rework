@@ -378,6 +378,10 @@ public final class FarRender {
             L2_STATE.clear();
             l2World = w;
         }
+        // M19: a man in a battle is drawn as a man; a standing picture would slide over the field.
+        if (npc.rwFighter != null && !beyondRange && distSq < CustomNpcs.RwBattleModels * (double) CustomNpcs.RwBattleModels) {
+            return null;
+        }
         int id = npc.getEntityId();
         long[] s = L2_STATE.get(id);
         if (!beyondRange) {
@@ -416,10 +420,13 @@ public final class FarRender {
         if (ae == null) {
             ++statL2Unbaked;
             if (FarClient.DESCS.containsKey(s[0])) {
-                ImpostorBaker.want(s[0]);
+                ImpostorBaker.wantIfRoom(s[0]);
             } else {
                 // Opis je izpadel iz LRU pred peko: naslednjic znova.
                 s[1] = Long.MIN_VALUE;
+            }
+            if (beyondRange && atlas != null && !atlas.room()) {
+                ae = atlas.similar(s[0]);
             }
         }
         return ae;
@@ -573,6 +580,9 @@ public final class FarRender {
         if (CustomNpcs.RwFarView >= 2) {
             for (EntityNPCInterface npc : L2) {
                 ImpostorAtlas.Entry ae = atlas.get(L2_STATE.get(npc.getEntityId())[0]);
+                if (ae == null) {
+                    ae = atlas.similar(L2_STATE.get(npc.getEntityId())[0]);
+                }
                 if (ae != null) {
                     begun = l2Quad(b, atlas, ae, npc, pt, cx, cy, cz, begun);
                     ++l2;
@@ -663,7 +673,9 @@ public final class FarRender {
         Long hash = lookId == 0 ? null : FarClient.LOOK_IDS.get(lookId);
         ImpostorAtlas.Entry ae = hash == null ? null : atlas.get(hash);
         if (ae == null && hash != null) {
-            ImpostorBaker.want(hash);
+            ImpostorBaker.wantIfRoom(hash);
+            // M19: vec videzov, kot jih gre v atlas: na tej razdalji zadosca najbolj podoben.
+            ae = atlas.room() ? null : atlas.similar(hash);
         }
         LOOKS.put(lookId, ae);
         return ae;

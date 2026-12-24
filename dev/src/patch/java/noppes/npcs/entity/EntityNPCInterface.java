@@ -298,6 +298,8 @@ IAnimals {
     public noppes.npcs.rework.commandstaff.StaffOrder rwStaffOrder;
     /** Walks with an army march, which steers without a navigator path. Server only, never saved. */
     public boolean rwMarching;
+    /** M19: his part in a battle of armies (rework.battle), server; on the client his pose. Null = none. */
+    public Object rwFighter;
     private NBTTagCompound pendingCloneHorse;
     /** M7: per-NPC opt-in, persisted only when enabled to preserve old NBT by default. */
     private int rwNavBackend;
@@ -373,7 +375,19 @@ IAnimals {
 
     /** M11.1: set through ArmyCommandService only (it checks the register and the switch). */
     public void setRwArmy(String army) {
+        boolean before = rwBearer(), pike = world != null && !world.isRemote && noppes.npcs.rework.battle.Battles.pikeman(this);
         rwArmy = army == null ? "" : army;
+        if (world != null && !world.isRemote && (before != rwBearer() || pike != noppes.npcs.rework.battle.Battles.pikeman(this))) { updateClient = true; }
+    }
+
+    /** M19, client: he carries the banner of his army (from the spawn data). */
+    public boolean rwBanner;
+    /** M19, client: a man of an army with a pike (from the spawn data). */
+    public boolean rwPike;
+
+    /** M19, server: one man in so many of an army carries its banner; always the same ones. */
+    private boolean rwBearer() {
+        return CustomNpcs.RwBattle == 1 && CustomNpcs.RwBattleBanners > 0 && !rwArmy.isEmpty() && Math.floorMod(getUniqueID().hashCode(), CustomNpcs.RwBattleBanners) == 0;
     }
 
     public void setRwNavBackend(int backend) {
@@ -852,6 +866,7 @@ IAnimals {
                     this.setAttackTarget(attackingEntity);
                 }
                 boolean bl = super.attackEntityFrom(damagesource, i);
+            if (bl && this.rwFighter != null && this.getHealth() > 0.0f) { noppes.npcs.rework.battle.Battles.wounded(this, damagesource); }
                 return bl;
             }
             if (i > 0.0f) {
@@ -863,6 +878,7 @@ IAnimals {
                 this.setAttackTarget(attackingEntity);
             }
             boolean bl = super.attackEntityFrom(damagesource, i);
+            if (bl && this.rwFighter != null && this.getHealth() > 0.0f) { noppes.npcs.rework.battle.Battles.wounded(this, damagesource); }
             return bl;
         }
         finally {
@@ -911,6 +927,7 @@ IAnimals {
             this.saySurrounding(line.formatTarget((EntityLivingBase)entity));
         }
         super.setAttackTarget(entity);
+        if (entity != null) { noppes.npcs.rework.battle.Battles.spark(this, entity); }
     }
 
     @Override
@@ -960,6 +977,8 @@ IAnimals {
         float angle = projectile.getAngleForXYZ(varX, varY, varZ, varF, indirect);
         float acc = 20.0f - (float)MathHelper.floor((float)((float)accuracy / 5.0f));
         projectile.shoot(varX, varY, varZ, angle, acc);
+        if (indirect) { noppes.npcs.rework.battle.Battles.lob(this, projectile, varX, varY, varZ); }
+        projectile.rwShaft = this.rwFighter != null && CustomNpcs.RwBattleArrows > 0;
         this.world.spawnEntity((Entity)projectile);
         return projectile;
     }
@@ -1312,6 +1331,9 @@ IAnimals {
         }
         this.getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue((double)CustomNpcs.NpcNavRange);
         this.updateAI = true;
+        // New data for an NPC that is already in the world (/entitydata, scripts): its look too, or clients that see it keep
+        // drawing the old one (a bare Steve) until they lose sight of it.
+        if (!this.isRemote() && this.addedToChunk) { this.updateClient = true; }
     }
 
     public void writeEntityToNBT(NBTTagCompound compound) {
@@ -1588,9 +1610,10 @@ IAnimals {
             noppes.npcs.rework.mount.CloneMounts.riderGone(this);
             this.bossInfo.setVisible(false);
             this.inventory.dropStuff(attackingEntity, damagesource);
-            if (this.stats.rwDeadBody && !this.rwCorpseLeft) {
+            boolean rwFell = noppes.npcs.rework.battle.Battles.fell(this);
+            if ((this.stats.rwDeadBody || rwFell) && !this.rwCorpseLeft) {
                 this.rwCorpseLeft = true;
-                noppes.npcs.rework.corpse.Corpses.leave(this);
+                noppes.npcs.rework.corpse.Corpses.leave(this, noppes.npcs.rework.battle.Battles.lost());
             }
             Line line = this.advanced.getKilledLine();
             if (line != null) {
@@ -1758,6 +1781,8 @@ IAnimals {
     }
 
     public void knockBack(Entity par1Entity, float strength, double ratioX, double ratioZ) {
+        if (this.rwFighter != null && !this.world.isRemote
+                && noppes.npcs.rework.battle.Battles.shoved(this, ratioX, ratioZ, strength * (2.0f - this.stats.resistances.knockback))) { return; }
         super.knockBack(par1Entity, strength * (2.0f - this.stats.resistances.knockback), ratioX, ratioZ);
     }
 
@@ -1877,6 +1902,8 @@ IAnimals {
             compound.setInteger("RwHitboxMode", hitbox);
         }
         HitboxGui.writeSpawn(compound, this.rwHitboxMode);
+        if (rwBearer()) { compound.setBoolean("RwBanner", true); }
+        if (noppes.npcs.rework.battle.Battles.pikeman(this)) { compound.setBoolean("RwPike", true); }
         if (CustomNpcs.RwAnimCore == 1 && this.rwRig.active()) {
             this.rwRig.write(compound);
             this.rwRigPlayer.writeSpawn(compound);
@@ -1898,6 +1925,8 @@ IAnimals {
         ++this.rwLookVersion;
         this.rwHitboxMode = HitboxWeights.sanitize(compound.getInteger("RwHitboxMode"));
         this.rwHitboxStored = HitboxGui.readStored(compound);
+        this.rwBanner = compound.getBoolean("RwBanner");
+        this.rwPike = compound.getBoolean("RwPike");
         noppes.npcs.rework.rig.RigData rig = noppes.npcs.rework.rig.RigData.read(compound);
         if (!rig.sameAs(this.rwRig)) { this.rwRig = rig; }
         this.rwRigPlayer.readSpawn(compound);

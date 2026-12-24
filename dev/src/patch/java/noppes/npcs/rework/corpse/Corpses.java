@@ -23,7 +23,7 @@ import noppes.npcs.entity.EntityNPCInterface;
 public final class Corpses {
     public static final ResourceLocation ID = new ResourceLocation("customnpcs", "corpse");
     /** Spawn-data keys a body must not carry: role, job, a running rig clip, the switch itself. */
-    static final String[] STRIP = {"Role", "Job", "Bard", "Puppet", "Companion", "RwRigClip", "RwRigAge", "RwRigSeq", "RwDeadBody"};
+    static final String[] STRIP = {"Role", "Job", "Bard", "Puppet", "Companion", "RwRigClip", "RwRigAge", "RwRigSeq", "RwDeadBody", "RwBanner", "RwPike"};
     /** How far down a body that fell in the air looks for the ground. */
     static final int DROP = 32;
 
@@ -41,6 +41,26 @@ public final class Corpses {
 
     /** Server, from onDeath: the body of this NPC, lying where it fell. Never throws. */
     public static EntityRwCorpse leave(EntityNPCInterface npc) {
+        return leave(npc, 0);
+    }
+
+    /** M19: a body without what flew away as he fell (1 weapon, 2 helmet, 4 the other hand). */
+    private static void take(NBTTagCompound look, int lost) {
+        if ((lost & 5) != 0) { take(look.getTagList("Weapons", 10), (lost & 1) != 0 ? 0 : -1, (lost & 4) != 0 ? 2 : -1); }
+        if ((lost & 2) != 0) { take(look.getTagList("Armor", 10), 0, -1); }
+    }
+
+    private static void take(net.minecraft.nbt.NBTTagList items, int a, int b) {
+        for (int i = items.tagCount() - 1; i >= 0; --i) {
+            int slot = items.getCompoundTagAt(i).getByte("Slot") & 255;
+            if (slot == a || slot == b) {
+                items.removeTag(i);
+            }
+        }
+    }
+
+    /** As {@link #leave(EntityNPCInterface)}; {@code lost}: what the body no longer has. */
+    public static EntityRwCorpse leave(EntityNPCInterface npc, int lost) {
         World world = npc.world;
         if (world == null || world.isRemote) {
             return null;
@@ -48,6 +68,7 @@ public final class Corpses {
         try {
             EntityRwCorpse body = new EntityRwCorpse(world);
             body.look = look(npc);
+            take(body.look, lost);
             ResourceLocation type = EntityList.getKey(npc);
             body.type = type == null ? "customnpcs:customnpc" : type.toString();
             body.seed = world.rand.nextInt();
@@ -64,8 +85,31 @@ public final class Corpses {
         }
     }
 
+    /** M19: a war horse (clone mount) that falls in a battle; the horse itself is gone at once, with what it wore. */
+    public static void leave(net.minecraft.entity.passive.AbstractHorse horse) {
+        World world = horse.world;
+        ResourceLocation type = EntityList.getKey(horse);
+        if (type == null) { return; }
+        try {
+            NBTTagCompound all = horse.writeToNBT(new NBTTagCompound()), look = new NBTTagCompound();
+            for (String key : new String[] {"Variant", "ArmorItem", "RwMountTexture", "Age"}) { if (all.hasKey(key)) { look.setTag(key, all.getTag(key).copy()); } }
+            look.setBoolean("Saddle", horse.isHorseSaddled());
+            look.setFloat("Limb", horse.limbSwing);
+            EntityRwCorpse body = new EntityRwCorpse(world);
+            body.look = look; body.type = type.toString(); body.seed = world.rand.nextInt(); body.born = world.getTotalWorldTime();
+            body.yaw = horse.renderYawOffset; body.size = 8;
+            body.setLocationAndAngles(horse.posX, ground(world, horse), horse.posZ, body.yaw, 0);
+            makeRoom(world, CustomNpcs.RwCorpseMax);
+            world.spawnEntity(body);
+            horse.replaceItemInInventory(400, net.minecraft.item.ItemStack.EMPTY); horse.replaceItemInInventory(401, net.minecraft.item.ItemStack.EMPTY);
+            horse.setDead();
+        } catch (RuntimeException e) {
+            LogWriter.error("Body of a horse could not be left", e);
+        }
+    }
+
     /** Height the body lies at: the NPC's own on the ground, else the first solid top below it. */
-    static double ground(World world, EntityNPCInterface npc) {
+    static double ground(World world, net.minecraft.entity.EntityLivingBase npc) {
         if (npc.onGround && !npc.isRiding()) {
             return npc.posY;
         }

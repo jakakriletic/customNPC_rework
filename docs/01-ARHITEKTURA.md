@@ -1230,3 +1230,13 @@ vprašanja odgovori hitreje, z istim izidom in vrstnim redom (vsota potiskov je 
 škatlo `setEntityBoundingBox`, seznam bitij `add/remove`, blok `BlockStateContainer.set`, chunk sprememba tabele chunkov. Zapomnjeni bloki
 ne smejo pustiti chunka brez uporabe, zato vsak pathFollow še vedno vpraša za iste chunke. Privzeto 1 po D-032; povratek `RwPathFollowCache=3`,
 `RwEntityTable=0`, `RwCrowdIndex=0`, `RwBlockReads=0`. [Meritev in meje](meritve/2026-12-24-M18-hitrejsi-tick.md).
+
+### D-115 — M19: bitka vojsk kot svoj prizor nad NPC-ji (2026-12-24)
+
+Originalni boj pozna samo »pojdi do tarče in udari«; iz tega bitka ne nastane, tudi če je hiter. Zato med bitko vojsk o koraku, tarči in
+udarcu vsakega moža odloča skupno jedro `rework/battle` (čista Java brez razredov igre, zato ga ista koda poganja tudi v simulatorju in testih).
+Škoda gre še vedno skozi `attackEntityAsMob` in originalne puščice: moč, oklep, skripte in dogodki veljajo kot prej. Iskanje sosedov
+ima eno skupno mrežo na tick; pot iščejo samo možje, ki obtičijo za zidom, največ šest na tick. Gibi so podatki (`moves.animation.json`), pošljejo se kot en bajt na moža.
+Kar je samo za oko (pike, prapori, puščice v tleh, leteči kosi), riše klient v skupnih klicih in ni bitje. Padli so vrstica podatkov, ne živi NPC.
+Privzeto 1, ker velja samo za NPC-je, ki jim lastnik sam da vojsko (`RwArmies=1`). Povratek: `RwBattle=0`.
+[Zgradba, meritev in meje](meritve/2026-12-24-M19-bitka-vojsk.md).

@@ -46,6 +46,10 @@ extends EntityAITarget {
     }
 
     public boolean shouldExecute() {
+        // M19: in a battle of armies the battle itself chooses whom he fights; this search took a third of the tick.
+        if (this.npc.rwFighter != null) {
+            return false;
+        }
         if (this.targetChance > 0 && this.taskOwner.getRNG().nextInt(this.targetChance) != 0) {
             return false;
         }

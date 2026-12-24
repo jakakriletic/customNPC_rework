@@ -38,6 +38,20 @@ public class ImpostorSlotsTest {
     }
 
     @Test
+    public void najstarejsiSamoKoJePoln() {
+        ImpostorSlots s = new ImpostorSlots(2);
+        assertEquals(0L, s.eldest());
+        s.allocate(1L);
+        assertEquals("se je prostor", 0L, s.eldest());
+        s.allocate(2L);
+        assertEquals(1L, s.eldest());
+        s.touch(1L);
+        assertEquals("uporabljen ni vec najstarejsi", 2L, s.eldest());
+        s.release(2L);
+        assertEquals(0L, s.eldest());
+    }
+
+    @Test
     public void sprostitevInPraznjenje() {
         ImpostorSlots s = new ImpostorSlots(1);
         int a = s.allocate(5L);

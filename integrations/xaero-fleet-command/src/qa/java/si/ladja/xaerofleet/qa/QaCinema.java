@@ -22,14 +22,16 @@ import si.ladja.xaerofleet.network.ArmyMarker;
  * <li>{@code !look x y z} keep looking at a point; {@code !look army name} at an army; {@code !look off}.</li>
  * <li>{@code !orbit cx cy cz radius height fromDeg toDeg ticks} circle around a point, looking at it.</li>
  * <li>{@code !track army back height side ticks} ride along behind an army (relative to its march direction).</li>
+ * <li>{@code !battle radius height fromDeg toDeg ticks [ahead]} circle around the thick of a battle, wherever it moves.</li>
  * <li>{@code !camstop} hold the camera where it is; {@code !hud 0|1} hide or show the HUD.</li>
- * <li>{@code !rec name [fps]} start recording to {@code <game>/qa/video/name.mp4}; {@code !rec stop}.</li>
+ * <li>{@code !rec name [fps]} start recording to {@code <game>/qa/video/name.mp4}; {@code !rec stop}. Beside it name.zvok:
+ * which sounds played when, how loud and where, for tools/zvok/zmesaj.mjs (the recorder itself has no sound).</li>
  * </ul>
  */
 final class QaCinema {
     private QaCinema() { }
 
-    private enum Kind { NONE, GLIDE, ORBIT, TRACK, HOLD }
+    private enum Kind { NONE, GLIDE, ORBIT, TRACK, BATTLE, HOLD }
     private static Kind kind = Kind.NONE;
     private static double[] from, to, orbit;
     private static double start, length;
@@ -42,8 +44,73 @@ final class QaCinema {
     /** Key bindings held down by !key ... down, pressed again every client tick (the game would release them). */
     private static final java.util.Set<net.minecraft.client.settings.KeyBinding> held = new java.util.HashSet<>();
 
+    // ---- where the fighting is: middle of the men of CustomNPCs who are in a battle (field rwFighter)
+    private static java.lang.reflect.Field fighter, faction;
+    private static double midX = Double.NaN, midY, midZ, wantX, wantY, wantZ;
+    private static void middle() {
+        net.minecraft.world.World w = Minecraft.getMinecraft().world;
+        if (w == null) { return; }
+        java.util.List<double[]> at = new java.util.ArrayList<>();
+        for (net.minecraft.entity.Entity e : w.loadedEntityList) {
+            try {
+                if (fighter == null) {
+                    if (!e.getClass().getName().startsWith("noppes.npcs.entity.EntityCustomNpc")) { continue; }
+                    fighter = Class.forName("noppes.npcs.entity.EntityNPCInterface").getField("rwFighter");
+                    faction = fighter.getDeclaringClass().getField("faction");
+                }
+                if (fighter.getDeclaringClass().isInstance(e) && fighter.get(e) != null && !e.isRiding()) { at.add(new double[] {e.posX, e.posY, e.posZ, System.identityHashCode(faction.get(e))}); }
+            } catch (ReflectiveOperationException ex) { return; }
+        }
+        if (at.isEmpty()) { return; }
+        // Where the most men of both sides are: counted by cells of 4 blocks with their neighbours, cheap for a thousand men.
+        java.util.Map<Long, java.util.Map<Double, Integer>> cells = new java.util.HashMap<>();
+        for (double[] p : at) {
+            long cx = (long) Math.floor(p[0] / 4), cz = (long) Math.floor(p[2] / 4);
+            for (long i = cx - 1; i <= cx + 1; i++) { for (long k = cz - 1; k <= cz + 1; k++) { cells.computeIfAbsent(i << 32 ^ k & 0xffffffffL, q -> new java.util.HashMap<>()).merge(p[3], 1, Integer::sum); } }
+        }
+        double most = -1e9;
+        for (double[] p : at) {
+            java.util.Map<Double, Integer> c = cells.get((long) Math.floor(p[0] / 4) << 32 ^ (long) Math.floor(p[2] / 4) & 0xffffffffL);
+            int own = c.get(p[3]), all = 0;
+            for (int n : c.values()) { all += n; }
+            double n = Math.min(own, all - own) * 2;
+            if (!Double.isNaN(midX)) { double dx = p[0] - midX, dz = p[2] - midZ; n -= Math.sqrt(dx * dx + dz * dz) * 0.6; }
+            if (n > most) { most = n; wantX = p[0]; wantY = p[1]; wantZ = p[2]; }
+        }
+        if (Double.isNaN(midX)) { midX = wantX; midY = wantY; midZ = wantZ; }
+    }
+
+    // ---- which sounds play, while recording
+    private static java.io.PrintWriter heard;
+    private static java.util.Map<?, ?> playing;
+    private static long recTicks;
+    private static void hear() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (heard == null || mc.player == null) { return; }
+        try {
+            if (playing == null) {
+                Object manager = net.minecraftforge.fml.relauncher.ReflectionHelper.getPrivateValue(net.minecraft.client.audio.SoundHandler.class, mc.getSoundHandler(), "sndManager", "field_147694_f");
+                playing = net.minecraftforge.fml.relauncher.ReflectionHelper.getPrivateValue(net.minecraft.client.audio.SoundManager.class, (net.minecraft.client.audio.SoundManager) manager, "playingSounds", "field_148629_h");
+            }
+            StringBuilder s = new StringBuilder();
+            s.append("T ").append(System.nanoTime() - recStart).append(' ').append(mc.player.posX).append(' ').append(mc.player.posY + 1.62).append(' ').append(mc.player.posZ).append(' ').append(mc.player.rotationYaw).append('\n');
+            for (java.util.Map.Entry<?, ?> e : playing.entrySet()) {
+                net.minecraft.client.audio.ISound i = (net.minecraft.client.audio.ISound) e.getValue();
+                if (i.getSound() == null) { continue; }
+                s.append("S ").append(e.getKey()).append(' ').append(i.getSound().getSoundAsOggLocation().toString().replace(' ', '|')).append(' ').append(i.getVolume() * mc.gameSettings.getSoundLevel(i.getCategory())).append(' ').append(i.getPitch()).append(' ')
+                        .append(i.getAttenuationType() == net.minecraft.client.audio.ISound.AttenuationType.NONE ? 0 : 16).append(' ').append(i.getXPosF()).append(' ').append(i.getYPosF()).append(' ').append(i.getZPosF()).append(' ').append(i.canRepeat() ? 1 : 0).append('\n');
+            }
+            heard.print(s);
+        } catch (RuntimeException ex) { ArmyQa.log("ERR hear " + ex); heard = null; }
+    }
+    private static long recStart;
+
+    static boolean recording() { return ffmpeg != null; }
+
     static void tick() {
         clientTicks++;
+        if (kind == Kind.BATTLE && clientTicks % 5 == 0) { middle(); }
+        hear();
         for (net.minecraft.client.settings.KeyBinding k : held) { net.minecraft.client.settings.KeyBinding.setKeyBindState(k.getKeyCode(), true); }
         // Army markers come only while the map is open: ask for them every second while the camera follows armies.
         if ((lookArmy != null || kind == Kind.TRACK) && clientTicks % 20 == 0 && Minecraft.getMinecraft().player != null) {
@@ -88,6 +155,10 @@ final class QaCinema {
                 orbit = new double[] {d(a[0]), d(a[1]), d(a[2]), d(a[3]), d(a[4]), d(a[5]), d(a[6])};
                 length = Math.max(1, d(a[7])); start = now(); kind = Kind.ORBIT;
                 return "OK orbit " + arg;
+            case "!battle":
+                orbit = new double[] {0, 0, 0, d(a[0]), d(a[1]), d(a[2]), d(a[3])};
+                length = Math.max(1, d(a[4])); start = now(); kind = Kind.BATTLE; midX = Double.NaN; middle();
+                return "OK battle " + arg + (Double.isNaN(midX) ? " (nobody fights)" : " at " + (int) midX + "," + (int) midZ);
             case "!track":
                 trackArmy = a[0]; trackBack = d(a[1]); trackHeight = d(a[2]); trackSide = d(a[3]);
                 length = Math.max(1, d(a[4])); start = now(); trackX = Double.NaN; kind = Kind.TRACK;
@@ -186,6 +257,15 @@ final class QaCinema {
                 yaw = l[0]; pitch = l[1];
                 break;
             }
+            case BATTLE: {
+                if (Double.isNaN(midX)) { break; }
+                midX += (wantX - midX) * 0.012; midY += (wantY - midY) * 0.012; midZ += (wantZ - midZ) * 0.012;
+                double r = Math.toRadians(orbit[5] + (orbit[6] - orbit[5]) * Math.max(0, Math.min(1, t)));
+                x = midX + Math.cos(r) * orbit[3]; z = midZ + Math.sin(r) * orbit[3]; y = midY + orbit[4];
+                double[] l = lookAngles(x, y + 1.62, z, midX, midY + 1.1, midZ);
+                yaw = l[0]; pitch = l[1];
+                break;
+            }
             case TRACK: {
                 double[] c = centre(trackArmy);
                 if (c == null) { break; }
@@ -270,6 +350,8 @@ final class QaCinema {
                     "-crf", "20", "-pix_fmt", "yuv420p", recFile.getAbsolutePath())
                     .redirectErrorStream(true).redirectOutput(new File(dir, name + ".log")).start();
         } catch (IOException ex) { ffmpeg = null; return "ERR ffmpeg " + ex; }
+        try { heard = new java.io.PrintWriter(new File(dir, name + ".zvok"), "UTF-8"); } catch (IOException ex) { heard = null; }
+        recStart = System.nanoTime();
         frames = new ArrayBlockingQueue<byte[]>(6);
         pixels = BufferUtils.createByteBuffer(recW * recH * 4);
         dropped = 0; written = 0;
@@ -292,6 +374,7 @@ final class QaCinema {
 
     private static String stopRec() {
         if (ffmpeg == null) { return "ERR not recording"; }
+        if (heard != null) { heard.close(); heard = null; }
         try {
             frames.put(END);
             writer.join(30000);

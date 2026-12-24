@@ -66,6 +66,15 @@ extends RenderLiving<T> {
         super(Minecraft.getMinecraft().getRenderManager(), model, f);
     }
 
+    /** M19: held items get a wrist while their NPC fights in a battle of armies; otherwise the layer is the vanilla one. */
+    @Override
+    public <V extends net.minecraft.entity.EntityLivingBase, U extends LayerRenderer<V>> boolean addLayer(U layer) {
+        if (CustomNpcs.RwBattle == 1 && layer.getClass() == net.minecraft.client.renderer.entity.layers.LayerHeldItem.class) {
+            return super.addLayer((LayerRenderer) new noppes.npcs.rework.battle.client.BattleHeldLayer(this));
+        }
+        return super.addLayer(layer);
+    }
+
     public void renderName(T npc, double d, double d1, double d2) {
         if (npc == null || !this.canRenderName(npc) || this.renderManager.renderViewEntity == null) {
             return;
@@ -81,6 +90,8 @@ extends RenderLiving<T> {
             ((EntityNPCInterface)((Object)npc)).messages.renderMessages(d, d1 + (double)offset, d2, 0.666667f * height, ((EntityNPCInterface)((Object)npc)).isInRange(this.renderManager.renderViewEntity, 4.0));
         }
         float scale = ((EntityNPCInterface)((Object)npc)).baseHeight / 5.0f * (float)((EntityNPCInterface)((Object)npc)).display.getSize();
+        // M19: hundreds of names would hide the battle; only the man one looks at from near has his.
+        if (npc.rwFighter != null && Minecraft.getMinecraft().pointedEntity != npc) { return; }
         if (((EntityNPCInterface)((Object)npc)).display.showName()) {
             this.renderLivingLabel((EntityNPCInterface)((Object)npc), (float)d, (float)d1 + ((EntityNPCInterface)((Object)npc)).height - 0.06f * scale, (float)d2, 64, ((EntityNPCInterface)((Object)npc)).getName(), ((EntityNPCInterface)((Object)npc)).display.getTitle());
         }
@@ -175,6 +186,9 @@ extends RenderLiving<T> {
             GlStateManager.rotate((float)270.0f, (float)0.0f, (float)1.0f, (float)0.0f);
         } else {
             super.applyRotations(npc, f, f1, f2);
+            if (((EntityNPCInterface)((Object)npc)).rwFighter != null) {
+                noppes.npcs.rework.battle.client.BattlePose.root((EntityNPCInterface)((Object)npc));
+            }
         }
     }
 

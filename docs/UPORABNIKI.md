@@ -79,6 +79,15 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 | `RwFarShaders` | 0 | client | with an OptiFine shader pack, impostors are off and NPCs use their models |
 | `RwCombatEntryCap` | 64 | server | keeps the newest 64 hits per NPC to bound combat history memory (0 removes the cap) |
 
+| `RwBattle` | 1 | both | with `RwArmies=1`, members of an army fight like a medieval army (see "Battles of armies"). NPCs without an army are not touched; 0 = original fighting |
+| `RwBattleBodies` | 1 | server | men and clone horses that fall in such a battle leave a body (`RwCorpseMax`, `RwCorpseSeconds`) |
+| `RwBattleBanners` | 24 | server | one man in this many carries a banner in the colour and with the arms of his faction; 0 = none |
+| `RwBattleArrows` | 1500 | both | arrows that stay visible in the ground for two minutes, drawn together and no entities; 0 = as in the original |
+| `RwBattleModels` | 128 | client | men in a battle move their limbs up to this distance, beyond it they are impostors |
+| `RwBattleDebris` | 900 | client | most pieces of armour, weapons, sparks and dust at once; 0 = none |
+| `RwBattleSound` | 100 | client | loudness of battle sounds in percent; 0 = none |
+| `RwBattleBlood` | 1 | client | small dark red drops where a blade cuts; 0 = none |
+
 Existing `CustomNpcs.cfg` values override these defaults. To apply the new defaults in an
 existing installation, set `RwNpcScene=1`, `RwNpcInstancing=1` and `RwLodStart=32` on the client and
 `RwCombatEntryCap=64` on the server, then restart the affected game instances.
@@ -223,6 +232,35 @@ changes it for an existing order and rebuilds active companies. Both `move` and 
 `command` rights. Passive ends at arrival, BLOCKED or stop; it does not change factions or invulnerability.
 Mode and stance survive restart. Scripts can add `stance` after `speed` in `ArmyApi.move(...)`, or call
 `ArmyApi.engagement(army, stance)`; these trusted script calls act with operator rights.
+
+### Battles of armies (M19, `RwBattle`)
+
+Put NPCs into an army (`RwArmy`, see the army commands above) and give their factions a reason to fight.
+As soon as members of an army meet an enemy, the battle takes over how they move and strike. Their own
+strength, attack delay, range, armour, health, sounds and scripts stay as you set them in the NPC.
+
+What a man does follows from what he holds:
+
+| In his hands | How he fights |
+|---|---|
+| sword, or sword and shield | cuts and thrusts, wards off blows, strikes with the shield, kicks |
+| axe, hammer, mace, club | slow heavy blows that throw men to the ground |
+| spear, halberd, lance, trident | thrusts from farther away |
+| **pike** | stands in a block, see below |
+| bow (a projectile is set) | volleys over the heads of the others, steps back when somebody comes near |
+| any of them on a horse | gallops through, throws men on foot down, comes again, hunts archers |
+
+- The front fights man against man, those behind keep their distance and step into gaps, flanks go round.
+  Everybody has his own pace, walks before he runs, and gets tired.
+- **Pikemen:** any weapon with `pike` or `sarissa` in its item id or its display name (an iron sword renamed
+  to "Pike" works too). Eight or more of one army near each other form a block of two to four ranks, carry
+  their pikes upright, level them when an enemy comes within 13 blocks and push forward. Swords stop before the points
+  or go round, horses shy. The mod draws the pike itself, 5 blocks long. A block with fewer than five men breaks up.
+- Left as they are: NPCs with *Enemy response* other than *Fight*, flying and swimming ones, companions, men on a passive march,
+  and men who carry out an order of the command staff.
+- The moves are data: `assets/rwbattle/moves.animation.json`. Your own go into
+  `customnpcs/battle/moves.animation.json`; `/rwbattle reload` reads them again.
+- `/rwbattle` shows the running battles: how many men do what, time per tick, and how close they stand.
 
 ### Army Command Staff (M11.8a)
 

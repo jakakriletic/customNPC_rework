@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**24. 12. — M19 bitka vojsk sprejeta (`RwBattle`, privzeto 1, samo za NPC-je v vojski).** Vojski se zaletita in borita kot srednjeveški: 69 gibov, dvoboji,
+zaledje, boki, salve lokostrelcev, konjenica, ki podira pešce, bloki pikinirjev s spuščenimi pikami, prapori, rogovi, leteči kosi, padli možje in konji. Lastnik je
+med delom izbral počasnejše zamahe, različen tempo in več prostora. 500 proti 500: 56–84 FPS (izvirni boj 107–118), tick 13–20 ms, jedro do 2,6 ms. Testi 1072 + 51.
+@NAMESTITEV@ [Zgradba, meritev in meje](meritve/2026-12-24-M19-bitka-vojsk.md).
+
 **24. 12. — M11.12 vsak vojak po svoji poti in nov zemljevid vojsk sprejet.** Vojska ne čaka in ne hodi v koloni: skupno polje razdalj do cilja, vsak član
 ima svojo smer in svoje mesto, vojska se razdeli na več poti. Pravi gozd: 37/60 v 90 s → 60/60 v 50 s; 602 bloka: 0/60 → 60/60. Napadalni pohod, točke poti,
 smer in širina fronte, konjenica. Zemljevid v0.1.17: poteg fronte s predogledom vsakega mesta, pike vojakov, obvestila. Preverjeno v pravem klientu v bitki

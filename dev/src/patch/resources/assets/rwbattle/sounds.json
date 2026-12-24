@@ -1,0 +1,352 @@
+{
+ "swing": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:swing1"
+   },
+   {
+    "name": "rwbattle:swing2"
+   },
+   {
+    "name": "rwbattle:swing3"
+   },
+   {
+    "name": "rwbattle:swing4"
+   },
+   {
+    "name": "rwbattle:swing5"
+   }
+  ]
+ },
+ "swing_heavy": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:swing_heavy1"
+   },
+   {
+    "name": "rwbattle:swing_heavy2"
+   },
+   {
+    "name": "rwbattle:swing_heavy3"
+   },
+   {
+    "name": "rwbattle:swing_heavy4"
+   }
+  ]
+ },
+ "clang": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:clang1"
+   },
+   {
+    "name": "rwbattle:clang2"
+   },
+   {
+    "name": "rwbattle:clang3"
+   },
+   {
+    "name": "rwbattle:clang4"
+   },
+   {
+    "name": "rwbattle:clang5"
+   },
+   {
+    "name": "rwbattle:clang6"
+   },
+   {
+    "name": "rwbattle:clang7"
+   },
+   {
+    "name": "rwbattle:clang8"
+   }
+  ]
+ },
+ "shield": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:shield1"
+   },
+   {
+    "name": "rwbattle:shield2"
+   },
+   {
+    "name": "rwbattle:shield3"
+   },
+   {
+    "name": "rwbattle:shield4"
+   },
+   {
+    "name": "rwbattle:shield5"
+   }
+  ]
+ },
+ "hit": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:hit1"
+   },
+   {
+    "name": "rwbattle:hit2"
+   },
+   {
+    "name": "rwbattle:hit3"
+   },
+   {
+    "name": "rwbattle:hit4"
+   },
+   {
+    "name": "rwbattle:hit5"
+   },
+   {
+    "name": "rwbattle:hit6"
+   }
+  ]
+ },
+ "hit_hard": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:hit_hard1"
+   },
+   {
+    "name": "rwbattle:hit_hard2"
+   },
+   {
+    "name": "rwbattle:hit_hard3"
+   },
+   {
+    "name": "rwbattle:hit_hard4"
+   }
+  ]
+ },
+ "fall": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:fall1"
+   },
+   {
+    "name": "rwbattle:fall2"
+   },
+   {
+    "name": "rwbattle:fall3"
+   },
+   {
+    "name": "rwbattle:fall4"
+   },
+   {
+    "name": "rwbattle:fall5"
+   }
+  ]
+ },
+ "drop": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:drop1"
+   },
+   {
+    "name": "rwbattle:drop2"
+   },
+   {
+    "name": "rwbattle:drop3"
+   },
+   {
+    "name": "rwbattle:drop4"
+   }
+  ]
+ },
+ "volley": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:volley1"
+   },
+   {
+    "name": "rwbattle:volley2"
+   },
+   {
+    "name": "rwbattle:volley3"
+   }
+  ]
+ },
+ "cry": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:cry1"
+   },
+   {
+    "name": "rwbattle:cry2"
+   },
+   {
+    "name": "rwbattle:cry3"
+   },
+   {
+    "name": "rwbattle:cry4"
+   },
+   {
+    "name": "rwbattle:cry5"
+   },
+   {
+    "name": "rwbattle:cry6"
+   },
+   {
+    "name": "rwbattle:cry7"
+   },
+   {
+    "name": "rwbattle:cry8"
+   }
+  ]
+ },
+ "pain": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:pain1"
+   },
+   {
+    "name": "rwbattle:pain2"
+   },
+   {
+    "name": "rwbattle:pain3"
+   },
+   {
+    "name": "rwbattle:pain4"
+   },
+   {
+    "name": "rwbattle:pain5"
+   },
+   {
+    "name": "rwbattle:pain6"
+   }
+  ]
+ },
+ "death": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:death1"
+   },
+   {
+    "name": "rwbattle:death2"
+   },
+   {
+    "name": "rwbattle:death3"
+   },
+   {
+    "name": "rwbattle:death4"
+   },
+   {
+    "name": "rwbattle:death5"
+   },
+   {
+    "name": "rwbattle:death6"
+   }
+  ]
+ },
+ "warcry": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:warcry1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "rwbattle:warcry2",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "rwbattle:warcry3",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "cheer": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:cheer1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "rwbattle:cheer2",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "din": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:din1"
+   }
+  ]
+ },
+ "din_far": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:din_far1"
+   }
+  ]
+ },
+ "rush": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:rush1"
+   }
+  ]
+ },
+ "horn_charge": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:horn_charge1",
+    "attenuation_distance": 64
+   },
+   {
+    "name": "rwbattle:horn_charge2",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "horn_long": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:horn_long1",
+    "attenuation_distance": 64
+   },
+   {
+    "name": "rwbattle:horn_long2",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "horn_retreat": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:horn_retreat1",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "horn_victory": {
+  "category": "hostile",
+  "sounds": [
+   {
+    "name": "rwbattle:horn_victory1",
+    "attenuation_distance": 64
+   }
+  ]
+ }
+}

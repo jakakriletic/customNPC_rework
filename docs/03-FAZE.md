@@ -835,6 +835,12 @@ potrebi). M15 nato uporablja M16 namesto notranjosti `customnpcentities`.
 **Sprejeto 23. 12. (D-113).** `RwNpcScene`, privzeto 1: klici GL originalne kode se zajamejo in cela vojska gre na kartico v nekaj klicih.
 Lastnikov paket, 200 NPC-jev: 100,7 → 253,4 FPS; slika v šumu originala. [Meritev in meje](meritve/2026-12-22-M17-skupni-izris-NPC.md).
 
+## M19 — Bitka vojsk (zahteva lastnika 24. 12.)
+
+**Sprejeto 24. 12. (D-115).** Vojski se zaletita in borita kot srednjeveški: dvoboji, zaledje, boki, konjenica, lokostrelci, bloki pik,
+prapori, rogovi, leteči kosi, padli možje in konji. Vsak ima svoj tempo in prostor. [Zgradba, meritev in meje](meritve/2026-12-24-M19-bitka-vojsk.md),
+[merila](raziskave/M19.0-bitka-vojsk.md).
+
 ## M18 — Hitrejši tick strežnika (zahteva lastnika 23. 12.)
 
 **Sprejeto 24. 12. (D-114).** Hoja po poti, gneča, podatki bitij in bloki z enakim izidom: boj 1000 NPC-jev 13,75 → 7,90 ms na tick.

@@ -35,6 +35,10 @@ public class CorpseRender extends Render<EntityRwCorpse> {
 
     @Override
     public void doRender(EntityRwCorpse body, double x, double y, double z, float entityYaw, float partialTicks) {
+        if (!body.type.startsWith("customnpcs:") || body.type.equals("customnpcs:mount")) {
+            horse(body, x, y, z, partialTicks);
+            return;
+        }
         EntityNPCInterface npc = standIn(body);
         if (npc == null) {
             return;
@@ -64,6 +68,59 @@ public class CorpseRender extends Render<EntityRwCorpse> {
             body.standIn = Boolean.FALSE;
             LogWriter.error("Dead body could not be drawn; it stays hidden", e);
         } finally {
+            GlStateManager.color(1, 1, 1, 1);
+        }
+    }
+
+    /** M19: a horse goes down on its side, legs away from it, and lies. */
+    private void horse(EntityRwCorpse body, double x, double y, double z, float partialTicks) {
+        if (body.standIn == null) {
+            body.standIn = Boolean.FALSE;
+            try {
+                Entity made = EntityList.createEntityByIDFromName(new ResourceLocation(body.type), body.world);
+                if (made instanceof net.minecraft.entity.passive.AbstractHorse) {
+                    net.minecraft.entity.passive.AbstractHorse h = (net.minecraft.entity.passive.AbstractHorse) made;
+                    if (h instanceof net.minecraft.entity.passive.EntityHorse) {
+                        ((net.minecraft.entity.passive.EntityHorse) h).setHorseVariant(body.look.getInteger("Variant"));
+                        ((net.minecraft.entity.passive.EntityHorse) h).setHorseArmorStack(new net.minecraft.item.ItemStack(body.look.getCompoundTag("ArmorItem")));
+                    } else if (h instanceof noppes.npcs.rework.mount.EntityRwMount) {
+                        ((noppes.npcs.rework.mount.EntityRwMount) h).setTexture(body.look.getString("RwMountTexture"));
+                    }
+                    h.setHorseSaddled(body.look.getBoolean("Saddle"));
+                    h.setEntityId(body.getEntityId());
+                    body.standIn = h;
+                }
+            } catch (RuntimeException e) {
+                LogWriter.error("Body of a horse could not be made; it stays hidden", e);
+            }
+        }
+        if (!(body.standIn instanceof net.minecraft.entity.passive.AbstractHorse)) {
+            return;
+        }
+        net.minecraft.entity.passive.AbstractHorse h = (net.minecraft.entity.passive.AbstractHorse) body.standIn;
+        float t = Math.max(0, body.world.getTotalWorldTime() - body.born + partialTicks), p = CorpseLook.fall(t / 17F), side = (body.seed & 1) == 0 ? 1 : -1;
+        h.posX = h.prevPosX = h.lastTickPosX = body.posX; h.posY = h.prevPosY = h.lastTickPosY = body.posY; h.posZ = h.prevPosZ = h.lastTickPosZ = body.posZ;
+        h.rotationYaw = h.prevRotationYaw = h.renderYawOffset = h.prevRenderYawOffset = h.rotationYawHead = h.prevRotationYawHead = 0;
+        h.rotationPitch = h.prevRotationPitch = 28;
+        h.limbSwing = body.look.getFloat("Limb"); h.limbSwingAmount = h.prevLimbSwingAmount = 0.75F - 0.35F * p;
+        h.ticksExisted = 0; h.hurtTime = h.deathTime = 0;
+        Render<Entity> render = this.renderManager.getEntityRenderObject(h);
+        if (render == null) {
+            return;
+        }
+        GlStateManager.pushMatrix();
+        try {
+            GlStateManager.translate((float) x, (float) y, (float) z);
+            GlStateManager.rotate(-body.yaw, 0, 1, 0);
+            // About its feet on that side, down to half its breadth.
+            GlStateManager.translate(side * -0.3F * p, 0.33F * p, 0);
+            GlStateManager.rotate(side * 88 * p, 0, 0, 1);
+            render.doRender(h, 0, 0, 0, 0, 0);
+        } catch (RuntimeException e) {
+            body.standIn = Boolean.FALSE;
+            LogWriter.error("Body of a horse could not be drawn; it stays hidden", e);
+        } finally {
+            GlStateManager.popMatrix();
             GlStateManager.color(1, 1, 1, 1);
         }
     }

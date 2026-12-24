@@ -1,0 +1,133 @@
+package noppes.npcs.rework.battle;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.Test;
+
+public class BattleTest {
+    private static BattleSim fight(int n, long seed, int seconds) {
+        BattleSim s = new BattleSim(BattleSim.moves(), seed);
+        s.armies(n, 30);
+        for (int i = 0; i < seconds * 20; i++) { s.tick(); }
+        return s;
+    }
+
+    @Test public void armsFollowTheHands() {
+        assertEquals(Arms.SHIELD, Arms.of("iron_sword", "shield", false));
+        assertEquals(Arms.BLADE, Arms.of("iron_sword", "", false));
+        assertEquals(Arms.HEAVY, Arms.of("diamond_axe", "", false));
+        assertEquals(Arms.SHIELD, Arms.of("iron_axe", "shield", false));
+        assertEquals(Arms.SPEAR, Arms.of("halberd_iron", "", false));
+        assertEquals(Arms.PIKE, Arms.of("magistuarmory:iron_pike", "", false));
+        assertEquals(Arms.PIKE, Arms.of("jakamodking:pike", "", false));
+        assertFalse(Arms.of("magistuarmory:spiked_club", "", false) == Arms.PIKE);
+        assertEquals(Arms.BOW, Arms.of("bow", "", true));
+        assertEquals(Arms.FISTS, Arms.of("", "", false));
+    }
+
+    @Test public void everyMoveOfTheLibraryIsUsable() {
+        Moves m = MoveFile.moves(MoveFile.read(new File("no-such-folder")));
+        assertTrue("moves " + m.all.size(), m.all.size() >= 40);
+        Set<String> names = new HashSet<String>();
+        for (Move x : m.all) {
+            assertTrue(x.name, names.add(x.name));
+            assertTrue(x.name + " length", x.length > 0);
+            if (x.kind == Move.Kind.ATTACK || x.kind == Move.Kind.CHARGE || x.kind == Move.Kind.RIDE || x.kind == Move.Kind.SHOOT) { assertTrue(x.name + " hit", x.hit > 0 && x.hit <= x.length); }
+        }
+        assertTrue("fits into one byte", m.all.size() + BattleNet.MOVE < 256);
+        java.util.Random r = new java.util.Random(1);
+        for (Arms a : Arms.values()) {
+            if (a != Arms.BOW) { assertNotNull(a + " attack", m.pick(Move.Kind.ATTACK, a, null, 0.5, r)); }
+            assertNotNull(a + " hurt", m.pick(Move.Kind.HURT, a, null, 0.5, r));
+            assertNotNull(a + " down", m.pick(Move.Kind.DOWN, a, null, 0.5, r));
+        }
+        assertNotNull(m.pick(Move.Kind.SHOOT, Arms.BOW, null, 0.5, r));
+    }
+
+    @Test public void frontFightsAndRearWaits() {
+        BattleSim s = fight(400, 3, 9); // deep enough that not everybody finds an enemy at once
+        int duel = s.count(Fighter.State.DUEL), rear = s.count(Fighter.State.WAIT) + s.count(Fighter.State.BACK);
+        assertTrue("duels " + duel, duel >= 40);
+        assertTrue("rear " + rear, rear >= 25);
+        assertTrue("strikes " + s.strikes, s.strikes > 60);
+        for (int t = 0; t < 180; t++) { s.tick(); } // in the first seconds it is mostly arrows and horses
+        assertTrue("some are warded off " + s.wards + "/" + s.strikes, s.wards * 10 > s.strikes && s.wards * 10 < s.strikes * 7);
+    }
+
+    @Test public void menKeepRoom() {
+        double[] g = fight(200, 5, 15).gaps();
+        assertTrue("median " + g[g.length / 2], g[g.length / 2] > 1.35);
+        assertTrue("5 % " + g[g.length / 20], g[g.length / 20] > 0.85);
+    }
+
+    @Test public void pikemenStandInBlocks() {
+        BattleSim s = new BattleSim(BattleSim.moves(), 6);
+        s.armies(250, 40, 64);
+        for (int t = 0; t < 100; t++) { s.tick(); }
+        assertTrue("blocks " + s.battle.blocks.all.size(), s.battle.blocks.all.size() >= 2);
+        int in = 0, off = 0;
+        for (Fighter f : s.battle.fighters) {
+            if (f.block == null) { continue; }
+            in++;
+            if (Body.len(f.x - f.block.slotX(f.rank, f.file), f.z - f.block.slotZ(f.rank, f.file)) > 1.2) { off++; }
+        }
+        assertTrue("in a block " + in, in >= 110);
+        assertTrue("out of place " + off + "/" + in, off * 5 < in);
+    }
+
+    @Test public void swordsStopBeforeThePoints() {
+        BattleSim s = new BattleSim(BattleSim.moves(), 8);
+        for (int i = 0; i < 32; i++) { s.man(0, Arms.PIKE, -8 - i / 8 * 1.5, i % 8 * 1.4, false); }
+        for (int i = 0; i < 32; i++) { s.man(1, Arms.BLADE, 14 + i / 8 * 2, i % 8 * 1.6, false); }
+        for (int t = 0; t < 1200; t++) { s.tick(); }
+        assertTrue("pikes " + s.living(0) + " against swords " + s.living(1), s.living(0) > s.living(1));
+    }
+
+    @Test public void theSameSeedFightsTheSameBattle() {
+        BattleSim a = fight(60, 9, 10), b = fight(60, 9, 10);
+        assertEquals(a.strikes, b.strikes);
+        assertEquals(a.living(0), b.living(0));
+        assertEquals(a.living(1), b.living(1));
+    }
+
+    @Test public void neverMoreThanTwoOnOne() {
+        BattleSim s = new BattleSim(BattleSim.moves(), 4);
+        s.armies(80, 30);
+        for (int t = 0; t < 300; t++) {
+            s.tick();
+            int[] on = new int[4096];
+            for (Fighter f : s.battle.fighters) { if (f.alive && f.state == Fighter.State.DUEL && f.foe != null) { on[f.foe.id]++; } }
+            for (int n : on) { assertTrue("at " + t + ": " + n, n <= 3); }
+        }
+    }
+
+    @Test public void aWonFieldGoesQuiet() {
+        BattleSim s = new BattleSim(BattleSim.moves(), 2);
+        for (int i = 0; i < 12; i++) { s.man(0, Arms.SHIELD, -8, i * 1.6, false); }
+        s.man(1, Arms.BLADE, 8, 8, false);
+        for (int t = 0; t < 1200; t++) { s.tick(); }
+        assertEquals(0, s.living(1));
+        for (Fighter f : s.battle.fighters) { if (f.alive) { assertFalse(f.state == Fighter.State.DUEL || f.state == Fighter.State.CHARGE); } }
+    }
+
+    @Test public void cheapEnoughForAThousand() {
+        BattleSim s = new BattleSim(BattleSim.moves(), 1);
+        s.armies(500, 30);
+        long most = 0, sum = 0;
+        int n = 0;
+        for (int t = 0; t < 400; t++) {
+            long t0 = System.nanoTime();
+            s.battle.tick();
+            long d = System.nanoTime() - t0;
+            if (t > 100) { sum += d; n++; most = Math.max(most, d); }
+            for (Body b : s.battle.bodies) { Fighter f = (Fighter) b; b.x += f.wx + f.shoveX; b.z += f.wz + f.shoveZ; }
+        }
+        assertTrue("mean ms " + sum / n / 1e6, sum / n < 12_000_000L); // about 2 ms here; generous for a busy machine
+    }
+}

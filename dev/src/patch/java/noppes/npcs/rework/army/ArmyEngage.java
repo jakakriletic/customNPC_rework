@@ -36,6 +36,7 @@ final class ArmyEngage {
 
     /** A man of an army that is ready to fight has an enemy and gets somewhere with him; asked a few times a second. */
     static boolean fights(EntityNPCInterface npc) {
+        if (npc.rwFighter != null) { return true; }
         EntityLivingBase enemy = npc.getAttackTarget();
         // Who hit him counts only where he can hit back: under the arrows of a far archer he walks on.
         if (enemy == null || !enemy.isEntityAlive()) { enemy = npc.getRevengeTarget(); }

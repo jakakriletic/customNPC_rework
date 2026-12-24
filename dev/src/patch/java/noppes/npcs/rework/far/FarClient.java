@@ -185,7 +185,7 @@ public final class FarClient {
                         FarCodec.unwrap24(qz24, rz), yaw, look, flags, (int) now));
                 Long known = look == 0 ? null : LOOK_IDS.get(look);
                 if (known != null) {
-                    ImpostorBaker.want(known);
+                    ImpostorBaker.wantIfRoom(known);
                 } else if (look != 0) {
                     Long since = LOOK_PENDING.get(look);
                     if ((since == null || now - since > REQ_RETRY_MS) && nWant[0] < want.length) {
@@ -212,7 +212,7 @@ public final class FarClient {
                 ++lookReplies;
                 DESCS.put(hash, d);
                 LOOK_IDS.put(id, hash);
-                ImpostorBaker.want(hash);
+                ImpostorBaker.wantIfRoom(hash);
             }
         });
         for (int i = 0; i < nWant[0]; i += FarCodec.MAX_REQ) {

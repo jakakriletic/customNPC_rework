@@ -48,6 +48,8 @@ public final class ArmyQa {
         try{Files.write(new File(dir(),"izhod.txt").toPath(),Collections.singletonList(stamp+" "+line),StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE,StandardOpenOption.APPEND);}catch(IOException ignored){}
     }
+    // Kdo dela na istem racunalniku: njegova tipka med snemanjem ne odpre okna cez sliko.
+    @SubscribeEvent public void window(net.minecraftforge.client.event.GuiOpenEvent e){if(e.getGui()!=null&&QaCinema.recording())e.setCanceled(true);}
     @SubscribeEvent public void chat(ClientChatReceivedEvent e){out("CHAT "+e.getMessage().getUnformattedText());}
 
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
@@ -62,15 +64,35 @@ public final class ArmyQa {
             }
         }
         if(wait>0){wait--;return;}
-        String line=queue.poll();if(line==null)return;
-        try{run(line);}catch(RuntimeException ex){out("ERR "+line+" -> "+ex);}
+        for(int i=0;i<many;i++){
+            String line=queue.poll();if(line==null)return;
+            try{run(line);}catch(RuntimeException ex){out("ERR "+line+" -> "+ex);}
+            if(wait>0||shot!=null||queue.isEmpty()||!queue.peek().startsWith("/")||!line.startsWith("/"))return;
+        }
+    }
+    /** Commands of the game per tick (!fast n); above 1 they all go straight to the integrated server, in order. */
+    private static int many=1;
+    // !measure name: from here on every frame; !measure: the result (frames per second, frame times, server tick).
+    private static String measured;private static long measuredAt,lastFrame;private static final java.util.List<Integer> frames=new java.util.ArrayList<>();
+    private static void frame(){
+        long n=System.nanoTime();if(measured!=null&&lastFrame!=0)frames.add((int)((n-lastFrame)/1000));lastFrame=n;
+    }
+    private static void measure(String name){
+        if(measured!=null&&!frames.isEmpty()){
+            double s=(System.nanoTime()-measuredAt)/1e9;int c=frames.size();java.util.Collections.sort(frames);
+            net.minecraft.server.integrated.IntegratedServer srv=Minecraft.getMinecraft().getIntegratedServer();
+            double tick=0;if(srv!=null){for(long t:srv.tickTimeArray)tick+=t;tick/=srv.tickTimeArray.length*1e6;}
+            out(String.format(java.util.Locale.ROOT,"MEASURE %s s=%.1f fps=%.1f p50=%.2f p95=%.2f p99=%.2f max=%.1f ms serverTick=%.2f ms",measured,s,c/s,
+                    frames.get(c/2)/1e3,frames.get(c*95/100)/1e3,frames.get(c*99/100)/1e3,frames.get(c-1)/1e3,tick));
+        }
+        measured=name.isEmpty()?null:name;measuredAt=System.nanoTime();frames.clear();lastFrame=0;
     }
     private void run(String line){
         Minecraft mc=Minecraft.getMinecraft();
         String[] p=line.split("\\s+",2);String arg=p.length>1?p[1]:"";
         if(line.startsWith("/")){
             if(mc.player==null){out("ERR no player: "+line);return;}
-            if(line.length()>=256 && mc.getIntegratedServer()!=null){
+            if((line.length()>=256||many>1) && mc.getIntegratedServer()!=null){
                 // Chat cuts messages at 256 characters: a long command (e.g. NBT gear) runs on the integrated server directly.
                 final net.minecraft.server.integrated.IntegratedServer srv=mc.getIntegratedServer();
                 final java.util.UUID me=mc.player.getUniqueID();
@@ -78,13 +100,15 @@ public final class ArmyQa {
                     net.minecraft.entity.player.EntityPlayerMP pl=srv.getPlayerList().getPlayerByUUID(me);
                     if(pl!=null)srv.getCommandManager().executeCommand(pl,line);
                 });
-                out("RUN(server) "+line.substring(0,80)+"...");return;
+                if(many==1||!line.startsWith("/summon")&&!line.startsWith("/entitydata"))out("RUN(server) "+line.substring(0,Math.min(80,line.length()))+"...");return;
             }
             mc.player.sendChatMessage(line);out("RUN "+line);return;
         }
         switch(p[0]){
             case "!wait": wait=Integer.parseInt(arg.trim());return;
             case "!echo": out("ECHO "+arg);return;
+            case "!fast": many=Math.max(1,Integer.parseInt(arg.trim()));return;
+            case "!measure": measure(arg.trim());return;
             case "!load":
                 if(mc.world!=null){out("ERR already in a world");return;}
                 {
@@ -118,7 +142,7 @@ public final class ArmyQa {
             case "!screen": out("SCREEN "+(mc.currentScreen==null?"none":mc.currentScreen.getClass().getName()));return;
             case "!quit":
                 out("OK quit");
-                if(mc.world!=null){mc.world.sendQuittingDisconnectingPacket();mc.loadWorld(null);}
+                if(mc.world!=null){mc.world.sendQuittingDisconnectingPacket();mc.loadWorld(null);mc.displayGuiScreen(new net.minecraft.client.gui.GuiMainMenu());}
                 mc.shutdown();return;
             case "!shot": shot=(arg.isEmpty()?"qa":arg)+".png";return;
             case "!centre": {
@@ -229,7 +253,7 @@ public final class ArmyQa {
     }
     @SubscribeEvent public void render(TickEvent.RenderTickEvent e){
         if(e.phase==TickEvent.Phase.START){QaCinema.frameStart();return;}
-        QaCinema.frameEnd();
+        QaCinema.frameEnd();frame();
         if(shot==null)return;
         Minecraft mc=Minecraft.getMinecraft();
         ScreenShotHelper.saveScreenshot(new File(".").getAbsoluteFile(),shot,mc.displayWidth,mc.displayHeight,mc.getFramebuffer());

@@ -265,6 +265,22 @@ public class CustomNpcs {
     public static int RwCorpseSeconds = 600;
     @ConfigProp(info="Rework (13. 12. 2026): most dead bodies loaded in one world; when one more falls the oldest is removed. 0 = no limit. Default 300")
     public static int RwCorpseMax = 300;
+    @ConfigProp(info="Rework M19: with RwArmies=1, members of an army (same army name) fight like a medieval army as soon as they meet an enemy: they charge, fight man against man with cuts, thrusts, blocks, kicks and falls, the rear ranks keep their distance and step into gaps, flanks go round, archers shoot volleys over the others, riders go through and come again; with battle sounds, horns, flying pieces of armour. Strength, delay, range and scripts of the NPC stay. The moves are in assets/rwbattle/moves.animation.json, own ones in customnpcs/battle/moves.animation.json (/rwbattle reload). NPCs without an army are not touched. Read at startup; client and server should match. 0 = original fighting. Default 1")
+    public static int RwBattle = 1;
+    @ConfigProp(info="Rework M19: 1 = an army member that falls in such a battle leaves its body on the field (RwCorpseMax and RwCorpseSeconds apply), 0 = only NPCs with the Respawn setting \"Dead body\". Default 1")
+    public static int RwBattleBodies = 1;
+    @ConfigProp(info="Rework M19 (client): men in such a battle are drawn as moving models up to this many blocks from the camera, farther ones as the still pictures of RwFarView=2. Default 128")
+    public static int RwBattleModels = 128;
+    @ConfigProp(info="Rework M19 (client): most pieces of armour, weapons, sparks and dust in the air or on the ground at once; 0 = none. Default 900")
+    public static int RwBattleDebris = 900;
+    @ConfigProp(info="Rework M19 (client): loudness of battle sounds in percent (din, cries, horns, clashing); 0 = none of them. Default 100")
+    public static int RwBattleSound = 100;
+    @ConfigProp(info="Rework M19: one man in this many of an army carries a banner in the colour and with the arms of his faction, on the march and in battle; it falls with him. The server chooses the men, the client draws the banners. 0 = no banners. Default 24")
+    public static int RwBattleBanners = 24;
+    @ConfigProp(info="Rework M19: arrows shot in a battle of armies that stay visible in the ground for two minutes. They are pictures drawn together, no entities (they cannot be picked up; NPC arrows never can). The server needs a value above 0 to send them, the client keeps this many. 0 = arrows stay entities for a minute as in the original. Default 1500")
+    public static int RwBattleArrows = 1500;
+    @ConfigProp(info="Rework M19 (client): 1 = small dark red drops fly where a blade cuts, 0 = none. Default 1")
+    public static int RwBattleBlood = 1;
     @ConfigProp(info="Rework M12 (client): bounded asynchronous HTTP/HTTPS URL skins, four workers, size/time limits and bounded GPU uploads. 0 = original ImageDownloadAlt. Existing texture objects keep their loader until restart. Default 0")
     public static int RwSkinPipeline = 0;
     @ConfigProp(info="Rework M12.3 (client, only with RwSkinPipeline=1): disk cache of validated URL skins in customnpcs/cache/url-skins/v1, at most this many MiB; least recently used entries are removed first. Follows HTTP freshness: a fresh entry loads without a request, a stale or no-cache entry is checked with ETag/Last-Modified (304 keeps it), no-store is never written, 404/410 removes it, and a server error shows the stored skin unless it forbade that. A resource reload (F3+T) checks every entry with the server. A damaged entry is removed and downloaded again; an unwritable folder keeps the memory-only path. Read when the first URL skin loads. 0 = no disk cache. Default 256")
@@ -430,6 +446,17 @@ public class CustomNpcs {
                 }
             }
         }
+        // M19: battles of armies; nothing registered with 0.
+        if (RwBattle == 1) {
+            noppes.npcs.rework.battle.Battles.install();
+            if (ev.getSide().isClient()) {
+                try {
+                    Class.forName("noppes.npcs.rework.battle.client.BattleClient").getMethod("install").invoke(null);
+                } catch (ReflectiveOperationException e) {
+                    LogWriter.error("RWBATTLE client not installed", e);
+                }
+            }
+        }
         // M11.8a/Q435: staff on every client, on a dedicated server only with the switch; no channel or action at 0.
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.army.ArmyStaff.Registration());
         // Dead body: the corpse entity on both sides, its renderer on the client.
@@ -591,6 +618,7 @@ public class CustomNpcs {
         DiagChunkLoader.disable();
         // M11.6: army tickets likewise, before the last save.
         ArmyMarches.releaseTickets();
+        noppes.npcs.rework.battle.Battles.clear();
     }
 
     @Mod.EventHandler
@@ -679,6 +707,7 @@ public class CustomNpcs {
         // M11.1 (Q299): only the switch adds the army command.
         if (RwArmies >= 1) {
             event.registerServerCommand((ICommand)new CommandRwArmy());
+            if (RwBattle == 1) { event.registerServerCommand(new noppes.npcs.rework.battle.CommandRwBattle()); }
             ArmyMarches.install(event.getServer());
         }
         EntityNPCInterface.ChatEventPlayer = new FakePlayer(event.getServer().getWorld(0), (GameProfile)EntityNPCInterface.ChatEventProfile);

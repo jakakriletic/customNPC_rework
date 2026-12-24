@@ -1,0 +1,31 @@
+package noppes.npcs.rework.battle;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** All moves, and the choice among them. */
+final class Moves {
+    final List<Move> all = new ArrayList<Move>();
+
+    Moves(List<Move> moves) { all.addAll(moves); }
+
+    Move get(int id) { return id >= 0 && id < all.size() ? all.get(id) : null; }
+
+    /** One that fits what he holds; rarely the same twice, heavy ones where it is hot. Null when there is none. */
+    Move pick(Move.Kind kind, Arms arms, Move last, double heat, Random rnd) {
+        double sum = 0;
+        for (Move m : all) { if (m.kind == kind && m.fits(arms)) { sum += weight(m, last, heat); } }
+        double at = rnd.nextDouble() * sum;
+        for (Move m : all) {
+            if (m.kind != kind || !m.fits(arms)) { continue; }
+            at -= weight(m, last, heat);
+            if (at < 0) { return m; }
+        }
+        return null;
+    }
+
+    private static double weight(Move m, Move last, double heat) {
+        return m.weight * (m == last ? 0.25 : 1) * (m.heavy ? 0.3 + 1.4 * heat : 1);
+    }
+}

@@ -168,4 +168,28 @@ public class FarLookTest {
         // Isti opis da iste bajte (GZIP glava brez casa): odgovori so ponovljivi.
         assertTrue(java.util.Arrays.equals(data, FarLook.encode(back)));
     }
+
+    private static NBTTagCompound dressed(String texture, String chest, int size) {
+        NBTTagCompound c = spawn("A", "", false);
+        c.setString("Texture", texture);
+        c.setInteger("Size", size);
+        NBTTagList armor = new NBTTagList();
+        NBTTagCompound item = new NBTTagCompound();
+        item.setByte("Slot", (byte) 1);
+        item.setString("id", chest);
+        armor.appendTag(item);
+        c.setTag("Armor", armor);
+        return FarLook.describe(CLS, c);
+    }
+
+    @Test
+    public void podobnostOklepPredKozoInNikoliDrugoTelo() {
+        long[] a = FarLook.traits(dressed("a", "rdec", 5));
+        int same = FarLook.likeness(a, FarLook.traits(dressed("a", "rdec", 5)));
+        int otherSkin = FarLook.likeness(a, FarLook.traits(dressed("b", "rdec", 5)));
+        int otherChest = FarLook.likeness(a, FarLook.traits(dressed("a", "moder", 5)));
+        assertTrue(same > otherSkin);
+        assertTrue("barva vojske pred obrazom", otherSkin > otherChest);
+        assertEquals("druga velikost ni nadomestek", -1, FarLook.likeness(a, FarLook.traits(dressed("a", "rdec", 7))));
+    }
 }

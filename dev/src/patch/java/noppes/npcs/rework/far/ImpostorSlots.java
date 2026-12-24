@@ -44,6 +44,11 @@ public final class ImpostorSlots {
         return s == null ? -1 : s;
     }
 
+    /** Hash najdlje neuporabljenega videza, ce je atlas poln; 0, dokler je kaj prostega. */
+    public long eldest() {
+        return this.free.isEmpty() && !this.byHash.isEmpty() ? this.byHash.keySet().iterator().next() : 0L;
+    }
+
     /** Trak za videz: obstojec, prost ali izrinjen najdlje neuporabljen. */
     public int allocate(long hash) {
         this.lastEvicted = 0L;

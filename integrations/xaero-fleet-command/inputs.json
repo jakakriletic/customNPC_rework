@@ -281,12 +281,12 @@
         },
         {
             "path": "src/qa/java/si/ladja/xaerofleet/qa/ArmyQa.java",
-            "sha256": "88C9006509C6B9721991AE40994C1ADE75BD5E9483A64B302328B87E4BA3A8BF",
+            "sha256": "EC834546457A1167C9B11811C5E91DFAA554974EAE00C4795D646B8DD5097A19",
             "sourceCopy": true
         },
         {
             "path": "src/qa/java/si/ladja/xaerofleet/qa/QaCinema.java",
-            "sha256": "81170F794704183489833489DE9E91417A271CBE933DBF686A2FC3BC854FEBC5",
+            "sha256": "47EA81BCEDE07C5F6E6D102FA772D95F619C4FBEC28B4A3A3C1BFD0EE924F75E",
             "sourceCopy": true
         },
         {

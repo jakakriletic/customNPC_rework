@@ -103,6 +103,14 @@ public final class ArmyMarches {
                 && installed.passive.contains(npc);
     }
 
+    /** M19: his army holds its ground (it stands at its goal and was not told to go for the enemy). */
+    public static boolean stands(EntityNPCInterface npc) {
+        if (installed == null || npc.getRwArmy().isEmpty()) { return false; }
+        ArmyWorldData data = ArmyWorldData.get(installed.server);
+        ArmyOrder order = data == null ? null : data.registry().order(npc.getRwArmy());
+        return order != null && order.stance != ArmyOrder.Stance.ENGAGE && (order.state == ArmyOrder.State.ARRIVED || order.state == ArmyOrder.State.BLOCKED);
+    }
+
     public static boolean hasActiveOrder(EntityNPCInterface npc) {
         if (installed == null || npc.getRwArmy().isEmpty()) { return false; }
         ArmyWorldData data = ArmyWorldData.get(installed.server);

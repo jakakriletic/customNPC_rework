@@ -20,8 +20,9 @@ function faction(slot, name, color, def, hostile) {
 }
 tag(10, '');
 tag(9, 'NPCFactions'); u8(10); i32(3);
-faction(0, 'Friendly', 56576, 2000, [2]);
+const barve = process.argv[3] === 'barve'; // rdeci in modri prapori (spopad)
+faction(0, 'Friendly', barve ? 0xB02E26 : 56576, 2000, [2]);
 faction(1, 'Neutral', 15916288, 1000, []);
-faction(2, 'Aggressive', 0xDD0000, 0, [0]);
+faction(2, 'Aggressive', barve ? 0x3C44AA : 0xDD0000, 0, [0]);
 u8(0);
 writeFileSync(process.argv[2], gzipSync(Buffer.concat(out)));
