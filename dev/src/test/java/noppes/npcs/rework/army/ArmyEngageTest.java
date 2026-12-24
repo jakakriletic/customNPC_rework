@@ -14,6 +14,18 @@ public class ArmyEngageTest {
         assertTrue(ArmyEngage.holdsEngaged(order(ArmyOrder.State.ARRIVED, ArmyOrder.Stance.ENGAGE)));
     }
 
+    @Test public void anArmyOnTheMarchFightsOnlyWhenReadyTo() {
+        assertTrue(ArmyEngage.marchesEngaged(order(ArmyOrder.State.MOVING, ArmyOrder.Stance.ENGAGE)));
+        assertFalse(ArmyEngage.marchesEngaged(order(ArmyOrder.State.MOVING, ArmyOrder.Stance.PASSIVE)));
+        assertFalse(ArmyEngage.marchesEngaged(order(ArmyOrder.State.ARRIVED, ArmyOrder.Stance.ENGAGE)));
+        assertFalse(ArmyEngage.marchesEngaged(null));
+    }
+
+    @Test public void menSpreadOverTheEnemies() {
+        assertTrue(ArmyEngage.score(5, 0) < ArmyEngage.score(3, 1));
+        assertTrue(ArmyEngage.score(5, 3) < ArmyEngage.score(30, 0));
+    }
+
     @Test public void passiveMarchingOrNoOrderStaysOut() {
         assertFalse(ArmyEngage.holdsEngaged(order(ArmyOrder.State.ARRIVED, ArmyOrder.Stance.PASSIVE)));
         assertFalse(ArmyEngage.holdsEngaged(order(ArmyOrder.State.MOVING, ArmyOrder.Stance.ENGAGE)));

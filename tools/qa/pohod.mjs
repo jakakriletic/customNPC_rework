@@ -1,7 +1,9 @@
 // Preizkus pohoda vojske na pravem dev strezniku: zapise polozaj vsakega vojaka, narise sledi in izmeri cakanje.
 //   node tools/qa/pohod.mjs <teren> [moz=60] [hitrost=3] [koren=ta repo] [oznaka]
 // teren: ukazi (raven svet: tocke poti, preusmeritev med hojo, obrat in sirina fronte, jezdeci, ujeti v ogradi) |
+//   boj (raven svet: na poti stoji sovraznik, vojska z odzivom engage ga premaga in gre naprej) |
 //   proga (raven svet z zidom, hribom, stebri in ribnikom) | gozd (naravni svet, gozd in hrib) | dalec (naravni, 600 blokov)
+// POHOD_PONOVNO=<s>: streznik se sredi pohoda (po toliko sekundah) ustavi in zazene znova.
 // Izhod: dev/run-pohod/<oznaka>.png in .json; streznik tece v dev/run-pohod/<oznaka>, svet je vedno nov izvod predloge.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import net from 'node:net';
 import { spawn, execSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -15,6 +17,7 @@ const SCENE = {
   ukazi: { flat: true, from: [0, -20], half: [12, 9], to: [-10, 4, -70], box: [-60, -100, 90, 80], limit: 60, riders: 10, orders: [
     { at: 0, to: [0, 50] }, { at: 0, to: [60, 50], append: true }, { at: 0, to: [60, -30], append: true },
     { at: 260, to: [-10, -70], yaw: 90, front: 30 }] },
+  boj: { flat: true, from: [0, -20], half: [18, 9], to: [0, 4, 110], box: [-60, -50, 60, 140], limit: 60, stance: 'engage', enemies: 18, enemyAt: [0, 40], soldier: 'PERF_BojA.json' },
   gozd: { flat: false, from: [-202, 367], half: [14, 10], to: [-89, 0, 375], box: [-250, 310, -60, 430], limit: 90 },
   dalec: { flat: false, from: [-202, 367], half: [14, 10], to: [400, 0, 380], box: [-250, 250, 430, 500], limit: 200 },
 }[teren];
@@ -33,6 +36,7 @@ function ground(w, x, z) {
 function tick(e) { try { run(e); } catch (x) { Log.info('MARSH-ERROR ' + x); throw x; } }
 function run(e) {
   var w = e.npc.getWorld(); t += 10;
+  if (step === 0 && A.list().length && A.members('ffa').length) { step = 3; Log.info('MARSH-AGAIN members=' + A.members('ffa').length + ' ' + A.status('ffa')); }
   if (step === 0) {
     step = 1; var lines = [], b = ${JSON.stringify(SCENE.box)};
     for (var z = b[1]; z <= b[3]; z += ${teren === 'dalec' ? 4 : 1}) {
@@ -52,10 +56,11 @@ function run(e) {
       var n = w.spawnClone(x, g[0], z, 1, made < ${SCENE.riders || 0} ? 'FFA_R' : 'FFA_M'); if (n) { n.setPosition(x + 0.5, g[0], z + 0.5); A.assign(n, 'ffa'); made++; }
     }
 ${SCENE.orders ? `    [[-40, -40], [-40.6, -39], [40, -40], [40.6, -39]].forEach(function (p) { var n = w.spawnClone(p[0], 4, p[1], 1, 'FFA_M'); n.setPosition(p[0], 4, p[1]); A.assign(n, 'ffa'); });` : ''}
+${SCENE.enemies ? `    for (var k = 0; k < ${SCENE.enemies}; k++) { w.spawnClone(${SCENE.enemyAt[0]} - 9 + (k % 6) * 3, 4, ${SCENE.enemyAt[1]} + Math.floor(k / 6) * 3, 1, 'FFA_B'); }` : ''}
   } else if (step === 2 && t >= 100) {
     step = 3; var gy = ${SCENE.to[1]} || (w.getMCWorld().isBlockLoaded(BP(${SCENE.to[0]}, 0, ${SCENE.to[2]})) ? ground(w, ${SCENE.to[0]}, ${SCENE.to[2]})[0] : 70);
     pos(w); t0 = t; if (orders.length) { step = 5; Log.info('MARSH-GO members=' + A.members('ffa').length + ' ok=true y=4'); }
-    else Log.info('MARSH-GO members=' + A.members('ffa').length + ' ok=' + A.move('ffa', 0, ${SCENE.to[0]}, gy, ${SCENE.to[2]}, 'freeforall', ${hitrost}, 'passive') + ' y=' + gy);
+    else Log.info('MARSH-GO members=' + A.members('ffa').length + ' ok=' + A.move('ffa', 0, ${SCENE.to[0]}, gy, ${SCENE.to[2]}, 'freeforall', ${hitrost}, '${SCENE.stance || 'passive'}') + ' y=' + gy);
   }
   while (step === 5 && next < orders.length && t - t0 >= orders[next].at) {
     var o = orders[next++], ok = A.route('ffa', 0, o.to[0], 4, o.to[1], 'freeforall', ${hitrost}, 'passive', o.yaw === undefined ? NaN : o.yaw, o.front || 0, !!o.append);
@@ -66,6 +71,8 @@ ${SCENE.orders ? `    [[-40, -40], [-40.6, -39], [40, -40], [40.6, -39]].forEach
   else if (step === 3) {
     pos(w); var s = String(A.status('ffa'));
     if (t % 200 === 0) { Log.info('MARSH-STATUS ' + s); }
+${SCENE.enemies ? `    var foes = 0, all = w.getAllEntities(2); for (var k = 0; k < all.length; k++) { if (String(all[k].getName()) === 'FFA_B' && all[k].isAlive()) { foes++; } }
+    Log.info('MARSH-FIGHT ' + t + ' foes=' + foes + ' men=' + A.members('ffa').length + ' ' + s.replace(/.*?(arrived=.*?unloaded=\\d+).*/, '$1'));` : ''}
     if (s.indexOf('state=ARRIVED') >= 0 || s.indexOf('state=BLOCKED') >= 0) { if (++over === 3) { step = 4; Log.info('MARSH-STATUS ' + s); face(); Log.info('MARSH-END'); } }
   }
 }
@@ -122,7 +129,12 @@ if (!fs.existsSync(template)) {
 fs.rmSync(world, { recursive: true, force: true });
 fs.cpSync(template, world, { recursive: true });
 const clones = path.join(world, 'customnpcs/clones/1'); fs.mkdirSync(clones, { recursive: true });
-fs.writeFileSync(path.join(clones, 'FFA_M.json'), clone('M36_Stand.json', 'FFA_M'));
+fs.writeFileSync(path.join(clones, 'FFA_M.json'), clone(SCENE.soldier || 'M36_Stand.json', 'FFA_M'));
+if (SCENE.enemies) { // factions that attack each other, mortal soldiers who stay dead
+  execSync(`node "${path.join(here, 'tools/qa/sovrazni-frakciji.mjs')}" "${path.join(world, 'customnpcs/factions.dat')}"`);
+  const mortal = (name, from, health) => fs.writeFileSync(path.join(clones, name + '.json'), clone(from, name).replace(/"MaxHealth": \d+/, '"MaxHealth": ' + health).replace(/"AttackStrenght": \d+/, '"AttackStrenght": 6').replace(/"SpawnCycle": \d+/, '"SpawnCycle": 3').replace(/"FactionID": \d+/, '"FactionID": ' + (name === 'FFA_M' ? 0 : 2)));
+  mortal('FFA_M', SCENE.soldier, 60); mortal('FFA_B', 'PERF_BojB.json', 40);
+}
 fs.writeFileSync(path.join(clones, 'FFA_R.json'), clone('M36_Stand.json', 'FFA_R', null, true));
 fs.writeFileSync(path.join(clones, 'FFA_K.json'), clone('PERF_Kontrola.json', 'FFA_K', js));
 let failure = null;
@@ -139,7 +151,11 @@ try {
   await send(SCENE.flat ? 'noppes clone spawn FFA_K 1 0,4,40' : `noppes clone spawn FFA_K 1 ${SCENE.from[0] + 60},120,${SCENE.from[1]}`);
   await send('rwdiag chunks on 1');
   if (!await wait('MARSH-GO', 60)) { throw new Error('vojska ni krenila\n' + log.slice(-2500)); }
-  await wait('MARSH-END', SCENE.limit);
+  if (process.env.POHOD_PONOVNO) {
+    await new Promise(r => setTimeout(r, Number(process.env.POHOD_PONOVNO) * 1000)); await stop(); const before = log;
+    await start('svet'); if (!await wait('MARSH-AGAIN', 60)) { throw new Error('po ponovnem zagonu ni vojske\n' + log.slice(-2500)); }
+    await wait('MARSH-END', SCENE.limit); log = before + log;
+  } else { await wait('MARSH-END', SCENE.limit); }
 } catch (e) { failure = e; }
 try { await stop(); } catch (e) { failure = failure || e; }
 fs.writeFileSync(path.join(dir, oznaka + '.log'), log);
@@ -180,6 +196,7 @@ const near = res.filter(r => r.left < 8 + 2.2 * Math.sqrt(n)), out = {
   najdaljsePostanek_s: { srednji: q(res.map(r => r.worst), 0.5) / 20, p95: q(res.map(r => r.worst), 0.95) / 20, najvec: Math.max(...res.map(r => r.worst)) / 20 },
   skupajStanja_s: q(res.map(r => r.waits), 0.5) / 20, blokovNaSekundo: +(q(near.map(r => r.len / ((r.arrive || 1) / 20)), 0.5)).toFixed(2), ovinek: +(q(near.map(r => r.len), 0.5) / D).toFixed(2),
   sirinaCete_b: lats.length ? Math.round(q(lats, 0.98) - q(lats, 0.02)) : 0, istiKoraki: +(busy / Math.max(1, visits)).toFixed(2), najvecNaIstemBloku: Math.max(0, ...[...cells.values()].map(c => c.size)),
+  boj: SCENE.enemies ? (log.match(/MARSH-FIGHT .*/g) || []).filter((v, i, a) => i === 0 || i === a.length - 1 || v.split(' ')[2] !== a[i - 1].split(' ')[2]).slice(0, 30) : undefined,
   konec: (() => { const m = /MARSH-FACE ((?:\S+ ?)+)/.exec(log); if (!m) { return undefined; } const a = m[1].trim().split(' ').map(v => v.split(',').map(Number)).filter(v => Math.hypot(v[0] / 10 - goal[0], v[1] / 10 - goal[1]) < 40), y = {}; for (const v of a) { const k = ((v[2] % 360) + 360) % 360; y[k] = (y[k] || 0) + 1; } const w = k => (Math.max(...a.map(v => v[k])) - Math.min(...a.map(v => v[k]))) / 10; return { naCilju: a.length, jezdecev: a.filter(v => v[3]).length, smeri: y, sirinaX: w(0), sirinaZ: w(1) }; })(),
   stanje: (log.match(/MARSH-STATUS .*/g) || []).pop(), napake: (log.match(/Exception|script errored/g) || []).length };
 fs.writeFileSync(path.join(dir, oznaka + '.json'), JSON.stringify(out, null, 1));

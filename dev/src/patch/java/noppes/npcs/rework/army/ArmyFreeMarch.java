@@ -392,7 +392,14 @@ public final class ArmyFreeMarch {
         return !members.isEmpty();
     }
 
+    private static void homeHere(EntityNPCInterface npc) {
+        BlockPos here = new BlockPos(npc.posX, npc.posY + 0.5, npc.posZ);
+        if (!here.equals(npc.ais.startPos())) { npc.ais.setStartPos(here); }
+    }
+
     private void release(Member m) {
+        // Stopped or sent elsewhere under way: this is his place now, he does not walk back to where he was made.
+        if (m.phase != Phase.HOLD && !m.npc.isDead) { homeHere(m.npc); }
         removeFrom.add(m.npc); removeTask.add(m.task);
         if (marching.get(m.npc) == this) { marching.remove(m.npc); }
         m.npc.stepHeight = m.step;
@@ -612,6 +619,8 @@ public final class ArmyFreeMarch {
             boolean control = m.controls();
             npc.stepHeight = control ? 1.0f : m.step;
             npc.rwMarching = control && m.phase != Phase.HOLD;
+            // Ready to fight on the way: CNPC lets him go for enemies only near his home, so home walks with him.
+            if (control && order.stance == ArmyOrder.Stance.ENGAGE && m.phase != Phase.HOLD && (ticks + m.body.id) % 20 == 0 && npc.onGround) { homeHere(npc); }
             if (was && !m.busy) {
                 m.phase = Phase.MARCH; m.planned = -1000; m.progress(); m.walk.reset(ticks, npc.posX, npc.posZ);
             }
