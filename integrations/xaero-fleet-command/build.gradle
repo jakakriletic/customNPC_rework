@@ -23,7 +23,7 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 test { classpath += sourceSets.main.compileClasspath }
 processResources {
     // The wire version is an input, so a version change never reuses a stale mcmod.info.
-    inputs.property 'wireVersion', '0.6.2-armies'
+    inputs.property 'wireVersion', '0.6.3-armies'
     filesMatching('mcmod.info') { expand version: '0.6.3-armies', mcversion: '1.12.2' }
 }
 jar { manifest { attributes 'Implementation-Version': project.version, 'FMLCorePlugin': 'si.ladja.xaerofleet.core.FleetCorePlugin', 'FMLCorePluginContainsFMLMod': 'true' } }
@@ -39,6 +39,20 @@ tasks.register('winterQaJar', Jar) {
     archiveFileName = 'winter-qa-dev.jar'
     destinationDirectory = layout.buildDirectory.dir('qa')
     from sourceSets.winterQa.output
+}
+// The QA console for a packaged client (the owner's mod pack): gradlew reobfQaJar
+tasks.register('reobfQaJar', com.gtnewhorizons.retrofuturagradle.mcp.ReobfuscatedJar) {
+    group = 'qa'
+    setInputJarFromTask(tasks.named('winterQaJar'))
+    getMcVersion().set('1.12.2')
+    getSrg().set(tasks.named('reobfJar').flatMap { it.getSrg() })
+    getFieldCsv().set(tasks.named('reobfJar').flatMap { it.getFieldCsv() })
+    getMethodCsv().set(tasks.named('reobfJar').flatMap { it.getMethodCsv() })
+    getExceptorCfg().set(tasks.named('reobfJar').flatMap { it.getExceptorCfg() })
+    getRecompMcJar().set(tasks.named('reobfJar').flatMap { it.getRecompMcJar() })
+    getReferenceClasspath().from(tasks.named('reobfJar').map { it.getReferenceClasspath() })
+    archiveFileName = 'winter-qa.jar'
+    destinationDirectory = layout.buildDirectory.dir('qa')
 }
 tasks.register('stageWinterQa', Copy) {
     dependsOn winterQaJar
