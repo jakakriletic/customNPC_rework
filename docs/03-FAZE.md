@@ -834,6 +834,11 @@ potrebi). M15 nato uporablja M16 namesto notranjosti `customnpcentities`.
 **Sprejeto 23. 12. (D-113).** `RwNpcScene`, privzeto 1: klici GL originalne kode se zajamejo in cela vojska gre na kartico v nekaj klicih.
 Lastnikov paket, 200 NPC-jev: 100,7 → 253,4 FPS; slika v šumu originala. [Meritev in meje](meritve/2026-12-22-M17-skupni-izris-NPC.md).
 
+## M18 — Hitrejši tick strežnika (zahteva lastnika 23. 12.)
+
+**Sprejeto 24. 12. (D-114).** Hoja po poti, gneča, podatki bitij in bloki z enakim izidom: boj 1000 NPC-jev 13,75 → 7,90 ms na tick.
+[Meritev in meje](meritve/2026-12-24-M18-hitrejsi-tick.md).
+
 ---
 
 ## Kaj je izrecno izven obsega

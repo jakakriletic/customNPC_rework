@@ -333,6 +333,9 @@ task testOriginal(type: Test) {
     exclude '**/SceneTapPatchTest.class'
     exclude '**/RenderCallsPatchTest.class'
     exclude '**/CollisionBoxesPatchTest.class'
+    // M18: hitrejsi tick (rework/core, rework/nav) je nov.
+    exclude '**/FastLookupsPatchTest.class'
+    exclude '**/WalkWindowTest.class'
     // M5-V.2: paket rework/far je nov, v originalu ga ni.
     exclude '**/FarBandTest.class'
     exclude '**/FarCodecTest.class'

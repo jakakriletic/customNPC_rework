@@ -18,9 +18,11 @@ import noppes.npcs.LogWriter;
  * klice vsak tick sledenja poti (M5.10: {@link #pathFollow} je prepisan samo za merjenje, vedno
  * klice {@code super}).
  *
+ * <p>M18: v nacinu {@link PathFollowCache#WINDOW} odgovarja {@link WalkWindow}, ki oceno bloka
+ * deli med vsemi NPC-ji, dokler se noben blok ne spremeni; {@link PathFollowCache#VERIFY} primerja z originalom.
+ *
  * <p>M5.11 (S14b): v nacinu {@link PathFollowCache#NODE_MEMO} se klice {@code super}, node
- * procesor pa si za cas klica zapomni posamezne ocene tipa vozlisca po poziciji; nacin
- * {@link PathFollowCache#VERIFY_NODE} primerja z originalom. S14 (bloki prek predpomnilnika
+ * procesor pa si za cas klica zapomni posamezne ocene tipa vozlisca po poziciji. S14 (bloki prek predpomnilnika
  * chunkov, prepis vanilla metode) je bil z A/B 9. 10. v sumu in je odstranjen.
  *
  * <p>M4.13 (S15): pri {@link PathFollowSoft#ON} {@link #pathFollow} namesto vanilla poti sledi po
@@ -30,6 +32,8 @@ import noppes.npcs.LogWriter;
  * se klice {@code super}, torej original. {@code instanceof PathNavigateGround} ostane resnicen.
  */
 public class RwPathNavigateGround extends PathNavigateGround {
+    /** M18: bloki trenutnega pathFollow; null zunaj njega. */
+    private WalkWindow window;
     /** M5.10: kandidati v trenutnem pathFollow (samo pri vklopljenem merjenju). */
     private int candidates;
 
@@ -297,8 +301,18 @@ public class RwPathNavigateGround extends PathNavigateGround {
     private void followByMode() {
         if (PathFollowSoft.on()) {
             this.softFollow();
-        } else {
+            return;
+        }
+        this.window = PathFollowCache.window() ? WalkWindow.open(this.world, this.entity) : null;
+        if (this.window == null) {
             super.pathFollow();
+            return;
+        }
+        try {
+            super.pathFollow();
+        } finally {
+            this.window.close();
+            this.window = null;
         }
     }
 
@@ -355,17 +369,22 @@ public class RwPathNavigateGround extends PathNavigateGround {
         if (mode == PathFollowCache.ORIGINAL || !(this.nodeProcessor instanceof RwWalkNodeProcessor)) {
             return super.isDirectPathBetweenPoints(posVec31, posVec32, sizeX, sizeY, sizeZ);
         }
-        if (mode == PathFollowCache.NODE_MEMO) {
+        WalkWindow open = this.window;
+        if (open == null) {
             return this.nodeMemoDirectPath(posVec31, posVec32, sizeX, sizeY, sizeZ);
         }
+        boolean fast = open.direct(posVec31, posVec32, sizeX, sizeY, sizeZ);
+        if (++PathFollowCache.calls % PathFollowCache.SAMPLE != 0 && mode != PathFollowCache.VERIFY) {
+            return fast;
+        }
         boolean original = super.isDirectPathBetweenPoints(posVec31, posVec32, sizeX, sizeY, sizeZ);
-        boolean memo = this.nodeMemoDirectPath(posVec31, posVec32, sizeX, sizeY, sizeZ);
         ++PathFollowCache.compared;
-        if (original != memo) {
+        if (original != fast) {
             if (++PathFollowCache.mismatches <= 5) {
-                LogWriter.info("RWPATH neujemanje: original=" + original + " pomnjenje=" + memo + " od=" + posVec31
+                LogWriter.info("RWPATH neujemanje: original=" + original + " okno=" + fast + " od=" + posVec31
                         + " do=" + posVec32 + " velikost=" + sizeX + "/" + sizeY + "/" + sizeZ);
             }
+            PathFollowCache.distrust();
         }
         return original;
     }

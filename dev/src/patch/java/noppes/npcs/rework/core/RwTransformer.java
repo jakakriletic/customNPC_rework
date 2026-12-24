@@ -17,6 +17,8 @@ import org.apache.logging.log4j.Logger;
 public class RwTransformer implements IClassTransformer {
     /** Na koliko razredov se osvezi sistemska lastnost in zapise vrstica v dnevnik. */
     public static final int REPORT_EVERY = 512;
+    /** The classes this one needs come through here themselves while they load. */
+    private static final String OWN = "noppes.npcs.rework.core.";
 
     private static final Logger LOG = LogManager.getLogger("customnpcs-rework-core");
 
@@ -34,8 +36,12 @@ public class RwTransformer implements IClassTransformer {
         if (seen % REPORT_EVERY == 0) {
             System.setProperty(RwCoreMod.PROP_CLASSES, Long.toString(seen));
         }
+        if (basicClass != null && !transformedName.startsWith(OWN)) {
+            CrowdPatch.watch(transformedName, basicClass);
+        }
         if (basicClass != null && CollisionBoxesPatch.TARGET_CLASS.equals(transformedName)) {
-            return CollisionBoxesPatch.apply(basicClass);
+            // M18: the same class; each patch leaves the bytes alone when it does not fit.
+            return BlockReadsPatch.apply(transformedName, CollisionBoxesPatch.apply(basicClass));
         }
         if (basicClass != null && RenderEntitiesPatch.TARGET_CLASS.equals(transformedName)) {
             return RenderEntitiesPatch.apply(basicClass);
@@ -54,6 +60,17 @@ public class RwTransformer implements IClassTransformer {
         }
         if (basicClass != null && scene(transformedName)) {
             return SceneTapPatch.apply(transformedName, basicClass);
+        }
+        if (basicClass != null && (BlockReadsPatch.CHUNKS.equals(transformedName)
+                || BlockReadsPatch.BLOCKS.equals(transformedName))) {
+            return BlockReadsPatch.apply(transformedName, basicClass);
+        }
+        if (basicClass != null && EntityTablePatch.TARGET_CLASS.equals(transformedName)) {
+            return EntityTablePatch.apply(basicClass);
+        }
+        if (basicClass != null && (CrowdPatch.LIST.equals(transformedName) || CrowdPatch.ENTITY.equals(transformedName)
+                || CrowdPatch.CHUNK.equals(transformedName))) {
+            return CrowdPatch.apply(transformedName, basicClass);
         }
         return basicClass;
     }

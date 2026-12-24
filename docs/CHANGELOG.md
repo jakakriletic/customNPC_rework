@@ -2,6 +2,13 @@
 
 ## v2 development
 
+- M18: a faster server tick with the same NPC behaviour, on by default. Path following shares what blocks are
+  between NPCs until a block changes (`RwPathFollowCache`), the search for neighbours in a crowd tests boxes
+  stored side by side (`RwCrowdIndex`), synched entity values are read by number (`RwEntityTable`), and chunks
+  and block boxes around an entity are looked up once (`RwBlockReads`). A 1000-NPC fight went from 13.75 to 7.90 ms
+  per tick, 500 idle NPCs from 2.10 to 1.92 ms, old and new alternating in one run; 244 million live comparisons
+  with the original found no difference. New command `/rwfast`. [Measurements and limits](meritve/2026-12-24-M18-hitrejsi-tick.md).
+
 - M17: all NPCs of a frame are now drawn together (`RwNpcScene`, client, on by default). The original
   model, armour, item and name code still runs, but its GL calls are collected and sent in a few draw
   calls. 200 NPCs of the owner's army in the owner's mod pack went from 101 to 253 FPS, 200 with iron

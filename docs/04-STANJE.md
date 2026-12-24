@@ -12,6 +12,10 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**24. 12. — M18 hitrejši tick strežnika sprejet (privzeto vklopljen).** Hoja po poti, gneča, podatki bitij in bloki okrog njih odgovorijo enako
+kot original, le brez ponavljanja. Boj 1000 NPC-jev 13,75 → 7,90 ms, 500 mirujočih 2,10 → 1,92 ms (izmenično v istem zagonu). Živa preverba: 244 milijonov
+primerjav, 0 razlik. Nova stikala `RwEntityTable`, `RwCrowdIndex`, `RwBlockReads`; ukaz `/rwfast`. Končni JAR preverjen v kopiji lastnikovega strežnika in klienta z vsemi modi (0 razlik), nameščen v obe mapi. [Meritev in meje](meritve/2026-12-24-M18-hitrejsi-tick.md).
+
 **23. 12. — M17 skupni izris vseh NPC-jev sprejet (`RwNpcScene`, privzeto 1).** Originalna koda teče naprej, njeni klici GL
 se zajamejo in cela vojska se nariše v nekaj klicih. V lastnikovem paketu modov 200 NPC-jev 100,7 → 253,4 FPS, z železno opremo
 99 → 422, 500 NPC-jev 47,5 → 224,5; slika v šumu originala, tudi rigi, preobrazbe, sence, boj in začarana oprema. Kar zajem ne

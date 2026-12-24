@@ -39,7 +39,7 @@ public class CommandRwPath extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/rwpath [0|1|2|reset|cas N|iskanje N|neg N|negttl T|negtol B|negdelne N|memo N|nadaljuj N|vidno N|mehko N|diagonala N]";
+        return "/rwpath [0|1|2|3|reset|cas N|iskanje N|neg N|negttl T|negtol B|negdelne N|memo N|nadaljuj N|vidno N|mehko N|diagonala N]";
     }
 
     @Override
@@ -61,6 +61,7 @@ public class CommandRwPath extends CommandBase {
                 FlightFollow.reset();
                 PathFollowSoft.reset();
                 PathDiagonal.reset();
+                WalkWindow.reset();
             } else if ("cas".equals(args[0])) {
                 if (args.length < 2 || !("0".equals(args[1]) || "1".equals(args[1]))) {
                     throw new WrongUsageException(getUsage(sender));
@@ -179,7 +180,8 @@ public class CommandRwPath extends CommandBase {
                 + " nadaljuj=" + PathResume.mode() + " " + PathResume.counters()
                 + " vidno=" + FlightFollow.mode() + " " + FlightFollow.counters() + " vidKomolcev=" + FlightFollow.elbows()
                 + " mehko=" + PathFollowSoft.mode() + " " + PathFollowSoft.counters()
-                + " diagonala=" + PathDiagonal.mode() + " " + PathDiagonal.counters();
+                + " diagonala=" + PathDiagonal.mode() + " " + PathDiagonal.counters()
+                + " " + WalkWindow.counters();
         sender.sendMessage(new TextComponentString(msg));
         LogWriter.info(msg);
     }

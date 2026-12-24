@@ -49,10 +49,13 @@ original behaviour:
 | Key | Default | Side | What it does |
 |---|---|---|---|
 | `RwTargetPrefilter` | 2 | server | target search rejects certainly non-hostile candidates before the line-of-sight check |
-| `RwPathFollowCache` | 1 | server | path following reuses block evaluations |
+| `RwPathFollowCache` | 1 | server | path following shares block evaluations between all NPCs until a block changes (3 = the way before M18) |
+| `RwCrowdIndex` | 1 | server | search for entities near an entity tests the boxes of a crowded chunk section first |
+| `RwEntityTable` | 1 | server | synched entity values by number, remembered attributes, no team lookup without teams |
+| `RwBlockReads` | 1 | server | chunks just asked for stay at hand; block boxes look up the chunk once per column |
 | `RwPathSearchMemo` | 1 | server | path search reuses block evaluations |
 | `RwMoveBoxes` | 1 | server | skips an empty entity collision query |
-| `RwDataShadow` | 1 | server | NPC data-manager reads from plain fields |
+| `RwDataShadow` | 1 | server | NPC data-manager reads (since M18 also health) from plain fields |
 | `RwCollideSkip` | 1 | server | skips collide query without a script or listener |
 | `RwBlinkRecipients` | 1 | server | eye-blink packet recipients from the player list |
 | `RwLabelCache` | 1 | client | NPC name/title from a display list |
@@ -123,7 +126,7 @@ the stored flight mode; Hover applies only while flying. A new NPC defaults to O
 
 `/rwdiag` (measurements, off by default), `/rwmount`, `/rwattack`, `/rwtarget`, `/rwpath`,
 `/rwnav`, `/rwhitbox`, `/rwsquad` (formations), `/rwfar`, `/rwimpostor`, and diagnostics
-`/rwcollide`, `/rwdata`, `/rwmove`, `/rwblink`, `/rwcore`. Runtime changes made by a command
+`/rwcollide`, `/rwdata`, `/rwmove`, `/rwblink`, `/rwfast`, `/rwcore`. Runtime changes made by a command
 are not written to the config.
 
 With `RwAnimHooks>=1`: `/npcanim reload [entityId]` loads animations from
@@ -693,6 +696,12 @@ Not proven, so not claimed:
   behind it, blinking moves in steps of 1/16, enchantment glint can be up to 3 of 255 brighter, single
   edge pixels. Not tested on AMD or Intel graphics. Set `RwNpcScene=0` if anything looks wrong.
   [Evidence](meritve/2026-12-22-M17-skupni-izris-NPC.md).
+- **Faster server tick (M18, on by default).** A fight of 1000 NPCs went from 13.75 to 7.90 ms per tick, 500 idle NPCs from
+  2.10 to 1.92 ms (Ryzen 5 5600X, flat dev world, no players). Only the NPCs' own share gets faster; other mods, creatures and
+  chunks take theirs, so the whole server gains less. It was not measured with players or in the owner's world. If another mod
+  writes blocks past the game's own method, NPCs walking straight notice up to half a second later. A coremod patch that does not
+  fit leaves that class original and logs `NOT patched`. To go back: `RwPathFollowCache=3`, `RwCrowdIndex=0`,
+  `RwEntityTable=0`, `RwBlockReads=0`. [Evidence](meritve/2026-12-24-M18-hitrejsi-tick.md).
 - **Without M17, armed and armoured NPCs are not faster (M14.5).** This applies with OptiFine or `RwNpcScene=0`. Batching (`RwNpcInstancing`) does not apply
   to NPCs with armour, held items or a mount. On one RTX 3080 dev client, 200 NPCs with iron armour,
   sword and shield took 11.1 ms per frame against 4.9 ms bare (armour ~3.5 ms, sword and shield
