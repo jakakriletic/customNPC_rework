@@ -44,6 +44,9 @@ final class MarchField {
             new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Cells>();
     private final List<Cells> cells = new ArrayList<Cells>();
     private final Long2IntOpenHashMap learned;
+    /** One way of a band of ways: what a step costs besides the ground, and nothing outside the band. */
+    private final MarchStream band;
+    private final int lane;
     private final int[] members;
     /** Cells of members that the search has not reached yet. */
     private final LongOpenHashSet waiting = new LongOpenHashSet();
@@ -69,8 +72,21 @@ final class MarchField {
      */
     MarchField(MarchTerrain terrain, boolean wide, double goalX, int goalHint, double goalZ, LongOpenHashSet chunks,
             int[] members, Long2IntOpenHashMap learned) {
+        this(terrain, wide, goalX, goalHint, goalZ, chunks, members, learned, null, 0);
+        int[] goal = goalCell();
+        if (goal == null) { startAround(); } else { start(Kind.GOAL, goal[0], goal[1], goal[2]); }
+    }
+
+    /** One way of a band, from its members to the given standing cell. */
+    MarchField(MarchTerrain terrain, boolean wide, int[] end, LongOpenHashSet chunks, int[] members, MarchStream band, int lane) {
+        this(terrain, wide, end[0] + 0.5, end[1], end[2] + 0.5, chunks, members, null, band, lane);
+        start(Kind.GOAL, end[0], end[1], end[2]);
+    }
+
+    private MarchField(MarchTerrain terrain, boolean wide, double goalX, int goalHint, double goalZ, LongOpenHashSet chunks,
+            int[] members, Long2IntOpenHashMap learned, MarchStream band, int lane) {
         this.terrain = terrain; this.wide = wide; this.members = members; this.learned = learned;
-        this.goalX = goalX; this.goalZ = goalZ; this.goalHint = goalHint;
+        this.goalX = goalX; this.goalZ = goalZ; this.goalHint = goalHint; this.band = band; this.lane = lane;
         for (long key : chunks) {
             int cx = (int) (key >> 32), cz = (int) key;
             MarchTerrain.Tile t = terrain.tile(cx, cz);
@@ -86,8 +102,6 @@ final class MarchField {
                 }
             }
         }
-        int[] goal = goalCell();
-        if (goal == null) { startAround(); } else { start(Kind.GOAL, goal[0], goal[1], goal[2]); }
     }
 
     /** The standable cell for the goal: its own column first, then rings around it; null while it is not loaded. */
@@ -186,7 +200,7 @@ final class MarchField {
                 if (System.nanoTime() >= deadline) { return false; }
                 continue;
             }
-            if (heapSize == 0 || !flood && waiting.isEmpty() && limit > farthest + MARGIN) { finished(); continue; }
+            if (heapSize == 0 || !flood && waiting.isEmpty() && limit > farthest + (band == null ? MARGIN : MarchStream.MARGIN)) { finished(); continue; }
             if ((++n & 63) == 0 && System.nanoTime() >= deadline) { return false; }
             long top = pop();
             int cost = (int) (top >>> 32), at = (int) top;
@@ -208,6 +222,11 @@ final class MarchField {
             if (bestNode < 0 || gap < bestGap) { bestGap = gap; endX = x; endY = y; endZ = z; bestNode = 1; }
         }
         int enter = cost + node(c, lx, y, lz) - 1;
+        if (band != null) {
+            int more = band.extra(x, z, lane);
+            if (more < 0) { return; }
+            enter += more;
+        }
         boolean rises = pass(c, lx, y + 2, lz);
         for (int d = 0; d < 8; d++) {
             int ux = lx + DX[d], uz = lz + DZ[d];
@@ -272,7 +291,7 @@ final class MarchField {
             start(Kind.NEAREST, endX, endY, endZ);
             return;
         }
-        if (kind == Kind.GOAL && asked > 0 && waiting.size() >= asked) {
+        if (band == null && kind == Kind.GOAL && asked > 0 && waiting.size() >= asked) {
             if (border) { startAround(); return; }
             // The goal is walled in: as near as this side gets.
             for (int i = 0; i < members.length; i += 3) {

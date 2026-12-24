@@ -59,6 +59,8 @@ public final class ArmyFreeMarch {
     static final double LANE = 1.8, STRAY = 24;
     /** Half the width (blocks) in which an army goes round something big. */
     static final double BERTH = 14;
+    /** Ticks a member may look for a way to his own place among the others before he takes the nearest free one. */
+    static final int NEAR = 160;
     /** No progress for this long means stuck. */
     static final int NO_PROGRESS = 50;
 
@@ -89,7 +91,7 @@ public final class ArmyFreeMarch {
         /** Small personal difference in pace, so a front does not move like one block. */
         final double pace;
         Phase phase = Phase.MARCH;
-        int lastSearch = -1000, lastTicks, stale, planned = -1000, cellsUntil = -1, hopUntil = -1, bumps;
+        int lastSearch = -1000, lastTicks, stale, planned = -1000, cellsUntil = -1, hopUntil = -1, bumps, near = -1;
         double sx, sy, sz, face;
         /** Local slot in the formation at the goal (latecomers are placed behind these). */
         noppes.npcs.rework.formation.Slot local;
@@ -100,6 +102,14 @@ public final class ArmyFreeMarch {
         boolean own;
         int left = MarchField.INF, best = MarchField.INF, bestAt;
         boolean busy, ticking = true;
+        /** His own way inside the army's band ({@link MarchStream}); null while there is none. */
+        MarchField way;
+        /** Where he last planned and how far that plan holds (blocks); since when he is among the slots. */
+        double fromX, fromZ, reach = 99;
+        /** Cut off from everybody else when the last field was made; the way he climbs out ({@link MarchRescue}). */
+        boolean cut;
+        int[] out;
+        int outAt, outSince, outNext;
 
         Member(EntityNPCInterface npc) {
             this.npc = npc; this.task = new Task(this); lastTicks = npc.ticksExisted; step = npc.stepHeight;
@@ -131,6 +141,10 @@ public final class ArmyFreeMarch {
     private final List<Member> members = new ArrayList<Member>();
     /** Fields for men and for horses: in use, and being built. */
     private final MarchField[] field = new MarchField[2], next = new MarchField[2];
+    /** Side by side ways through the current fields, being made: one entry for men, one for horses. */
+    private final MarchStream[] streams = new MarchStream[2];
+    private final List<List<Member>> streamOf = new ArrayList<List<Member>>(Arrays.asList(new ArrayList<Member>(), new ArrayList<Member>()));
+    private int ways;
     private final Long2IntOpenHashMap[] learned = {new Long2IntOpenHashMap(), new Long2IntOpenHashMap()};
     private int ticks, budget, searches, fields, builtAt = -1000;
     private long fieldNanos;
@@ -138,6 +152,8 @@ public final class ArmyFreeMarch {
     private boolean finished, rebuild = true, passed;
     /** Slots were placed on real ground; false while the goal area was not loaded (a far target). */
     private boolean grounded;
+    /** The slots were checked against the walking distance around the goal. */
+    private boolean checked;
     /** Members of the last full slot layout; latecomer rows keep its width. */
     private int layoutN = 1;
     private double yaw, goalX, goalY, goalZ, radius;
@@ -172,7 +188,8 @@ public final class ArmyFreeMarch {
 
     ArmyOrder order() { return order; }
     boolean isFinished() { return finished; }
-    boolean hasField() { return field[0] != null || field[1] != null; }
+    /** Everybody knows his way; until then this march gets more time than a refresh of ways that are in use. */
+    boolean hasField() { return (field[0] != null || field[1] != null) && (ways > 0 || streams[0] == null && streams[1] == null); }
 
     /** A new destination (or stance, speed, waypoint) for an army already on the move: nobody stops, all turn. */
     void redirect(ArmyOrder to) {
@@ -185,6 +202,9 @@ public final class ArmyFreeMarch {
             if (m.phase == Phase.OWN) { m.npc.getNavigator().clearPath(); }
             m.phase = Phase.MARCH;
             m.local = null;
+            m.near = -1;
+            m.way = null;
+            m.out = null;
             m.walk.clear(ticks, m.npc.posX, m.npc.posZ);
             m.progress();
             m.planned = -1000; m.cellsUntil = m.hopUntil = -1;
@@ -202,6 +222,8 @@ public final class ArmyFreeMarch {
         yaw = Double.isNaN(order.yaw) ? way : order.yaw;
         Arrays.fill(field, null);
         Arrays.fill(next, null);
+        Arrays.fill(streams, null);
+        ways = 0;
         for (Long2IntOpenHashMap l : learned) { l.clear(); }
         rebuild = true; builtAt = -1000;
         assignSlots();
@@ -224,6 +246,7 @@ public final class ArmyFreeMarch {
      * A new member reassigns all slots, so the formation stays complete; nobody restarts its walk. */
     private void assignSlots() {
         grounded = goalLoaded();
+        checked = false;
         int n = members.size();
         double[] xs = new double[n], zs = new double[n];
         for (int i = 0; i < n; i++) { xs[i] = members.get(i).npc.posX; zs[i] = members.get(i).npc.posZ; }
@@ -284,25 +307,66 @@ public final class ArmyFreeMarch {
     private double[] standable(double x, double y, double z, Set<Long> used, boolean wide) {
         MarchField f = field[wide ? 1 : 0];
         boolean check = f != null && f.kind != MarchField.Kind.AROUND;
-        for (int pass = check ? 0 : 1; pass < 2; pass++) {
-            for (int r = 0; r <= 4; r++) {
+        // Beside his place; else, where the ground is tight, the free cell nearest to the goal; else anywhere he can stand.
+        for (int pass = check ? 0 : 2; pass < 3; pass++) {
+            double cx = pass == 1 ? goalX : x, cz = pass == 1 ? goalZ : z;
+            for (int r = 0; r <= (pass == 1 ? 24 : 5); r++) {
                 for (int dx = -r; dx <= r; dx++) {
                     for (int dz = -r; dz <= r; dz++) {
                         if (Math.max(Math.abs(dx), Math.abs(dz)) != r) { continue; }
-                        int bx = (int) Math.floor(x) + dx, bz = (int) Math.floor(z) + dz;
-                        int sy = ground.terrain.near(bx, (int) Math.floor(y + 0.05), bz, 10, false);
+                        int bx = (int) Math.floor(cx) + dx, bz = (int) Math.floor(cz) + dz;
+                        int sy = ground.terrain.near(bx, (int) Math.floor(y + 0.05), bz, 10, wide);
                         if (sy == MarchTerrain.NONE || used.contains(MarchTerrain.key(bx, bz))) { continue; }
-                        if (pass == 0) {
-                            int c = f.cost(bx, sy, bz);
-                            if (c == MarchField.INF || c > 150 + 25 * Math.hypot(bx - goalX, bz - goalZ)) { continue; }
-                        }
+                        if (pass < 2 && !reachable(f, bx, sy, bz)) { continue; }
                         used.add(MarchTerrain.key(bx, bz));
-                        return new double[] {r == 0 ? x : bx + 0.5, sy, r == 0 ? z : bz + 0.5};
+                        boolean exact = r == 0 && pass != 1;
+                        return new double[] {exact ? x : bx + 0.5, sy, exact ? z : bz + 0.5};
                     }
                 }
             }
         }
         return new double[] {x, y, z};
+    }
+
+    /** The cell belongs to the ground around the goal: not on a roof, a ledge or behind a wall. */
+    private boolean reachable(MarchField f, int x, int y, int z) {
+        int c = f.cost(x, y, z);
+        return c != MarchField.INF && c <= 100 + 22 * Math.hypot(x + 0.5 - goalX, z + 0.5 - goalZ);
+    }
+
+    /** With the ground around the goal known: places nobody can walk to are given up for ones that can be reached. */
+    private void checkSlots() {
+        checked = true;
+        Set<Long> used = new HashSet<Long>();
+        List<Member> bad = new ArrayList<Member>();
+        for (Member m : members) {
+            MarchField f = field[m.body.wide ? 1 : 0];
+            int x = (int) Math.floor(m.sx), z = (int) Math.floor(m.sz);
+            boolean ok = m.phase == Phase.HOLD || f == null || f.kind == MarchField.Kind.AROUND
+                    || reachable(f, x, (int) Math.floor(m.sy + 0.05), z);
+            if (!ok || !used.add(MarchTerrain.key(x, z))) { bad.add(m); }
+        }
+        for (Member m : bad) {
+            double[] spot = standable(m.sx, goalY, m.sz, used, m.body.wide);
+            m.sx = spot[0]; m.sy = spot[1]; m.sz = spot[2];
+            radius = Math.max(radius, Math.hypot(m.sx - goalX, m.sz - goalZ));
+        }
+        if (!bad.isEmpty()) { LogWriter.info("RWARMY freeforall-slots " + army + " moved=" + bad.size()); }
+    }
+
+    /** He has been trying to get to his place among the others for too long: the free ground beside him is good enough. */
+    private void settle(Member m) {
+        EntityNPCInterface npc = m.npc;
+        Set<Long> used = new HashSet<Long>();
+        for (Member o : members) {
+            if (o != m) { used.add(MarchTerrain.key((int) Math.floor(o.sx), (int) Math.floor(o.sz))); }
+        }
+        double[] spot = standable(npc.posX, footY(npc), npc.posZ, used, m.body.wide);
+        m.sx = spot[0]; m.sy = spot[1]; m.sz = spot[2];
+        m.near = -1;
+        if (m.phase == Phase.OWN) { npc.getNavigator().clearPath(); }
+        m.phase = Phase.MARCH;
+        m.progress();
     }
 
     /** Membership changed: drop the gone, add the new; nobody else restarts. */
@@ -365,7 +429,7 @@ public final class ArmyFreeMarch {
             // Half a step of personal jitter: a line of men, not a comb.
             m.lane = n == 1 ? 0 : (i / (n - 1.0) - 0.5) * width + (m.pace - 1) * 12;
             // Round a big obstacle the same order, in a narrower stream.
-            m.body.berth = n == 1 ? 0 : (i / (n - 1.0) - 0.5) * Math.min(width, 2 * BERTH);
+            if (m.way == null) { m.body.berth = n == 1 ? 0 : (i / (n - 1.0) - 0.5) * Math.min(width, 2 * BERTH); }
         }
     }
 
@@ -404,7 +468,7 @@ public final class ArmyFreeMarch {
     void field(long nanos) {
         boolean building = next[0] != null || next[1] != null;
         if (!building && wantsField()) { begin(); building = true; }
-        if (!building) { return; }
+        if (!building) { streams(nanos); return; }
         long from = System.nanoTime(), until = from + nanos;
         boolean ready = true;
         for (MarchField f : next) { if (f != null && !f.step(until)) { ready = false; break; } }
@@ -413,16 +477,67 @@ public final class ArmyFreeMarch {
         MarchField man = next[0] != null ? next[0] : next[1];
         field[0] = next[0]; field[1] = next[1];
         next[0] = next[1] = null;
-        for (Member m : members) { m.progress(); }
+        for (Member m : members) {
+            m.progress();
+            MarchField f = field[m.body.wide ? 1 : 0];
+            m.cut = f != null && m.controls() && m.phase != Phase.HOLD && !m.body.wide
+                    && f.covers((int) Math.floor(m.npc.posX), (int) Math.floor(m.npc.posZ))
+                    && steer.left(f, m.npc.posX, footY(m.npc), m.npc.posZ, false) == MarchField.INF;
+        }
         if (man.kind == MarchField.Kind.NEAREST && Math.hypot(man.endX + 0.5 - goalX, man.endZ + 0.5 - goalZ) > 1.5) {
             // Walled in or on the other side of something nobody can cross: form up as near as the army gets.
             LogWriter.info("RWARMY freeforall-nearest " + army + " goal=" + (int) goalX + "," + (int) goalY + "," + (int) goalZ
                     + " end=" + man.endX + "," + man.endY + "," + man.endZ);
             goalX = man.endX + 0.5; goalY = man.endY; goalZ = man.endZ + 0.5;
             assignSlots();
+            checked = true;
         } else if (!grounded && goalLoaded()) {
             assignSlots();
+            checked = true;
             LogWriter.info("RWARMY freeforall-slots " + army + " grounded at goal");
+        } else if (!checked && grounded && man.kind == MarchField.Kind.GOAL) { checkSlots(); }
+        for (int k = 0; k < 2; k++) { streams[k] = field[k] == null ? null : stream(k); }
+    }
+
+    /** Ways for everybody who still has some way to go; small groups near the goal need none. */
+    private MarchStream stream(int k) {
+        List<Member> of = streamOf.get(k);
+        of.clear();
+        for (Member m : members) {
+            if (m.controls() && (m.body.wide ? 1 : 0) == k && m.phase == Phase.MARCH
+                    && Math.hypot(m.npc.posX - m.sx, m.npc.posZ - m.sz) > SEE_SLOT) { of.add(m); }
+        }
+        if (of.size() < 4) { return null; }
+        int[] feet = new int[of.size() * 3];
+        double[] lane = new double[of.size()], slots = new double[of.size() * 2];
+        for (int i = 0; i < of.size(); i++) {
+            Member m = of.get(i);
+            int y = ground.terrain.floor(m.npc.posX, footY(m.npc), m.npc.posZ, m.body.wide);
+            feet[i * 3] = (int) Math.floor(m.npc.posX);
+            feet[i * 3 + 1] = y == MarchTerrain.NONE ? (int) Math.floor(footY(m.npc)) : y;
+            feet[i * 3 + 2] = (int) Math.floor(m.npc.posZ);
+            lane[i] = m.lane; slots[i * 2] = m.sx; slots[i * 2 + 1] = m.sz;
+        }
+        return new MarchStream(ground.terrain, field[k], k == 1, feet, lane, slots);
+    }
+
+    private void streams(long nanos) {
+        for (int k = 0; k < 2; k++) {
+            MarchStream s = streams[k];
+            if (s == null) { continue; }
+            long from = System.nanoTime();
+            boolean ready = s.step(from + nanos);
+            fieldNanos += System.nanoTime() - from;
+            if (!ready) { return; }
+            List<Member> of = streamOf.get(k);
+            ways = 0;
+            for (int i = 0; i < of.size(); i++) {
+                Member m = of.get(i);
+                m.way = s.way(i);
+                if (m.way != null) { m.body.berth = s.rest[i]; ways++; }
+            }
+            of.clear();
+            streams[k] = null;
         }
     }
 
@@ -505,7 +620,8 @@ public final class ArmyFreeMarch {
         if (ticks % LANES == 0) { front(); }
         for (int i = 0; i < members.size(); i++) {
             Member m = members.get(i);
-            if (m.controls() && ((ticks + i) % PLAN == 0 || m.planned < 0)) { decide(m); }
+            if (m.controls() && ((ticks + i) % PLAN == 0 || m.planned < 0 || m.phase == Phase.MARCH && m.reach < 4
+                    && Math.hypot(m.npc.posX - m.fromX, m.npc.posZ - m.fromZ) >= m.reach - 0.2)) { decide(m); }
         }
         if (!order.via.isEmpty() && !passed && ticks % 10 == 0) { passed = throughWaypoint(); }
     }
@@ -535,8 +651,14 @@ public final class ArmyFreeMarch {
             m.phase = Phase.HOLD; stopHorizontal(npc);
             return;
         }
+        if (m.out != null) { return; }
         body(m);
         m.left = steer.left(field[m.body.wide ? 1 : 0], npc.posX, footY(npc), npc.posZ, m.body.wide);
+        if (m.cut && m.left == MarchField.INF && ticks >= m.outNext && climb(m)) { return; }
+        if (atGoal(m, toSlot)) {
+            if (m.near < 0) { m.near = ticks; }
+            if (ticks - m.near > NEAR) { settle(m); return; }
+        } else { m.near = -1; }
         int now = m.left != MarchField.INF && toSlot > SEE_SLOT ? m.left : (int) (toSlot * 10);
         if (now < m.best - 10) { m.best = now; m.bestAt = ticks; }
         boolean still = m.walk.stuck(ticks, npc.posX, npc.posZ);
@@ -552,6 +674,41 @@ public final class ArmyFreeMarch {
         plan(m);
     }
 
+    /** Fallen into a pit nobody can walk out of: he climbs out, instead of being left behind. */
+    private boolean climb(Member m) {
+        m.outNext = ticks + 100;
+        EntityNPCInterface npc = m.npc;
+        MarchField f = field[0];
+        int y = ground.terrain.floor(npc.posX, footY(npc), npc.posZ, false);
+        if (f == null || m.body.wide || y == MarchTerrain.NONE) { return false; }
+        m.out = MarchRescue.way(ground.terrain, f, (int) Math.floor(npc.posX), y, (int) Math.floor(npc.posZ), false);
+        if (m.out == null) { return false; }
+        if (m.phase == Phase.OWN) { npc.getNavigator().clearPath(); }
+        m.phase = Phase.MARCH;
+        m.outAt = 0; m.outSince = ticks;
+        LogWriter.info("RWARMY freeforall-climb " + army + " uuid=" + npc.getUniqueID() + " from=" + (int) Math.floor(npc.posX) + ","
+                + y + "," + (int) Math.floor(npc.posZ) + " cells=" + m.out.length / 3);
+        return true;
+    }
+
+    /** One tick of climbing out, cell by cell; up a ledge hand over hand. */
+    private void climbOn(Member m) {
+        EntityNPCInterface npc = m.npc;
+        int i = m.outAt * 3;
+        double dx = m.out[i] + 0.5 - npc.posX, dz = m.out[i + 2] + 0.5 - npc.posZ, d = Math.hypot(dx, dz), up = m.out[i + 1] - npc.posY;
+        if (d < 0.35 && Math.abs(up) < 0.7) {
+            m.outSince = ticks;
+            if (++m.outAt * 3 >= m.out.length) { m.out = null; m.cut = false; m.planned = -1000; m.progress(); m.walk.reset(ticks, npc.posX, npc.posZ); }
+            return;
+        }
+        if (ticks - m.outSince > 80) { m.out = null; m.planned = -1000; return; }
+        if (!npc.getNavigator().noPath()) { npc.getNavigator().clearPath(); }
+        npc.getMoveHelper().setMoveTo(npc.posX + dx, npc.posY, npc.posZ + dz, speedIn(npc, 0.14));
+        npc.fallDistance = 0;
+        if (up > 0.05 && d < 1.4) { npc.motionY = Math.max(npc.motionY, 0.2); }
+        if (d > 1.0E-3) { m.body.ux = dx / d; m.body.uz = dz / d; }
+    }
+
     private void body(Member m) {
         MarchSteer.Body b = m.body;
         b.x = m.npc.posX; b.y = footY(m.npc); b.z = m.npc.posZ;
@@ -560,6 +717,13 @@ public final class ArmyFreeMarch {
         // Out into his lane at once, back in towards his slot over the last stretch.
         double ease = Math.max(0, Math.min(1, (far - 16) / 24));
         b.shift = Math.abs(off) > STRAY + frontWidth() / 2 ? 0 : Math.max(-0.75, Math.min(0.75, off / 8)) * ease;
+    }
+
+    /** Among the slots, on the ground around the goal. */
+    private boolean atGoal(Member m, double toSlot) {
+        MarchField f = field[m.body.wide ? 1 : 0];
+        return f != null && f.kind != MarchField.Kind.AROUND && m.left != MarchField.INF && toSlot <= 2 * radius + 6
+                && m.left <= 10 * (radius + 8);
     }
 
     /** New direction for a walking member. */
@@ -575,16 +739,19 @@ public final class ArmyFreeMarch {
             return;
         }
         m.phase = Phase.MARCH;
+        m.reach = 99; m.fromX = b.x; m.fromZ = b.z;
         MarchField f = field[b.wide ? 1 : 0];
-        if (m.cellsUntil > ticks && f != null && cells(m, f)) { return; }
-        boolean inside = f != null && f.kind != MarchField.Kind.AROUND && m.left != MarchField.INF
+        int to = m.way == null ? MarchField.INF : steer.left(m.way, b.x, b.y, b.z, b.wide);
+        boolean led = to != MarchField.INF && to > 50;
+        if (m.cellsUntil > ticks && f != null && cells(m, led ? m.way : f)) { return; }
+        boolean inside = !led && f != null && f.kind != MarchField.Kind.AROUND && m.left != MarchField.INF
                 && m.left <= 10 * (radius + 5);
         if (inside || far <= 5) {
             // Among the slots, his own out of sight: a short search round whatever is in the way.
             if (own(m, m.sx, m.sy, m.sz)) { return; }
             f = null;
         }
-        if (steer.plan(b, f, ground.crowd)) { m.dx = steer.ux; m.dz = steer.uz; m.own = steer.own; }
+        if (steer.plan(b, f, led ? m.way : null, ground.crowd)) { m.dx = steer.ux; m.dz = steer.uz; m.own = steer.own; m.reach = steer.reach; }
         else if (f == null || !cells(m, f)) { m.dx = (m.sx - b.x) / Math.max(1, far); m.dz = (m.sz - b.z) / Math.max(1, far); }
     }
 
@@ -599,7 +766,7 @@ public final class ArmyFreeMarch {
         int k = n > 1 && Math.hypot(ahead[0] + 0.5 - b.x, ahead[2] + 0.5 - b.z) < 0.45 ? 1 : 0;
         double dx = ahead[k * 3] + 0.5 - b.x, dz = ahead[k * 3 + 2] + 0.5 - b.z, d = Math.hypot(dx, dz);
         if (d < 0.05) { return false; }
-        m.dx = dx / d; m.dz = dz / d; m.own = false;
+        m.dx = dx / d; m.dz = dz / d; m.own = false; m.reach = d;
         return true;
     }
 
@@ -693,6 +860,7 @@ public final class ArmyFreeMarch {
 
     private void drive(Member m) {
         EntityNPCInterface npc = m.npc;
+        if (m.out != null) { climbOn(m); return; }
         EntityLiving walker = mount(npc) != null ? mount(npc) : npc;
         MarchSteer.Body b = m.body;
         double x = npc.posX, z = npc.posZ, wx = m.dx, wz = m.dz, v = paceOf(m);
@@ -703,8 +871,11 @@ public final class ArmyFreeMarch {
             wx /= d; wz /= d;
             v = Math.min(v, 0.05 + d * 0.14); // comes to a stop on his place instead of over it
         }
+        // Winding between trees or up a stair he slows down enough to hit the next step.
+        boolean tight = m.phase == Phase.MARCH && m.reach < 2.5;
+        if (tight) { v = Math.min(v, 0.14 + 0.08 * m.reach); }
         if (wx * wx + wz * wz < 0.25) { npc.getMoveHelper().action = EntityMoveHelper.Action.WAIT; return; }
-        if (m.cellsUntil <= ticks || m.phase == Phase.SLOT) {
+        if (!tight && m.cellsUntil <= ticks || m.phase == Phase.SLOT) {
             // Room for everybody on open ground; at a gate or round a house the way comes first.
             double side = ground.crowd.aside(b.id, x, z, wx, wz, b.wide ? 2.6 : 1.3) * (m.own ? 0.9 : 0.3);
             if (Math.abs(side) > 0.03) {
@@ -718,13 +889,21 @@ public final class ArmyFreeMarch {
         if (have < 0.5) { b.ux = wx; b.uz = wz; }
         else {
             double dot = b.ux * wx + b.uz * wz, cross = b.ux * wz - b.uz * wx;
-            double angle = Math.atan2(cross, dot), most = Math.toRadians(m.phase == Phase.SLOT ? 40 : 22);
+            double angle = Math.atan2(cross, dot), most = Math.toRadians(tight ? 60 : m.phase == Phase.SLOT ? 40 : 22);
             angle = Math.max(-most, Math.min(most, angle));
             double cos = Math.cos(angle), sin = Math.sin(angle), ux = b.ux * cos - b.uz * sin;
             b.uz = b.ux * sin + b.uz * cos; b.ux = ux;
             double l = Math.hypot(b.ux, b.uz);
             b.ux /= l; b.uz /= l;
             if (dot < 0.4) { v *= 0.5; }
+        }
+        double on = v * 2 + 0.35;
+        if (edge(npc, x + b.ux * on, z + b.uz * on, b.wide)) {
+            // Carried towards a deep drop in a bend: straight onto the planned way, or stop short of it.
+            b.ux = wx; b.uz = wz;
+            walker.motionX *= 0.3; walker.motionZ *= 0.3;
+            v = edge(npc, x + wx * 0.7, z + wz * 0.7, b.wide) ? 0.02 : Math.min(v, 0.12);
+            m.planned = -1000;
         }
         if (!npc.getNavigator().noPath()) { npc.getNavigator().clearPath(); }
         npc.getMoveHelper().setMoveTo(x + b.ux * 3, footY(npc), z + b.uz * 3, speedIn(npc, v));
@@ -733,9 +912,22 @@ public final class ArmyFreeMarch {
             walker.motionX += b.ux * 0.02; walker.motionZ += b.uz * 0.02;
             if (walker.collidedHorizontally) { walker.motionY = Math.max(walker.motionY, 0.2); }
         } else if (walker.collidedHorizontally && walker.onGround) {
+            if (m.bumps == 1) { b.pressed = 3; m.planned = -1000; }
             if (++m.bumps >= 3) { walker.getJumpHelper().setJumping(); m.bumps = 0; m.planned = -1000; }
             door(npc, b);
         } else { m.bumps = 0; }
+    }
+
+    /** Over there the ground is gone, deeper than a march goes down. */
+    private boolean edge(EntityNPCInterface npc, double x, double z, boolean wide) {
+        int px = (int) Math.floor(npc.posX), pz = (int) Math.floor(npc.posZ), nx = (int) Math.floor(x), nz = (int) Math.floor(z);
+        if (px == nx && pz == nz) { return false; }
+        int y = ground.terrain.floor(npc.posX, footY(npc), npc.posZ, wide);
+        if (y == MarchTerrain.NONE) { return false; }
+        for (int d = 0; d <= MarchTerrain.DROP + 1; d++) {
+            if (!MarchTerrain.pass(ground.terrain.cls(nx, y - d, nz)) || ground.terrain.cls(nx, y - d, nz) == MarchTerrain.WATER) { return false; }
+        }
+        return true;
     }
 
     /** The next step in this direction is ordinary ground. */
@@ -858,7 +1050,7 @@ public final class ArmyFreeMarch {
         MarchField f = field[0] != null ? field[0] : field[1];
         return "mode=freeforall members=" + members.size() + " arrived=" + arrived + " moving=" + moving
                 + " blocked=" + blocked + " fighting=" + fighting + " unloaded=" + waiting + " ownline=" + own
-                + " fields=" + fields + " final=" + (f != null && f.kind != MarchField.Kind.AROUND) + " searches=" + searches
+                + " fields=" + fields + " ways=" + ways + " final=" + (f != null && f.kind != MarchField.Kind.AROUND) + " searches=" + searches
                 + " age=" + ticks + " spread=" + (hi < lo ? 0 : Math.round(hi - lo))
                 + " fieldms=" + fieldNanos / 1000000L;
     }

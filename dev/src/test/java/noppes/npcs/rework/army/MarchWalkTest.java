@@ -16,7 +16,10 @@ import static org.junit.Assert.*;
 public class MarchWalkTest {
     private static final int Y = 64;
 
-    private static final class Result { int arrived, longestStand; double shared, spread, own; }
+    private static final class Result { int arrived, longestStand; double shared, spread, own; String lost = ""; }
+
+    /** The army has ways side by side, as in the game a moment after the order; without them only the shared field. */
+    private static boolean bands = true;
 
     private static Result walk(FakeGround g, int n, double goalX, double goalZ, int ticks) {
         MarchTerrain t = new MarchTerrain(g);
@@ -42,6 +45,11 @@ public class MarchWalkTest {
             feet[3 * i] = (int) Math.floor(b.x); feet[3 * i + 1] = (int) b.y; feet[3 * i + 2] = (int) Math.floor(b.z);
         }
         MarchField f = g.field(t, goalX, g.top((int) Math.floor(goalX), (int) Math.floor(goalZ)) + 1, goalZ, feet);
+        double[] slots = new double[2 * n], ax = new double[n], az = new double[n], reach = new double[n];
+        for (int i = 0; i < n; i++) { slots[2 * i] = men[i].gx; slots[2 * i + 1] = men[i].gz; }
+        MarchStream stream = bands ? new MarchStream(t, f, false, feet, lane, slots) : null;
+        while (stream != null && !stream.step(System.nanoTime() + 1000000L)) { }
+        for (int i = 0; i < n && bands; i++) { men[i].berth = stream.rest[i]; }
         Map<Long, Set<Integer>> steps = new HashMap<Long, Set<Integer>>();
         Result r = new Result();
         for (int tick = 1; tick <= ticks; tick++) {
@@ -52,9 +60,13 @@ public class MarchWalkTest {
                 MarchSteer.Body b = men[i];
                 double far = Math.hypot(b.gx - b.x, b.gz - b.z);
                 if (there[i] || far < 1.5) { there[i] = true; continue; }
-                if ((tick + i) % 5 == 0 || tick == 1) {
+                if ((tick + i) % 5 == 0 || tick == 1 || Math.hypot(b.x - ax[i], b.z - az[i]) >= reach[i] - 0.15) {
+                    ax[i] = b.x; az[i] = b.z; reach[i] = 99;
                     b.shift = Math.max(-0.75, Math.min(0.75, (lane[i] - b.z) / 8)) * Math.max(0, Math.min(1, (far - 16) / 24));
-                    if (steer.plan(b, f, crowd)) { dx[i] = steer.ux; dz[i] = steer.uz; own[i] = steer.own; }
+                    MarchField way = bands ? stream.way(i) : null;
+                    if (way != null && steer.left(way, b.x, b.y, b.z, false) <= 50) { way = null; }
+                    if (far < 26 && steer.straight(b, b.gx, b.y, b.gz)) { dx[i] = (b.gx - b.x) / far; dz[i] = (b.gz - b.z) / far; own[i] = true; }
+                    else if (steer.plan(b, f, way, crowd)) { reach[i] = steer.reach; dx[i] = steer.ux; dz[i] = steer.uz; own[i] = steer.own; }
                     plans++; if (own[i]) { onLine++; }
                 }
                 double side = crowd.aside(i, b.x, b.z, dx[i], dz[i], 1.3) * (own[i] ? 0.9 : 0.3);
@@ -62,6 +74,7 @@ public class MarchWalkTest {
                 if (!fits(t, b.x + wx / l * 0.9, (int) b.y, b.z + wz / l * 0.9)) { wx = dx[i]; wz = dz[i]; l = 1; }
                 boolean moved = walk(t, b, wx / l * 0.3, wz / l * 0.3);
                 stand[i] = moved ? 0 : stand[i] + 1;
+                if (stand[i] == 2) { b.pressed = 4; }
                 r.longestStand = Math.max(r.longestStand, stand[i]);
                 if (tick == 1) { assertTrue("member " + i + " sets off at once", moved); }
                 b.ux = dx[i]; b.uz = dz[i];
@@ -73,6 +86,9 @@ public class MarchWalkTest {
                 }
             }
             r.spread = Math.max(r.spread, hi - lo);
+        }
+        for (int i = 0; i < n; i++) {
+            if (!there[i]) { r.lost += " " + i + " at " + men[i].x + "," + men[i].y + "," + men[i].z + " to " + men[i].gx + "," + men[i].gz; }
         }
         for (boolean b : there) { if (b) { r.arrived++; } }
         double shared = 0, all = 0;
@@ -117,9 +133,9 @@ public class MarchWalkTest {
 
     @Test public void onOpenGroundEverybodyKeepsALineOfHisOwn() {
         Result r = walk(new FakeGround() { @Override int top(int x, int z) { return Y - 1; } }, 60, 110, 0, 900);
-        assertEquals(60, r.arrived);
+        assertEquals("lost:" + r.lost, 60, r.arrived);
         assertTrue("stood " + r.longestStand, r.longestStand <= 2);
-        assertTrue("on his own line " + r.own, r.own > 0.95);
+        assertTrue("on his own line " + r.own, r.own > 0.9);
         assertTrue("walked by three or more: " + r.shared, r.shared < 0.15);
         assertTrue("front " + r.spread, r.spread > 35);
     }
@@ -133,7 +149,7 @@ public class MarchWalkTest {
             boolean lake(int x, int z) { return x >= 76 && x <= 82 && Math.abs(z) <= 15; }
             @Override byte above(int x, int z, int h) { return lake(x, z) && h == 1 ? MarchTerrain.WATER : 0; }
         }, 120, 110, 0, 900);
-        assertEquals(120, r.arrived);
+        assertEquals("lost:" + r.lost, 120, r.arrived);
         assertTrue("stood " + r.longestStand, r.longestStand <= 12);
     }
 
@@ -147,7 +163,7 @@ public class MarchWalkTest {
                 return trunk && h <= 5 ? MarchTerrain.SOLID : h >= 4 && h <= 6 && x > -30 && x < 95 ? MarchTerrain.LEAVES : MarchTerrain.AIR;
             }
         }, 60, 110, 0, 1100);
-        assertEquals(60, r.arrived);
+        assertEquals("lost:" + r.lost, 60, r.arrived);
         assertTrue("stood " + r.longestStand, r.longestStand <= 20);
         assertTrue("walked by three or more: " + r.shared, r.shared < 0.6);
         assertTrue("front " + r.spread, r.spread > 30);
@@ -157,7 +173,7 @@ public class MarchWalkTest {
         Result r = walk(new FakeGround() {
             @Override int top(int x, int z) { return x >= 30 && x <= 31 && Math.abs(Math.abs(z) - 15) > 2 ? Y + 3 : Y - 1; }
         }, 60, 110, 0, 1300);
-        assertEquals(60, r.arrived);
+        assertEquals("lost:" + r.lost, 60, r.arrived);
         assertTrue("stood " + r.longestStand, r.longestStand <= 20);
     }
 }

@@ -10,9 +10,9 @@ const [teren = 'proga', mozS = '60', hitrost = '3', koren = here, oznakaArg] = p
 const moz = Number(mozS), oznaka = oznakaArg || `${teren}-${moz}-${hitrost}`;
 const root = path.resolve(koren), dir = path.join(here, 'dev/run-pohod'), run = path.join(dir, oznaka);
 const SCENE = {
-  proga: { flat: true, from: [0, -20], half: [45, 20], to: [0, 4, 115], box: [-60, -50, 60, 140], limit: 150 },
+  proga: { flat: true, from: [0, -20], half: [45, 20], to: [0, 4, 115], box: [-60, -50, 60, 140], limit: 100 },
   gozd: { flat: false, from: [-202, 367], half: [14, 10], to: [-89, 0, 375], box: [-250, 310, -60, 430], limit: 90 },
-  dalec: { flat: false, from: [-202, 367], half: [14, 10], to: [400, 0, 380], box: [-250, 250, 430, 500], limit: 260 },
+  dalec: { flat: false, from: [-202, 367], half: [14, 10], to: [400, 0, 380], box: [-250, 250, 430, 500], limit: 200 },
 }[teren];
 if (!SCENE) { throw new Error('neznan teren ' + teren); }
 const speedOver = process.env.POHOD_HOJA || '5'; // MoveSpeed vojaka (CNPC, 5 = 0.25)
@@ -21,9 +21,10 @@ const js = `
 var A = Java.type('noppes.npcs.rework.army.ArmyApi'), Log = Java.type('noppes.npcs.LogWriter');
 var BPT = Java.type('net.minecraft.util.math.BlockPos'); function BP(x, y, z) { return new BPT(java.lang.Double.valueOf(x), java.lang.Double.valueOf(y), java.lang.Double.valueOf(z)); }
 var step = 0, t = 0, over = 0;
+function solid(w, x, y, z) { return w.getMCWorld().getBlockState(BP(x, y, z)).getMaterial().blocksMovement(); }
 function ground(w, x, z) {
   var p = w.getMCWorld().getTopSolidOrLiquidBlock(BP(x, 0, z)), under = String(w.getBlock(x | 0, p.getY() - 1, z | 0).getName());
-  return [p.getY(), under.indexOf('log') >= 0 || under.indexOf('water') >= 0 ? 0 : 1];
+  return [p.getY(), under.indexOf('log') >= 0 || under.indexOf('water') >= 0 || solid(w, x, p.getY(), z) || solid(w, x, p.getY() + 1, z) ? 0 : 1];
 }
 function tick(e) { try { run(e); } catch (x) { Log.info('MARSH-ERROR ' + x); throw x; } }
 function run(e) {

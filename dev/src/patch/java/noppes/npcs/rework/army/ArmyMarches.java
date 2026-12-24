@@ -125,6 +125,14 @@ public final class ArmyMarches {
     /** Time all marches may spend on their fields in one tick, and the share of an army that has none yet. */
     private static final long FIELD_NANOS = 2500000L, FIRST_NANOS = 8000000L;
 
+    /** Less of it on a server that is close to its 50 ms, so looking for ways never costs a tick. */
+    private static long spare(MinecraftServer server, long most) {
+        long sum = 0;
+        for (long t : server.tickTimeArray) { sum += t; }
+        double left = 45.0 - sum / (double) server.tickTimeArray.length * 1.0E-6;
+        return (long) (most * Math.max(0.2, Math.min(1, left / 20)));
+    }
+
     /** The army already walks and its order changed: everybody turns on the spot, nobody stops. */
     private void adopt(ArmyRegistry reg, Army army, Run r, ArmyOrder order) {
         ArmyOrder old = r.free.order();
@@ -289,7 +297,7 @@ public final class ArmyMarches {
             r.age++;
             if (r.free != null) {
                 if (r.free.order() != order) { adopt(reg, army, r, order); }
-                r.free.field(r.free.hasField() ? FIELD_NANOS / Math.max(1, walking) : FIRST_NANOS / Math.max(1, fresh));
+                r.free.field(r.free.hasField() ? spare(server, FIELD_NANOS) / Math.max(1, walking) : spare(server, FIRST_NANOS) / Math.max(1, fresh));
                 r.free.tick(ticks);
                 if (r.free.passed()) {
                     // A waypoint: on to the next one without a stop (the army turns at the next tick).

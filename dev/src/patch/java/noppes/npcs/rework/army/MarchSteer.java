@@ -14,6 +14,8 @@ final class MarchSteer {
     static final int FAR = 30;
     /** Something this close (blocks) before him on a long way: he goes by the field, or he would dither at corners. */
     static final double NOSE = 2.5;
+    /** Cosine of the angle up to which his own line and his way are the same direction. */
+    static final double SAME = 0.82;
     /** Just under half the width of a man, so he can walk along a wall he touches; a horse is checked by its wide cells. */
     static final double HALF = 0.29;
     static final double STEP = 0.5;
@@ -33,10 +35,13 @@ final class MarchSteer {
         double gx, gz, shift;
         /** His place across the stream when the army goes round something (blocks, along (-uz, ux)). */
         double berth;
+        /** Plans for which he goes from cell to cell, after he touched something (set by the caller). */
+        int pressed;
     }
 
     private final MarchTerrain terrain;
-    private final int[] chain = new int[14 * 3];
+    private static final int SIGHT = 24;
+    private final int[] chain = new int[SIGHT * 3];
     /** Result of the last plan: direction, free blocks in it, and the walking distance left (tenths, INF unknown). */
     double ux, uz, reach;
     int left;
@@ -63,7 +68,10 @@ final class MarchSteer {
     }
 
     /** False when there is no free direction at all (the caller frees him by other means). */
-    boolean plan(Body b, MarchField field, MarchCrowd crowd) {
+    boolean plan(Body b, MarchField field, MarchCrowd crowd) { return plan(b, field, null, crowd); }
+
+    /** With a way of his own ({@link MarchStream}) he keeps to that; the shared field only leads until there is one. */
+    boolean plan(Body b, MarchField field, MarchField way, MarchCrowd crowd) {
         int by = terrain.floor(b.x, b.y, b.z, b.wide);
         if (by == MarchTerrain.NONE) { by = (int) Math.floor(b.y + 0.05); }
         left = left(field, b.x, b.y, b.z, b.wide);
@@ -71,10 +79,14 @@ final class MarchSteer {
         double dx = b.gx - b.x, dz = b.gz - b.z, dist = Math.hypot(dx, dz);
         if (dist < 1.0E-3) { return false; }
         dx /= dist; dz /= dist;
+        boolean led = way != null && follow(b, by, way);
+        double wayX = ux, wayZ = uz, wayReach = reach;
         double look = Math.min(LOOK, dist);
         // His own line: at the goal, eased over into his lane.
         double ox = dx - dz * b.shift, oz = dz + dx * b.shift, ol = Math.hypot(ox, oz);
         ox /= ol; oz /= ol;
+        // On open ground everybody walks his very own line as long as it goes where his way goes.
+        if (led && (own ? ox * wayX + oz * wayZ < SAME : true)) { return true; }
         // Only what the ground adds to the way counts against his line, not that it is not the very shortest.
         double here = f == null ? 0 : left - f.open(b.x, b.z);
         boolean dead = f != null && deadEnd(b, by, ox, oz, here, Math.min(FAR, dist - 2), f);
@@ -83,6 +95,7 @@ final class MarchSteer {
             rayReach = walked;
             return take(ox, oz, true);
         }
+        if (led) { rayReach = wayReach; return take(wayX, wayZ, true); }
         dead |= f != null && walked < NOSE && dist > FAR;
         double best = Double.MAX_VALUE, bx = 0, bz = 0, breach = 0;
         // Where the field leads from here (bearing of a point some way down it), eased into the lane as well.
@@ -136,6 +149,28 @@ final class MarchSteer {
         return take(bx, bz, false);
     }
 
+    /** Along his own way: straight to its farthest cell in plain view, at his place beside it where there is room. */
+    private boolean follow(Body b, int by, MarchField way) {
+        int cx = (int) Math.floor(b.x), cz = (int) Math.floor(b.z), n = way.descend(cx, by, cz, SIGHT, chain);
+        if (n == 0) { return false; }
+        if (b.pressed > 0) { b.pressed--; }
+        for (int k = b.pressed > 0 ? -1 : n - 1; k >= 0; k -= k > 8 ? 3 : 1) {
+            double tx = chain[k * 3] + 0.5 - b.x, tz = chain[k * 3 + 2] + 0.5 - b.z, q = Math.hypot(tx, tz);
+            if (q < 0.3 || !seen(b, by, b.x + tx, b.z + tz) || Math.abs(rayY - chain[k * 3 + 1]) > 1) { continue; }
+            for (double off = Math.max(-0.3 * q, Math.min(0.3 * q, b.berth)); Math.abs(off) > 0.4; off /= 2) {
+                double sx = tx - tz / q * off, sz = tz + tx / q * off;
+                if (seen(b, by, b.x + sx, b.z + sz)) { tx = sx; tz = sz; q = Math.hypot(sx, sz); break; }
+            }
+            rayReach = q;
+            return take(tx / q, tz / q, q >= LOOK);
+        }
+        // Pressed against a corner: to the middle of his cell first, then on to the next one.
+        double mx = cx + 0.5 - b.x, mz = cz + 0.5 - b.z, m = Math.hypot(mx, mz);
+        if (m < 0.2) { mx = chain[0] + 0.5 - b.x; mz = chain[2] + 0.5 - b.z; m = Math.hypot(mx, mz); }
+        rayReach = 1;
+        return take(mx / m, mz / m, false);
+    }
+
     private boolean take(double x, double z, boolean line) { ux = x; uz = z; reach = rayReach; own = line; return true; }
 
     /**
@@ -181,6 +216,7 @@ final class MarchSteer {
         int px = (int) Math.floor(b.x), pz = (int) Math.floor(b.z);
         double cost = 0, best = Double.MAX_VALUE;
         int extra = 0, k = 0;
+        boolean rose = false;
         rayReach = 0; walked = 0; rayEnd = Double.MAX_VALUE;
         for (double t = Math.min(STEP, max); ; t = Math.min(max, t + STEP)) {
             double cx = b.x + dx * t, cz = b.z + dz * t;
@@ -190,9 +226,10 @@ final class MarchSteer {
                 if (ny == MarchTerrain.NONE) { break; }
                 if (ny > y) { cost += MarchField.CLIMB; } else if (ny < y) { cost += MarchField.DESCENT[Math.min(3, y - ny)]; }
                 extra = terrain.node(nx, ny, nz, b.wide) - 1;
+                rose = ny > y;
                 y = ny; px = nx; pz = nz;
             }
-            if (!b.wide && !(edge(cx - dz * HALF, y, cz + dx * HALF, nx, nz) && edge(cx + dz * HALF, y, cz - dx * HALF, nx, nz))) { break; }
+            if (!b.wide && !(edge(cx - dz * HALF, y, cz + dx * HALF, nx, nz, rose) && edge(cx + dz * HALF, y, cz - dx * HALF, nx, nz, rose))) { break; }
             double part = t - walked;
             cost += part * (10 + extra);
             walked = t;
@@ -215,12 +252,12 @@ final class MarchSteer {
         return best;
     }
 
-    /** Room for his shoulder beside the line: free, or a block he steps onto. */
-    private boolean edge(double x, int y, double z, int cx, int cz) {
+    /** Room for his shoulder beside the line: free, or a block he steps onto (not a second one in the same step). */
+    private boolean edge(double x, int y, double z, int cx, int cz, boolean rose) {
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
         if (bx == cx && bz == cz) { return true; }
         byte feet = terrain.cls(bx, y, bz);
         if (feet == MarchTerrain.DANGER || feet == MarchTerrain.TALL || !MarchTerrain.pass(terrain.cls(bx, y + 1, bz))) { return false; }
-        return MarchTerrain.pass(feet) || MarchTerrain.pass(terrain.cls(bx, y + 2, bz));
+        return MarchTerrain.pass(feet) || !rose && MarchTerrain.pass(terrain.cls(bx, y + 2, bz));
     }
 }
