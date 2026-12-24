@@ -8,7 +8,8 @@
   through, throw men down and hunt archers. Pikemen (any weapon called "pike") form blocks with levelled pikes. Banners, horns, war
   cries, flying armour, arrows that stay in the ground, bodies of men and horses. Everybody has his own pace and gets tired.
   Strength, delay, range, armour and scripts of the NPC stay as set. Also fixed: far NPCs shown as Steves after their name or
-  look changed, and the frame drops while looks of a large army were made. New command `/rwbattle`.
+  look changed, the frame drops while looks of a large army were made, NPCs in Epic Knights helmets that took nearly all FPS and
+  memory (`RwArmorModels`), and spectators who were not told of changed NPCs. New command `/rwbattle`.
   [How it works, measurements and limits](meritve/2026-12-24-M19-bitka-vojsk.md).
 
 - M11.12: every soldier of an army walks a way of his own. The army no longer follows one route or waits for anybody: the

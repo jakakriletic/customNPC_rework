@@ -87,6 +87,7 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 | `RwBattleDebris` | 900 | client | most pieces of armour, weapons, sparks and dust at once; 0 = none |
 | `RwBattleSound` | 100 | client | loudness of battle sounds in percent; 0 = none |
 | `RwBattleBlood` | 1 | client | small dark red drops where a blade cuts; 0 = none |
+| `RwArmorModels` | 1 | client | NPCs share one model per Epic Knights helmet; that mod builds a new one for every NPC in every frame. 0 = original |
 
 Existing `CustomNpcs.cfg` values override these defaults. To apply the new defaults in an
 existing installation, set `RwNpcScene=1`, `RwNpcInstancing=1` and `RwLodStart=32` on the client and

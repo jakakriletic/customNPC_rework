@@ -5,6 +5,8 @@ zaletita in bijeta kot v srednjeveški igri, živo, z zvokom, brez gneče in bre
 
 ![Prej in zdaj: 500 proti 500](img/m19-prej-zdaj.jpg)
 
+![Zapakirani mod z opremo Epic Knights](img/m19-paket.jpg)
+
 ## Kaj dela mož v bitki
 
 - **Pešec** gre v boj s hojo, trotom in tekom šele na koncu. Vsak ima svoj tempo (0,85–1,14) in se utrudi. Bije se s svojim nasprotnikom:
@@ -28,7 +30,13 @@ Gibi so v `assets/rwbattle/moves.animation.json` (nastanejo z `tools/anim/boj.mj
 - Razmik do najbližjega (mediana): 1,56 bloka ob trku, 1,9–2,4 v boju; najbližjih 5 % ostane nad 0,96 (merilo ≥ 0,8).
 - Testi 1072 + 51 zeleni, od tega 12 za jedro bitke: kdo se bori in kdo čaka, prostor, največ trije na enega, bloki pik, meči pred konicami, isto seme → ista bitka, čas.
 - Isti prizor z `RwBattle=0` teče po originalnem boju.
-@PAKET@
+- **Končni JAR z vsemi modi lastnika** (kopiji strežnika in klienta, orodja `audit/m19-orodja`): strežnik 60 proti 60 z jeklenimi pikami in meči Epic
+  Knights 0,2–0,6 ms na tick, brez sumljivih vrstic v dnevniku. V klientu, 500 proti 500, klient pozna vseh 192 pik in 47 praporov. Ta preizkus je
+  pokazal tri napake, ki jih razvojni klient ne more; vse so popravljene:
+  - v JAR-u ni bilo `assets/rwbattle` (gibi in zvoki): pakiranje jih zdaj vključi in odpove, če manjka katerikoli vir;
+  - Epic Knights za vsako čelado v vsaki sliki naredi nov model in njegovih seznamov OpenGL ne pobriše: 4 FPS, dokler ni zmanjkalo pomnilnika.
+    NPC-ji si zdaj delijo en model na čelado (`RwArmorModels=1`), `BattlePose` pa premaknjenih modelov ne drži več v pomnilniku;
+  - igralec v načinu spectator ni dobil sprememb videza NPC-jev (iskanje prejemnikov v izvirnem modu gledalce izpusti), zato ni videl pik in praporov.
 
 ## Hitrost (Ryzen 5 5600X, RTX 3080, razvojni klient z vgrajenim strežnikom, 500 proti 500)
 
@@ -42,6 +50,14 @@ Isti prizor in pogledi po 10 s, brez snemanja; v istem času je tekel še tuj te
 
 Jedro samo porabi do 2,6 ms na tick. Razlika v FPS je cena živih udov: prej je bila večina mož v daljavi mirna sličica, zdaj se do 128 blokov
 vsi gibljejo (`RwBattleModels`; nižja vrednost vrne FPS). Bitka tudi drži več mož hkrati v boju, zato je tick po trku višji.
+
+V kopiji klienta lastnika (vsi modi, oprema Epic Knights, končni JAR pred popravkom za gledalce, zato brez dolgih pik; obremenjen računalnik):
+
+| pogled | FPS izvirni boj | FPS bitka | tick izvirni | tick bitka |
+|---|---:|---:|---:|---:|
+| pregled ob trku | 29,4 | **45,8** | 73,8 ms | **20,8 ms** |
+| sredi gneče | 31,3 | **38,5** | 23,9 ms | **17,8 ms** |
+| iz zraka | 69,5 | **53,3** | 16,3 ms | **19,2 ms** |
 
 ## Popravljeno zraven
 

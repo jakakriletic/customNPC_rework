@@ -72,6 +72,9 @@ extends RenderLiving<T> {
         if (CustomNpcs.RwBattle == 1 && layer.getClass() == net.minecraft.client.renderer.entity.layers.LayerHeldItem.class) {
             return super.addLayer((LayerRenderer) new noppes.npcs.rework.battle.client.BattleHeldLayer(this));
         }
+        if (CustomNpcs.RwArmorModels == 1 && layer.getClass() == net.minecraft.client.renderer.entity.layers.LayerBipedArmor.class) {
+            return super.addLayer((LayerRenderer) new noppes.npcs.rework.render.ArmorModels.Layer(this, (net.minecraft.client.renderer.entity.layers.LayerBipedArmor) (Object) layer));
+        }
         return super.addLayer(layer);
     }
 

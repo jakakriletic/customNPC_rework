@@ -281,6 +281,8 @@ public class CustomNpcs {
     public static int RwBattleArrows = 1500;
     @ConfigProp(info="Rework M19 (client): 1 = small dark red drops fly where a blade cuts, 0 = none. Default 1")
     public static int RwBattleBlood = 1;
+    @ConfigProp(info="Rework M19 (client): 1 = NPCs with helmets of Epic Knights share one model per helmet; that mod builds a new one for every NPC in every frame, which costs most of the FPS and never frees its memory. 0 = original. Default 1")
+    public static int RwArmorModels = 1;
     @ConfigProp(info="Rework M12 (client): bounded asynchronous HTTP/HTTPS URL skins, four workers, size/time limits and bounded GPU uploads. 0 = original ImageDownloadAlt. Existing texture objects keep their loader until restart. Default 0")
     public static int RwSkinPipeline = 0;
     @ConfigProp(info="Rework M12.3 (client, only with RwSkinPipeline=1): disk cache of validated URL skins in customnpcs/cache/url-skins/v1, at most this many MiB; least recently used entries are removed first. Follows HTTP freshness: a fresh entry loads without a request, a stale or no-cache entry is checked with ETag/Last-Modified (304 keeps it), no-store is never written, 404/410 removes it, and a server error shows the stored skin unless it forbade that. A resource reload (F3+T) checks every entry with the server. A damaged entry is removed and downloaded again; an unwritable folder keeps the memory-only path. Read when the first URL skin loads. 0 = no disk cache. Default 256")

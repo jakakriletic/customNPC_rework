@@ -15,7 +15,8 @@ odprta vprašanja in odprti pojavi.
 **24. 12. — M19 bitka vojsk sprejeta (`RwBattle`, privzeto 1, samo za NPC-je v vojski).** Vojski se zaletita in borita kot srednjeveški: 69 gibov, dvoboji,
 zaledje, boki, salve lokostrelcev, konjenica, ki podira pešce, bloki pikinirjev s spuščenimi pikami, prapori, rogovi, leteči kosi, padli možje in konji. Lastnik je
 med delom izbral počasnejše zamahe, različen tempo in več prostora. 500 proti 500: 56–84 FPS (izvirni boj 107–118), tick 13–20 ms, jedro do 2,6 ms. Testi 1072 + 51.
-@NAMESTITEV@ [Zgradba, meritev in meje](meritve/2026-12-24-M19-bitka-vojsk.md).
+V kopiji klienta lastnika z vsemi modi in opremo Epic Knights 38–53 FPS (pred `RwArmorModels` 4). Nameščeno 25. 12. na oba cilja, SHA-256
+`e37009061cb64768f31d3c627edd6109a44e3e2bfa9fe35fa1dbb0c5c2f73df3` (brez M4.11.1), prejšnja JAR-a v `.overnight/m19-deploy-2026-12-25`. [Zgradba, meritev in meje](meritve/2026-12-24-M19-bitka-vojsk.md).
 
 **24. 12. — M11.12 vsak vojak po svoji poti in nov zemljevid vojsk sprejet.** Vojska ne čaka in ne hodi v koloni: skupno polje razdalj do cilja, vsak član
 ima svojo smer in svoje mesto, vojska se razdeli na več poti. Pravi gozd: 37/60 v 90 s → 60/60 v 50 s; 602 bloka: 0/60 → 60/60. Napadalni pohod, točke poti,

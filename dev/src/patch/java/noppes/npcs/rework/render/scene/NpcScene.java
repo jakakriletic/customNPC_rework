@@ -382,7 +382,7 @@ public final class NpcScene {
         if (c == LayerHeldItem.class || c == noppes.npcs.rework.battle.client.BattleHeldLayer.class) {
             return SceneItems.item(npc.getHeldItemMainhand(), npc) && SceneItems.item(npc.getHeldItemOffhand(), npc);
         }
-        if (c == LayerBipedArmor.class) {
+        if (c == LayerBipedArmor.class || c == noppes.npcs.rework.render.ArmorModels.Layer.class) {
             return SceneItems.armor(npc.getItemStackFromSlot(EntityEquipmentSlot.CHEST), npc, EntityEquipmentSlot.CHEST, model)
                     && SceneItems.armor(npc.getItemStackFromSlot(EntityEquipmentSlot.LEGS), npc, EntityEquipmentSlot.LEGS, model)
                     && SceneItems.armor(npc.getItemStackFromSlot(EntityEquipmentSlot.FEET), npc, EntityEquipmentSlot.FEET, model)

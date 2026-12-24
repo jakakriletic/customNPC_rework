@@ -1,7 +1,7 @@
 package noppes.npcs.rework.battle.client;
 
-import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -14,8 +14,8 @@ import noppes.npcs.entity.EntityNPCInterface;
  * all armour alike) and from RenderNPCInterface.applyRotations; does nothing for an NPC that is not in a battle.
  */
 public final class BattlePose {
-    /** Models whose pivots were moved, with the original pivots: put back before anybody else is drawn with them. */
-    private static final Map<ModelBiped, float[]> MOVED = new IdentityHashMap<ModelBiped, float[]>();
+    /** Models whose pivots were moved, with the original pivots: put back before anybody else is drawn with them. Weak: some mods make a new armour model for every drawing. */
+    private static final Map<ModelBiped, float[]> MOVED = new WeakHashMap<ModelBiped, float[]>();
     private static Posture current;
 
     private BattlePose() { }

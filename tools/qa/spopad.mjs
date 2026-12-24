@@ -1,22 +1,28 @@
 // QA spopad (M19): zapise tools/qa/spopad.txt - dve vojski v bojnih vrstah na ravnem bojiscu, naskok na ukaz, snemanje.
 // Rdeci = frakcija Friendly (0), modri = Aggressive (2) (sovrazni ju naredi sovrazni-frakciji.mjs). Vsaka stran je ena vojska.
-// Uporaba: node tools/qa/spopad.mjs [mozNaStran=150] [razmik=64] [posnetek: kratko|dolgo|meri|brez] [arena 1|0] [pik na stran]
+// Uporaba: node tools/qa/spopad.mjs [mozNaStran=150] [razmik=64] [posnetek: kratko|dolgo|meri|brez] [arena 1|0] [pik na stran] [epic: oprema Epic Knights]
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const n = Number(process.argv[2] || 150), gap = Number(process.argv[3] || 64), film = process.argv[4] || 'kratko', arena = process.argv[5] !== '0', pikes = Number(process.argv[6] || 0);
+const n = Number(process.argv[2] || 150), gap = Number(process.argv[3] || 64), film = process.argv[4] || 'kratko', arena = process.argv[5] !== '0', pikes = Number(process.argv[6] || 0), epic = process.argv[7] === 'epic';
 const cx = -215, cz = 400, Y = 100;
 const out = [], L = s => out.push(s);
 let seed = 7;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 const pick = a => a[Math.floor(rnd() * a.length)];
-const item = (slot, id, extra = '') => `{Slot:${slot}b,id:"minecraft:${id}",Count:1b${extra}}`;
+const item = (slot, id, extra = '') => `{Slot:${slot}b,id:"${id.includes(':') ? id : 'minecraft:' + id}",Count:1b${extra}}`;
 const dyed = (slot, id, color) => item(slot, id, `,tag:{display:{color:${color}}}`);
 const FACES = ['guardsteve', 'guardsteve2', 'mercenarysteve', 'knightsteve', 'townsmansteve', 'villagersteve', 'minersteve', 'tradersteve', 'steve', 'casualsteve'];
 
 const sides = [{ name: 'rdeci', faction: 0, color: 0xB02E26, dir: -1, horse: 3 }, { name: 'modri', faction: 2, color: 0x3C44AA, dir: 1, horse: 4 }];
+const E = id => 'magistuarmory:' + id;
 function armor(c, s) {
+  if (epic && c !== 'lok') {
+    const set = pick(['knight', 'crusader', 'platemail', 'gothic', 'chainmail']);
+    return [rnd() < 0.85 ? item(0, E(pick(['sallet', 'greathelm', 'chainmail_helmet', 'maximilian_helmet']))) : null, rnd() < 0.55 ? dyed(1, 'leather_chestplate', s.color) : item(1, E(set + '_chestplate')),
+      item(2, E(set + '_leggings')), item(3, E(set + '_boots'))].filter(Boolean);
+  }
   const helm = pick(['iron_helmet', 'iron_helmet', 'chainmail_helmet', 'iron_helmet', null]);
   const chest = c === 'sekire' || rnd() < 0.3 ? item(1, pick(['iron_chestplate', 'chainmail_chestplate'])) : dyed(1, 'leather_chestplate', s.color);
   if (c === 'lok') return [rnd() < 0.6 ? dyed(0, 'leather_helmet', s.color) : null, dyed(1, 'leather_chestplate', s.color), item(2, 'chainmail_leggings'), item(3, 'leather_boots')].filter(Boolean);
@@ -30,6 +36,13 @@ const KIT = {
   lok: { hp: 45, str: 5, range: 2, ranged: true, weapons: () => [item(0, 'bow'), item(1, 'arrow')] },
   konj: { hp: 180, str: 14, range: 2, weapons: () => [item(0, 'iron_sword'), item(2, 'shield')] },
 };
+if (epic) {
+  KIT.mec.weapons = () => [item(0, E(pick(['iron_bastardsword', 'steel_shortsword', 'iron_morgenstern', 'iron_heavymace']))), item(2, E(pick(['iron_heatershield', 'steel_roundshield', 'iron_ellipticalshield', 'steel_buckler'])))];
+  KIT.rezilo.weapons = () => [item(0, E(pick(['steel_claymore', 'iron_zweihander', 'gold_estoc', 'steel_katzbalger'])))];
+  KIT.sekire.weapons = () => [item(0, E(pick(['iron_lochaberaxe', 'iron_heavywarhammer', 'iron_concavehalberd', 'steel_lucernhammer'])))];
+  KIT.pika.weapons = () => [item(0, E(pick(['iron_pike', 'steel_pike', 'steel_pike', 'gold_pike'])))];
+  KIT.konj.weapons = () => [item(0, E(pick(['iron_chivalrylance', 'steel_bastardsword']))), item(2, E('iron_heatershield'))];
+}
 function man(s, c, x, z) {
   const k = KIT[c];
   const tag = [`Armor:[${armor(c, s).join(',')}]`, `Weapons:[${k.weapons().join(',')}]`, `FactionID:${s.faction}`, 'AttackOtherFactions:1b', 'ShowName:1',

@@ -243,7 +243,7 @@ public final class SceneItems {
         if (!own) {
             return true;
         }
-        ModelBiped model = item.getArmorModel(wearer, stack, slot, standard);
+        ModelBiped model = noppes.npcs.rework.render.ArmorModels.of(wearer, stack, slot, standard);
         return model == null || model == standard || clean(model);
     }
 

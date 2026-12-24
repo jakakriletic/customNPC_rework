@@ -107,6 +107,7 @@ public final class ArmyQa {
         switch(p[0]){
             case "!wait": wait=Integer.parseInt(arg.trim());return;
             case "!echo": out("ECHO "+arg);return;
+            case "!pikes": pikes();return; // who holds a pike and what each side knows of it
             case "!fast": many=Math.max(1,Integer.parseInt(arg.trim()));return;
             case "!measure": measure(arg.trim());return;
             case "!load":
@@ -258,5 +259,24 @@ public final class ArmyQa {
         Minecraft mc=Minecraft.getMinecraft();
         ScreenShotHelper.saveScreenshot(new File(".").getAbsoluteFile(),shot,mc.displayWidth,mc.displayHeight,mc.getFramebuffer());
         out("SHOT screenshots/"+shot);shot=null;
+    }
+    private static int[] pikes(net.minecraft.world.World w){
+        int held=0,known=0,flags=0,all=0;
+        for(net.minecraft.entity.Entity e:new java.util.ArrayList<>(w.loadedEntityList)){
+            if(!(e instanceof net.minecraft.entity.EntityLivingBase)||!e.getClass().getName().startsWith("noppes.npcs.entity."))continue;
+            all++;
+            try{
+                net.minecraft.item.ItemStack h=((net.minecraft.entity.EntityLivingBase)e).getHeldItemMainhand();
+                boolean pike=String.valueOf(h.getItem().getRegistryName()).endsWith("_pike");
+                if(pike)held++;
+                if(e.getClass().getField("rwPike").getBoolean(e)&&pike)known++;
+                if(e.getClass().getField("rwBanner").getBoolean(e))flags++;
+            }catch(Exception x){out("ERR "+x);return new int[4];}
+        }
+        return new int[]{all,held,known,flags};
+    }
+    private static void pikes(){
+        Minecraft mc=Minecraft.getMinecraft();
+        out("PIKES client all/held/known/banners "+java.util.Arrays.toString(pikes(mc.world))+" server "+java.util.Arrays.toString(pikes(mc.getIntegratedServer().getWorld(0))));
     }
 }

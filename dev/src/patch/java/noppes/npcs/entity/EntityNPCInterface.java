@@ -727,6 +727,12 @@ IAnimals {
         NBTTagCompound compound = this.writeSpawnData();
         compound.setInteger("EntityId", this.getEntityId());
         Server.sendAssociatedData((Entity)this, EnumPacketClient.UPDATE_NPC, compound);
+        // M19: the original finds no spectators; who watched an army being made saw no banners and no pikes.
+        for (EntityPlayer player : this.world.playerEntities) {
+            if (player instanceof EntityPlayerMP && player.isSpectator() && player.getEntityBoundingBox().intersects(this.getEntityBoundingBox().grow(160.0))) {
+                Server.sendData((EntityPlayerMP)player, EnumPacketClient.UPDATE_NPC, compound);
+            }
+        }
         this.updateClient = false;
         // M5-V.3: videz za nadomestke na daljavo se ob naslednjem krogu izracuna znova.
         FarServer.invalidateLook(this);
