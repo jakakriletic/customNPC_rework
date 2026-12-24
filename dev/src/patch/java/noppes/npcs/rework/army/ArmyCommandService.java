@@ -114,8 +114,100 @@ public final class ArmyCommandService {
                 flagX, flagZ, x, y, z, shape, speed, stance);
     }
 
+    /**
+     * 24. 12. 2026 (additive to v1, discovered by reflection): a move as drawn on the map. {@code flagX/flagZ} NaN =
+     * the whole army, else only that flag (as {@link #submitFlagMoveOrder}). {@code yaw} is the direction the army
+     * faces at the goal (NaN = the way it came), {@code front} its width there in blocks (0 = automatic), and
+     * {@code append} adds the point behind the present march instead of replacing it.
+     */
+    public static Reply submitRouteOrder(MinecraftServer server, UUID player, String name, int dimension,
+            double flagX, double flagZ, double x, double y, double z, String shape, double speed, String stance,
+            double yaw, double front, boolean append) {
+        Reply refused = bridgeRefusal(server, player);
+        if (refused != null) { return refused; }
+        ArmyActor actor = actorFor(server, player);
+        return Double.isNaN(flagX) || Double.isNaN(flagZ)
+                ? submitMove(server, actor, name, dimension, x, y, z, shape, speed, stance, yaw, front, append)
+                : submitFlagMove(server, actor, name, dimension, flagX, flagZ, x, y, z, shape, speed, stance, yaw, front, append);
+    }
+
+    /**
+     * 24. 12. 2026 (additive to v1): soldiers of the visible armies around a point, for dots on a zoomed-in map:
+     * army name -> entity id, x, z (tenths of a block), 0 standing / 1 walking / 2 fighting, repeated. At most
+     * {@code max} soldiers in all.
+     */
+    public static Map<String, int[]> soldiersVisibleTo(MinecraftServer server, UUID player, int dimension,
+            double x, double z, double reach, int max) {
+        if (bridgeRefusal(server, player) != null) { return Collections.emptyMap(); }
+        ArmyRegistry reg = registry(server);
+        WorldServer world = net.minecraftforge.common.DimensionManager.getWorld(dimension);
+        if (reg == null || world == null) { return Collections.emptyMap(); }
+        ArmyActor actor = actorFor(server, player);
+        Map<String, Army> seen = new HashMap<String, Army>();
+        Map<String, List<EntityNPCInterface>> found = new java.util.TreeMap<String, List<EntityNPCInterface>>();
+        int n = 0;
+        for (Entity e : world.loadedEntityList) {
+            if (n >= max) { break; }
+            if (!(e instanceof EntityNPCInterface) || Math.abs(e.posX - x) > reach || Math.abs(e.posZ - z) > reach
+                    || !e.isEntityAlive()) { continue; }
+            String name = ((EntityNPCInterface) e).getRwArmy();
+            if (name.isEmpty()) { continue; }
+            String key = Army.key(name);
+            if (!seen.containsKey(key)) {
+                Army a = reg.get(name);
+                seen.put(key, a != null && reg.access(a, actor).canView() ? a : null);
+            }
+            Army a = seen.get(key);
+            if (a == null) { continue; }
+            List<EntityNPCInterface> list = found.get(a.name());
+            if (list == null) { found.put(a.name(), list = new ArrayList<EntityNPCInterface>()); }
+            list.add((EntityNPCInterface) e);
+            n++;
+        }
+        Map<String, int[]> out = new java.util.LinkedHashMap<String, int[]>();
+        for (Map.Entry<String, List<EntityNPCInterface>> e : found.entrySet()) {
+            int[] v = new int[e.getValue().size() * 4];
+            int i = 0;
+            for (EntityNPCInterface npc : e.getValue()) {
+                v[i++] = npc.getEntityId();
+                v[i++] = (int) Math.round(npc.posX * 10);
+                v[i++] = (int) Math.round(npc.posZ * 10);
+                v[i++] = fighting(npc) ? 2 : npc.rwMarching || !npc.getNavigator().noPath() ? 1 : 0;
+            }
+            out.put(e.getKey(), v);
+        }
+        return out;
+    }
+
+    /**
+     * 24. 12. 2026 (additive to v1): where the armies this player commands are going in one dimension: army name ->
+     * yaw at the goal (NaN = the way it comes), x, z of every point that is left, in order.
+     */
+    public static Map<String, double[]> routesVisibleTo(MinecraftServer server, UUID player, int dimension) {
+        if (bridgeRefusal(server, player) != null) { return Collections.emptyMap(); }
+        ArmyRegistry reg = registry(server);
+        if (reg == null) { return Collections.emptyMap(); }
+        ArmyActor actor = actorFor(server, player);
+        Map<String, double[]> out = new java.util.LinkedHashMap<String, double[]>();
+        for (Army a : reg.list()) {
+            ArmyOrder order = reg.order(a.name());
+            if (order == null || !order.active() || order.dimension != dimension || !reg.access(a, actor).canCommand()) { continue; }
+            double[] v = new double[3 + 2 * order.via.size()];
+            v[0] = order.yaw; v[1] = order.x; v[2] = order.z;
+            for (int i = 0; i < order.via.size(); i++) { v[3 + 2 * i] = order.via.get(i)[0]; v[4 + 2 * i] = order.via.get(i)[2]; }
+            out.put(a.name(), v);
+        }
+        return out;
+    }
+
     public static Reply submitFlagMove(MinecraftServer server, ArmyActor actor, String name, int dimension,
             double flagX, double flagZ, double x, double y, double z, String shape, double speed, String stance) {
+        return submitFlagMove(server, actor, name, dimension, flagX, flagZ, x, y, z, shape, speed, stance, Double.NaN, 0, false);
+    }
+
+    public static Reply submitFlagMove(MinecraftServer server, ArmyActor actor, String name, int dimension,
+            double flagX, double flagZ, double x, double y, double z, String shape, double speed, String stance,
+            double yaw, double front, boolean append) {
         if (!enabled()) { return off(); }
         ArmyRegistry reg = registry(server);
         Army a = reg == null ? null : reg.get(name);
@@ -128,7 +220,7 @@ public final class ArmyCommandService {
         List<Integer> picked = ArmyClusters.flag(points, clusterRadius, flagX, flagZ, Math.max(16, clusterRadius));
         if (picked.isEmpty()) { return new Reply(false, "that flag of " + a.name() + " is gone; select it again"); }
         if (picked.size() == live.size()) {
-            return submitMove(server, actor, a.name(), dimension, x, y, z, shape, speed, stance);
+            return submitMove(server, actor, a.name(), dimension, x, y, z, shape, speed, stance, yaw, front, append);
         }
         String split = splitName(reg, a.name());
         if (split == null) { return new Reply(false, "no free name to split " + a.name()); }
@@ -139,11 +231,11 @@ public final class ArmyCommandService {
         List<EntityNPCInterface> moved = new ArrayList<EntityNPCInterface>();
         for (int i : picked) {
             EntityNPCInterface npc = live.get(i);
-            ArmyMarches.detach(npc); // the rest of the source army rebuilds its march with the same order
+            ArmyMarches.detach(npc); // the rest of the source army walks on
             npc.setRwArmy(split);
             moved.add(npc);
         }
-        Reply reply = submitMove(server, actor, split, dimension, x, y, z, shape, speed, stance);
+        Reply reply = submitMove(server, actor, split, dimension, x, y, z, shape, speed, stance, yaw, front, false);
         if (!reply.ok) {
             // A refused move never leaves a split behind.
             for (EntityNPCInterface npc : moved) { ArmyMarches.detach(npc); npc.setRwArmy(a.name()); }
@@ -383,6 +475,15 @@ public final class ArmyCommandService {
     /** M11.4: optional stance; without it keep the previous stance, initially ENGAGE. */
     public static Reply submitMove(MinecraftServer server, ArmyActor actor, String name, int dimension,
             double x, double y, double z, String shape, double speed, String stance) {
+        return submitMove(server, actor, name, dimension, x, y, z, shape, speed, stance, Double.NaN, 0, false);
+    }
+
+    /**
+     * 24. 12. 2026: yaw at the goal (NaN = the way the army comes), front in blocks (0 = automatic), append = one more
+     * point for the present march. An army on the move takes the new order without stopping (ArmyMarches.adopt).
+     */
+    public static Reply submitMove(MinecraftServer server, ArmyActor actor, String name, int dimension,
+            double x, double y, double z, String shape, double speed, String stance, double yaw, double front, boolean append) {
         if (!enabled()) { return off(); }
         ArmyRegistry reg = registry(server);
         Army a = reg == null ? null : reg.get(name);
@@ -410,26 +511,32 @@ public final class ArmyCommandService {
         }
         List<EntityNPCInterface> live = members(server, a.name());
         if (live.size() > 2048) { return new Reply(false, "move has more than 2048 loaded members"); }
-        // QA 12. 12. (bitka): an army with riders goes free-for-all (cavalry does not keep a foot formation on the way),
-        // its shape is still taken at the goal.
+        // Members that cannot march (flying, riding somebody else's mount, another world) stay; the rest goes.
+        int able = 0;
         for (EntityNPCInterface npc : live) {
-            if (mode != ArmyOrder.Mode.FREEFORALL && ArmyMarches.rides(npc)) {
-                mode = ArmyOrder.Mode.FREEFORALL;
-                if (form == null) { form = noppes.npcs.rework.formation.SquadOrder.Shape.LEGIJA; }
-            }
+            if (ArmyMarches.eligible(npc, true) && npc.world.provider.getDimension() == dimension) { able++; }
         }
-        for (EntityNPCInterface npc : live) {
-            if (!ArmyMarches.eligible(npc, mode == ArmyOrder.Mode.FREEFORALL) || npc.world.provider.getDimension() != dimension) {
-                return new Reply(false, "move needs living ground members in target dimension");
-            }
+        if (able == 0 && !live.isEmpty()) {
+            return new Reply(false, "move needs living ground members in target dimension");
         }
-        ArmyMarches.cancel(a.name());
-        reg.order(a.name(), new ArmyOrder(dimension, x, y, z, form, speed, companySize, ArmyOrder.State.WAITING,
-                mode, intent));
+        int files = ArmyFreePlan.files(form, front);
+        ArmyOrder next;
+        if (append && previous != null && previous.active() && previous.dimension == dimension) {
+            if (previous.via.size() >= ArmyOrder.MAX_VIA) {
+                return new Reply(false, "the route of " + a.name() + " already has " + (ArmyOrder.MAX_VIA + 1) + " points");
+            }
+            next = previous.then(x, y, z, form, yaw, files).withStance(intent);
+        } else {
+            next = new ArmyOrder(dimension, x, y, z, form, speed, companySize, ArmyOrder.State.WAITING, mode, intent,
+                    yaw, files, Collections.<double[]>emptyList());
+        }
+        reg.order(a.name(), next);
         dirty(server);
         return new Reply(true, "move " + a.name() + " dim=" + dimension + " target=" + x + "," + y + "," + z
                 + " shape=" + form + " company=" + companySize + " mode=" + mode
-                + " stance=" + intent);
+                + " stance=" + intent + (Double.isNaN(yaw) ? "" : " yaw=" + Math.round(yaw))
+                + (files > 0 ? " files=" + files : "") + (next.via.isEmpty() ? "" : " points=" + (next.via.size() + 1))
+                + (able < live.size() ? " staying=" + (live.size() - able) : ""));
     }
 
     /** The destination shape of a free-for-all move, or null when the value is not a free-for-all move. */
@@ -459,8 +566,7 @@ public final class ArmyCommandService {
         ArmyOrder order = reg.order(name);
         if (stance == null || order == null) { return new Reply(false, "stance needs passive|engage and an existing order"); }
         if (order.stance != stance) {
-            ArmyMarches.cancel(name);
-            reg.order(name, order.withStance(stance)); dirty(server);
+            reg.order(name, order.withStance(stance)); dirty(server); // a walking army goes on (ArmyMarches.adopt)
         }
         return new Reply(true, "stance " + a.name() + " " + stance);
     }

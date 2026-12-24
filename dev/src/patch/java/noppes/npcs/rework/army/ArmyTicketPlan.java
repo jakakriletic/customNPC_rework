@@ -19,6 +19,8 @@ public final class ArmyTicketPlan {
     /** M11.11: a free-for-all army spreads along its route; every member chunk (and its ring) must stay loaded,
      * or members left behind stop ticking. 400 chunks = 16 Forge tickets of the default 25. */
     public static final int MAX_CHUNKS_FREE = 400;
+    /** Chunks held ahead of the members of a free march, so its field always sees some way on. */
+    public static final int AHEAD = 5;
     /** A chunk is released after this many one-second scans without need (no flapping at a chunk border). */
     public static final int GRACE_SCANS = 3;
 
@@ -49,6 +51,26 @@ public final class ArmyTicketPlan {
             centres.add(DiagChunkPlan.pack(DiagChunkPlan.chunkOf(xs[i]), DiagChunkPlan.chunkOf(zs[i])));
         }
         return DiagChunkPlan.expand(centres, radius, cap);
+    }
+
+    /**
+     * As above, then the chunks in front of every member chunk towards the goal (nearest first), three wide, at most
+     * {@link #AHEAD} of them and none beyond the goal.
+     */
+    public static LinkedHashSet<Long> marching(double[] xs, double[] zs, double goalX, double goalZ, int radius, int cap) {
+        LinkedHashSet<Long> out = members(xs, zs, radius, cap);
+        for (int k = 1; k <= AHEAD; k++) {
+            for (int i = 0; i < xs.length; i++) {
+                double dx = goalX - xs[i], dz = goalZ - zs[i], d = Math.hypot(dx, dz), far = Math.min(d, 16.0 * (k + radius));
+                if (d < 1) { continue; }
+                for (int side = -1; side <= 1; side++) {
+                    if (out.size() >= cap) { return out; }
+                    out.add(DiagChunkPlan.pack(DiagChunkPlan.chunkOf(xs[i] + dx / d * far - dz / d * 16 * side),
+                            DiagChunkPlan.chunkOf(zs[i] + dz / d * far + dx / d * 16 * side)));
+                }
+            }
+        }
+        return out;
     }
 
     /** The area around a saved last known position, used until the members are loaded again. */

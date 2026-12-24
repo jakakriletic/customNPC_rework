@@ -47,3 +47,5 @@ dev/run-m105/
 dev/run-command-staff/
 dev/run-varied-bundle/
 dev/run-qa/
+# tools/qa/pohod.mjs: poskusni strezniki, slike sledi in meritve
+dev/run-pohod/

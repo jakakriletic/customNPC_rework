@@ -295,6 +295,8 @@ IAnimals {
     public boolean updateClient = false;
     public boolean updateAI = false;
     public noppes.npcs.rework.commandstaff.StaffOrder rwStaffOrder;
+    /** Walks with an army march, which steers without a navigator path. Server only, never saved. */
+    public boolean rwMarching;
     private NBTTagCompound pendingCloneHorse;
     /** M7: per-NPC opt-in, persisted only when enabled to preserve old NBT by default. */
     private int rwNavBackend;
@@ -582,7 +584,7 @@ IAnimals {
             if (this.display.getBossbar() == 2) {
                 this.bossInfo.setVisible(this.getAttackTarget() != null);
             }
-            this.dataManager.set(Walking, !this.getNavigator().noPath());
+            this.dataManager.set(Walking, this.rwMarching || !this.getNavigator().noPath());
             this.dataManager.set(Interacting, this.isInteracting());
             this.combatHandler.update();
             this.onCollide();

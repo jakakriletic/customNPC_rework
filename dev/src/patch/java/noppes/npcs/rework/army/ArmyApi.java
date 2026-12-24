@@ -59,6 +59,14 @@ public final class ArmyApi {
         return ArmyCommandService.submitMove(server(), ArmyActor.SYSTEM, army, dimension, x, y, z, shape, speed, stance).ok;
     }
 
+    /** 24. 12. 2026: the direction the army faces at the goal (NaN = the way it comes) and the width of its front in
+     * blocks (0 = automatic); {@code append} adds the point behind the present march, walked through without a stop. */
+    public static boolean route(String army, int dimension, double x, double y, double z, String shape,
+            double speed, String stance, double yaw, double front, boolean append) {
+        return ArmyCommandService.submitMove(server(), ArmyActor.SYSTEM, army, dimension, x, y, z, shape, speed, stance,
+                yaw, front, append).ok;
+    }
+
     public static boolean engagement(String army, String stance) {
         return ArmyCommandService.engagement(server(), ArmyActor.SYSTEM, army, stance).ok;
     }

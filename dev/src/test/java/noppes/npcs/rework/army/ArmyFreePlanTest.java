@@ -7,7 +7,7 @@ import noppes.npcs.rework.formation.SquadOrder;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** M11.11: free-for-all destinations, recovery offsets and the blocked rule; no world. */
+/** M11.11: free-for-all destinations, the front and the blocked rule; no world. */
 public class ArmyFreePlanTest {
     @Test public void twoHundredMembersGetDistinctCompactDestinations() {
         for (SquadOrder.Shape shape : new SquadOrder.Shape[] {SquadOrder.Shape.LEGIJA, SquadOrder.Shape.KOLONA,
@@ -46,13 +46,37 @@ public class ArmyFreePlanTest {
         }
     }
 
-    @Test public void recoveryTargetsShiftSidewaysAndCycle() {
-        assertArrayEquals(new double[] {0, 10}, ArmyFreePlan.side(0, 0, 0, 10, 0), 1e-9);
-        double[] a = ArmyFreePlan.side(0, 0, 0, 10, 1), b = ArmyFreePlan.side(0, 0, 0, 10, 2);
-        assertEquals(10, a[1], 1e-9); assertEquals(10, b[1], 1e-9);
-        assertEquals(-a[0], b[0], 1e-9); assertEquals(4, Math.abs(a[0]), 1e-9);
-        assertArrayEquals(ArmyFreePlan.side(0, 0, 0, 10, 0), ArmyFreePlan.side(0, 0, 0, 10, 5), 1e-9);
-        assertArrayEquals(new double[] {3, 3}, ArmyFreePlan.side(3, 3, 3, 3, 2), 1e-9);
+    @Test public void chosenWidthSetsTheFilesOfTheFront() {
+        assertEquals(0, ArmyFreePlan.files(SquadOrder.Shape.LEGIJA, 0));
+        assertEquals(0, ArmyFreePlan.files(SquadOrder.Shape.OBRAMBA, 30));
+        int n = 60;
+        for (double front : new double[] {4, 12, 30, 60}) {
+            Slot[] slots = ArmyFreePlan.slots(SquadOrder.Shape.LEGIJA, n, ArmyFreePlan.files(SquadOrder.Shape.LEGIJA, front));
+            double lo = 0, hi = 0;
+            for (Slot s : slots) { lo = Math.min(lo, s.side); hi = Math.max(hi, s.side); }
+            assertEquals(n, slots.length);
+            assertEquals("front " + front, front, hi - lo, 2.5);
+        }
+    }
+
+    @Test public void frontIsALaneEachButABigArmyIsDeep() {
+        assertEquals(0, ArmyFreePlan.front(1, 1.8), 0);
+        assertEquals(7.2, ArmyFreePlan.front(5, 1.8), 1e-9);
+        assertTrue(ArmyFreePlan.front(200, 1.8) > 60 && ArmyFreePlan.front(200, 1.8) < 90);
+    }
+
+    @Test public void fieldLooksAheadAndAroundTheGoalOnly() {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet at = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        at.add(MarchTerrain.key(0, 0));
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet far = ArmyFreePlan.region(at, 1000, 8, 420, (x, z) -> true);
+        assertTrue(far.contains(MarchTerrain.key(7, 0)));
+        assertTrue(far.contains(MarchTerrain.key(-3, 0)));
+        assertFalse(far.contains(MarchTerrain.key(-6, 0)));
+        assertFalse(far.contains(MarchTerrain.key(62, 0)));
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet near = ArmyFreePlan.region(at, 100, 8, 420, (x, z) -> x < 9);
+        assertTrue(near.contains(MarchTerrain.key(8, 2)));
+        assertFalse(near.contains(MarchTerrain.key(9, 0)));
+        assertEquals(10, ArmyFreePlan.region(at, 1000, 8, 10, (x, z) -> true).size());
     }
 
     @Test public void walkerDetectsStuckOnlyWithoutProgress() {

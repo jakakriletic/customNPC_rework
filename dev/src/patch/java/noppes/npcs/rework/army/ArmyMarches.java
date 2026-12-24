@@ -31,6 +31,7 @@ import noppes.npcs.rework.formation.SquadOrder;
 /** M11.3: server-thread adapter. Durable intent lives in ArmyRegistry; all runtime references die at stop.
  * M11.5: bounded legs keep company membership and lanes until the durable goal is reached.
  * M11.6: chunk tickets travel with up to RwArmyMaxMarches armies. Only enabled servers register a listener.
+ * 24. 12. 2026: a new order, stance or member reaches a walking army without stopping anybody (ArmyFreeMarch).
  */
 public final class ArmyMarches {
     private static ArmyMarches installed;
@@ -109,12 +110,38 @@ public final class ArmyMarches {
         return order != null && order.active() && order.dimension == npc.dimension;
     }
 
-    /** Membership changes invalidate only army-controlled squads, never an unrelated /rwsquad. */
+    /** An NPC leaves its army; the others walk on. Never touches an unrelated /rwsquad. */
     public static void detach(EntityNPCInterface npc) {
         if (installed == null) { return; }
         for (Map.Entry<String, Run> e : new ArrayList<Map.Entry<String, Run>>(installed.runs.entrySet())) {
-            if (e.getValue().members.contains(npc)) { cancel(e.getKey()); }
+            Run r = e.getValue();
+            if (!r.members.contains(npc)) { continue; }
+            if (r.free == null || !r.free.drop(npc)) { cancel(e.getKey()); continue; }
+            r.members.remove(npc);
+            installed.passive.remove(npc);
         }
+    }
+
+    /** Time all marches may spend on their fields in one tick, and the share of an army that has none yet. */
+    private static final long FIELD_NANOS = 2500000L, FIRST_NANOS = 8000000L;
+
+    /** The army already walks and its order changed: everybody turns on the spot, nobody stops. */
+    private void adopt(ArmyRegistry reg, Army army, Run r, ArmyOrder order) {
+        ArmyOrder old = r.free.order();
+        r.free.redirect(order);
+        passive.removeAll(r.members);
+        if (order.stance == ArmyOrder.Stance.PASSIVE) {
+            passive.addAll(r.members);
+            if (old.stance != order.stance) {
+                for (EntityNPCInterface npc : r.members) { npc.setAttackTarget(null); npc.setRevengeTarget(null); }
+            }
+        }
+        if (order.x != old.x || order.y != old.y || order.z != old.z || order.stance != old.stance) {
+            LogWriter.info("RWARMY redirect " + army.name() + " target=" + order.x + "," + order.y + "," + order.z
+                    + " via=" + order.via.size() + " stance=" + order.stance);
+        }
+        state(reg, army.name(), ArmyOrder.State.MOVING);
+        r.free.redirect(reg.order(army.name()));
     }
 
     public static String status(String army) {
@@ -192,10 +219,18 @@ public final class ArmyMarches {
         // Intent is loaded even before the first NPC appears; active orders resume as chunks load.
         ArmyRegistry reg = ArmyWorldData.get(server).registry();
         ArmyEngage.tick(server, reg, ticks);
+        int walking = 0, fresh = 0;
+        for (Run r : runs.values()) {
+            if (r.free != null && !r.free.isFinished()) { walking++; if (!r.free.hasField()) { fresh++; } }
+        }
         for (Army army : reg.list()) {
             ArmyOrder saved = reg.order(army.name());
             if (saved == null || !saved.active()) { stale.remove(army.key()); continue; }
             Run r = runs.get(army.key());
+            if (r != null && r.free != null && (r.free.isFinished() || saved.mode != ArmyOrder.Mode.FREEFORALL
+                    || saved.dimension != r.free.order().dimension)) {
+                r.cancel(); runs.remove(army.key()); r = null; // a finished march, or one in another world
+            }
             if (saved.mode != ArmyOrder.Mode.FREEFORALL && r == null) {
                 // QA 13. 12. 2026: no march waits any more; an order saved with companies resumes free-for-all.
                 saved = saved.withMode(ArmyOrder.Mode.FREEFORALL);
@@ -253,8 +288,15 @@ public final class ArmyMarches {
             }
             r.age++;
             if (r.free != null) {
-                r.free.tick();
-                if (r.free.emptied()) {
+                if (r.free.order() != order) { adopt(reg, army, r, order); }
+                r.free.field(r.free.hasField() ? FIELD_NANOS / Math.max(1, walking) : FIRST_NANOS / Math.max(1, fresh));
+                r.free.tick(ticks);
+                if (r.free.passed()) {
+                    // A waypoint: on to the next one without a stop (the army turns at the next tick).
+                    reg.order(army.name(), reg.order(army.name()).advance());
+                    ArmyWorldData.get(server).markDirty();
+                    LogWriter.info("RWARMY waypoint-passed " + army.name() + " left=" + reg.order(army.name()).via.size());
+                } else if (r.free.emptied()) {
                     // Like a company that lost every member to an unload: wait for chunks, not blocked.
                     Map<EntityNPCInterface, Integer> frozen = new HashMap<EntityNPCInterface, Integer>();
                     for (EntityNPCInterface npc : r.members) { frozen.put(npc, npc.ticksExisted); }
@@ -263,10 +305,10 @@ public final class ArmyMarches {
                     state(reg, army.name(), ArmyOrder.State.WAITING);
                 } else if (r.free.done()) {
                     LogWriter.info("RWARMY freeforall-end " + army.name() + " " + r.free.status());
-                    int arrived = r.free.arrived();
+                    boolean arrived = r.free.arrived() > 0 && !r.free.fellShort();
                     r.free.finish();
                     r.cancel();
-                    state(reg, army.name(), arrived > 0 ? ArmyOrder.State.ARRIVED : ArmyOrder.State.BLOCKED);
+                    state(reg, army.name(), arrived ? ArmyOrder.State.ARRIVED : ArmyOrder.State.BLOCKED);
                 }
                 continue;
             }
@@ -305,6 +347,7 @@ public final class ArmyMarches {
             }
         }
         if (ticks % 20 == 0 && (ArmyTickets.maxMarches() > 0 || !tickets.holders().isEmpty())) { tickets(reg); }
+        tickets.generate(ticks);
     }
 
     /** M11.6: once per second; which armies hold chunks and which chunks. Nothing at RwArmyMaxMarches=0. */
@@ -359,9 +402,9 @@ public final class ArmyMarches {
             if (!live.isEmpty()) {
                 double[] xs = new double[live.size()], zs = new double[live.size()];
                 for (int i = 0; i < live.size(); i++) { xs[i] = live.get(i).posX; zs[i] = live.get(i).posZ; }
-                wanted.put(key, ArmyTicketPlan.members(xs, zs, ArmyTicketPlan.RADIUS,
-                        order.mode == ArmyOrder.Mode.FREEFORALL ? ArmyTicketPlan.MAX_CHUNKS_FREE
-                        : ArmyTicketPlan.MAX_CHUNKS_PER_MARCH));
+                wanted.put(key, order.mode == ArmyOrder.Mode.FREEFORALL
+                        ? ArmyTicketPlan.marching(xs, zs, order.x, order.z, ArmyTicketPlan.RADIUS, ArmyTicketPlan.MAX_CHUNKS_FREE)
+                        : ArmyTicketPlan.members(xs, zs, ArmyTicketPlan.RADIUS, ArmyTicketPlan.MAX_CHUNKS_PER_MARCH));
             } else if (army.lastSeen() >= 0 && army.lastDimension() == order.dimension) {
                 wanted.put(key, ArmyTicketPlan.resume(army.lastX(), army.lastZ()));
                 resume.put(key, Boolean.TRUE);

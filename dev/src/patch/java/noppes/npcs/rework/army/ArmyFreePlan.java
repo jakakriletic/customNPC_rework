@@ -1,5 +1,7 @@
 package noppes.npcs.rework.army;
 
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import noppes.npcs.rework.formation.FormationMath;
 import noppes.npcs.rework.formation.FormationShape;
 import noppes.npcs.rework.formation.Slot;
@@ -7,7 +9,7 @@ import noppes.npcs.rework.formation.SlotAssigner;
 import noppes.npcs.rework.formation.SquadOrder;
 
 /** M11.11: pure geometry and per-member progress rules of the free-for-all march (no world access).
- * Members share one route but never wait for each other; the formation is taken only at the goal.
+ * Members walk side by side on lines of their own and never wait for each other; the formation is taken only at the goal.
  */
 public final class ArmyFreePlan {
     /** A member that moved less than this in {@link #CHECK} ticks is stuck. */
@@ -20,19 +22,72 @@ public final class ArmyFreePlan {
     /** A blocked member retries one search this often, and gives up for completion after GIVE_UP. */
     public static final int RETRY = 200;
     public static final int GIVE_UP = 600;
-    /** Perpendicular offsets of successive recovery targets. */
-    static final double[] SIDE = {0, 4, -4, 8, -8};
 
     private ArmyFreePlan() { }
 
     /** Destination slots of the whole army; wide enough that 200 members are not 50 rows deep. */
-    public static Slot[] slots(SquadOrder.Shape shape, int n) {
+    public static Slot[] slots(SquadOrder.Shape shape, int n) { return slots(shape, n, 0); }
+
+    /** As above with a chosen number of files (0 = automatic); a ring has none. */
+    public static Slot[] slots(SquadOrder.Shape shape, int n, int files) {
         if (n < 1) { return new Slot[0]; }
+        int w = files > 0 ? Math.min(files, n) : width(shape, n);
         switch (shape) {
             case OBRAMBA: return FormationShape.ring(n, 3);
-            case KOLONA: return FormationShape.column(n, width(shape, n));
-            default: return FormationShape.legion(n, width(shape, n));
+            case KOLONA: return FormationShape.column(n, w);
+            default: return FormationShape.legion(n, w);
         }
+    }
+
+    /** Width of the front n members march in: a lane each, but a big army is several ranks deep. */
+    public static double front(int n, double lane) { return n < 2 ? 0 : Math.min((n - 1) * lane, 8 + 4.5 * Math.sqrt(n)); }
+
+    /** Which chunks are there to look at. */
+    public interface Loaded { boolean loaded(int cx, int cz); }
+
+    private static final int BACK = 3, AHEAD = 7;
+
+    /**
+     * Loaded chunks a march looks at: three around every member, seven towards the goal, and the surroundings of the
+     * goal once it is that near. Nearest first, at most {@code cap}.
+     */
+    public static LongOpenHashSet region(LongOpenHashSet members, double goalX, double goalZ, int cap, Loaded loaded) {
+        LongOpenHashSet out = new LongOpenHashSet();
+        int gx = (int) Math.floor(goalX) >> 4, gz = (int) Math.floor(goalZ) >> 4;
+        java.util.List<int[]> steps = new java.util.ArrayList<int[]>();
+        for (int dx = -AHEAD; dx <= AHEAD; dx++) { for (int dz = -AHEAD; dz <= AHEAD; dz++) { steps.add(new int[] {dx, dz}); } }
+        java.util.Collections.sort(steps, (a, b) -> Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1]));
+        boolean goalNear = false;
+        for (int[] s : steps) {
+            double d = Math.hypot(s[0], s[1]);
+            if (d > AHEAD + 0.5) { break; }
+            for (LongIterator it = members.iterator(); it.hasNext();) {
+                long key = it.nextLong();
+                int mx = (int) (key >> 32), mz = (int) key, cx = mx + s[0], cz = mz + s[1];
+                double tx = gx - mx, tz = gz - mz, t = Math.hypot(tx, tz);
+                goalNear |= t <= AHEAD + 1;
+                if (d > BACK + 0.3 && (t < 0.5 || s[0] * tx + s[1] * tz < 0.3 * d * t)) { continue; }
+                long k = MarchTerrain.key(cx, cz);
+                if (out.contains(k) || !loaded.loaded(cx, cz)) { continue; }
+                out.add(k);
+                if (out.size() >= cap) { return out; }
+            }
+        }
+        for (int dx = -BACK; goalNear && dx <= BACK; dx++) {
+            for (int dz = -BACK; dz <= BACK; dz++) {
+                if (loaded.loaded(gx + dx, gz + dz)) { out.add(MarchTerrain.key(gx + dx, gz + dz)); }
+            }
+        }
+        return out;
+    }
+
+    /** Files of a front this many blocks wide, for a block formation (0 = automatic, also for a ring). */
+    public static int files(SquadOrder.Shape shape, double front) {
+        if (!(front > 0) || shape == SquadOrder.Shape.OBRAMBA) { return 0; }
+        if (shape == SquadOrder.Shape.KOLONA) { return 1 + (int) Math.min(ArmyOrder.MAX_FILES, Math.round(front / FormationShape.COLUMN_SIDE_SPACING)); }
+        int w = 1;
+        while (w < ArmyOrder.MAX_FILES && FormationShape.LEGION_SPACING * w + w / FormationShape.LEGION_GROUP * FormationShape.LEGION_GROUP_GAP <= front + 0.5) { w++; }
+        return w;
     }
 
     /** Files of a block formation of n members (legion, column). */
@@ -46,7 +101,9 @@ public final class ArmyFreePlan {
      * Legion and column get new rows behind the rearmost held slot (same files as the first layout of
      * {@code n0} members); a ring gets an outer ring. {@code held} are local slots already given out.
      */
-    public static Slot[] appended(Slot[] held, int k, SquadOrder.Shape shape, int n0) {
+    public static Slot[] appended(Slot[] held, int k, SquadOrder.Shape shape, int n0) { return appended(held, k, shape, n0, 0); }
+
+    public static Slot[] appended(Slot[] held, int k, SquadOrder.Shape shape, int n0, int files) {
         if (k < 1) { return new Slot[0]; }
         if (shape == SquadOrder.Shape.OBRAMBA) {
             double r = 0;
@@ -54,8 +111,8 @@ public final class ArmyFreePlan {
             return FormationShape.ring(k, held.length == 0 ? 3 : r + FormationShape.RING_STEP);
         }
         boolean column = shape == SquadOrder.Shape.KOLONA;
-        Slot[] block = column ? FormationShape.column(k, width(shape, Math.max(1, n0)))
-                : FormationShape.legion(k, width(shape, Math.max(1, n0)));
+        int w = files > 0 ? files : width(shape, Math.max(1, n0));
+        Slot[] block = column ? FormationShape.column(k, w) : FormationShape.legion(k, w);
         double rear = Double.NEGATIVE_INFINITY, first = Double.POSITIVE_INFINITY;
         for (Slot s : held) { rear = Math.max(rear, s.back); }
         for (Slot s : block) { first = Math.min(first, s.back); }
@@ -91,14 +148,6 @@ public final class ArmyFreePlan {
         return Math.hypot(dx, dz) < 1e-6 ? fallback : FormationMath.yawOf(dx, dz);
     }
 
-    /** Recovery target for attempt {@code attempt}: the target shifted sideways, perpendicular to the approach. */
-    public static double[] side(double fromX, double fromZ, double tx, double tz, int attempt) {
-        double offset = SIDE[Math.floorMod(attempt, SIDE.length)];
-        double dx = tx - fromX, dz = tz - fromZ, len = Math.hypot(dx, dz);
-        if (offset == 0 || len < 1e-6) { return new double[] {tx, tz}; }
-        return new double[] {tx - dz / len * offset, tz + dx / len * offset};
-    }
-
     /** Per-member progress watch: stuck detection, recovery count and the blocked state. */
     public static final class Walker {
         private double checkX, checkZ, failX, failZ;
@@ -108,6 +157,9 @@ public final class ArmyFreePlan {
         public void reset(int tick, double x, double z) {
             checkX = x; checkZ = z; since = tick; started = true;
         }
+
+        /** A new order: whatever held him up before does not count. */
+        public void clear(int tick, double x, double z) { fails = 0; blocked = false; reset(tick, x, z); }
 
         /** True when the member has not moved {@link #MOVE} in {@link #CHECK} ticks. */
         public boolean stuck(int tick, double x, double z) {

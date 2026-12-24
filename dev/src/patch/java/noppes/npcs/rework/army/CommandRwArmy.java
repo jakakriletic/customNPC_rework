@@ -40,6 +40,8 @@ import noppes.npcs.entity.EntityNPCInterface;
  * /rwarmy clusters [army]                                             (view right; M11.2)
  * /rwarmy move &lt;army&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt; [legion|column|ring|swarm|freeforall[:shape]] [speed] [passive|engage]
  * /rwarmy moveflag &lt;army&gt; &lt;flagX&gt; &lt;flagZ&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt; [shape] [speed] [passive|engage] (M11.11d)
+ * /rwarmy route &lt;army&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;yaw|auto&gt; &lt;front|0&gt; [append] [shape] [speed] [passive|engage]
+ *                                                                     (facing and width at the goal, waypoints)
  * /rwarmy stance &lt;army&gt; passive|engage                            (command right; M11.4)
  * /rwarmy stop &lt;army&gt;                                                (command right)
  * /rwarmy status &lt;army&gt;                                              (view right)
@@ -54,7 +56,7 @@ public class CommandRwArmy extends CommandBase {
     public static final double MAX_RANGE = 220;
     private static final List<String> SUBCOMMANDS =
             Arrays.asList("create", "assign", "unassign", "list", "info", "remove", "grant", "revoke", "grants",
-                    "players", "clusters", "move", "moveflag", "stop", "status", "stance");
+                    "players", "clusters", "move", "moveflag", "route", "stop", "status", "stance");
 
     @Override
     public String getName() {
@@ -69,6 +71,7 @@ public class CommandRwArmy extends CommandBase {
                 + " | grants [player] | players [prefix] | clusters [army]"
                 + " | move <army> <x> <y> <z> [legion|column|ring|swarm|freeforall[:shape]] [speed] [passive|engage]"
                 + " | moveflag <army> <flagX> <flagZ> <x> <y> <z> [shape] [speed] [passive|engage]"
+                + " | route <army> <x> <y> <z> <yaw|auto> <front|0> [append] [shape] [speed] [passive|engage]"
                 + " | stance <army> passive|engage | stop <army> | status <army>";
     }
 
@@ -121,6 +124,18 @@ public class CommandRwArmy extends CommandBase {
                     parseCoordinate(origin.getZ(), args[6], false).getResult(),
                     args.length >= 8 ? args[7] : "freeforall", args.length >= 9 ? parseDouble(args[8], 0.5, 6) : 3,
                     args.length == 10 ? args[9] : null).message);
+            return;
+        }
+        if (action.equals("route") && args.length >= 7 && args.length <= 11) {
+            BlockPos origin = sender.getPosition();
+            int k = args.length > 7 && args[7].equalsIgnoreCase("append") ? 8 : 7;
+            reply(sender, ArmyCommandService.submitMove(server, actor, args[1], sender.getEntityWorld().provider.getDimension(),
+                    parseCoordinate(origin.getX(), args[2], false).getResult(),
+                    parseCoordinate(origin.getY(), args[3], false).getResult(),
+                    parseCoordinate(origin.getZ(), args[4], false).getResult(),
+                    args.length > k ? args[k] : "legion", args.length > k + 1 ? parseDouble(args[k + 1], 0.5, 6) : 3,
+                    args.length > k + 2 ? args[k + 2] : null,
+                    args[5].equalsIgnoreCase("auto") ? Double.NaN : parseDouble(args[5]), parseDouble(args[6], 0, 200), k == 8).message);
             return;
         }
         if (action.equals("stop") && args.length == 2) {
@@ -259,7 +274,7 @@ public class CommandRwArmy extends CommandBase {
         String action = args[0].toLowerCase(Locale.ROOT);
         ArmyActor actor = actor(sender);
         if (args.length == 2 && (action.equals("assign") || action.equals("info") || action.equals("remove")
-                || action.equals("clusters") || action.equals("move") || action.equals("stop")
+                || action.equals("clusters") || action.equals("move") || action.equals("route") || action.equals("stop")
                 || action.equals("status") || action.equals("stance"))) {
             return getListOfStringsMatchingLastWord(args, visibleNames(server, actor));
         }

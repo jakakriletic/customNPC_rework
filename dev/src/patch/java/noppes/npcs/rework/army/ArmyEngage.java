@@ -35,9 +35,10 @@ final class ArmyEngage {
         }
     }
 
-    /** The army is not marching and stays in the fight: arrived (or never ordered to move) with stance Engage. */
+    /** The army is not marching and stays in the fight: it stands at (or as near as it got to) its goal, stance Engage. */
     static boolean holdsEngaged(ArmyOrder order) {
-        return order != null && order.stance == ArmyOrder.Stance.ENGAGE && order.state == ArmyOrder.State.ARRIVED;
+        return order != null && order.stance == ArmyOrder.Stance.ENGAGE
+                && (order.state == ArmyOrder.State.ARRIVED || order.state == ArmyOrder.State.BLOCKED);
     }
 
     private static EntityLivingBase nearestEnemy(EntityNPCInterface npc) {
