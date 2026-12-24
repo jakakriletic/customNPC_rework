@@ -181,7 +181,7 @@ its last known position.
 
 `/rwarmy move <army> <x> <y> <z> [legion|column|ring|swarm|freeforall[:shape]] [speed] [passive|engage]` moves loaded ground members in
 the sender's dimension (relative `~` coordinates work; speed 3, range 0.5–6).
-**Since 13. 12. 2026 nobody waits:** every shape walks like `freeforall` (below), at once and without companies,
+**Nobody waits and nobody walks in a file** (since 24. 12. 2026, M11.12): every shape walks as described below
 and takes its shape (legion, column, ring; swarm = legion) only at the goal. Members that join the order after
 the formation has begun to stand get new rows behind it (a ring: an outer ring); those already standing do
 not move. An order saved earlier with companies resumes this way.
@@ -190,24 +190,34 @@ The move resumes after a restart when members load. `/rwarmy moveflag <army> <fl
 into a new army `<army>-2` (then `-3`, ...) with the same owner and selected grants, and only that army moves; the
 rest keeps its order. The map does the same when you select single flags. `/rwarmy stop <army>` cancels it;
 `/rwarmy status <army>` needs `view` and reports WAITING/JOINING/MOVING/ARRIVED/BLOCKED/CANCELLED.
-No complete route or a timeout means BLOCKED; issue a new move to retry. Formations must be enabled
+`/rwarmy route <army> <x> <y> <z> <yaw|auto> <front|0> [append] [shape] [speed] [passive|engage]` also sets the
+direction the formation faces at the goal and the width of its front in blocks (0 = automatic); with `append` it adds the
+point behind the present march (up to 16), and the army walks through the points without stopping. A new move turns an army that is on the march without stopping it. BLOCKED means that nobody could get
+there; issue a new move to retry. Formations must be enabled
 (do not set `-Drwformation=off`). Scripts: `ArmyApi.move(army, dimension, x, y, z, shape, speed)`
 returns a boolean, as does `stop(army)`; `status(army)` returns text.
 
-`freeforall` (M11.11; also `freeforall:column`, `freeforall:ring`, default legion at the goal) does not wait:
-there are no companies and no join phase. One route is searched per leg as before, but every member walks it
-at its own pace on its own lane (the route shifted sideways by where it stood, up to 32 blocks), so the army keeps
-its width instead of a column; where a lane is blocked the member takes the shared route and fans out again after it. A member pushed aside walks back onto it, one that starts away from it or gets stuck runs its own
-search (bounded like a leg, sideways on repeated failures). A member that still cannot get through is reported
-blocked and never holds the others. Each member has its own slot in the chosen shape around the goal. The army
-is ARRIVED when every loaded member holds its slot or has stayed blocked for 30 s (BLOCKED if nobody arrived);
-`status` shows arrived/moving/blocked/fighting counts. A member that joins or leaves does not restart the others.
-The map and the staff offer it as **Free for all**, the default on both (in single player too). Legion, column,
-ring and swarm walk the same way since 13. 12. 2026; the choice only sets the shape at the goal.
+How an army walks (M11.12): the server works out once, for the whole army, how far every place around it is from the goal,
+and keeps extending that as terrain loads. Every member reads its own way from it:
 
-`swarm` follows the shared route immediately with stable scattered offsets instead of forming rows.
+- on open ground each member walks its own straight line to its own place in the formation, so the army keeps its width
+  and turns into the formation on the way, without crossing;
+- where the ground does not allow that, members spread over several ways side by side (around a hill on both sides, through
+  a forest between different trees, over the whole width of a gap) and return to their own line behind it;
+- members steer around each other instead of pushing, slow down at tight corners and edges, and the last ones hurry a
+  little. All walk at the ordered speed whatever their own walking speed is; speed 1 is a walking player, 3 a fast run;
+- who falls into a pit climbs out, who is locked in is counted as blocked and does not keep the army on the march;
+- there is no distance limit; the army loads its own chunks (`RwArmyMaxMarches`) and goes on after a restart;
+- riders walk with their horses, which need wider passages.
+
+With `engage` the march is an attack move: members go for enemies within 22 blocks, spread over them instead of all
+taking the nearest, and march on when it is over. Who cannot get to his enemy (a cliff or a wall in between) leaves him
+after 4 seconds and marches on. With `passive` they ignore enemies until they arrive. The army is ARRIVED when every
+loaded member stands in its place or is blocked; `status` shows arrived/moving/blocked/fighting counts. A member that
+joins or leaves does not restart the others. `freeforall[:column|ring]` is the same as the plain shape.
+
 `passive` rejects attack and revenge targets during an active march or join. `engage` lets a member
-fight, then return to its company destination; a living fighter prevents the company from completing.
+fight, then go on to its place; the army has not arrived while somebody fights.
 Omitting the stance keeps the previous stance (initially `engage`). `/rwarmy stance <army> passive|engage`
 changes it for an existing order and rebuilds active companies. Both `move` and `stance` need current
 `command` rights. Passive ends at arrival, BLOCKED or stop; it does not change factions or invulnerability.

@@ -10,7 +10,11 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $run = Join-Path $root 'dev/run-qa'
 $mods = Join-Path $run 'mods'
-$xaeroProject = [IO.Path]::GetFullPath((Join-Path $root '../advantura_estetika_mod/xaero-winter-storm'))
+# Tudi iz delovne kopije git v podmapi: isci mapo zemljevida navzgor.
+$above = $root
+while ($above -and -not (Test-Path -LiteralPath (Join-Path $above 'advantura_estetika_mod/xaero-winter-storm'))) { $above = Split-Path -Parent $above }
+if (-not $above) { throw 'Ni mape advantura_estetika_mod/xaero-winter-storm' }
+$xaeroProject = Join-Path $above 'advantura_estetika_mod/xaero-winter-storm'
 New-Item -ItemType Directory -Force $mods, (Join-Path $run 'qa') | Out-Null
 Remove-Item Env:NoDefaultCurrentDirectoryInExePath -ErrorAction SilentlyContinue
 

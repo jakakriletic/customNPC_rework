@@ -39,6 +39,9 @@ v okno LWJGL ne deluje.
 | `!dump` | izpiše oznake vojsk, kot jih vidi zemljevid |
 | `!select ime\|all\|none` | izbere vojsko (kot klik na kartico) |
 | `!order x z` | ukaz pohoda izbranim, kot desni klik na zemljevidu v točki x z |
+| `!rmb x z [x2 z2]` | pravi desni klik na zemljevidu; z drugo točko poteg fronte (pritisk v prvi, spust v drugi) |
+| `!line x z x2 z2`, `!next x z` | ukaz s potegnjeno fronto; še ena točka poti za sedanjim pohodom |
+| `!aim x z`, `!aim off` | drži desni gumb od x z do kurzorja (predogled postroja) brez ukaza |
 | `!zoom f` | povečava zemljevida (piksli na blok), npr. `0.35` |
 | `!button Napis` | pritisne prvi viden gumb odprtega zaslona, katerega napis se začne z besedilom (npr. GUI palice po `!use`) |
 | `!type besedilo` | vpiše besedilo v prvo besedilno polje odprtega zaslona |

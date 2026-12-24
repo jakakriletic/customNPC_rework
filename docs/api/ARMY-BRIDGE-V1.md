@@ -40,6 +40,31 @@ Method visible = service.getMethod("armiesVisibleTo",
 List<?> markers = (List<?>) visible.invoke(null, server, sender.getUniqueID(), dimension);
 ```
 
+### Optional additions (look each up on its own; when absent, do without)
+
+```java
+// M11.11d: one flag of an army; its members are split off when they are not the whole army
+Reply submitFlagMoveOrder(MinecraftServer server, UUID player, String army, int dimension, double flagX, double flagZ,
+    double x, double y, double z, String shape, double speed, String stance)
+// 24. 12. 2026: facing, front and points one after another
+Reply submitRouteOrder(MinecraftServer server, UUID player, String army, int dimension, double flagX, double flagZ,
+    double x, double y, double z, String shape, double speed, String stance, double yaw, double front, boolean append)
+Map<String, int[]> soldiersVisibleTo(MinecraftServer server, UUID player, int dimension,
+    double x, double z, double reach, int max)
+Map<String, double[]> routesVisibleTo(MinecraftServer server, UUID player, int dimension)
+```
+
+- `submitRouteOrder`: `flagX`/`flagZ` NaN = the whole army. `yaw` is the Minecraft yaw the formation faces at the goal,
+  NaN = the way it comes. `front` is its width in blocks, 0 = automatic. `append=true` adds the point behind the present
+  march (at most 17 points, walked through without a stop); without a march it is an ordinary move. An army on the march
+  takes a new order without stopping. The formation is what the army takes at the goal; every member walks there his own way.
+- `soldiersVisibleTo`: loaded living members of visible armies within a square of `reach` blocks; by army name four ints
+  per soldier: entity id, x and z in tenths of a block, 0 stands / 1 walks / 2 fights. Ask a few times a second at most and
+  only for the part of the map on the screen.
+- `routesVisibleTo`: armies on the march that the player may command: yaw at the goal (NaN = none ordered), then x, z of
+  every point still ahead.
+- `ArmyMapMarker.getFightingCount()` and `getRecentLosses()` (int; main marker) are optional getters.
+
 ## Authority, scheduling and transport
 
 - Call on the **server thread**, after scheduling the authenticated connection's
@@ -82,7 +107,7 @@ orders or permission changes. Refresh before acting; the server rechecks authori
 | `getOmittedClusters()`, `getOmittedMembers()` | `int` | Army-wide counts outside the existing 16-cluster cap |
 | `getLastSeen()` | `long` | Overworld world time of the saved main position; -1 means unknown |
 | `getOrderState()` | `String` | `NONE`, `WAITING`, `JOINING`, `MOVING`, `ARRIVED`, `BLOCKED`, `CANCELLED` |
-| `getOrderMode()` | `String` | Empty without an order, otherwise `FORMATION` or `SWARM` |
+| `getOrderMode()` | `String` | Empty without an order, otherwise `FORMATION`, `SWARM` or `FREEFORALL` (every new order) |
 | `getOrderShape()` | `String` | Empty without an order, otherwise `LEGIJA`, `KOLONA`, `OBRAMBA` |
 | `getOrderEngagement()` | `String` | Empty without an order, otherwise `PASSIVE` or `ENGAGE` |
 
@@ -134,6 +159,6 @@ M11.7a acceptance is the reflection unit contract plus build/package, per M11.0 
 It covers off/no-world refusal, copied marker values, dimension/last-position handling,
 rights-filtered snapshots and exact reflective discovery. It does not prove a live
 external bridge, production reobfuscation at that boundary, or new movement behavior.
-Those belong to M11.7b and its reported limits. March distance remains one path within
-`NpcNavRange` (M11.5 deferred); restart resume may block (M11.6). `RwArmies` stays 0 by
+Those belong to M11.7b and its reported limits. Since 24. 12. 2026 a march has no distance limit and goes on after a
+restart (docs/03-FAZE.md M11.12). `RwArmies` stays 0 by
 default; cost is measured in M11.10.

@@ -908,9 +908,12 @@ public final class ArmyCommandService {
         return snapshot;
     }
 
-    /** QA 21: in a fight now: attacking, or its attack or revenge target still lives. */
+    /**
+     * QA 21: in a fight now: attacking, or its attack or revenge target still lives. Not who only has an enemy in mind
+     * while he marches on, or has left alone somebody he cannot get to.
+     */
     static boolean fighting(EntityNPCInterface npc) {
-        return npc.isEntityAlive() && (npc.isAttacking()
+        return npc.isEntityAlive() && !npc.rwMarching && !ArmyEngage.apart(npc) && (npc.isAttacking()
                 || npc.getAttackTarget() != null && npc.getAttackTarget().isEntityAlive()
                 || npc.getRevengeTarget() != null && npc.getRevengeTarget().isEntityAlive());
     }

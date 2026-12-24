@@ -614,7 +614,7 @@ public final class ArmyFreeMarch {
             ticking++;
             ensureTask(m);
             boolean was = m.busy;
-            m.busy = busy(npc);
+            if ((ticks + m.body.id) % 5 == 0 || was && !hasEnemy(npc)) { m.busy = busy(npc); }
             m.body.wide = mount(npc) != null;
             boolean control = m.controls();
             npc.stepHeight = control ? 1.0f : m.step;
@@ -1005,9 +1005,12 @@ public final class ArmyFreeMarch {
     }
 
     private boolean busy(EntityNPCInterface npc) {
-        return npc.isRiding() && !ArmyMarches.rides(npc) || order.stance == ArmyOrder.Stance.ENGAGE && (npc.isAttacking()
-                || npc.getAttackTarget() != null && npc.getAttackTarget().isEntityAlive()
-                || npc.getRevengeTarget() != null && npc.getRevengeTarget().isEntityAlive());
+        return npc.isRiding() && !ArmyMarches.rides(npc) || order.stance == ArmyOrder.Stance.ENGAGE && ArmyEngage.fights(npc);
+    }
+
+    private static boolean hasEnemy(EntityNPCInterface npc) {
+        return npc.getAttackTarget() != null && npc.getAttackTarget().isEntityAlive()
+                || npc.getRevengeTarget() != null && npc.getRevengeTarget().isEntityAlive();
     }
 
     private void ensureTask(Member m) {
