@@ -31,6 +31,18 @@ public final class ArmyClient {
     public static Set<UUID> commandable(){
         Set<UUID> out=new LinkedHashSet<>();for(ArmyMarker m:markers)if(m.commandable)out.add(flagId(m));return out;
     }
+    /** The same without armies whose last men have fallen: for selecting many at once. */
+    public static Set<UUID> living(){
+        Set<UUID> out=commandable();
+        for(Iterator<UUID> it=out.iterator();it.hasNext();)if("destroyed".equals(flags.get(it.next()).kind))it.remove();
+        return out;
+    }
+    /** Selected armies that a march is for: a destroyed one among others takes no place in the line. */
+    public static List<String> marching(){
+        List<String> all=names(),out=new ArrayList<>();
+        for(String name:all)for(ArmyMarker m:markers)if(m.name.equalsIgnoreCase(name) && !"destroyed".equals(m.kind)){out.add(name);break;}
+        return out.isEmpty()?all:out;
+    }
     /** Every commandable flag of the same army. */
     public static Set<UUID> armyFlags(String name){
         Set<UUID> out=new LinkedHashSet<>();
@@ -55,10 +67,19 @@ public final class ArmyClient {
         return true;
     }
     public static void update(List<ArmyMarker> values){
-        markers=Collections.unmodifiableList(new ArrayList<>(values));received=System.currentTimeMillis();
-        flags=track(flags,markers);
+        long now=System.currentTimeMillis();
+        Map<UUID,double[]> was=new HashMap<>();
+        for(Map.Entry<UUID,ArmyMarker> e:flags.entrySet())was.put(e.getKey(),new double[]{atX(e.getValue(),now),atZ(e.getValue(),now)});
+        markers=Collections.unmodifiableList(new ArrayList<>(values));received=now;
+        flags=track(flags,markers);from.clear();
+        for(Map.Entry<UUID,ArmyMarker> e:flags.entrySet()){double[] p=was.get(e.getKey());if(p!=null)from.put(e.getValue(),p);}
         selection.retain(commandable());
     }
+    /** Where the flag was drawn when the last answer came: it glides from there to its new place within a second. */
+    private static final Map<ArmyMarker,double[]> from=new IdentityHashMap<>();
+    public static double atX(ArmyMarker m,long now){double[] f=from.get(m);return f==null?m.x:f[0]+(m.x-f[0])*part(now);}
+    public static double atZ(ArmyMarker m,long now){double[] f=from.get(m);return f==null?m.z:f[1]+(m.z-f[1])*part(now);}
+    private static double part(long now){return Math.max(0,Math.min(1,(now-received)/1050.0));}
     /** Greedy nearest matching: same army first, then an army split off from it ({@code name-N}). */
     static Map<UUID,ArmyMarker> track(Map<UUID,ArmyMarker> old,List<ArmyMarker> now){
         List<Object[]> pairs=new ArrayList<>();
@@ -80,5 +101,5 @@ public final class ArmyClient {
         return out;
     }
     public static boolean available(){return !markers.isEmpty() && System.currentTimeMillis()-received<5500;}
-    public static void clear(){markers=Collections.emptyList();selection=new SelectionModel(16);flags=new LinkedHashMap<>();received=0;}
+    public static void clear(){markers=Collections.emptyList();selection=new SelectionModel(16);flags=new LinkedHashMap<>();from.clear();received=0;ArmyField.clear();}
 }

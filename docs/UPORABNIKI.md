@@ -829,6 +829,10 @@ Not proven, so not claimed:
   company of 8 per army on a short route: shallow water and a two-block throat arrive; a wide gap blocks without a
   fall; two deaths and a departure during a march leave five who arrive and hold; a world reload resumes the saved
   order. With companies, one member closed in stops the whole army as BLOCKED even when the other seven are at the goal.
+  **[M11.12](meritve/2026-12-24-M11.12-lastni-vektorji.md) (24. 12. 2026) replaces companies, legs and lanes; the limits about
+  them above and below are history.** What stays: in rocks or dense forest the formation at the goal is uneven (everybody takes
+  the nearest safe ground), lines meet in a narrow gap, an enemy on a ledge without a way up can only be shot, flying and
+  water NPCs do not march. The live map was checked in a real client with two armies of 200.
   [M11.11 `freeforall`](meritve/2026-11-11-M11.11-freeforall.md) removes that dependency: 199 scattered members crossed
   a wall with one 3-wide gap, a stepped hill, pillars and a pond to their own legion slots after a restart, while the
   walled-in member alone was reported blocked. Dev dedicated without a client, flat world with a built course and forced

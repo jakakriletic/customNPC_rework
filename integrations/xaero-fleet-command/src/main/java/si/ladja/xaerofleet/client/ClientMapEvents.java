@@ -14,6 +14,7 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import si.ladja.xaerofleet.XaeroFleetCommandMod;
 import si.ladja.xaerofleet.client.xaero.MapViewTransform;
+import si.ladja.xaerofleet.diorama.DioramaMap;
 import si.ladja.xaerofleet.network.CancelOrderPacket;
 import si.ladja.xaerofleet.network.CaptainView;
 import si.ladja.xaerofleet.network.EngagementOrderPacket;
@@ -127,6 +128,7 @@ public final class ClientMapEvents {
     private boolean tookSwitchPress;
     /** Where the switch was last drawn; null before the first frame. */
     private MapModeSwitch modeSwitch;
+    private static MapModeSwitch shownSwitch;
 
     private UUID lastClickId;
     private long lastClickAt;
@@ -245,7 +247,7 @@ public final class ClientMapEvents {
         double mouseY = mouseRealY / gs;
 
         if (!XaeroFleetCommandMod.serverSupportsFleet()) {
-            modeSwitch = null;
+            modeSwitch = shownSwitch = null;
             return;
         }
         if (!MapMode.isShipMap()) {
@@ -302,7 +304,7 @@ public final class ClientMapEvents {
             double[] target = ClientCaptainStore.orderTarget(marker.captain.captainId);
             if (target == null) continue;
             double tx = view.realX(target[0]) / gs;
-            double ty = view.realY(target[1]) / gs;
+            double ty = view.realY(DioramaMap.groundV(target[0], target[1])) / gs;
             int colour = engaging(marker.captain) ? ATTACK_COLOUR
                     : CaptainIcon.accent(marker.captain.faction);
             MapDraw.line(marker.x, marker.y, tx, ty, 1.5F,
@@ -331,7 +333,7 @@ public final class ClientMapEvents {
                 continue;
             }
             double px = view.realX(ping.x) / gs;
-            double py = view.realY(ping.z) / gs;
+            double py = view.realY(DioramaMap.groundV(ping.x, ping.z)) / gs;
             MapDraw.ring(px, py, 3 + 14 * t, 2F, MapDraw.withAlpha(ping.colour, 1F - t));
             MapDraw.ring(px, py, 2 + 7 * t, 1.5F, MapDraw.withAlpha(ping.colour, (1F - t) * 0.6F));
         }
@@ -582,6 +584,11 @@ public final class ClientMapEvents {
         }
     }
 
+    /** Right edge of the map switch in GUI pixels, -1 while it is not shown. */
+    public static int switchRight() {
+        return shownSwitch == null ? -1 : shownSwitch.right();
+    }
+
     /** The two-part switch at the top: World map | Ship's map, and its key. */
     private void drawModeSwitch(Minecraft mc, GuiMap map, double mouseX, double mouseY) {
         FontRenderer font = mc.fontRenderer;
@@ -594,7 +601,7 @@ public final class ClientMapEvents {
                     font.getStringWidth(MapModeSwitch.STORM_LABEL), font.getStringWidth(MapModeSwitch.ARMY_LABEL),
                     map.width >= 550 ? PANEL_RIGHT + 8 : 4);
         }
-        modeSwitch = sw;
+        modeSwitch = shownSwitch = sw;
         boolean ship = MapMode.isShipMap();
         int hover = sw.at(mouseX, mouseY);
         MapDraw.rect(sw.left(), MapModeSwitch.TOP, sw.right(), sw.bottom(), PANEL);
@@ -734,7 +741,8 @@ public final class ClientMapEvents {
         if (button == 1 && down) {
             SelectionModel selection = ClientCaptainStore.selection();
             if (selection.isEmpty() || overPanel(guiX, guiY)) return;
-            order(view, view.worldXAtPixel(realX), view.worldZAtPixel(realY));
+            order(view, view.worldXAtPixel(realX),
+                    DioramaMap.pick(view.worldXAtPixel(realX), view.worldZAtPixel(realY)));
             tookRightPress = true;
             event.setCanceled(true);
             return;

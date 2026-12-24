@@ -30,11 +30,7 @@ import java.util.Map;
 )
 public final class XaeroFleetCommandMod {
     public static final String MOD_ID = "xaerofleetcommand";
-    public static final String VERSION = "0.6.2-armies";
-    /** Free for all without single-flag moves (v0.1.10-v0.1.12). */
-    public static final String ARMIES_V1 = "0.6.1-armies";
-    /** Armies without the free-for-all shape; a new client still commands armies on such a server. */
-    public static final String ARMIES_V0 = "0.6.0-armies";
+    public static final String VERSION = "0.6.3-armies";
     public static final Logger LOG = LogManager.getLogger(MOD_ID);
 
     /** Whether the server this client is connected to runs the same version of this mod. */
@@ -42,6 +38,7 @@ public final class XaeroFleetCommandMod {
     private static volatile boolean serverSupportsWinter;
     private static volatile boolean serverSupportsArmies;
     private static volatile boolean serverSupportsFreeForAll;
+    private static volatile boolean serverSupportsRoutes;
     private static volatile boolean serverSupportsFlags;
 
     /**
@@ -57,9 +54,11 @@ public final class XaeroFleetCommandMod {
     public boolean acceptRemote(Map<String, String> remoteMods, Side remoteSide) {
         if (remoteSide == Side.SERVER) {
             String remote = remoteMods.get(MOD_ID);
-            serverSupportsFlags = VERSION.equals(remote);
-            serverSupportsFreeForAll = serverSupportsFlags || ARMIES_V1.equals(remote);
-            serverSupportsArmies = serverSupportsFreeForAll || ARMIES_V0.equals(remote);
+            int armies = armiesLevel(remote);
+            serverSupportsRoutes = armies >= 3;
+            serverSupportsFlags = armies >= 2;
+            serverSupportsFreeForAll = armies >= 1;
+            serverSupportsArmies = armies >= 0;
             serverSupportsWinter = serverSupportsArmies || "0.5.0-winter".equals(remote);
             serverSupportsFleet = serverSupportsWinter || "0.4.0-milestone".equals(remote);
             if (!serverSupportsFleet) {
@@ -70,6 +69,16 @@ public final class XaeroFleetCommandMod {
         return true;
     }
 
+    /**
+     * What a server of wire version {@code 0.6.N-armies} can do with armies: N, or -1 for none. 0: whole armies,
+     * 1: free for all, 2: single flags (v0.1.13), 3: facing, front, points and soldiers (v0.1.17). A newer server
+     * keeps all of it, so an older client goes on commanding there.
+     */
+    static int armiesLevel(String remote) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("0\\.6\\.(\\d{1,4})-armies").matcher(remote == null ? "" : remote);
+        return m.matches() ? Integer.parseInt(m.group(1)) : -1;
+    }
+
     public static boolean serverSupportsFleet() {
         return serverSupportsFleet;
     }
@@ -78,6 +87,7 @@ public final class XaeroFleetCommandMod {
     public static boolean serverSupportsArmies() { return serverSupportsArmies; }
     public static boolean serverSupportsFreeForAll() { return serverSupportsFreeForAll; }
     public static boolean serverSupportsFlags() { return serverSupportsFlags; }
+    public static boolean serverSupportsRoutes() { return serverSupportsRoutes; }
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
@@ -92,6 +102,9 @@ public final class XaeroFleetCommandMod {
             si.ladja.xaerofleet.client.MapMode.useFile(new java.io.File(
                     event.getModConfigurationDirectory(), si.ladja.xaerofleet.client.MapMode.FILE_NAME));
             MinecraftForge.EVENT_BUS.register(new ClientMapEvents());
+            si.ladja.xaerofleet.diorama.DioramaSettings.useFile(new java.io.File(
+                    event.getModConfigurationDirectory(), si.ladja.xaerofleet.diorama.DioramaSettings.FILE_NAME));
+            MinecraftForge.EVENT_BUS.register(new si.ladja.xaerofleet.diorama.DioramaLayer());
             MinecraftForge.EVENT_BUS.register(new si.ladja.xaerofleet.client.StormMapLayer());
             MinecraftForge.EVENT_BUS.register(new si.ladja.xaerofleet.client.ArmyMapLayer());
         }

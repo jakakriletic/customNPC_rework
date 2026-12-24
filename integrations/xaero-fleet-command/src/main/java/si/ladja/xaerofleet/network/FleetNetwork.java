@@ -28,5 +28,9 @@ public final class FleetNetwork {
         CHANNEL.registerMessage(ArmyFeedback.Handler.class, ArmyFeedback.class, 13, Side.CLIENT);
         // 0.6.2-armies: single-flag moves; sent only to a server that announced this version.
         CHANNEL.registerMessage(ArmyFlagAction.Handler.class, ArmyFlagAction.class, 14, Side.SERVER);
+        // 0.6.3-armies: a place, facing and front for every army, points one after another, single soldiers.
+        CHANNEL.registerMessage(ArmyRouteAction.Handler.class, ArmyRouteAction.class, 15, Side.SERVER);
+        CHANNEL.registerMessage(ArmyLiveRequest.Handler.class, ArmyLiveRequest.class, 16, Side.SERVER);
+        CHANNEL.registerMessage(ArmyLive.Handler.class, ArmyLive.class, 17, Side.CLIENT);
     }
 }

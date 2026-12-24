@@ -38,9 +38,12 @@ public final class ArmyGround {
         if(world.getChunkProvider().provideChunk(x>>4,z>>4)==null)return null;
         int y=Math.min(253,world.getHeight(column).getY()-1);
         if(y<1)return null;
-        // Topmost non-air surface only: do not silently route beneath water, roofs or lava.
+        // Topmost surface: do not silently route beneath water, roofs or lava. v0.1.17: the crown of a tree is no
+        // surface, a click into a forest means the ground under it.
         BlockPos floor=new BlockPos(x,y,z);
         IBlockState ground=world.getBlockState(floor);
+        while(floor.getY()>1 && (ground.getMaterial()==net.minecraft.block.material.Material.AIR || ground.getBlock().isLeaves(ground,world,floor)
+                || ground.getBlock().isWood(world,floor))){floor=floor.down();ground=world.getBlockState(floor);}
         if(!ground.isTopSolid() || ground.getMaterial().isLiquid() || ground.getBlock()==Blocks.MAGMA
                 || ground.getBlock()==Blocks.CACTUS)return null;
         BlockPos feet=floor.up();
@@ -49,7 +52,9 @@ public final class ArmyGround {
     }
     private static boolean clear(WorldServer w,BlockPos p) {
         IBlockState s=w.getBlockState(p);
-        return s.getCollisionBoundingBox(w,p)==null && !s.getMaterial().isLiquid()
+        // Snow on the ground and carpets are walked over (a box, but a low one).
+        net.minecraft.util.math.AxisAlignedBB box=s.getCollisionBoundingBox(w,p);
+        return (box==null || box.maxY<=0.5) && !s.getMaterial().isLiquid()
                 && s.getBlock()!=Blocks.FIRE && s.getBlock()!=Blocks.CACTUS;
     }
 }

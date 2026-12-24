@@ -42,6 +42,24 @@ public class CnpcArmyBridgeTest {
         assertTrue(bridge.cancel(null,player,"North").accepted);assertEquals(player,captured);captured=null;
         assertTrue(bridge.engagement(null,player,"North","engage").accepted);assertEquals(player,captured);
     }
+    public static class RouteService extends Service {
+        static String last;
+        public static Reply submitRouteOrder(MinecraftServer s,UUID p,String n,int d,double fx,double fz,double x,double y,double z,String shape,double speed,String stance,double yaw,double front,boolean append){
+            captured=p;last=n+" "+x+","+z+" "+shape+" yaw="+yaw+" front="+front+" append="+append;return new Reply();}
+        public static Map<String,int[]> soldiersVisibleTo(MinecraftServer s,UUID p,int d,double x,double z,double reach,int max){captured=p;return Collections.singletonMap("North",new int[]{1,2,3,0});}
+        public static Map<String,double[]> routesVisibleTo(MinecraftServer s,UUID p,int d){captured=p;return Collections.singletonMap("North",new double[]{90,1,2});}
+    }
+    @Test public void routesAndSoldiersAreOptionalAdditions(){
+        UUID player=UUID.randomUUID();
+        CnpcArmyBridge old=CnpcArmyBridge.discover(Service.class);assertFalse(old.supportsRoutes());
+        assertTrue("an old provider still gets the plain move",old.route(null,player,"North",0,Double.NaN,Double.NaN,1,64,2,"legion",1,"engage",90,20,false).accepted);
+        assertFalse(old.route(null,player,"North",0,Double.NaN,Double.NaN,1,64,2,"legion",1,"engage",90,20,true).accepted);
+        assertTrue(old.soldiers(null,player,0,0,0,64,100).isEmpty());assertTrue(old.routes(null,player,0).isEmpty());
+        CnpcArmyBridge now=CnpcArmyBridge.discover(RouteService.class);assertTrue(now.supportsRoutes());captured=null;
+        assertTrue(now.route(null,player,"North",0,Double.NaN,Double.NaN,1,64,2,"column",1,"engage",90,20,true).accepted);
+        assertEquals(player,captured);assertEquals("North 1.0,2.0 column yaw=90.0 front=20.0 append=true",RouteService.last);
+        assertEquals(1,now.soldiers(null,player,0,0,0,64,100).size());assertEquals(90,now.routes(null,player,0).get("North")[0],0);
+    }
     @Test public void absentAndUnsupportedContractsFailClosed(){
         assertFalse(CnpcArmyBridge.discover(String.class).isAvailable());assertFalse(CnpcArmyBridge.discover(WrongVersion.class).isAvailable());
         assertTrue(CnpcArmyBridge.discover(String.class).markers(null,null,0).isEmpty());

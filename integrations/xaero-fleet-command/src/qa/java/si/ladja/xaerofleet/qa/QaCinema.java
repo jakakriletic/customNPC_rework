@@ -39,8 +39,12 @@ final class QaCinema {
     private static double trackX = Double.NaN, trackZ, trackDir;
     private static long clientTicks;
 
+    /** Key bindings held down by !key ... down, pressed again every client tick (the game would release them). */
+    private static final java.util.Set<net.minecraft.client.settings.KeyBinding> held = new java.util.HashSet<>();
+
     static void tick() {
         clientTicks++;
+        for (net.minecraft.client.settings.KeyBinding k : held) { net.minecraft.client.settings.KeyBinding.setKeyBindState(k.getKeyCode(), true); }
         // Army markers come only while the map is open: ask for them every second while the camera follows armies.
         if ((lookArmy != null || kind == Kind.TRACK) && clientTicks % 20 == 0 && Minecraft.getMinecraft().player != null) {
             si.ladja.xaerofleet.network.FleetNetwork.CHANNEL.sendToServer(new si.ladja.xaerofleet.network.ArmyRequest());
@@ -94,6 +98,8 @@ final class QaCinema {
                 mc.gameSettings.renderDistanceChunks = Integer.parseInt(a[0]);
                 mc.renderGlobal.setDisplayListEntitiesDirty();
                 return "OK render " + a[0];
+            case "!key": return key(a[0], a.length > 1 ? a[1] : "tap");
+            case "!click": return click(Integer.parseInt(a[0]), Integer.parseInt(a[1]), a.length > 2 ? Integer.parseInt(a[2]) : 0);
             case "!camstop": kind = Kind.HOLD; return "OK camstop";
             case "!hud": mc.gameSettings.hideGUI = a.length > 0 && a[0].equals("0"); return "OK hud " + arg;
             case "!rec":
@@ -310,5 +316,41 @@ final class QaCinema {
         byte[] f = new byte[recW * recH * 4];
         pixels.get(f);
         if (frames.offer(f)) { written++; } else { dropped++; }
+    }
+
+    /** !key sneak|attack|use|jump|sprint|forward|back|left|right down|up|tap: hold, release or press once. */
+    private static String key(String name, String how) {
+        net.minecraft.client.settings.GameSettings g = Minecraft.getMinecraft().gameSettings;
+        net.minecraft.client.settings.KeyBinding k;
+        switch (name) {
+            case "sneak": k = g.keyBindSneak; break;
+            case "attack": k = g.keyBindAttack; break;
+            case "use": k = g.keyBindUseItem; break;
+            case "jump": k = g.keyBindJump; break;
+            case "sprint": k = g.keyBindSprint; break;
+            case "forward": k = g.keyBindForward; break;
+            case "back": k = g.keyBindBack; break;
+            case "left": k = g.keyBindLeft; break;
+            case "right": k = g.keyBindRight; break;
+            default: return "ERR key " + name;
+        }
+        if (how.equals("down")) { held.add(k); net.minecraft.client.settings.KeyBinding.setKeyBindState(k.getKeyCode(), true); net.minecraft.client.settings.KeyBinding.onTick(k.getKeyCode()); }
+        else if (how.equals("up")) { held.remove(k); net.minecraft.client.settings.KeyBinding.setKeyBindState(k.getKeyCode(), false); }
+        else { net.minecraft.client.settings.KeyBinding.onTick(k.getKeyCode()); }
+        return "OK key " + name + " " + how;
+    }
+
+    /** !click x y [button]: a click in the open screen at GUI coordinates (scaled, as !dump and screenshots/2). */
+    private static String click(int x, int y, int button) {
+        net.minecraft.client.gui.GuiScreen s = Minecraft.getMinecraft().currentScreen;
+        if (s == null) { return "ERR click no screen"; }
+        try {
+            java.lang.reflect.Method down = net.minecraft.client.gui.GuiScreen.class.getDeclaredMethod("mouseClicked", int.class, int.class, int.class);
+            java.lang.reflect.Method up = net.minecraft.client.gui.GuiScreen.class.getDeclaredMethod("mouseReleased", int.class, int.class, int.class);
+            down.setAccessible(true); up.setAccessible(true);
+            down.invoke(s, x, y, button);
+            if (Minecraft.getMinecraft().currentScreen == s) { up.invoke(s, x, y, button); }
+            return "OK click " + x + "," + y + " " + s.getClass().getSimpleName();
+        } catch (ReflectiveOperationException e) { return "ERR click " + e; }
     }
 }

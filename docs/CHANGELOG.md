@@ -2,6 +2,14 @@
 
 ## v2 development
 
+- M11.12: every soldier of an army walks a way of his own. The army no longer follows one route or waits for anybody: the
+  server works out the distance to the goal for the whole area once, and every member reads his own direction from it, spreads
+  over several ways, steers around the others and takes his place in the formation. In a real forest 60 of 60 arrive in 50 s
+  (before: 37 in 90 s), over 602 blocks of natural terrain 60 of 60 (before: none). New: attack move with `engage`, march
+  through points, direction and width of the front (`/rwarmy route`), climbing out of pits, riders. The Xaero bridge v0.1.17
+  draws the front with a right drag, previews every place, and shows every soldier as a dot.
+  [Measurements and limits](meritve/2026-12-24-M11.12-lastni-vektorji.md).
+
 - M18: a faster server tick with the same NPC behaviour, on by default. Path following shares what blocks are
   between NPCs until a block changes (`RwPathFollowCache`), the search for neighbours in a crowd tests boxes
   stored side by side (`RwCrowdIndex`), synched entity values are read by number (`RwEntityTable`), and chunks

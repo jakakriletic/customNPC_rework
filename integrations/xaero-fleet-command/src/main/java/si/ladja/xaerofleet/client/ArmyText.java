@@ -92,7 +92,7 @@ public final class ArmyText {
         switch(s==null?"":s.toUpperCase(Locale.ROOT)){
             case "LEGIJA": case "LEGION": return "Legion";
             case "KOLONA": case "COLUMN": return "Column";
-            case "OBROC": case "RING": return "Ring";
+            case "OBROC": case "OBRAMBA": case "RING": return "Ring";
             case "ROJ": case "SWARM": return "Swarm";
             case "FREEFORALL": return "Free for all";
             default: return s==null || s.isEmpty() || s.equalsIgnoreCase("none")?"-":s.substring(0,1).toUpperCase(Locale.ROOT)+s.substring(1).toLowerCase(Locale.ROOT);

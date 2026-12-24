@@ -1,10 +1,35 @@
-# Armies on Xaero's World Map — v0.1.14
+# Armies on Xaero's World Map — v0.1.17
 
-Install the same `xaerofleetcommand-1.12.2-v0.1.14.jar` on client and server.
+Install the same `xaerofleetcommand-1.12.2-v0.1.17.jar` on client and server.
+
+v0.1.17 (24. 12. 2026) is made for the march in which every soldier walks his own way (CNPC M11.12):
+
+- **Hold the right button and drag** to draw the front: the army stands along the line, facing away from you when you draw
+  from left to right, as in Total War. While you hold it, the map shows the place of every soldier. Several selected
+  armies share the line, each next to where it stands now. A plain right click moves as before.
+- **Shift + right click** adds a point to the march (up to 16); the army walks through the points without stopping.
+  Numbers mark them on the map, the arrow at the last one is the direction the army will face.
+- **Every soldier is a dot** in the colour of his army from 1.2 pixels per block on, moving smoothly; the rim of a fighting
+  one flashes. The flags glide with them.
+- The panel shows the distance and the time left, men lost and who fights. Short messages with a sound tell that an
+  army has arrived, is in combat or was destroyed.
+- Three formations are left: Legion, Column, Ring (all walk without waiting). A new order turns a marching army at once.
+- Right click works on snow, on carpets and in dense forests (the ground under the crown is taken).
+
+Old CNPC servers without these methods and old bridge versions still take plain moves (wire `0.6.3-armies` adds routes,
+dots and fronts; `0.6.2-armies` single flags).
+
+v0.1.16 adds the model (3D) view of the world map, client only: see `MODEL-MAP.md`.
 The client needs Xaero's World Map; the server needs CustomNPC Rework with
 `RwArmies=1` and formations enabled. This module has no required CNPC/DaVinci
 dependency: without either provider its other features continue to work.
 Winter storm from v0.1.8-winter is included, also on installations upgraded from v0.1.7.
+
+v0.1.15 keeps the flag scale at most 2x, including on high GUI scales. Counts stay
+inside the banners. Select a main flag for its name or hover any flag for details.
+Click and box selection follow the visible positions when a group spreads out.
+Xaero's texture colour mode uses blue for neutral water sprites such as Davinci's.
+The new cache key refreshes rendered tiles as regions load. Saved terrain and waypoints stay intact.
 
 v0.1.14 (QA pass): the open map no longer pauses single player (a small coremod; **Pause [P]** is
 the tactical pause), a roster panel lists every army with colour, men, state and formation, flags carry
@@ -22,10 +47,7 @@ The army count is loaded members, not a saved total. The layer sends at most 256
   Moving some flags of an army splits them off into a new army (`name-2`, same owner and grants)
   that gets the order; the rest keeps its own. Moving all flags of an army moves the army.
   Stance and Stop act on the whole armies of the selected flags.
-- Choose Free for all (default), Legion, Column, Ring or Swarm, speed 0.5–6, and the stance for new orders.
-  **Free for all** walks the shared route without waiting: every member goes at its own pace,
-  a stuck member searches its own way, one that cannot get through is reported blocked and
-  never holds the others; the army takes a legion only at the destination (CNPC M11.11).
+- Choose Legion (default), Column or Ring, speed 0.5–6, and the stance for new orders.
   Right click a destination to move, at any distance in your current dimension. An unloaded target
   chunk is loaded (or generated) once for the click; the army's chunk tickets (CNPC `RwArmyMaxMarches`)
   carry the march there without a player. Water, lava and hazardous surfaces are not targets: the nearest
@@ -33,9 +55,8 @@ The army count is loaded members, not a saved total. The layer sends at most 256
 - **Apply stance** changes existing orders; **Stop** or X cancels them. Escape
   clears selection, Space centres it. Ctrl+1–9 saves a selection; 1–9 recalls it.
 - Up to 16 armies can be selected. Each receives an independent server result.
-  A move being accepted means saved intent, not arrival. The line shows the last
-  requested target only. March distance is still limited by `NpcNavRange`;
-  restarting an existing march can leave it blocked (CNPC M11.5/M11.6 limits).
+  A move being accepted means saved intent, not arrival. The line shows the points
+  still ahead. A march has no distance limit and goes on after a restart of the server.
 
 Only granted armies appear; view-only flags cannot be commanded. The server uses
 your connected identity and checks rights again for every action. A stale selection

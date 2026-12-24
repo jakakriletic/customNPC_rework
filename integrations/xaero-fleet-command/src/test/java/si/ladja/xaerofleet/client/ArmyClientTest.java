@@ -61,4 +61,17 @@ public class ArmyClientTest {
         for(int i=0;i<4;i++){int[] h=sw.half(i);assertEquals(i,sw.at((h[0]+h[2])/2.0,(h[1]+h[3])/2.0));}
         assertEquals(MapModeSwitch.NONE,sw.at(sw.right(),10));
     }
+
+    @Test public void destroyedArmiesTakeNoPartInAGroupOrder(){
+        ArmyClient.update(Arrays.asList(kind("modri","main"),kind("rdeci","destroyed"),kind("dalec","last_known")));
+        assertEquals(2,ArmyClient.living().size());
+        ArmyClient.selection().apply(ArmyClient.commandable(),SelectionModel.Mode.REPLACE);
+        assertEquals(Arrays.asList("modri","dalec"),ArmyClient.marching());
+        ArmyClient.selection().apply(ArmyClient.armyFlags("rdeci"),SelectionModel.Mode.REPLACE);
+        assertEquals("alone it can still be sent",Arrays.asList("rdeci"),ArmyClient.marching());
+        ArmyClient.selection().clear();
+    }
+    private static ArmyMarker kind(String name,String kind){
+        return new ArmyMarker(name,"",kind,"NONE","","","",0,0,64,0,"main".equals(kind)?5:0,5,0,0,0,true);
+    }
 }

@@ -20,7 +20,7 @@ import java.util.Map;
  * blending off, colour white - because Xaero draws its own tooltips and menus
  * after other overlays have run and expects to find it that way.</p>
  */
-final class MapDraw {
+public final class MapDraw {
 
     private static final Map<Integer, ResourceLocation> ICONS = new HashMap<>();
 
@@ -64,7 +64,7 @@ final class MapDraw {
         done();
     }
 
-    static void rect(double x0, double y0, double x1, double y1, int argb) {
+    public static void rect(double x0, double y0, double x1, double y1, int argb) {
         begin(argb);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
@@ -78,7 +78,7 @@ final class MapDraw {
     }
 
     /** An outlined rectangle, the outline {@code width} GUI pixels thick. */
-    static void frame(double x0, double y0, double x1, double y1, double width, int argb) {
+    public static void frame(double x0, double y0, double x1, double y1, double width, int argb) {
         double left = Math.min(x0, x1);
         double right = Math.max(x0, x1);
         double top = Math.min(y0, y1);
@@ -191,6 +191,24 @@ final class MapDraw {
             double angle = i * Math.PI * 2 / segments;
             buffer.pos(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, 0)
                     .endVertex();
+        }
+        tessellator.draw();
+        done();
+    }
+
+    /** Many small squares of one colour in one draw call; {@code xy} holds pairs of centres. */
+    static void squares(double[] xy, int count, double half, int argb) {
+        if (count <= 0) return;
+        begin(argb);
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
+        for (int i = 0; i < count; i++) {
+            double x = xy[2 * i], y = xy[2 * i + 1];
+            buffer.pos(x - half, y + half, 0).endVertex();
+            buffer.pos(x + half, y + half, 0).endVertex();
+            buffer.pos(x + half, y - half, 0).endVertex();
+            buffer.pos(x - half, y - half, 0).endVertex();
         }
         tessellator.draw();
         done();

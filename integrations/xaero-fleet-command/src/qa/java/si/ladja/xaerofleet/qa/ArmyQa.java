@@ -101,6 +101,16 @@ public final class ArmyQa {
                 mc.displayGuiScreen(new GuiMap(null,null,xaero.map.WorldMapSession.getCurrentSession().getMapProcessor(),mc.player));
                 out("OK map");return;
             case "!mode": MapMode.setMode(Integer.parseInt(arg.trim()));out("OK mode "+arg);return;
+            case "!connect": { // host port of a development server
+                String[] c=arg.trim().split("\\s+");
+                mc.displayGuiScreen(new net.minecraft.client.multiplayer.GuiConnecting(new net.minecraft.client.gui.GuiMainMenu(),mc,c[0],Integer.parseInt(c[1])));
+                out("OK connect "+arg);return;
+            }
+            case "!fps": out("FPS "+Minecraft.getDebugFPS()+" "+si.ladja.xaerofleet.diorama.DioramaMap.status());return;
+            case "!3d": // switch the model view on the open map
+                if(mc.currentScreen instanceof GuiMap){si.ladja.xaerofleet.diorama.DioramaLayer.toggle((GuiMap)mc.currentScreen);
+                    out("OK 3d "+si.ladja.xaerofleet.diorama.DioramaSettings.enabled());}else out("ERR no map");
+                return;
             case "!close": mc.displayGuiScreen(null);out("OK close");return;
             case "!use": // right click with the held item, through the game's own key binding
                 net.minecraft.client.settings.KeyBinding.onTick(mc.gameSettings.keyBindUseItem.getKeyCode());
@@ -123,13 +133,35 @@ public final class ArmyQa {
             case "!select": { // army name, "all" or "none": like clicking its card
                 String a=arg.trim();
                 if(a.equals("none"))ArmyClient.selection().clear();
-                else if(a.equals("all")){ArmyClient.selection().apply(ArmyClient.commandable(),si.ladja.xaerofleet.client.SelectionModel.Mode.ADD);}
+                else if(a.equals("all")){ArmyClient.selection().apply(ArmyClient.living(),si.ladja.xaerofleet.client.SelectionModel.Mode.ADD);}
                 else ArmyClient.selection().apply(ArmyClient.armyFlags(a),si.ladja.xaerofleet.client.SelectionModel.Mode.ADD);
                 out("OK select "+a+" -> "+ArmyClient.selection().size());return;
             }
             case "!order": { // right click on the map at world x z
                 String[] c=arg.trim().split("\\s+");
                 out("ORDER "+arg+" sent="+si.ladja.xaerofleet.client.ArmyMapLayer.qaOrder(Double.parseDouble(c[0]),Double.parseDouble(c[1])));return;
+            }
+            case "!line": case "!next": { // a front drawn with the right button x z x z; or one more point of the route x z
+                String[] c=arg.trim().split("\\s+");double[] v=new double[4];
+                for(int i=0;i<4;i++)v[i]=Double.parseDouble(c[i%c.length]);
+                out("LINE "+arg+" sent="+si.ladja.xaerofleet.client.ArmyMapLayer.qaLine(v[0],v[1],v[2],v[3],p[0].equals("!next")));return;
+            }
+            case "!aim": { // hold the right button from world x z (the cursor is the other end); "!aim off" lets go
+                String[] c=arg.trim().split("\\s+");boolean on=c.length==2;
+                out("AIM "+arg+" "+si.ladja.xaerofleet.client.ArmyMapLayer.qaAim(on?Double.parseDouble(c[0]):0,on?Double.parseDouble(c[1]):0,on));return;
+            }
+            case "!rmb": { // press the right button at world x z, let it go at x z: through the map's own mouse handler
+                String[] c=arg.trim().split("\\s+");MapViewTransform v=MapViewTransform.read((GuiMap)mc.currentScreen);
+                try{
+                    for(int i=0;i<2;i++){
+                        int k=c.length>2?2*i:0;
+                        set("eventButton",1);set("eventState",i==0);set("event_dwheel",0);
+                        set("event_x",(int)v.realX(Double.parseDouble(c[k])));set("event_y",mc.displayHeight-1-(int)v.realY(Double.parseDouble(c[k+1])));
+                        MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre(mc.currentScreen));
+                    }
+                    out("OK rmb "+arg);
+                }catch(ReflectiveOperationException ex){out("ERR rmb "+ex);}
+                return;
             }
             case "!mouse": { // move the cursor to window pixels x y (from the top left), e.g. off the flags before a shot
                 String[] c=arg.trim().split("\\s+");
@@ -181,6 +213,9 @@ public final class ArmyQa {
                 out(r!=null?r:"ERR unknown "+line);
             }
         }
+    }
+    private static void set(String name,Object value) throws ReflectiveOperationException{
+        java.lang.reflect.Field f=org.lwjgl.input.Mouse.class.getDeclaredField(name);f.setAccessible(true);f.set(null,value);
     }
     private static java.lang.reflect.Field field(Class<?> c,String... names) throws NoSuchFieldException{
         for(String n:names)try{java.lang.reflect.Field f=c.getDeclaredField(n);f.setAccessible(true);return f;}catch(NoSuchFieldException ignored){}
