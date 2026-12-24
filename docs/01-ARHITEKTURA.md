@@ -1222,3 +1222,11 @@ zapišejo in pošljejo skupaj. Tako veljajo isti oklepi, predmeti, rigi in preob
 gre po starem na svojem mestu. Privzeto 1 po D-032 (slika v šumu originala, 2,5- do 5,2-krat hitreje).
 Nadomesti `RwNpcInstancing` (D-109/Q545), ki ostane za primere brez M17. Povratek: `RwNpcScene=0`.
 [Meritev in meje](meritve/2026-12-22-M17-skupni-izris-NPC.md).
+
+### D-114 — M18: hitrejši odgovori igre namesto redkejših vprašanj (2026-12-24)
+
+Tick bitke porabijo ponovljena vprašanja o blokih, sosedih in podatkih bitij. AI se ne redči in ne teče na več nitih; igra na ista
+vprašanja odgovori hitreje, z istim izidom in vrstnim redom (vsota potiskov je od njega odvisna). Kar je zapomnjeno, razveljavi zapis sam:
+škatlo `setEntityBoundingBox`, seznam bitij `add/remove`, blok `BlockStateContainer.set`, chunk sprememba tabele chunkov. Zapomnjeni bloki
+ne smejo pustiti chunka brez uporabe, zato vsak pathFollow še vedno vpraša za iste chunke. Privzeto 1 po D-032; povratek `RwPathFollowCache=3`,
+`RwEntityTable=0`, `RwCrowdIndex=0`, `RwBlockReads=0`. [Meritev in meje](meritve/2026-12-24-M18-hitrejsi-tick.md).

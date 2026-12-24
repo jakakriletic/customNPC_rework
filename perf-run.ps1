@@ -95,6 +95,10 @@
 # preskakoval), V2 in V3 (nacin 2 je prestel kandidate in nihce ni prispeval skatle).
 #     .\perf-run.ps1 -Variants idle,boj -Counts 500 -RwTarget 2 -RwMove 2   # dokaz enakosti
 #
+# -RwFast N (M18): po postavitvi sveta poslje '/rwfast N' (podatki bitij po stevilki in skatle v gneci;
+# 2 = preverba). Odtis dobi kljuc rwfast, celica velicine rwfast.*.
+# -M18AB "3/0,1/1" (M18): v istem zagonu izmenicno menja 'rwpath a' in 'rwfast b' na -M18Okno sekund (vsaj 6, ker
+# 'forge tps' povpreci zadnjih 100 tickov) in izpise mediano ticka na nacin. Neobcutljivo na druge programe.
 # -RwData N (M5.14 / S16, 10. 10.): po postavitvi sveta poslje '/rwdata N' (sencna polja CNPC kljucev
 # EntityDataManager: 1 = branje iz polj, 2 = preverba). Odtis dobi kljuc rwdata, celica velicine
 # rwdata.branj(NaTick), rwdata.primerjav(NaTick) in rwdata.neujemanj. Merila: D1 (nacin 1 je bral iz
@@ -197,7 +201,7 @@ param([string[]]$Variants = @('idle', 'boj', 'skripte'), [Alias('Counts')][strin
       [switch]$AcceptEula, [string]$JsonPath = '', [switch]$Razprseno, [string]$SerijaDir = '',
       [switch]$DovoliTuje, [int]$RwTarget = -1, [switch]$Jfr, [int]$RwPath = -1,
       [switch]$RwPathCas, [Alias('RwPathAB')][string]$RwPathABNiz = '', [int]$RwPathOkno = 15, [int]$RwCollide = -1,
-      [switch]$RwPathIskanje, [int]$RwPathNeg = -1, [int]$RwPathNegTtl = 0, [switch]$RwPathNegDelne, [int]$RwPathMemo = -1, [int]$RwData = -1, [int]$RwMove = -1, [int]$RwBlink = -1, [switch]$RwBlinkCas, [Alias('RwBlinkAB')][string]$RwBlinkABNiz = '', [int]$RwBlinkOkno = 15, [int]$RwVidno = -1, [ValidateSet(-1, 0, 1)][int]$RwMehko = -1,
+      [switch]$RwPathIskanje, [int]$RwPathNeg = -1, [int]$RwPathNegTtl = 0, [switch]$RwPathNegDelne, [int]$RwPathMemo = -1, [int]$RwData = -1, [int]$RwMove = -1, [ValidateRange(-1, 2)][int]$RwFast = -1, [string]$M18AB = '', [int]$M18Okno = 6, [int]$RwBlink = -1, [switch]$RwBlinkCas, [Alias('RwBlinkAB')][string]$RwBlinkABNiz = '', [int]$RwBlinkOkno = 15, [int]$RwVidno = -1, [ValidateSet(-1, 0, 1)][int]$RwMehko = -1,
       [ValidateSet(-1, 0, 1)][int]$RwDiagonala = -1,
       [ValidateSet(-1, 0, 1, 2)][int]$FlightMode = -1,
       [ValidateSet(-1, 0, 1)][int]$NavBackend = -1, [string]$BaritoneRoot = '',
@@ -427,6 +431,21 @@ function Send-RwMove($Srv, [string]$Cmd) {
     return @{ nacin = [int]$g[1].Value; poseg = [int]$g[2].Value; klicev = [long]$g[3].Value
               preskocenih = [long]$g[4].Value; primerjav = [long]$g[5].Value; neujemanj = [long]$g[6].Value
               svetov = [int]$g[7].Value; prispevajocih = [int]$g[8].Value }
+}
+
+# M18: ukaz /rwfast; vrne slovar stevcev iz odgovora ($null, ce ni odgovora).
+function Send-RwFast($Srv, [string]$Cmd) {
+    $vzorec = 'RWFAST table=(\d) poseg=(\d) primerjav=(\d+) neujemanj=(\d+) crowd=(\d) poseg=(\d) primerjav=(\d+) neujemanj=(\d+) blocks=(\d) poseg=(\d) primerjav=(\d+) neujemanj=(\d+)'
+    $pred = ([regex]::Matches((Get-MarkerText $Srv.Log), 'RWFAST table=')).Count
+    Send-Command $Srv $Cmd
+    $ok = Wait-ForCount $Srv 'RWFAST table=' ($pred + 1) 60
+    Check ("ukaz '{0}' odgovori" -f $Cmd) $ok
+    if (-not $ok) { return $null }
+    $m = [regex]::Matches((Get-MarkerText $Srv.Log), $vzorec)
+    $g = $m[$m.Count - 1].Groups
+    return @{ table = [int]$g[1].Value; tablePoseg = [int]$g[2].Value; tablePrimerjav = [long]$g[3].Value; tableNeujemanj = [long]$g[4].Value
+              crowd = [int]$g[5].Value; crowdPoseg = [int]$g[6].Value; crowdPrimerjav = [long]$g[7].Value; crowdNeujemanj = [long]$g[8].Value
+              blocks = [int]$g[9].Value; blocksPoseg = [int]$g[10].Value; blocksPrimerjav = [long]$g[11].Value; blocksNeujemanj = [long]$g[12].Value }
 }
 
 # M5.14: ukaz /rwdata; vrne slovar stevcev iz odgovora ($null, ce ni odgovora).
@@ -950,6 +969,11 @@ try {
         Check ("stikalo RwMoveBoxes je {0}" -f $RwMove) (($null -ne $rm) -and ($rm.nacin -eq $RwMove))
         Check 'M5.16: poseg v World.getCollisionBoxes je uspel' (($null -ne $rm) -and ($rm.poseg -eq 1))
     }
+    if ($RwFast -ge 0) {
+        $rf = Send-RwFast $srv ("rwfast {0}" -f $RwFast)
+        Check ("stikala RwEntityTable, RwCrowdIndex in RwBlockReads so {0}" -f $RwFast) (($null -ne $rf) -and ($rf.table -eq $RwFast) -and ($rf.crowd -eq $RwFast) -and ($rf.blocks -eq $RwFast))
+        Check 'M18: vsi posegi v igro so uspeli' (($null -ne $rf) -and ($rf.tablePoseg -eq 1) -and ($rf.crowdPoseg -eq 1) -and ($rf.blocksPoseg -eq 1))
+    }
     if ($RwData -ge 0) {
         $rd = Send-RwData $srv ("rwdata {0}" -f $RwData)
         Check ("stikalo RwDataShadow je {0}" -f $RwData) (($null -ne $rd) -and ($rd.nacin -eq $RwData))
@@ -1171,6 +1195,7 @@ try {
         if ($RwCollide -ge 0) { $null = Send-RwCollide $srv 'rwcollide reset' }
         if ($RwData -ge 0) { $null = Send-RwData $srv 'rwdata reset' }
         if ($RwMove -ge 0) { $null = Send-RwMove $srv 'rwmove reset' }
+        if ($RwFast -ge 0) { $null = Send-RwFast $srv 'rwfast reset' }
         # M5.13: A/B v istem zagonu zacne vsako celico v prvem nacinu.
         if ($RwBlinkAB.Count -gt 0) { $null = Send-RwBlink $srv ("rwblink {0}" -f $RwBlinkAB[0]) }
         if ($RwBlink -ge 0) { $null = Send-RwBlink $srv 'rwblink reset' }
@@ -1200,6 +1225,25 @@ try {
             }
             $ostanek = $Seconds - $oknaAB * $RwPathOkno
             if ($ostanek -gt 0) { Wait-SPreverbo $ostanek }
+        } elseif ($M18AB -ne '') {
+            $m18Nacini = @($M18AB -split ',')
+            $m18Casi = @{}
+            for ($ok = 0; $ok -lt [math]::Floor($Seconds / $M18Okno); $ok++) {
+                $nacin = $m18Nacini[$ok % $m18Nacini.Count]
+                Send-Command $srv ('rwpath {0}' -f $nacin.Split('/')[0])
+                Send-Command $srv ('rwfast {0}' -f $nacin.Split('/')[1])
+                Wait-SPreverbo $M18Okno
+                $nTps = ([regex]::Matches((Get-MarkerText $srv.Log), 'Overall ?: ')).Count
+                Send-Command $srv 'forge tps'
+                if (-not (Wait-ForCount $srv 'Overall ' ($nTps + 1) 20)) { continue }
+                $tps = [regex]::Matches((Get-MarkerText $srv.Log), 'Overall ?: Mean tick time: ([\d.,]+) ms')
+                if (-not $m18Casi.ContainsKey($nacin)) { $m18Casi[$nacin] = @() }
+                $m18Casi[$nacin] += [double]($tps[$tps.Count - 1].Groups[1].Value.Replace(',', '.'))
+            }
+            foreach ($nacin in $m18Nacini) {
+                $u = @($m18Casi[$nacin] | Sort-Object)
+                Write-Host ("  M18-AB {0}: mediana {1:N3} ms ({2} oken: {3})" -f $nacin, $u[[math]::Floor($u.Count / 2)], $u.Count, (($m18Casi[$nacin] | ForEach-Object { '{0:N2}' -f $_ }) -join ' '))
+            }
         } elseif ($RwBlinkAB.Count -gt 0) {
             Write-Host ("  A/B prejemnikov utripa: {0} oken po {1} s, nacini {2}" -f $oknaBlinkAB, $RwBlinkOkno, ($RwBlinkAB -join ','))
             for ($ok = 0; $ok -lt $oknaBlinkAB; $ok++) {
@@ -1333,6 +1377,15 @@ try {
                     Check ("V2: vrata so tekla ({0} klicev, {1} primerjav)" -f $rwMoveStevci.klicev, $rwMoveStevci.primerjav) ($rwMoveStevci.klicev -gt 0)
                     Check ("V3: nihce ni prispeval trkalne skatle ({0} neujemanj)" -f $rwMoveStevci.neujemanj) ($rwMoveStevci.neujemanj -eq 0)
                 }
+            }
+        }
+        $rwFastStevci = $null
+        if ($RwFast -ge 0) {
+            $rwFastStevci = Send-RwFast $srv 'rwfast'
+            if (($null -ne $rwFastStevci) -and ($RwFast -eq 2)) {
+                Check ("F1: podatki bitij po stevilki enaki ({0} primerjav, {1} neujemanj)" -f $rwFastStevci.tablePrimerjav, $rwFastStevci.tableNeujemanj) (($rwFastStevci.tablePrimerjav -gt 0) -and ($rwFastStevci.tableNeujemanj -eq 0))
+                Check ("F2: iskanje bliznjih enako ({0} primerjav, {1} neujemanj)" -f $rwFastStevci.crowdPrimerjav, $rwFastStevci.crowdNeujemanj) (($rwFastStevci.crowdPrimerjav -gt 0) -and ($rwFastStevci.crowdNeujemanj -eq 0))
+                Check ("F3: chunki in skatle blokov enaki ({0} primerjav, {1} neujemanj)" -f $rwFastStevci.blocksPrimerjav, $rwFastStevci.blocksNeujemanj) (($rwFastStevci.blocksPrimerjav -gt 0) -and ($rwFastStevci.blocksNeujemanj -eq 0))
             }
         }
         $rwDataStevci = $null
@@ -1678,6 +1731,10 @@ try {
                     $vel['rwmove.delezPreskokov'] = [math]::Round(100.0 * $rwMoveStevci.preskocenih / [double]$rwMoveStevci.klicev, 2)
                 }
             }
+        }
+        if ($RwFast -ge 0) {
+            $odtis['rwfast'] = $RwFast
+            if ($null -ne $rwFastStevci) { foreach ($k in $rwFastStevci.Keys) { $vel['rwfast.' + $k] = $rwFastStevci[$k] } }
         }
         if ($RwData -ge 0) {
             $odtis['rwdata'] = $RwData

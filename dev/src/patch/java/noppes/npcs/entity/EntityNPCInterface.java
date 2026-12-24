@@ -116,6 +116,7 @@ import net.minecraft.pathfinding.PathNavigateFlying;
 import net.minecraft.pathfinding.PathNavigateGround;
 import net.minecraft.pathfinding.PathNavigateSwimmer;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.scoreboard.Team;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -420,6 +421,8 @@ IAnimals {
     private boolean rwIsDead;
     private boolean rwWalking;
     private int rwFaction;
+    /** M18: also vanilla's health; a crowd asks for every pair whether both live. */
+    private float rwHealth;
 
     protected void entityInit() {
         super.entityInit();
@@ -450,7 +453,74 @@ IAnimals {
             this.rwWalking = (Boolean)this.dataManager.get(Walking);
         } else if (FactionData.equals(key)) {
             this.rwFaction = (Integer)this.dataManager.get(FactionData);
+        } else {
+            // The key of health is private to EntityLivingBase; other vanilla keys rarely change.
+            this.rwHealth = this.getHealth();
         }
+    }
+
+    /**
+     * M18: a crowd asks for every pair. A scoreboard without teams has no members, so the name is not looked up.
+     */
+    @Override
+    public Team getTeam() {
+        boolean none = this.world.getScoreboard().getTeams().isEmpty();
+        if (none && noppes.npcs.rework.core.EntityTable.on()) {
+            return null;
+        }
+        Team team = super.getTeam();
+        if (none && noppes.npcs.rework.core.EntityTable.verifying()) {
+            noppes.npcs.rework.core.EntityTable.differs("team", team != null);
+        }
+        return team;
+    }
+
+    /** M18: without an enchantment on the feet the original asks every slot and then does nothing. */
+    @Override
+    protected void frostWalk(BlockPos pos) {
+        if (!noppes.npcs.rework.core.EntityTable.on() || this.getItemStackFromSlot(EntityEquipmentSlot.FEET).isItemEnchanted()) {
+            super.frostWalk(pos);
+        }
+    }
+
+    /** M18: attributes already found; an entity's attributes are only ever added, never replaced. */
+    private net.minecraft.entity.ai.attributes.IAttribute[] rwAttributeKeys;
+    private net.minecraft.entity.ai.attributes.IAttributeInstance[] rwAttributes;
+
+    @Override
+    public net.minecraft.entity.ai.attributes.IAttributeInstance getEntityAttribute(net.minecraft.entity.ai.attributes.IAttribute attribute) {
+        // No initializers above: the constructor of EntityLivingBase already asks.
+        if (this.rwAttributeKeys == null) {
+            this.rwAttributeKeys = new net.minecraft.entity.ai.attributes.IAttribute[8];
+            this.rwAttributes = new net.minecraft.entity.ai.attributes.IAttributeInstance[8];
+        }
+        net.minecraft.entity.ai.attributes.IAttribute[] keys = this.rwAttributeKeys;
+        boolean on = noppes.npcs.rework.core.EntityTable.on();
+        int i = 0;
+        for (; i < keys.length && keys[i] != null; ++i) {
+            if (keys[i] == attribute) {
+                if (on) {
+                    return this.rwAttributes[i];
+                }
+                net.minecraft.entity.ai.attributes.IAttributeInstance original = super.getEntityAttribute(attribute);
+                if (noppes.npcs.rework.core.EntityTable.verifying()) {
+                    noppes.npcs.rework.core.EntityTable.differs("attribute", original != this.rwAttributes[i]);
+                }
+                return original;
+            }
+        }
+        net.minecraft.entity.ai.attributes.IAttributeInstance found = super.getEntityAttribute(attribute);
+        if (found != null && i < keys.length) {
+            keys[i] = attribute;
+            this.rwAttributes[i] = found;
+        }
+        return found;
+    }
+
+    /** M18: most NPCs have no potions at all, and moving alone asks several times a tick. */
+    @Override
+    public boolean isPotionActive(net.minecraft.potion.Potion potion) {
+        return !this.getActivePotionMap().isEmpty() && super.isPotionActive(potion);
     }
 
     private void rwRefreshShadows() {
@@ -458,9 +528,16 @@ IAnimals {
         this.rwIsDead = (Boolean)this.dataManager.get(IsDead);
         this.rwWalking = (Boolean)this.dataManager.get(Walking);
         this.rwFaction = (Integer)this.dataManager.get(FactionData);
+        this.rwHealth = this.getHealth();
     }
 
     public boolean isEntityAlive() {
+        if (DataShadow.useShadow()) {
+            return !this.isDead && this.rwHealth > 0.0f && !this.isKilled();
+        }
+        if (DataShadow.verifying()) {
+            DataShadow.compare(Float.floatToIntBits(this.rwHealth), Float.floatToIntBits(this.getHealth()));
+        }
         return super.isEntityAlive() && !this.isKilled();
     }
 

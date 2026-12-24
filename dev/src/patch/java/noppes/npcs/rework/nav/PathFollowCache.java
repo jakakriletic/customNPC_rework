@@ -11,9 +11,13 @@ import java.util.Arrays;
  *
  * <ul>
  *   <li>0 = original ({@code super.isDirectPathBetweenPoints})</li>
- *   <li>1 = S14b: original, posamezne ocene tipa vozlisca pomnjene po poziciji za cas klica</li>
- *   <li>2 = preverba: oboje, vrne original, steje neujemanja (samo za scenarij, dvojna cena)</li>
+ *   <li>1 = M18: {@link WalkWindow}, ocene blokov si NPC-ji delijo do prve spremembe bloka</li>
+ *   <li>2 = preverba: original in M18, vrne original, steje neujemanja (samo za scenarij, dvojna cena)</li>
+ *   <li>3 = S14b (do M18 nacin 1): original, posamezne ocene tipa vozlisca pomnjene po poziciji za cas
+ *       klica; tudi rezerva nacina 1, ce okno ni na voljo</li>
  * </ul>
+ * V nacinu 1 gre vsak {@value #SAMPLE}. klic se skozi original; ob prvem neujemanju (drug mod je spremenil
+ * vanilla preverbo) se nacin 1 do ponovnega zagona umakne nacinu 3 in to zapise v dnevnik.
  * Do 9. 10. sta bila nacina 1/2 S14 (bloki prek predpomnilnika chunkov) in 3/4 S14b; S14 je bil z
  * A/B v sumu in je odstranjen, S14b je dobil stevilki 1/2. Stevci {@code klicev/ocen/izracunov}
  * so klici v nacinih 1-2, ocene tipa vozlisca in dejanski izracuni (zgresitve pomnilnika).
@@ -28,12 +32,15 @@ import java.util.Arrays;
  */
 public final class PathFollowCache {
     public static final int ORIGINAL = 0;
-    public static final int NODE_MEMO = 1;
-    public static final int VERIFY_NODE = 2;
+    public static final int WINDOW = 1;
+    public static final int VERIFY = 2;
+    public static final int NODE_MEMO = 3;
     /** Stevilo nacinov (velikost tabel po nacinu). */
-    public static final int MODES = 3;
+    public static final int MODES = 4;
+    static final int SAMPLE = 1024;
 
     private static int mode = ORIGINAL;
+    private static boolean distrust;
     static long calls;
     static long lookups;
     static long misses;
@@ -87,12 +94,23 @@ public final class PathFollowCache {
         return mode;
     }
 
+    /** A sampled call differed from the original: no more windows until restart. */
+    static void distrust() {
+        distrust = true;
+    }
+
+    static boolean window() {
+        return mode == VERIFY || mode == WINDOW && !distrust;
+    }
+
     public static String describe(int m) {
         switch (m) {
+            case WINDOW:
+                return distrust ? "okno sledenja umaknjeno, pomnjenje tipa vozlisca" : "okno sledenja";
+            case VERIFY:
+                return "preverba: original in okno sledenja";
             case NODE_MEMO:
                 return "pomnjenje tipa vozlisca";
-            case VERIFY_NODE:
-                return "preverba: original in pomnjenje tipa vozlisca";
             default:
                 return "original";
         }

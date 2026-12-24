@@ -24,7 +24,7 @@ public class PathFollowCacheTest {
     public void merjenjeJePrivzetoIzklopljenoInNeodvisnoOdNacina() {
         assertFalse(PathFollowCache.timing());
         PathFollowCache.setTiming(true);
-        PathFollowCache.setMode(PathFollowCache.NODE_MEMO);
+        PathFollowCache.setMode(PathFollowCache.WINDOW);
         assertTrue(PathFollowCache.timing());
         PathFollowCache.setMode(PathFollowCache.ORIGINAL);
         assertTrue(PathFollowCache.timing());
@@ -69,13 +69,13 @@ public class PathFollowCacheTest {
         PathFollowCache.reset(100);
         PathFollowCache.recordFollow(PathFollowCache.ORIGINAL, 1000, 1);
         PathFollowCache.recordDirect(PathFollowCache.ORIGINAL, 800, true);
-        PathFollowCache.switchMode(PathFollowCache.NODE_MEMO, 120);
-        PathFollowCache.recordFollow(PathFollowCache.NODE_MEMO, 400, 1);
-        PathFollowCache.recordDirect(PathFollowCache.NODE_MEMO, 300, true);
+        PathFollowCache.switchMode(PathFollowCache.WINDOW, 120);
+        PathFollowCache.recordFollow(PathFollowCache.WINDOW, 400, 1);
+        PathFollowCache.recordDirect(PathFollowCache.WINDOW, 300, true);
         PathFollowCache.switchMode(PathFollowCache.ORIGINAL, 150);
         assertEquals(PathFollowCache.ORIGINAL, PathFollowCache.mode());
         assertEquals(20 + 10, PathFollowCache.ticksIn(PathFollowCache.ORIGINAL, 160));
-        assertEquals(30, PathFollowCache.ticksIn(PathFollowCache.NODE_MEMO, 160));
+        assertEquals(30, PathFollowCache.ticksIn(PathFollowCache.WINDOW, 160));
         assertEquals("0:30:1:1000:1:800;1:30:1:400:1:300", PathFollowCache.perMode(160));
         // vsote ostanejo skupne
         assertEquals(2, PathFollowCache.followCalls());
