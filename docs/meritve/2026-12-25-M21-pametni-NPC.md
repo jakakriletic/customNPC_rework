@@ -30,6 +30,11 @@ Orodji: `audit/m21-orodja/igra.js` (pravi strežnik, preživetveni svet, do 10-k
 | Napad: nabrani 3 možje, pohod | "Cilj je izginil. Zmaga; ostalo nas je 6" |
 | Četa: 6 vojakov | v boj in na pot za gospodarjem; po ponovnem zagonu strežnika ostane |
 | Okostnjaki ponoči, goloroki | pred `Burrow` mrtev v vseh poskusih, z njim 0 smrti v 3 |
+| Blazi: ista ekipa z enako železno opremo, pred in po (zazida se, ko gori ali je blizu blaz) | smrti zaradi ognja in blazov 4 → 0 in 0; palic 7 → 12 in 11 pri najbolj obloženem |
+| Izbruh lave v jašku | zamaši vrelca s kamni, preživi v 2 od 2 |
+| Sesutje strežnika: vsa telesa izbrisana iz sveta | 3 od 3 se po minuti vrnejo s stvarmi |
+| Zapakiran JAR z vsemi modi strežnika (`audit/m21-orodja/streznik.js`) | ekipa dela, dvoboj, ponovni zagon; 1,4 ms na tick, brez napak |
+| Zapakiran JAR v kopiji klienta lastnika | dvoboj in četa kot v razvojnem |
 | Dvoboj v klientu | sprint, skok, kritični udarci, ščit, kroženje, odmik med hlajenjem |
 | Claude v klientu | svèt ekipe in odgovor v značaju; "greste z mano, prosim?" → ekipa sledi |
 | Brez moda NPC Baritone | strežnik teče, NPC pove, da nima nog |
@@ -45,6 +50,7 @@ Enote: 1094 + 51, vse uspešne.
 - Palice blaze da samo igralec: udarec se zapiše skritemu igralcu.
 - Obrabljen krampelj ne šteje za krampelj; zamašek pred lavo se ne izkoplje znova.
 - Program `claude` lahko pred odgovor izpiše svojo vrstico; opozorila gredo v svojo datoteko.
+- Igra shranjuje chunke ob različnih časih; ob sesutju se je NPC, ki se je vmes preselil, izgubil. Zato ekipa hrani celoten zapis vsakega člana.
 - Gledalec (spectator) v CustomNPCs od nekdaj ne sliši NPC-jev.
 
 ## Meje

@@ -30,6 +30,10 @@ const take = d => {
   }
 };
 p.stdout.on('data', take); p.stderr.on('data', take);
+// A file named 'stop' in the folder of the run ends it properly, with everything saved.
+const end = path.join(dir, 'stop');
+fs.rmSync(end, { force: true });
+setInterval(() => { if (up && fs.existsSync(end)) { fs.rmSync(end, { force: true }); say('stop'); } }, 1000);
 function start() {
   for (const [s, c] of cmds) setTimeout(() => say(c), s * 1000);
   const e = setInterval(() => say('smart info ' + o.team), o.every * 1000);

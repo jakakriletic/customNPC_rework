@@ -84,7 +84,14 @@ public final class Mind {
         if (team == null || !team.name.equalsIgnoreCase(role.team)) { team = Teams.make(role.team); knownOrder = -1; }
         if (!team.live.contains(this)) {
             // The same soul in a new body (another dimension, a reloaded chunk) takes the old one's place.
-            for (int i = team.live.size() - 1; i >= 0; i--) { if (team.live.get(i).npc.getUniqueID().equals(npc.getUniqueID())) { team.live.remove(i); } }
+            for (int i = team.live.size() - 1; i >= 0; i--) {
+                EntityNPCInterface o = team.live.get(i).npc;
+                if (!o.getUniqueID().equals(npc.getUniqueID())) { continue; }
+                // An old copy out of a chunk that a crash left behind, while he himself lives on elsewhere.
+                if (Travel.here(o) && o.totalTicksAlive > npc.totalTicksAlive) { Travel.fade(npc); return; }
+                team.live.remove(i);
+                if (Travel.here(o)) { Travel.fade(o); }
+            }
             team.live.add(this);
         }
         team.member(npc);
@@ -109,6 +116,7 @@ public final class Mind {
         if (wasDead) { wasDead = false; if (reborn()) { return; } }
         if (startIn > 0) { startIn--; join(); return; }
         join();
+        if (npc.isDead) { return; }
         if (role.start) { begin(); }
         if (body == null) {
             if (!Legs.available()) { if (npc.ticksExisted % 1200 == 40) { talk.say("Brez moda NPC Baritone nimam nog."); trouble = "npcbaritone missing"; } return; }
@@ -198,6 +206,20 @@ public final class Mind {
     /** Acts that wait on purpose. */
     interface Patient { default boolean waiting() { return true; } }
 
+    /** Stones into the lava round him, the springs first, but not where he wants to climb out. */
+    private void dam(BlockPos out) {
+        BlockPos f = new BlockPos(npc), best = null;
+        int low = 99;
+        for (BlockPos p : BlockPos.getAllInBox(f.add(-1, -1, -1), f.add(1, 2, 1))) {
+            net.minecraft.block.state.IBlockState s = npc.world.getBlockState(p);
+            if (s.getMaterial() != net.minecraft.block.material.Material.LAVA || p.equals(out) || out != null && p.getX() == out.getX() && p.getZ() == out.getZ() && p.getY() > out.getY()) { continue; }
+            if (npc.getEntityBoundingBox().intersects(new net.minecraft.util.math.AxisAlignedBB(p)) || !rules.mayPlace(p)) { continue; }
+            int l = s.getValue(net.minecraft.block.BlockLiquid.LEVEL) + (p.getX() != f.getX() && p.getZ() != f.getZ() ? 4 : 0) + (p.getY() < f.getY() ? -2 : 0);
+            if (l < low) { low = l; best = p.toImmutable(); }
+        }
+        if (best != null) { hands.place(best, Know::filler); }
+    }
+
     /** Things that go before any plan. True when they took this tick. */
     private boolean reflex() {
         if (npc.isInLava()) {
@@ -205,6 +227,7 @@ public final class Mind {
             body.halt();
             BlockPos head = new BlockPos(npc).up();
             if (npc.world.provider.getDimension() != -1 && npc.world.isAirBlock(head) && pack.has(s -> s.getItem() == Items.WATER_BUCKET) && hands.pour(head, Items.WATER_BUCKET)) { wet = head; }
+            if (npc.ticksExisted % 2 == 0) { dam(out); }
             if (out != null) { npc.getMoveHelper().setMoveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, 1.4); }
             npc.getJumpHelper().setJumping();
             return true;
@@ -385,7 +408,11 @@ public final class Mind {
             for (EntityEquipmentSlot s : EntityEquipmentSlot.values()) { if (s != EntityEquipmentSlot.MAINHAND) { ItemStack a = npc.getItemStackFromSlot(s); if (!a.isEmpty()) { all.add(a.copy()); } npc.setItemStackToSlot(s, ItemStack.EMPTY); } }
             for (ItemStack s : all) { EntityItem e = new EntityItem(npc.world, npc.posX, npc.posY + 0.5, npc.posZ, s.copy()); e.setDefaultPickupDelay(); npc.world.spawnEntity(e); }
             pack.load(new NBTTagCompound());
-            if (!all.isEmpty()) { grave = new BlockPos(npc); graveDim = npc.dimension; graveTime = npc.world.getTotalWorldTime(); }
+            // Not for stones, not out of lava, and not once more when the way back has killed him.
+            grave = null;
+            boolean worth = false;
+            for (ItemStack s : all) { worth |= Pack.tier(s) >= 2 || s.getItem() instanceof net.minecraft.item.ItemArmor || s.getItem() == net.minecraft.init.Items.DIAMOND || s.getItem() == net.minecraft.init.Items.BLAZE_ROD || s.getItem() == net.minecraft.init.Items.ENDER_PEARL; }
+            if (worth && !lastBlow.startsWith("lava")) { grave = new BlockPos(npc); graveDim = npc.dimension; graveTime = npc.world.getTotalWorldTime(); }
         }
         hands.hold(ItemStack.EMPTY);
         drop();

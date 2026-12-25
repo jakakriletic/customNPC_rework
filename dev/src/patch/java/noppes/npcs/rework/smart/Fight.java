@@ -113,7 +113,7 @@ final class Fight {
         if (was != best) { blowAt = npc.ticksExisted; m.hands.draw = 0; chase = null; seenAt = npc.ticksExisted; if (npc.getAttackTarget() != best) { npc.setAttackTarget(best); } }
         double hp = npc.getHealth() / npc.getMaxHealth();
         if (!fleeing && target != null && target != prey | hp < 0.3 && hp < m.persona().retreat * (committed ? 0.6 : 1) && dangerous()) { fleeing = true; fleeUntil = npc.ticksExisted + 300; from = places(); fleeTurn++; m.talk.on("flee", target.getName()); }
-        if (!fleeing && target != null && hp < (m.armour() < 10 ? 0.7 : 0.5) && npc.ticksExisted > nextHut && npc.onGround && archers()) { fleeing = true; fleeUntil = npc.ticksExisted + 300; from = places(); fleeTurn++; }
+        if (!fleeing && target != null && hp < (blazes() || npc.isBurning() ? 0.75 : m.armour() < 10 ? 0.7 : 0.5) && npc.ticksExisted > nextHut && npc.onGround && archers()) { fleeing = true; fleeUntil = npc.ticksExisted + 300; from = places(); fleeTurn++; }
         if (hut != null || fleeing && npc.onGround && npc.ticksExisted > nextHut && archers()) { if (hut(hp)) { return true; } }
         if (fleeing) { return flee(hp); }
         if (target == null) { m.hands.guard(false); return false; }
@@ -134,6 +134,9 @@ final class Fight {
 
     private List<BlockPos> hut;
     private int nextHut, hutFrom, hutFails, hutLaid;
+
+    /** Their fire burns on under the armour: two hits are half his life. */
+    private boolean blazes() { for (EntityLivingBase e : threats) { if (e instanceof EntityBlaze && npc.getDistanceSq(e) < 30 * 30) { return true; } } return false; }
 
     /** Running does not help against those who shoot, or fly after him. */
     private boolean archers() {
@@ -169,6 +172,7 @@ final class Fight {
         m.hands.draw = 0;
         if (Math.abs(npc.posX - f.getX() - 0.5) > 0.17 || Math.abs(npc.posZ - f.getZ() - 0.5) > 0.17) { m.body.toward(f.getX() + 0.5, f.getZ() + 0.5, false); if (age < 16) { return true; } }
         else if (m.body.moving()) { m.body.halt(); }
+        for (int y = 0; y < 2; y++) { if (npc.world.getBlockState(f.up(y)).getBlock() == net.minecraft.init.Blocks.FIRE) { m.hands.dig(f.up(y)); return true; } }
         for (BlockPos p : hut) {
             if (!npc.world.getBlockState(p).getBlock().isReplaceable(npc.world, p) || p.getY() == f.getY() + 2 && !p.equals(f.up(2)) && !npc.world.getBlockState(f.up(2)).getBlock().isReplaceable(npc.world, f.up(2))) { continue; }
             if (npc.ticksExisted % 3 == 0 && (!m.rules.mayPlace(p) || !m.hands.place(p, Know::filler))) { hutFails++; } else if (npc.ticksExisted % 3 == 0) { hutLaid++; }

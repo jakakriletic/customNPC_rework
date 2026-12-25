@@ -55,7 +55,7 @@ final class Beat extends Act {
         m.rules.wild = dim == -1 ? t.fact("fortress") : dim == 0 ? t.fact("stronghold") : null;
         if (t.facts.containsKey("dragon")) { return begin(dim == 1 ? new Home() : new Party()); }
         if (dim == 1) { return begin(new Dragon()); }
-        if (m.grave != null && m.graveDim == dim && m.npc.world.getTotalWorldTime() - m.graveTime < 5000 && m.npc.getDistanceSqToCenter(m.grave) < 250 * 250) { return begin(new Acts.Grave()); }
+        if (m.grave != null && m.graveDim == dim && m.npc.world.getTotalWorldTime() - m.graveTime < 5000 && m.npc.getDistanceSqToCenter(m.grave) < 250 * 250 && !(m.night() && m.npc.getTotalArmorValue() < 10)) { return begin(new Acts.Grave()); }
         boolean eyes = rods(t) >= EYES && pearls(t) >= EYES || t.facts.containsKey("endportal");
         if (dim == -1) {
             note(t, "PortalN", "nether");
@@ -346,7 +346,7 @@ final class Beat extends Act {
             if (s != null) {
                 double far = m.npc.getDistanceSqToCenter(s);
                 // Hurt or hungry: out of their sight until he is well again.
-                if (m.npc.getHealth() < 15 && m.pack.has(Know::edible) && rest++ < 900) {
+                if (m.npc.getHealth() < 17 && m.pack.has(Know::edible) && rest++ < 900) {
                     if (far < 24 * 24) { m.body.away(26, "nest" + rest / 300, s); } else if (m.body.moving()) { m.body.halt(); }
                     if (!m.body.moving() && m.hunger.wants(m)) { m.hunger.eat(m); }
                     return R.RUN;

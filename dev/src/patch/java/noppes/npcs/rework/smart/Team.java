@@ -31,6 +31,10 @@ public final class Team {
         float health;
         long seen;
         boolean gone;
+        /** His whole self as of the last save, for the day the server crashes between saving the place he left and the place he went to. */
+        NBTTagCompound soul;
+        /** So many seconds his land has been there and he has not. */
+        int missed;
     }
 
     public final String name;
@@ -138,6 +142,8 @@ public final class Team {
             m.setUniqueId("Id", e.getKey());
             m.setString("Name", v.name); m.setString("Doing", v.doing); m.setInteger("Dim", v.dim);
             m.setDouble("X", v.x); m.setDouble("Y", v.y); m.setDouble("Z", v.z); m.setFloat("Health", v.health); m.setLong("Seen", v.seen); m.setBoolean("Gone", v.gone);
+            for (Mind x : live) { if (x.npc.getUniqueID().equals(e.getKey()) && !x.npc.isDead) { v.soul = x.npc.writeToNBT(new NBTTagCompound()); v.soul.setString("id", "customnpcs:customnpc"); } }
+            if (v.soul != null && !v.gone) { m.setTag("Soul", v.soul); }
             l.appendTag(m);
         }
         c.setTag("Members", l);
@@ -179,6 +185,7 @@ public final class Team {
             Member v = new Member();
             v.name = m.getString("Name"); v.doing = m.getString("Doing"); v.dim = m.getInteger("Dim");
             v.x = m.getDouble("X"); v.y = m.getDouble("Y"); v.z = m.getDouble("Z"); v.health = m.getFloat("Health"); v.seen = m.getLong("Seen"); v.gone = m.getBoolean("Gone");
+            if (m.hasKey("Soul", 10)) { v.soul = m.getCompoundTag("Soul"); }
             t.members.put(m.getUniqueId("Id"), v);
         }
         NBTTagCompound f = c.getCompoundTag("Facts");

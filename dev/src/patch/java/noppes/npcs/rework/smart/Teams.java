@@ -141,6 +141,26 @@ public final class Teams extends WorldSavedData {
                     v.name = m.npc.getName(); v.doing = m.status(); v.dim = m.npc.dimension; v.x = m.npc.posX; v.y = m.npc.posY; v.z = m.npc.posZ;
                     v.health = m.npc.getHealth(); v.seen = m.npc.world.getTotalWorldTime(); v.gone = false;
                 }
+                // His land is loaded and for a minute nobody is there: lost in a crash of the server. He comes back as he was at the last save.
+                for (Map.Entry<UUID, Team.Member> e : t.members.entrySet()) {
+                    Team.Member v = e.getValue();
+                    net.minecraft.world.WorldServer w = v.gone ? null : net.minecraftforge.common.DimensionManager.getWorld(v.dim);
+                    if (w == null || !w.isBlockLoaded(new net.minecraft.util.math.BlockPos(v.x, v.y, v.z))) { if (v.missed > 0) { v.missed--; } continue; }
+                    if (w.getEntityFromUuid(e.getKey()) != null) { v.missed = 0; continue; }
+                    boolean live = false;
+                    for (Mind m : t.live) { live |= m.npc.getUniqueID().equals(e.getKey()) && Travel.here(m.npc); }
+                    if (live) { v.missed = 0; continue; }
+                    if (++v.missed < 60) { continue; }
+                    v.missed = 0;
+                    v.gone = true;
+                    net.minecraft.entity.Entity back = v.soul == null ? null : net.minecraft.entity.EntityList.createEntityFromNBT(v.soul, w);
+                    if (back instanceof EntityNPCInterface) {
+                        back.dimension = v.dim;
+                        back.setLocationAndAngles(v.x, v.y + 0.1, v.z, back.rotationYaw, 0);
+                        v.gone = !w.spawnEntity(back);
+                    }
+                    noppes.npcs.LogWriter.info("RWSMART " + v.name + " of " + t.name + (v.gone ? " is nowhere to be found" : " was lost and is back from the last save"));
+                }
             }
         }
         if (now % 200 == 0) { dirty(); }

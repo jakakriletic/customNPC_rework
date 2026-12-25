@@ -345,6 +345,7 @@ goals above, and only for players who may give orders.
 What is not like a player: they know roughly where the nearest fortress and stronghold are and the direction of their target; they notice ore six blocks away in the rock;
 where no player is near they bring their own monsters and blaze spawner to life; more endermen come to those who look for pearls; a team member who dies comes back after ten seconds
 at the base (his things stay where he fell, unless `keepInventory`); who is stuck in one place for minutes is lifted to the surface.
+A member lost in a crash of the server comes back after a minute as he was at the last save.
 
 ### Army Command Staff (M11.8a)
 

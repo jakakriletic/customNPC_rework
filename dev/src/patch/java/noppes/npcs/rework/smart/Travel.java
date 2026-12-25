@@ -45,6 +45,17 @@ public final class Travel {
         return move(npc, dim, new BlockPos(probe.posX, probe.posY + 0.3, probe.posZ));
     }
 
+    /** Whether this very body stands in a loaded world. */
+    static boolean here(EntityNPCInterface n) { return !n.isDead && n.world instanceof WorldServer && ((WorldServer) n.world).getEntityFromUuid(n.getUniqueID()) == n; }
+
+    /** A body goes without a death: its soul lives on in another one. */
+    static void fade(EntityNPCInterface npc) {
+        npc.roleInterface = null;
+        npc.stats.spawnCycle = 3;
+        npc.setDead();
+        npc.isDead = true;
+    }
+
     static EntityNPCInterface move(EntityNPCInterface npc, int dim, BlockPos at) {
         MinecraftServer s = npc.world.getMinecraftServer();
         WorldServer to = s.getWorld(dim);
@@ -63,10 +74,7 @@ public final class Travel {
         fresh.setLocationAndAngles(at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 0.5, npc.rotationYaw, 0);
         fresh.timeUntilPortal = 300;
         // The old body leaves without a death: no drops, no words, no respawn. Same soul, so it only is marked dead; the world's own loop takes it off its lists.
-        npc.roleInterface = null;
-        npc.stats.spawnCycle = 3;
-        npc.setDead();
-        npc.isDead = true;
+        fade(npc);
         to.spawnEntity(fresh);
         if (m != null && m.team != null) {
             m.team.live.remove(m);
