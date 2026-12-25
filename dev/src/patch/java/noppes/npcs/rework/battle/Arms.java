@@ -12,6 +12,9 @@ enum Arms {
         return item.contains("sarissa") || item.contains("sarisa");
     }
 
+    /** A ladder to climb walls with; the hands of its man are empty for fighting. */
+    static boolean ladder(String item) { return item.contains("ladder") || item.contains("lestev") || item.contains("lojtr"); }
+
     /**
      * @param main registry path of the item in the main hand ("" = none), in lower case
      * @param off the same for the other hand
@@ -19,6 +22,7 @@ enum Arms {
     static Arms of(String main, String off, boolean shoots) {
         if (shoots && (main.isEmpty() || has(main, "bow", "gun", "musket", "rifle", "sling", "staff", "wand"))) { return BOW; }
         if (pike(main)) { return PIKE; }
+        if (ladder(main)) { return has(off, "shield", "buckler") ? SHIELD : BLADE; }
         if (has(main, "spear", "halberd", "lance", "trident", "partisan", "glaive", "naginata", "ranseur", "guisarme", "javelin", "pitchfork", "ahlspiess")) { return SPEAR; }
         if (has(off, "shield", "buckler", "targe", "pavise", "pavese", "rondache", "tartsche")) { return SHIELD; }
         if (has(main, "battleaxe", "greatsword", "claymore", "zweih", "flamberge", "hammer", "maul", "poleaxe", "bardiche", "scythe", "club", "mace", "morgenstern", "greataxe", "longsword")) { return HEAVY; }

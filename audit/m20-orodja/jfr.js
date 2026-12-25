@@ -1,0 +1,4 @@
+// node jfr.js <vzorci.json> [nit=Client thread,Server thread] [n=30]: sestevek vzorcev JFR po metodah (lastno in z vsem pod sabo).
+const d=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8')).recording.events,T=(process.argv[3]||'Client thread,Server thread').split(','),N=+process.argv[4]||30;
+for(const t of T){const top={},inn={};let n=0;for(const e of d){const v=e.values;if(!v.sampledThread||v.sampledThread.javaName!==t||!v.stackTrace)continue;n++;const fs=v.stackTrace.frames.map(f=>f.method.type.name.replace(/\//g,'.')+'.'+f.method.name);top[fs[0]]=(top[fs[0]]||0)+1;for(const f of new Set(fs))inn[f]=(inn[f]||0)+1;}
+  console.log('== '+t+' vzorcev '+n);const p=(o,k)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,k).map(([f,c])=>`${(100*c/n).toFixed(1).padStart(5)} %  ${f}`).join('\n');console.log('lastno:\n'+p(top,N)+'\nskupaj:\n'+p(inn,N*2));}

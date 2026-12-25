@@ -111,6 +111,14 @@ public final class ArmyMarches {
         return order != null && order.stance != ArmyOrder.Stance.ENGAGE && (order.state == ArmyOrder.State.ARRIVED || order.state == ArmyOrder.State.BLOCKED);
     }
 
+    /** M20: his army was sent against the enemy; the others keep what they have, a wall above all. */
+    public static boolean sent(EntityNPCInterface npc) {
+        if (installed == null || npc.getRwArmy().isEmpty()) { return false; }
+        ArmyWorldData data = ArmyWorldData.get(installed.server);
+        ArmyOrder order = data == null ? null : data.registry().order(npc.getRwArmy());
+        return order != null && order.stance == ArmyOrder.Stance.ENGAGE;
+    }
+
     public static boolean hasActiveOrder(EntityNPCInterface npc) {
         if (installed == null || npc.getRwArmy().isEmpty()) { return false; }
         ArmyWorldData data = ArmyWorldData.get(installed.server);

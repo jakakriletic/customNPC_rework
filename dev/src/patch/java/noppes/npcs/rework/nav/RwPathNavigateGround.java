@@ -75,7 +75,7 @@ public class RwPathNavigateGround extends PathNavigateGround {
      */
     @Override
     protected PathFinder getPathFinder() {
-        this.nodeProcessor = new RwWalkNodeProcessor();
+        this.nodeProcessor = new RwLadderNodeProcessor();
         this.nodeProcessor.setCanEnterDoors(true);
         return PathDiagonal.finder(this.nodeProcessor, false);
     }
@@ -154,11 +154,27 @@ public class RwPathNavigateGround extends PathNavigateGround {
      */
     @Override
     public void onUpdateNavigation() {
+        if (this.climbs()) { return; }
         this.syncDiagonal();
         super.onUpdateNavigation();
         if (this.resume.active()) {
             this.continuePath();
         }
+    }
+
+    /** M20: no new path from the middle of a ladder; the old one goes on where the climb ends. */
+    @Override protected boolean canNavigate() {
+        return !(this.entity instanceof noppes.npcs.entity.EntityNPCInterface && ((noppes.npcs.entity.EntityNPCInterface) this.entity).rwClimb != null)
+                ? super.canNavigate() : ((noppes.npcs.entity.EntityNPCInterface) this.entity).rwClimb.waits();
+    }
+
+    /** M20: on a ladder, or waiting for his turn at one. */
+    private boolean climbs() {
+        if (!(this.entity instanceof noppes.npcs.entity.EntityNPCInterface)) { return false; }
+        noppes.npcs.entity.EntityNPCInterface npc = (noppes.npcs.entity.EntityNPCInterface) this.entity;
+        if (npc.rwClimb == null && (this.noPath() || !noppes.npcs.rework.climb.Climbs.on())) { return false; }
+        if (npc.rwClimb == null || npc.rwClimb.waits() && !this.noPath()) { return noppes.npcs.rework.climb.LadderPath.follow(npc, this.currentPath, this.speed); }
+        return true; // no navigator tick passes: he is neither stuck nor late
     }
 
     private void continuePath() {

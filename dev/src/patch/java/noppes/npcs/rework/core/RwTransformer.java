@@ -68,6 +68,9 @@ public class RwTransformer implements IClassTransformer {
         if (basicClass != null && EntityTablePatch.TARGET_CLASS.equals(transformedName)) {
             return EntityTablePatch.apply(basicClass);
         }
+        if (basicClass != null && ItemCapsPatch.TARGET_CLASS.equals(transformedName)) {
+            return ItemCapsPatch.apply(basicClass);
+        }
         if (basicClass != null && (CrowdPatch.LIST.equals(transformedName) || CrowdPatch.ENTITY.equals(transformedName)
                 || CrowdPatch.CHUNK.equals(transformedName))) {
             return CrowdPatch.apply(transformedName, basicClass);

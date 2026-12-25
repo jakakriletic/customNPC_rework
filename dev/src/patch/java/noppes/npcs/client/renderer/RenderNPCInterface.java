@@ -188,6 +188,7 @@ extends RenderLiving<T> {
             GlStateManager.rotate((float)270.0f, (float)0.0f, (float)0.0f, (float)1.0f);
             GlStateManager.rotate((float)270.0f, (float)0.0f, (float)1.0f, (float)0.0f);
         } else {
+            if (((EntityNPCInterface)((Object)npc)).rwClimbs()) { f1 = noppes.npcs.rework.climb.client.ClimbPose.yaw((EntityNPCInterface)((Object)npc), f2); }
             super.applyRotations(npc, f, f1, f2);
             if (((EntityNPCInterface)((Object)npc)).rwFighter != null) {
                 noppes.npcs.rework.battle.client.BattlePose.root((EntityNPCInterface)((Object)npc));
@@ -429,6 +430,7 @@ extends RenderLiving<T> {
                     noppes.npcs.rework.render.GearLod.skippedLayers++;
                     continue;
                 }
+                if (NpcScene.nothing(layer, npc)) { continue; }
                 boolean combine = layer.shouldCombineTextures();
                 done = false;
                 if (captured && plain && NpcScene.capturable(layer, (EntityNPCInterface)((Object)npc), (ModelBiped)this.mainModel)) {

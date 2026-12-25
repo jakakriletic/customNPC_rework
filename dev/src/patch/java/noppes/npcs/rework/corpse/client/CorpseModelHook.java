@@ -22,6 +22,7 @@ public final class CorpseModelHook {
         }
         CorpseLook look = ((EntityNPCInterface) entity).rwCorpseLook;
         if (look == null) {
+            noppes.npcs.rework.climb.client.ClimbPose.limbs(model, (EntityNPCInterface) entity);
             return;
         }
         float p = look.progress;

@@ -34,6 +34,27 @@ final class Battle {
         void shoot(Fighter f, Body foe, boolean high);
         /** His horse will not go into the pikes. */
         void shy(Fighter f);
+
+        // ---- the ground; on an open field nobody needs any of this
+
+        /** Straight to him (or over the next ten blocks) there is nothing in the way. */
+        default boolean open(Fighter f, Body foe) { return true; }
+        /** The way round what is in the way, into wayX, wayZ, wayLeft: one of the codes of {@link Fighter#way}. */
+        default int way(Fighter f) { return Fighter.UNKNOWN; }
+        /** The same for a man who has a ladder to raise: LED, or WAITS while he raises it. */
+        default int bear(Fighter f) { return Fighter.UNKNOWN; }
+        /** 1 on open ground, less where walls are close about him. */
+        default double space(Fighter f) { return 1; }
+        /** One step in this direction it goes down deep. */
+        default boolean brink(Fighter f, double dx, double dz) { return false; }
+        /** Off the ladder he is on. */
+        default void drop(Fighter f) { }
+        /** Head of an enemy ladder within this distance (x, y, z), or null. */
+        default double[] post(Fighter f, double reach) { return null; }
+        /** The ladder before him goes over. */
+        default boolean topple(Fighter f) { return false; }
+        /** Height at which a man can stand there, near this height; NaN when nobody can. */
+        default double stand(double x, double y, double z) { return y; }
     }
 
     /** How far a man looks for an enemy; from where he has his man before him. */
@@ -68,10 +89,32 @@ final class Battle {
         for (Fighter f : fighters) {
             if (!f.alive) { continue; }
             f.tired = Math.max(0, f.tired - (f.state == Fighter.State.DUEL ? 0.0015 : 0.004));
+            if (f.climbs) { hang(f); continue; }
+            if (f.bears) { bear(f); continue; }
             if (f.block != null) { pike(f); continue; }
             if (now >= f.thinkAt || f.foe != null && !f.foe.alive) { think(f); }
             if (f.arms == Arms.BOW && !f.mounted) { archer(f); } else if (f.mounted) { rider(f); } else { foot(f); }
         }
+    }
+
+    /** On a ladder: both hands on the rungs, he goes up and hopes. */
+    private void hang(Fighter f) {
+        if (f.block != null) { f.block.remove(f); f.loose = now + 300; }
+        f.wx = f.wz = f.shoveX = f.shoveZ = 0; f.hitAt = -1; f.runs = false; f.lostAt = -1; f.wayAt = 0; f.thinkAt = now;
+        state(f, Fighter.State.CHARGE);
+    }
+
+    /** With a ladder to the wall: he looks neither right nor left. */
+    private void bear(Fighter f) {
+        if (f.block != null) { f.block.remove(f); f.loose = now + 600; }
+        leave(f); f.lostAt = -1; f.hitAt = -1;
+        state(f, Fighter.State.CHARGE);
+        int k = world.bear(f);
+        double v = k == Fighter.LED && now >= f.reelUntil ? JOG * 1.1 : 0;
+        f.runs = v > 0;
+        if (k != Fighter.UNKNOWN) { f.lookX = f.wayX; f.lookZ = f.wayZ; }
+        f.led = true;
+        go(f, f.wayX * v, f.wayZ * v, 0.05, k == Fighter.WAITS ? 0.8 : ROOM - 0.6);
     }
 
     /** One of the ways to be glad. */
@@ -138,7 +181,7 @@ final class Battle {
             if (b instanceof Fighter && ((Fighter) b).block != null && !dives(f) && Blocks.before(((Fighter) b).block, f.x, f.z, 14)) { s += 5; } // rather somebody without a pike in his hands
             // A hothead wants the man behind the first one.
             if (f.wild > 0.82 && d > 3 && d < 12) { s -= 3; }
-            if (s < score) { score = s; best = b; bestAway = d; }
+            if (s < score) { score = s; best = b; bestAway = up > 2.2 ? Math.max(d, FACE + 2) : d; }
         }
         @Override public boolean enough(double beyond) { return best != null && score < beyond || !wide && nearest != null && beyond > nearestAway + 12; }
     }
@@ -154,9 +197,12 @@ final class Battle {
             return;
         }
         f.lostAt = -1;
+        f.space = world.space(f);
+        f.line = world.open(f, foe != null ? foe : pick.nearest);
         if (f.mounted) { thinkRider(f); return; }
         if (f.arms == Arms.BOW) { thinkArcher(f); return; }
         if (f.state == Fighter.State.BACK && now < f.backUntil) { if (f.foe == null || !f.foe.alive) { f.foe = pick.nearest; } return; }
+        post(f);
         // Badly hurt: once in a while he lets the next man have his place.
         if (f.health < 0.35 && f.state == Fighter.State.DUEL && now - f.retired > 500 && f.bold < 0.7 && !f.busy(now)) {
             f.retired = now; f.backUntil = now + 50 + rnd.nextInt(50);
@@ -179,8 +225,11 @@ final class Battle {
                 foe = pick.best;
                 behind = foe == null;
                 if (pick.nearest == null) { pick.nearest = near; }
+                if (foe != null) { f.line = world.open(f, foe); }
             }
         }
+        // Round the corner there is nobody to wait behind: on, as far as the way goes.
+        if (behind && foe != null && !f.line) { behind = false; }
         if (behind) {
             leave(f);
             f.foe = pick.nearest;
@@ -188,7 +237,7 @@ final class Battle {
             return;
         }
         take(f, foe);
-        state(f, pick.bestAway > (f.state == Fighter.State.DUEL ? FACE + 1.2 : FACE) ? Fighter.State.CHARGE : Fighter.State.DUEL);
+        state(f, !f.line || pick.bestAway > (f.state == Fighter.State.DUEL ? FACE + 1.2 : FACE) ? Fighter.State.CHARGE : Fighter.State.DUEL);
     }
 
     private void state(Fighter f, Fighter.State s) { if (f.state != s) { f.state = s; f.since = now; } }
@@ -216,6 +265,9 @@ final class Battle {
         double dx = foe.x - f.x, dz = foe.z - f.z, d = Math.max(0.01, Body.len(dx, dz)), nx = dx / d, nz = dz / d;
         double heat = heat(f.x, f.z), press = press(f, foe);
         f.lookX = nx; f.lookZ = nz;
+        if (now < f.postUntil && (d > 3.2 || Math.abs(foe.y - f.y) > 2.2)) { guard(f); return; }
+        f.led = false;
+        if (!f.line && (f.state == Fighter.State.CHARGE || f.state == Fighter.State.WAIT)) { round(f, d, nx, nz); return; }
         switch (f.state) {
             case CHARGE: {
                 if (f.holds && d > 9) { break; } // an army that holds its ground lets them come
@@ -268,6 +320,63 @@ final class Battle {
         }
         points(f, tx, tz);
         go(f, px, pz, quick, f.state == Fighter.State.CHARGE ? ROOM - 0.35 : f.state == Fighter.State.WAIT ? ROOM + 0.5 : ROOM);
+    }
+
+    /** Something is in the way: along the way of his side, up a ladder, or, where there is no way, out of their reach until there is one. */
+    private void round(Fighter f, double d, double nx, double nz) {
+        if (now >= f.wayAt) { f.way = world.way(f); f.wayAt = now + (f.way == Fighter.WAITS ? 2 : 3 + (f.id & 3)); f.packed = f.way == Fighter.LED && crowded.count(f, f.x + f.wayX * 1.6, f.z + f.wayZ * 1.6, 2) >= 5; }
+        double tx = 0, tz = 0;
+        boolean above = f.keeps && f.y - f.foe.y > 2.2 && d > 4;
+        if ((f.holds || above && f.way == Fighter.LED && f.wayLeft > 30) && d > 9 && f.way != Fighter.UNKNOWN) { go(f, 0, 0, 0.05, ROOM); return; }
+        switch (f.way) {
+            case Fighter.LED: {
+                double v = f.wayLeft > 16 + 7 * f.bold ? WALK : f.wayLeft > 5 + 7 * f.bold ? JOG : RUN;
+                if (f.packed) { v = 0.045; } // no use pushing
+                f.led = true; f.runs = v > WALK;
+                tx = f.wayX * v; tz = f.wayZ * v;
+                f.lookX = f.wayX; f.lookZ = f.wayZ;
+                nearer(f, f.wayLeft);
+                break;
+            }
+            case Fighter.WAITS: f.led = true; f.bestAt = now; break;
+            case Fighter.CUT: {
+                // Under a wall without a ladder: not so near that everything thrown from it hits him.
+                if (f.keeps) { f.bestAt = now; f.stuck = false; break; }
+                double keep = 13 + 8 * f.bold, r = d - keep, v = r > 1 ? Math.min(WALK, r * 0.05) : r < -2 ? -0.075 : 0;
+                tx = nx * v; tz = nz * v;
+                f.bestAt = now; f.stuck = false;
+                if (!f.busy(now) && rnd.nextInt(260) == 0) { show(f, moves.pick(Move.Kind.TAUNT, f.arms, null, 0.5, rnd)); }
+                break;
+            }
+            default: {
+                double v = d > 6 ? WALK : 0.05;
+                tx = nx * v; tz = nz * v;
+                nearer(f, d);
+            }
+        }
+        go(f, tx, tz, 0.05, f.packed && f.led ? ROOM - 0.1 : f.led ? ROOM - 0.7 : ROOM);
+    }
+
+    /** Their ladder leans at his wall: a few men go to its head, wait there for the first one up, or push it over. */
+    private void post(Fighter f) {
+        if (f.mounted || f.arms == Arms.BOW || f.health < 0.2) { return; }
+        double[] p = world.post(f, now < f.postUntil ? 16 : 13);
+        if (p == null) { f.postUntil = 0; return; }
+        double d = Body.len(p[0] - f.x, p[2] - f.z);
+        if (d > 3.5 && now >= f.postUntil && crowded.count(f, p[0], p[2], 3) >= 5) { return; }
+        f.postX = p[0]; f.postZ = p[2]; f.postUntil = now + 22;
+    }
+
+    private void guard(Fighter f) {
+        double dx = f.postX - f.x, dz = f.postZ - f.z, d = Math.max(0.01, Body.len(dx, dz)), v = d > 5 ? JOG : d > 1.5 ? 0.08 : d < 1 ? -0.04 : 0;
+        f.runs = v > WALK; f.bestAt = now;
+        if (d < 8) { f.lookX = dx / d; f.lookZ = dz / d; }
+        if (d < 1.9 && !f.busy(now) && now >= f.readyAt && rnd.nextInt(480) == 0 && world.topple(f)) {
+            Move m = moves.pick(Move.Kind.SHOVE, Arms.PIKE, null, 1, rnd);
+            if (m != null) { show(f, m); }
+            f.readyAt = now + 60;
+        }
+        go(f, dx / d * v, dz / d * v, 0.04, 1.3);
     }
 
     /** Wild enough to jump in between the pikes. */
@@ -387,6 +496,7 @@ final class Battle {
 
     /** From wish to step: elbow room, weight of the body, ground. */
     private void go(Fighter f, double tx, double tz, double quick, double room) {
+        room *= f.space;
         elbows.f = f; elbows.room = room; elbows.px = elbows.pz = 0;
         double want = Body.len(tx, tz);
         elbows.near = f.block != null || f.mounted ? 0 : 1e9; elbows.wx = want < 1e-6 ? 0 : tx / want; elbows.wz = want < 1e-6 ? 0 : tz / want;
@@ -411,6 +521,7 @@ final class Battle {
             if (!found) { wx = wz = 0; }
         }
         f.wx = wx; f.wz = wz;
+        if (now < f.overUntil) { f.wx = f.wz = 0; return; } // over the edge
         if (f.shoveX != 0 || f.shoveZ != 0) {
             double s = Body.len(f.shoveX, f.shoveZ);
             if (s < 0.02 || !world.free(f, f.shoveX / s, f.shoveZ / s)) { f.shoveX = f.shoveZ = 0; }
@@ -452,6 +563,14 @@ final class Battle {
         double d = Math.max(0.1, f.distance(foe)), push = f.move.push * (f.warded ? 0.6 : 1);
         if (foe instanceof Fighter && !foe.mounted) {
             Fighter o = (Fighter) foe;
+            if (o.climbs) { // hands off the rungs
+                if (!f.warded && rnd.nextInt(100) < (f.move.heavy ? 80 : 45)) { world.drop(o); }
+                return;
+            }
+            if (!f.warded && o.block == null && rnd.nextInt(100) < (f.move.heavy ? 55 : 14) && world.brink(o, (o.x - f.x) / d, (o.z - f.z) / d)) {
+                o.overUntil = now + 14; o.shoveX = (o.x - f.x) / d * 0.27; o.shoveZ = (o.z - f.z) / d * 0.27; o.hitAt = -1; o.reelUntil = now + 20;
+                return;
+            }
             o.shoveX += (foe.x - f.x) / d * push; o.shoveZ += (foe.z - f.z) / d * push;
             if (!f.warded) {
                 if (now >= o.reelUntil && rnd.nextInt(100) < (f.mounted ? Body.len(f.vx, f.vz) > 0.2 ? 45 : 15 : f.move.heavy ? 22 : 0)) { fell(o); } else { hurt(o, f.move.heavy ? 14 : 8, f.move.heavy); }
@@ -477,7 +596,7 @@ final class Battle {
 
     /** Shield or blade in the way in time. Not from behind, not in the middle of his own blow. */
     private boolean ward(Fighter by, Fighter o) {
-        if (now < o.reelUntil || o.mounted) { return false; }
+        if (now < o.reelUntil || o.mounted || o.climbs) { return false; }
         double l = Body.len(o.lookX, o.lookZ) * Math.max(0.1, by.distance(o));
         double facing = l == 0 ? 0 : ((by.x - o.x) * o.lookX + (by.z - o.z) * o.lookZ) / l;
         if (facing < 0.2) { return false; }
@@ -524,7 +643,13 @@ final class Battle {
         double dx = foe.x - f.x, dz = foe.z - f.z, d = Math.max(0.01, Body.len(dx, dz)), nx = dx / d, nz = dz / d;
         f.lookX = nx; f.lookZ = nz;
         double stand = Math.max(8, Math.min(18, f.range * 0.62)), v = 0;
-        if (d < stand - 2.5) { v = d < 6 ? -0.13 : -0.075; } else if (d > Math.min(stand + 5, f.range * 0.9)) { v = f.holds ? 0 : WALK; }
+        boolean apart = Math.abs(foe.y - f.y) > 3; // one of them stands on a wall: he shoots from where he is
+        if (d < stand - 2.5 && !apart) { v = d < 6 ? -0.13 : -0.075; } else if (d > Math.min(stand + (apart ? 9 : 5), f.range * 0.9)) { v = f.holds ? 0 : WALK; }
+        double tx = nx, tz = nz;
+        if (v > 0 && !f.line) {
+            if (now >= f.wayAt) { f.wayAt = now + 5; f.way = world.way(f); }
+            if (f.way == Fighter.LED) { tx = f.wayX; tz = f.wayZ; f.led = true; } else if (f.way != Fighter.UNKNOWN) { v = 0; }
+        } else { f.led = false; }
         if (f.busy(now)) { v *= 0.15; }
         shots(f);
         if (d < 2.6) { // they are upon him
@@ -542,7 +667,7 @@ final class Battle {
                 }
             } else { f.readyAt = now + 10; }
         }
-        go(f, nx * v, nz * v, 0.05, d < 6 ? ROOM + 0.2 : ROOM + 1.1); // a loose line shoots better than a knot
+        go(f, tx * v, tz * v, 0.05, d < 6 ? ROOM + 0.2 : ROOM + 1.1); // a loose line shoots better than a knot
     }
 
     private void shots(Fighter f) {
@@ -642,6 +767,17 @@ final class Battle {
         if (f.state == Fighter.State.RIDE && foe != null) {
             double dx = foe.x - f.x, dz = foe.z - f.z, d = Math.max(0.01, Body.len(dx, dz));
             if (f.holds && d > 16) { go(f, 0, 0, 0.03, 1.8); return; }
+            if (!f.line) {
+                // Trees, houses, a wall: at a trot along the way horses can take; none there: out of bowshot.
+                if (now >= f.wayAt) { f.wayAt = now + 4; f.way = world.way(f); if (now % 5 == 0) { f.line = world.open(f, foe); } }
+                f.led = f.way == Fighter.LED;
+                double wayX = f.led ? f.wayX : -dx / d, wayZ = f.led ? f.wayZ : -dz / d;
+                turn(f, wayX, wayZ, 0.2);
+                double on = f.led ? GALLOP * 0.55 : d < 24 ? GALLOP * 0.35 : 0;
+                if (now - f.since > 80) { f.thinkAt = now; f.since = now - 100; }
+                go(f, f.lookX * on, f.lookZ * on, 0.03, 1.8);
+                return;
+            }
             if (d > 3.5 && f.hitAt < 0) { wx = dx / d; wz = dz / d; }
             // Through them, or stopped in the press: out on the far side.
             if (d < 3 || now - f.since > 95 || now - f.since > 25 && Body.len(f.vx, f.vz) < 0.08) {

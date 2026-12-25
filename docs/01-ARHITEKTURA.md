@@ -1240,3 +1240,12 @@ ima eno skupno mrežo na tick; pot iščejo samo možje, ki obtičijo za zidom, 
 Kar je samo za oko (pike, prapori, puščice v tleh, leteči kosi), riše klient v skupnih klicih in ni bitje. Padli so vrstica podatkov, ne živi NPC.
 Privzeto 1, ker velja samo za NPC-je, ki jim lastnik sam da vojsko (`RwArmies=1`). Povratek: `RwBattle=0`.
 [Zgradba, meritev in meje](meritve/2026-12-24-M19-bitka-vojsk.md).
+
+### D-116 — M20: lestev je pot, ne ovira (2026-12-25)
+
+Igra NPC-ja po lestvi samo potiska, če se vanjo po naključju zaleti. Zato ima plezanje en krmilnik (`rework/climb`) za vse: navadno pot, pohod in bitko;
+moža prime, vodi po točkah, drži razmik in vrstni red na lestvi ter ga spusti na trdnih tleh. Na lestvi ne tečejo ne navigator ne koraki bitke.
+Lestve, lopute in prislonjene lestve so vozlišča istega skupnega polja razdalj kot pohod (D iz M11.12), zato zanje ni ločenega iskanja poti.
+Bitka na zaprtem terenu uporablja isto polje v obratni smeri: eno na stran, od vseh sovražnikov naenkrat, v rezinah do 0,45 ms na tick, in samo, dokler kdo vpraša;
+na odprtem polju se ne računa nič. Oblegovalna lestev je bitje brez trka in brez blokov (sveta ne spremeni, se ne shrani); mesta ob zidu izbere
+`SiegePlan` iz polja cilja in polja lastnih mož. Privzeto 1; povratek `RwClimb=0`, `RwSiege=0`. [Zgradba, meritev in meje](meritve/2026-12-25-M20-lestve-in-obleganje.md).

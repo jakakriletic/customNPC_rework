@@ -9,10 +9,10 @@ import java.util.Iterator;
  * so looking ahead costs array reads, not world reads. No Minecraft types: {@link MarchWorld} is the source.
  */
 final class MarchTerrain {
-    /** Block classes. AIR, WATER, SLOW and DOOR can be walked through; SOLID and LEAVES can be stood on. */
-    static final byte AIR = 0, SOLID = 1, TALL = 2, WATER = 3, DANGER = 4, LEAVES = 5, SLOW = 6, DOOR = 7;
+    /** Block classes. AIR, WATER, SLOW, DOOR and LADDER can be walked through; SOLID, LEAVES and HATCH (a closed wooden trapdoor) can be stood on. */
+    static final byte AIR = 0, SOLID = 1, TALL = 2, WATER = 3, DANGER = 4, LEAVES = 5, SLOW = 6, DOOR = 7, LADDER = 8, HATCH = 9;
     /** Extra cost of entering a cell, in tenths of a block. */
-    static final int SWIM = 22, WADE = 12, CROWN = 60, COBWEB = 15, DOORWAY = 10, NEAR_DANGER = 40, WALL = 2, EDGE = 5;
+    static final int SWIM = 22, WADE = 12, CROWN = 60, COBWEB = 15, DOORWAY = 10, NEAR_DANGER = 40, WALL = 2, EDGE = 5, RUNG = 5, HATCHWAY = 25;
     /** Deepest step down a march plans (vanilla damage starts above 3). */
     static final int DROP = 3;
     static final int NONE = Integer.MIN_VALUE;
@@ -29,7 +29,7 @@ final class MarchTerrain {
     static final class Tile {
         final int cx, cz;
         final byte[][] cls = new byte[16][];
-        /** 0 = nobody can stand here, else 1 + extra cost of entering. */
+        /** 0 = nobody can stand here, else 1 + extra cost of entering; negative: he can only hang on a ladder here. */
         final byte[][] node = new byte[16][];
         byte[][] wide;
         int born, used;
@@ -43,6 +43,52 @@ final class MarchTerrain {
     private int now;
 
     MarchTerrain(Source source) { this.source = source; }
+
+    /** A ladder leaned against a wall: a way between two standing cells that the blocks do not show. */
+    static final class Link {
+        final int fx, fy, fz, tx, ty, tz;
+        /** Tenths; the men who wait at its foot count too. */
+        int cost;
+        Link(int fx, int fy, int fz, int tx, int ty, int tz) { this.fx = fx; this.fy = fy; this.fz = fz; this.tx = tx; this.ty = ty; this.tz = tz; }
+        /** The line of a climber's feet: x, y, z at the bottom and at the top, just outside the wall. */
+        double[] way() {
+            double dx = Integer.signum(tx - fx), dz = Integer.signum(tz - fz);
+            double off = Math.abs(tx - fx) + Math.abs(tz - fz) > 1 ? 0 : -0.2;
+            return new double[] {fx + 0.5 + dx * off, fy, fz + 0.5 + dz * off, tx + 0.5 - dx * 0.83, ty, tz + 0.5 - dz * 0.83};
+        }
+    }
+    /** Tenths that the men waiting at a ladder add to the way over it, by column. */
+    private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap crowds = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+    int crowd(int x, int z) { return crowds.isEmpty() ? 0 : crowds.get(key(x, z)); }
+    void crowd(int x, int z, int cost) { crowds.put(key(x, z), cost); }
+    void noCrowds() { crowds.clear(); }
+    /** There is something to climb on somewhere; without it nobody has to look for ladders on his way. */
+    private boolean climbable;
+    boolean climbable() { return climbable || links.length > 0; }
+    /** Goes up when a leaned ladder comes or goes: ways made before that are out of date. */
+    int version;
+    private static final Link[] NO_LINKS = {};
+    private Link[] links = NO_LINKS;
+    Link[] links() { return links; }
+    void link(Link l) { version++; links = java.util.Arrays.copyOf(links, links.length + 1); links[links.length - 1] = l; }
+    void unlink(Link l) {
+        java.util.List<Link> left = new java.util.ArrayList<Link>(java.util.Arrays.asList(links));
+        if (!left.remove(l)) { return; }
+        version++;
+        links = left.isEmpty() ? NO_LINKS : left.toArray(new Link[left.size()]);
+    }
+
+    /** A block has changed: what was read around it is read again. */
+    void changed(int x, int y, int z) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                Tile t = tiles.get(key(x + dx >> 4, z + dz >> 4));
+                if (t == null) { continue; }
+                if (dx == 0 && dz == 0) { t.cls[y >> 4] = null; }
+                for (int cy = Math.max(0, y - 2 >> 4); cy <= Math.min(15, y + 4 >> 4); cy++) { t.node[cy] = null; if (t.wide != null) { t.wide[cy] = null; } }
+            }
+        }
+    }
 
     static long key(int cx, int cz) { return ((long) cx << 32) ^ (cz & 0xffffffffL); }
 
@@ -101,13 +147,20 @@ final class MarchTerrain {
         return c;
     }
 
-    static boolean pass(byte c) { return c == AIR || c == WATER || c == SLOW || c == DOOR; }
+    static boolean pass(byte c) { return c == AIR || c == WATER || c == SLOW || c == DOOR || c == LADDER; }
 
     /** 0 when a man (or, wide, a horse) cannot stand with his feet in this cell, else 1 + cost of entering it. */
     int node(int x, int y, int z, boolean wide) {
         if (y < 1 || y > 253) { return 0; }
         Tile t = tile(x >> 4, z >> 4);
-        return t == null ? 0 : nodes(t, y >> 4, wide)[(y & 15) << 8 | (z & 15) << 4 | x & 15];
+        return t == null ? 0 : Math.max(0, nodes(t, y >> 4, wide)[(y & 15) << 8 | (z & 15) << 4 | x & 15]);
+    }
+
+    /** He can hold on to a ladder with his feet in this cell, but not stand in it: on the rungs, just above the last one, in a hatch over it. */
+    boolean hangs(int x, int y, int z) {
+        if (y < 1 || y > 253) { return false; }
+        Tile t = tile(x >> 4, z >> 4);
+        return t != null && nodes(t, y >> 4, false)[(y & 15) << 8 | (z & 15) << 4 | x & 15] < 0;
     }
 
     byte[] nodes(Tile t, int cy, boolean wide) {
@@ -128,13 +181,18 @@ final class MarchTerrain {
         boolean any = false;
         for (int i = 0; i < 4096; i++) {
             byte f = here[i];
-            if (!pass(f)) { continue; }
+            if (!pass(f) && f != HATCH) { continue; }
             byte h = i < 3840 ? here[i + 256] : above[i - 3840];
-            if (!pass(h) || f == WATER && h == WATER) { continue; }
             byte b = i >= 256 ? here[i - 256] : below == null ? DANGER : below[i + 3840];
+            if (f == LADDER && b != SOLID && b != LEAVES && b != HATCH || (f == AIR || f == HATCH) && b == LADDER) {
+                // On a ladder: his head may be under a hatch, he opens it.
+                if (pass(h) || h == HATCH && f != HATCH) { out[i] = (byte) -(1 + RUNG + (f == HATCH ? HATCHWAY : 0)); any = climbable = true; }
+                continue;
+            }
+            if (f == HATCH || !pass(h) || f == WATER && h == WATER) { continue; }
             int extra;
             if (f == WATER) { extra = b == SOLID ? WADE : SWIM; }
-            else if (b == SOLID) { extra = 0; }
+            else if (b == SOLID || b == HATCH) { extra = 0; }
             else if (b == LEAVES) { extra = CROWN; }
             else { continue; }
             if (f == SLOW || h == SLOW) { extra += COBWEB; }
@@ -175,7 +233,7 @@ final class MarchTerrain {
         if (man == EMPTY) { return EMPTY; }
         byte[] out = new byte[4096];
         for (int i = 0; i < 4096; i++) {
-            if (man[i] == 0) { continue; }
+            if (man[i] <= 0) { continue; }
             int x = (t.cx << 4) + (i & 15), y = cy << 4 | i >> 8, z = (t.cz << 4) + (i >> 4 & 15);
             boolean fits = pass(peek(x, y + 2, z));
             for (int dx = -1; fits && dx <= 1; dx++) {

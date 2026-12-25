@@ -283,6 +283,10 @@ public class CustomNpcs {
     public static int RwBattleBlood = 1;
     @ConfigProp(info="Rework M19 (client): 1 = NPCs with helmets of Epic Knights share one model per helmet; that mod builds a new one for every NPC in every frame, which costs most of the FPS and never frees its memory. 0 = original. Default 1")
     public static int RwArmorModels = 1;
+    @ConfigProp(info="Rework M20: 1 = NPCs climb ladders: ordinary NPCs on their paths, marching armies and men in battle go up and down hand over hand, keep their distance to the one above, open wooden hatches and step onto the wall. Ladders of other mods count too, vines do not. 0 = original (an NPC only slides up a ladder it happens to push against). Read at startup. Default 1")
+    public static int RwClimb = 1;
+    @ConfigProp(info="Rework M20: with RwArmies=1, a member of an army whose weapon is a ladder (the block, or any item named Ladder, Lestev or Lojtra) carries a long siege ladder: when a wall of 3 to 12 blocks cuts the army off from its goal or its enemies, or saves it a long way round, he runs to the wall and raises it, and the others climb it. Defenders on the wall can throw it down. No blocks are placed. The number is the most ladders one army has standing at a time, 0 = none. Needs RwClimb=1. Default 12")
+    public static int RwSiege = 12;
     @ConfigProp(info="Rework M12 (client): bounded asynchronous HTTP/HTTPS URL skins, four workers, size/time limits and bounded GPU uploads. 0 = original ImageDownloadAlt. Existing texture objects keep their loader until restart. Default 0")
     public static int RwSkinPipeline = 0;
     @ConfigProp(info="Rework M12.3 (client, only with RwSkinPipeline=1): disk cache of validated URL skins in customnpcs/cache/url-skins/v1, at most this many MiB; least recently used entries are removed first. Follows HTTP freshness: a fresh entry loads without a request, a stale or no-cache entry is checked with ETag/Last-Modified (304 keeps it), no-store is never written, 404/410 removes it, and a server error shows the stored skin unless it forbade that. A resource reload (F3+T) checks every entry with the server. A damaged entry is removed and downloaded again; an unwritable folder keeps the memory-only path. Read when the first URL skin loads. 0 = no disk cache. Default 256")
@@ -459,6 +463,18 @@ public class CustomNpcs {
                 }
             }
         }
+        // M20: NPCs on ladders; nothing registered with 0.
+        if (RwClimb == 1) {
+            noppes.npcs.rework.climb.Climbs.install();
+            if (RwSiege > 0) { noppes.npcs.rework.army.Siege.install(); }
+        }
+        // Siege ladder: the entity on both sides, its renderer on the client.
+        MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.siege.SiegeRegistration());
+        if (ev.getSide().isClient()) {
+            try {
+                Class.forName("noppes.npcs.rework.siege.client.SiegeLadderRender").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) { LogWriter.error("RWSIEGE renderer", e); }
+        }
         // M11.8a/Q435: staff on every client, on a dedicated server only with the switch; no channel or action at 0.
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.army.ArmyStaff.Registration());
         // Dead body: the corpse entity on both sides, its renderer on the client.
@@ -621,6 +637,7 @@ public class CustomNpcs {
         // M11.6: army tickets likewise, before the last save.
         ArmyMarches.releaseTickets();
         noppes.npcs.rework.battle.Battles.clear();
+        noppes.npcs.rework.climb.Climbs.clear();
     }
 
     @Mod.EventHandler

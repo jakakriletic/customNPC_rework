@@ -377,6 +377,8 @@ public final class NpcScene {
     }
 
     /** Whether the capture knows everything this layer does for this NPC. */
+    public static boolean nothing(LayerRenderer<?> layer, EntityLivingBase e) { return ForeignLayers.nothing(layer, e); }
+
     public static boolean capturable(LayerRenderer<?> layer, EntityNPCInterface npc, ModelBiped model) {
         Class<?> c = layer.getClass();
         if (c == LayerHeldItem.class || c == noppes.npcs.rework.battle.client.BattleHeldLayer.class) {

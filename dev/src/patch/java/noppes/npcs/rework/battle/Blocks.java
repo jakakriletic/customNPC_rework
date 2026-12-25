@@ -21,11 +21,11 @@ final class Blocks {
         for (int i = all.size() - 1; i >= 0; i--) {
             Block b = all.get(i);
             for (int k = b.men.size() - 1; k >= 0; k--) { Fighter f = b.men.get(k); if (!f.alive || f.arms != Arms.PIKE || f.mounted) { b.remove(f); } }
-            if ((now + i) % 5 == 0) { look(b); }
+            if ((now + i) % 5 == 0) { look(b); if (b.shut >= 8 || b.torn >= 6) { disband(b); for (Fighter f : battle.fighters) { if (f.loose == now + 600) { f.loose = now + 300; } } all.remove(i); continue; } }
             if (b.men.size() < 5 || b.men.size() * 100 < b.most * 30 || !b.sees) { disband(b); all.remove(i); continue; }
             if ((now + i) % 8 == 0) { b.close(); }
             // Thinned out: a shorter front again, now and then.
-            if (now - b.dressedAt > 160 && (b.men.size() <= b.files * (b.ranks - 1) || Block.ranks(b.men.size()) < b.ranks)) { b.dress(now); }
+            if (now - b.dressedAt > 160 && (b.men.size() <= b.files * (b.ranks - 1) || b.wide >= Block.natural(b.men.size()) && Block.ranks(b.men.size()) < b.ranks)) { b.dress(now); }
             lead(b);
         }
         if (now % 10 == 3) { muster(); }
@@ -38,7 +38,7 @@ final class Blocks {
     private void muster() {
         Map<Integer, List<Fighter>> loose = new HashMap<Integer, List<Fighter>>();
         for (Fighter f : battle.fighters) {
-            if (!f.alive || f.arms != Arms.PIKE || f.mounted || f.block != null || battle.now < f.loose) { continue; }
+            if (!f.alive || f.arms != Arms.PIKE || f.mounted || f.block != null || battle.now < f.loose || f.climbs || f.bears) { continue; }
             loose.computeIfAbsent(f.side, k -> new ArrayList<Fighter>()).add(f);
         }
         for (Map.Entry<Integer, List<Fighter>> e : loose.entrySet()) {
@@ -84,6 +84,7 @@ final class Blocks {
         Block b = new Block(men.get(0).side);
         for (Fighter f : men) { b.x += f.x; b.z += f.z; }
         b.x /= men.size(); b.z /= men.size();
+        for (Fighter f : men) { b.y += f.y / men.size(); }
         double[] to = enemy(b.side, b.x, b.z, 90);
         if (to == null) { return; }
         b.fx = to[0]; b.fz = to[1];
@@ -93,17 +94,71 @@ final class Blocks {
         b.most = men.size();
         b.dress(battle.now);
         look(b);
-        if (b.sees) { all.add(b); } else { disband(b); }
+        if (b.sees && plain(b)) { all.add(b); } else { disband(b); }
     }
+
+    /** Room for a block here: hardly a tree or a wall within a few steps. */
+    private boolean plain(Block b) {
+        int bad = 0;
+        for (int i = -2; i <= 2; i++) { for (int k = -2; k <= 2; k++) { if (Double.isNaN(battle.world.stand(b.x + i * 2.2, b.y, b.z + k * 2.2))) { bad++; } } }
+        if (bad > 7) { return false; }
+        return true;
+    }
+
+    /** What the ground lets through: narrower and deeper into a gate or a pass, broad again behind it; the way there when it is not straight on. */
+    private void ground(Block b) {
+        double y = 0, rep = 1e9;
+        Fighter middle = null;
+        int bad = 0;
+        for (Fighter f : b.men) {
+            y += f.y;
+            double d = Body.len(f.x - b.x, f.z - b.z);
+            if (d < rep) { rep = d; middle = f; }
+            if (Double.isNaN(battle.world.stand(b.slotX(f.rank, f.file), f.y, b.slotZ(f.rank, f.file)))) { bad++; }
+        }
+        b.y = y / Math.max(1, b.men.size());
+        b.torn = bad * 4 > b.men.size() ? b.torn + 1 : 0;
+        if (middle == null) { return; }
+        if (b.near > 5 && nearest != null && !battle.world.open(middle, nearest)) {
+            int k = battle.world.way(middle);
+            if (k == Fighter.LED) { b.toX = middle.wayX; b.toZ = middle.wayZ; } else if (k != Fighter.UNKNOWN) { b.shut += 3; return; }
+        }
+        int natural = Block.natural(b.men.size()), most = natural / 2 + 1, left = most, right = most;
+        for (double a = 1.2; a < 4; a += 1.9) {
+            for (int s = 0; s <= most; s++) { if (blocked(b, a, s)) { right = Math.min(right, s - 1); break; } }
+            for (int s = 0; s <= most; s++) { if (blocked(b, a, -s)) { left = Math.min(left, s - 1); break; } }
+        }
+        if (left < 0 || right < 0) { // the middle itself runs into something: a step to the freer side
+            int r = 0, l = 0;
+            while (r < 5 && !blocked(b, 1.2, r + 1)) { r++; }
+            while (l < 5 && !blocked(b, 1.2, -l - 1)) { l++; }
+            double way = r >= l ? 0.35 : -0.35;
+            b.x -= b.fz * way; b.z += b.fx * way;
+            b.shut += r + l < 2 ? 2 : 0;
+            return;
+        }
+        int wide = left + right + 1;
+        if (wide < 3) { b.shut++; return; }
+        b.shut = 0;
+        if (left != right && wide < natural) { double way = (right - left) * 0.12; b.x -= b.fz * way; b.z += b.fx * way; }
+        if (wide < b.files || wide > b.files + 1 && b.files < natural && battle.now - b.dressedAt > 90) { b.wide = Math.min(wide, natural); b.dress(battle.now); }
+        else if (wide >= natural) { b.wide = 99; }
+    }
+    private boolean blocked(Block b, double a, int files) {
+        double s = files * Block.FILE;
+        return Double.isNaN(battle.world.stand(b.x + b.fx * a - b.fz * s, b.y, b.z + b.fz * a + b.fx * s));
+    }
+    private Body nearest;
 
     /** Where the enemy is from here, near ones count more: unit vector and distance of the nearest. Null when there is none. */
     private double[] enemy(int side, double x, double z, double sight) {
         double sx = 0, sz = 0, near = 1e9;
+        nearest = null;
         for (Body o : battle.bodies) {
             if (!o.alive || o.side == side || !battle.world.hostile(side, o.side)) { continue; }
             double dx = o.x - x, dz = o.z - z, d = Body.len(dx, dz);
             if (d > sight) { continue; }
-            near = Math.min(near, d);
+            if (d < near) { near = d; nearest = o; }
             double w = 1 / ((d + 4) * (d + 4) * (d + 0.01));
             sx += dx * w; sz += dz * w;
         }
@@ -118,6 +173,7 @@ final class Blocks {
         if (to == null) { return; }
         b.toX = to[0]; b.toZ = to[1];
         b.front = 1e9; b.near = to[2]; b.pressed = 0;
+        ground(b);
         for (Body o : battle.bodies) {
             if (!o.alive || !battle.world.hostile(b.side, o.side)) { continue; }
             double a = b.ahead(o.x, o.z), s = Math.abs(b.beside(o.x, o.z));

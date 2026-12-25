@@ -19,6 +19,9 @@ final class Block {
     /** Middle of the first rank and where it looks (unit vector). */
     double x, z, fx = 1, fz;
     double speed;
+    /** Height of the ground under it; the most files the ground before it lets through; for how many looks it has not, and has been torn. */
+    double y;
+    int wide = 99, shut, torn;
     /** Pikes down: the enemy is near. */
     boolean level;
     /** What it sees ({@link Blocks}): anybody at all, which way, the nearest, the nearest before it, how many under its points. */
@@ -41,11 +44,14 @@ final class Block {
     /** Ranks for so many men: a wide front, but never fewer than two deep. */
     static int ranks(int n) { return n < 14 ? 2 : n < 27 ? 3 : 4; }
 
+    /** Files on open ground. */
+    static int natural(int n) { return (n + ranks(n) - 1) / ranks(n); }
+
     /** Gives everybody a place, the ones in front to the first rank, so that nobody has to cross another. */
     void dress(int now) {
         dressedAt = now;
         int n = men.size();
-        ranks = ranks(n); files = (n + ranks - 1) / ranks;
+        files = Math.max(1, Math.min(wide, natural(n))); ranks = (n + files - 1) / files;
         places = new Fighter[ranks * files];
         List<Fighter> todo = new ArrayList<Fighter>(men);
         for (Fighter f : todo) { f.key = -ahead(f.x, f.z); }

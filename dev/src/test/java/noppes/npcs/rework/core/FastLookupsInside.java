@@ -42,6 +42,58 @@ public final class FastLookupsInside {
         @Override public AxisAlignedBB getEntityBoundingBox() { return this.own; }
     }
 
+    /** Data of a mod on an item: another number, another kind of tag, or nothing at all. */
+    private static final class Mod implements net.minecraftforge.common.capabilities.ICapabilityProvider, net.minecraftforge.common.util.INBTSerializable<net.minecraft.nbt.NBTBase> {
+        final net.minecraft.nbt.NBTBase tag;
+        Mod(net.minecraft.nbt.NBTBase tag) { this.tag = tag; }
+        @Override public boolean hasCapability(net.minecraftforge.common.capabilities.Capability<?> c, net.minecraft.util.EnumFacing f) { return false; }
+        @Override public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> c, net.minecraft.util.EnumFacing f) { return null; }
+        @Override public net.minecraft.nbt.NBTBase serializeNBT() { return this.tag; }
+        @Override public void deserializeNBT(net.minecraft.nbt.NBTBase t) { }
+    }
+
+    public static void items() throws Exception {
+        net.minecraft.init.Bootstrap.register();
+        Field stored = noppes.npcs.api.wrapper.ItemStackWrapper.class.getDeclaredField("storedData"); stored.setAccessible(true);
+        Random rnd = new Random(20);
+        List<net.minecraftforge.common.capabilities.CapabilityDispatcher> all = new ArrayList<net.minecraftforge.common.capabilities.CapabilityDispatcher>();
+        for (int i = 0; i < 70; ++i) {
+            java.util.Map<net.minecraft.util.ResourceLocation, net.minecraftforge.common.capabilities.ICapabilityProvider> of = new java.util.LinkedHashMap<net.minecraft.util.ResourceLocation, net.minecraftforge.common.capabilities.ICapabilityProvider>();
+            int kind = rnd.nextInt(8);
+            for (int k = 0; k < 2; ++k) {
+                boolean first = kind == 7 ? k == 1 : k == 0; // now and then in the other order
+                if (first && kind != 0) {
+                    noppes.npcs.api.wrapper.ItemStackWrapper w = shell(noppes.npcs.api.wrapper.ItemStackWrapper.class);
+                    NBTTagCompound c = new NBTTagCompound();
+                    if (rnd.nextInt(3) == 0) { c.setInteger("a", rnd.nextInt(2)); }
+                    stored.set(w, c);
+                    of.put(new net.minecraft.util.ResourceLocation("customnpcs", "itemscripteddata"), w);
+                } else if (!first && kind > 3) {
+                    NBTTagCompound c = new NBTTagCompound();
+                    if (rnd.nextBoolean()) { c.setInteger("b", rnd.nextInt(2)); }
+                    of.put(new net.minecraft.util.ResourceLocation(rnd.nextInt(4) == 0 ? "other" : "mod", "x"), new Mod(rnd.nextInt(3) == 0 ? new net.minecraft.nbt.NBTTagInt(rnd.nextInt(2)) : c));
+                }
+            }
+            all.add(new net.minecraftforge.common.capabilities.CapabilityDispatcher(of));
+        }
+        int same = 0;
+        for (net.minecraftforge.common.capabilities.CapabilityDispatcher a : all) {
+            for (net.minecraftforge.common.capabilities.CapabilityDispatcher b : all) {
+                boolean want = a.serializeNBT().equals(b.serializeNBT());
+                for (int mode = 0; mode <= 2; ++mode) {
+                    EntityTable.setMode(mode);
+                    assertEquals("mode " + mode, want, a.areCompatible(b));
+                }
+                if (want) { ++same; }
+            }
+            assertEquals(a.serializeNBT().hasNoTags(), a.areCompatible(null));
+        }
+        assertTrue(same > 200 && same < 4000);
+        assertTrue(ItemCaps.compared() > 1000);
+        assertEquals(0, ItemCaps.mismatches());
+        EntityTable.setMode(0);
+    }
+
     public static void table() throws Exception {
         net.minecraft.init.Bootstrap.register();
         List<DataParameter<Integer>> keys = new ArrayList<DataParameter<Integer>>();

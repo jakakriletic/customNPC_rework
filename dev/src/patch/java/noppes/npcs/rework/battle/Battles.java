@@ -129,6 +129,7 @@ public final class Battles {
         Entity by = source.getTrueSource();
         boolean hard = !source.isProjectile() && by instanceof EntityPlayer;
         if (by instanceof EntityLivingBase) { r.field.quarrel(npc, (EntityLivingBase) by); }
+        if (npc.rwClimb != null && by != null && npc.getRNG().nextInt(100) < (source.isProjectile() ? 22 : 60)) { noppes.npcs.rework.climb.Climbs.letGo(npc, 0.16); }
         if (source instanceof EntityDamageSource) { r.field.happens(npc, hard ? BattleNet.HIT_HARD : BattleNet.HIT); r.field.battle.hurt(r.fighter, hard ? 9 : 5, hard); }
     }
 
@@ -194,6 +195,7 @@ public final class Battles {
         boolean setting, hands;
         double lastX, lastZ, setX, setZ;
         int stance = -1, walkedAt = -100, seen;
+        noppes.npcs.rework.army.ArmyWays.Own own;
         Ref(Field field, EntityNPCInterface npc, Fighter fighter) { this.field = field; this.npc = npc; this.fighter = fighter; this.task = new Task(this); step = npc.stepHeight; }
     }
 
@@ -228,6 +230,10 @@ public final class Battles {
         final List<float[]> stuck = new ArrayList<float[]>();
         long nanos;
         private final ArmyGround ground;
+        /** Ways of each side to its enemies, and the time they take. */
+        private final Map<Integer, noppes.npcs.rework.army.ArmyWays> ways = new HashMap<Integer, noppes.npcs.rework.army.ArmyWays>();
+        private long wayNanos;
+        private static final long WAY_NANOS = 450000L;
 
         Field(World world) { this.world = world; this.battle = new Battle(this, moves(), world.rand.nextLong()); this.ground = new ArmyGround(world); }
 
@@ -236,7 +242,10 @@ public final class Battles {
         String status() {
             int[] n = new int[Fighter.State.values().length];
             for (Ref r : men) { n[r.fighter.state.ordinal()]++; }
-            StringBuilder s = new StringBuilder("dim=" + world.provider.getDimension() + " fighters=" + men.size() + " ms=" + String.format(Locale.ROOT, "%.2f", nanos / 1e6));
+            StringBuilder s = new StringBuilder("dim=" + world.provider.getDimension() + " fighters=" + men.size() + " ms=" + String.format(Locale.ROOT, "%.2f ways=%.2f", nanos / 1e6, wayNanos / 1e6) + noppes.npcs.rework.army.Siege.status());
+            int climbing = 0, cut = 0, led = 0;
+            for (Ref r : men) { Fighter f = r.fighter; if (f.climbs) { climbing++; } else if (f.led) { led++; } else if (!f.line && f.way == Fighter.CUT) { cut++; } }
+            s.append(" climbing=").append(climbing).append(" led=").append(led).append(" cut=").append(cut);
             for (Fighter.State st : Fighter.State.values()) { s.append(' ').append(st).append('=').append(n[st.ordinal()]); }
             // How close they stand: distance to the next living one, the nearest twentieth and the median.
             double[] gap = new double[men.size()];
@@ -357,6 +366,7 @@ public final class Battles {
                 f.shotDelay = Math.max(20, ((npc.stats.ranged.getDelayMin() + npc.stats.ranged.getDelayMax()) / 2 + burst * npc.stats.ranged.getBurstDelay()) / burst);
             }
             f.holds = ArmyMarches.stands(npc);
+            f.keeps = !npc.getRwArmy().isEmpty() && !ArmyMarches.sent(npc);
         }
         private static String name(ItemStack s) {
             if (s == null || s.isEmpty() || s.getItem().getRegistryName() == null) { return ""; }
@@ -456,7 +466,7 @@ public final class Battles {
                     if (!hostile(side(e.getKey()).index, side(e.getValue()).index)) { quarrel(e.getKey(), e.getValue()); } else { body(e.getValue()); }
                 }
             }
-            if (battle.now % 10 == 0) { gather(); ground.time(battle.now); }
+            if (battle.now % 10 == 0) { gather(); ground.time(); }
             for (Iterator<Map.Entry<Entity, Body>> it = bodies.entrySet().iterator(); it.hasNext();) {
                 Map.Entry<Entity, Body> en = it.next();
                 Entity e = en.getKey();
@@ -484,11 +494,84 @@ public final class Battles {
             }
             if (gone) { sweep(); }
             paths = 0;
+            long w0 = System.nanoTime();
+            ways();
+            wayNanos += (System.nanoTime() - w0 - wayNanos) / 20;
             battle.tick();
             for (Ref r : men) { after(r); }
             flush();
             nanos += (System.nanoTime() - t0 - nanos) / 20;
         }
+
+        /** The shared ways of the sides, a slice per tick; and ladders for those who stand before a wall. */
+        private void ways() {
+            for (Ref r : men) { r.fighter.climbs = r.npc.rwClimb != null; r.fighter.bears = r.npc.rwSiege != null; }
+            if (ways.isEmpty()) { return; }
+            long until = System.nanoTime() + WAY_NANOS;
+            int k = 0;
+            for (Map.Entry<Integer, noppes.npcs.rework.army.ArmyWays> e : ways.entrySet()) {
+                noppes.npcs.rework.army.ArmyWays w = e.getValue();
+                int side = e.getKey();
+                if (w.due(battle.now) && (battle.now + k++) % 2 == 0) {
+                    int n = battle.bodies.size(), a = 0, b = 0, c = 0;
+                    double[] foot = new double[n * 3], horse = new double[n * 3], foe = new double[n * 3];
+                    for (Body o : battle.bodies) {
+                        if (!o.alive || o instanceof Fighter && ((Fighter) o).climbs) { continue; }
+                        if (hostile(side, o.side)) { foe[c * 3] = o.x; foe[c * 3 + 1] = o.y; foe[c * 3 + 2] = o.z; c++; }
+                        else if (o.side == side && o instanceof Fighter) {
+                            double[] to = o.mounted ? horse : foot;
+                            int i = o.mounted ? b++ : a++;
+                            to[i * 3] = o.x; to[i * 3 + 1] = o.y; to[i * 3 + 2] = o.z;
+                        }
+                    }
+                    if (c > 0) { w.begin(battle.now, foot, a, horse, b, foe, c); }
+                }
+                w.work(until);
+                if ((battle.now + side) % 20 == 0 && CustomNpcs.RwSiege > 0 && w.asked(battle.now) && w.ready()) {
+                    List<EntityNPCInterface> able = new ArrayList<EntityNPCInterface>();
+                    int held = 0;
+                    for (Ref r : men) {
+                        Fighter f = r.fighter;
+                        if (f.side != side || f.mounted) { continue; }
+                        able.add(r.npc);
+                        if (!f.line && !f.holds && (f.way == Fighter.CUT || f.wayLeft > 26 || f.way == Fighter.WAITS || f.climbs)) { held++; }
+                    }
+                    if (held * 10 > able.size()) { w.siege(byIndex.get(side).faction, able); }
+                }
+            }
+        }
+
+        private noppes.npcs.rework.army.ArmyWays waysOf(int side) {
+            noppes.npcs.rework.army.ArmyWays w = ways.get(side);
+            if (w == null) { ways.put(side, w = new noppes.npcs.rework.army.ArmyWays(world)); }
+            return w;
+        }
+
+        @Override public boolean open(Fighter f, Body foe) { return waysOf(f.side).open(battle.now, f.x, f.y, f.z, foe.x, foe.y, foe.z, f.mounted); }
+        @Override public int way(Fighter f) {
+            Ref r = (Ref) ((EntityNPCInterface) f.owner).rwFighter;
+            if (r == null) { return Fighter.UNKNOWN; }
+            if (r.own == null) { r.own = new noppes.npcs.rework.army.ArmyWays.Own(); }
+            noppes.npcs.rework.army.ArmyWays w = waysOf(f.side);
+            int k = w.way(battle.now, r.npc, f.y, f.mounted, f.keeps, r.own, r.npc.collidedHorizontally);
+            if (k == Fighter.LED) { f.wayX = w.x; f.wayZ = w.z; f.wayLeft = w.left; } else if (k == Fighter.CLIMBS) { f.climbs = true; }
+            return k;
+        }
+        private final double[] to = new double[2];
+        @Override public int bear(Fighter f) {
+            int k = noppes.npcs.rework.army.Siege.guide((EntityNPCInterface) f.owner, to);
+            f.wayX = k == 0 ? 0 : to[0]; f.wayZ = k == 0 ? 0 : to[1];
+            return k == 0 ? Fighter.UNKNOWN : k == 1 ? Fighter.LED : Fighter.WAITS;
+        }
+        @Override public double space(Fighter f) { return f.mounted ? 1 : waysOf(f.side).space(f.x, f.y, f.z); }
+        @Override public boolean brink(Fighter f, double dx, double dz) { return waysOf(f.side).brink(f.x, f.y, f.z, dx, dz); }
+        @Override public void drop(Fighter f) { noppes.npcs.rework.climb.Climbs.letGo((EntityNPCInterface) f.owner, 0.16); f.climbs = false; }
+        private java.util.function.IntPredicate enemies(int side) {
+            return faction -> { for (Side s : byIndex) { if (s.npcs && s.faction == faction && hostile(side, s.index)) { return true; } } return false; };
+        }
+        @Override public double[] post(Fighter f, double reach) { return noppes.npcs.rework.army.Siege.head(world, f.x, f.y, f.z, reach, enemies(f.side)); }
+        @Override public boolean topple(Fighter f) { return noppes.npcs.rework.army.Siege.topple(world, f.x, f.y, f.z, enemies(f.side)); }
+        @Override public double stand(double x, double y, double z) { return ground.stand(x, y, z); }
 
         private void sweep() {
             gone = false;
@@ -537,14 +620,17 @@ public final class Battles {
             EntityNPCInterface npc = r.npc;
             Fighter f = r.fighter;
             npc.stepHeight = 1.0f;
+            if (npc.rwClimb != null) { if (!npc.getNavigator().noPath()) { npc.getNavigator().clearPath(); } return; }
             Body foe = f.foe;
+            if (npc.collidedHorizontally && f.led) { noppes.npcs.rework.army.ArmyWays.door(npc, f.wayX, f.wayZ); }
             if (f.mounted) {
                 double v = Body.len(f.wx, f.wz);
                 if (v < 0.02) { npc.getMoveHelper().action = EntityMoveHelper.Action.WAIT; }
                 else { npc.getMoveHelper().setMoveTo(npc.posX + f.wx / v * 3, f.y, npc.posZ + f.wz / v * 3, ArmyGround.speed(npc, v)); }
                 return;
             }
-            if (f.stuck && foe != null && f.hitAt < 0) {
+            // Not one whom the shared way leads: he only waits behind the others at a ladder or a gate.
+            if (f.stuck && !f.led && foe != null && f.hitAt < 0 && !f.bears && battle.now >= f.overUntil) {
                 // Straight on there is a wall: a real path, a few searches per tick for the whole field.
                 if (battle.now - r.walkedAt > 30 && paths < 6) {
                     paths++; r.walkedAt = battle.now;
@@ -572,7 +658,7 @@ public final class Battles {
 
         @Override public boolean free(Fighter f, double dx, double dz) {
             double on = f.mounted ? 1.6 : f.runs ? 0.75 : 0.5;
-            return ground.step(f.x, f.y, f.z, f.x + dx * on, f.z + dz * on, f.mounted);
+            return ground.step(f.x, f.y, f.z, f.x + dx * on, f.z + dz * on, f.led ? 3 : 2, f.mounted);
         }
 
         @Override public void act(Fighter f, Move move) { happens((Entity) f.owner, BattleNet.MOVE + move.id); }
@@ -598,7 +684,8 @@ public final class Battles {
         @Override public void shoot(Fighter f, Body foe, boolean high) {
             EntityNPCInterface npc = (EntityNPCInterface) f.owner;
             EntityLivingBase target = (EntityLivingBase) foe.owner;
-            if (npc.isEntityAlive() && target.isEntityAlive()) { npc.attackEntityWithRangedAttack(target, high ? 1 : 0); }
+            // Over a parapet, a hedge or a hill in an arc.
+            if (npc.isEntityAlive() && target.isEntityAlive()) { npc.attackEntityWithRangedAttack(target, high || !npc.canEntityBeSeen(target) ? 1 : 0); }
         }
 
         /** One packet for everybody who is near enough to see or hear it. */

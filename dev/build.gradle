@@ -431,6 +431,11 @@ task testOriginal(type: Test) {
     exclude '**/MarchFieldTest.class'
     exclude '**/MarchWalkTest.class'
     exclude '**/ArmyOrderRouteTest.class'
+    // M20: ladders, siege plans and the battle on hard ground are new.
+    exclude '**/MarchClimbTest.class'
+    exclude '**/SiegePlanTest.class'
+    exclude '**/HardGroundTest*.class'
+    exclude '**/rework/climb/**'
     // M16: the built-in animation core is new.
     exclude '**/rework/rig/**'
     // Owner request 12. 11.: new NPC defaults (no eye layer, no respawn) differ from the original.

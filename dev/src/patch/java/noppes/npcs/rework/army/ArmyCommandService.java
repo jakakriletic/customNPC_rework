@@ -857,8 +857,10 @@ public final class ArmyCommandService {
         String key = Army.key(name);
         for (WorldServer world : server.worlds) {
             for (Entity e : world.loadedEntityList) {
-                if (e instanceof EntityNPCInterface && e.isEntityAlive()
-                        && key.equals(Army.key(((EntityNPCInterface) e).getRwArmy()))) {
+                if (!(e instanceof EntityNPCInterface)) { continue; }
+                // The name first: most of the world is in no army, or in another one.
+                String of = ((EntityNPCInterface) e).getRwArmy();
+                if (of != null && of.length() == key.length() && (key.equals(of) || key.equals(Army.key(of))) && e.isEntityAlive()) {
                     out.add((EntityNPCInterface) e);
                 }
             }

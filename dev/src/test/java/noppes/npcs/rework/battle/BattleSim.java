@@ -16,7 +16,7 @@ import java.util.Random;
  * A battle without the game: the real {@link Battle}, flat ground, simple bodies. Used by {@link BattleTest}, and by hand
  * to look at a battle from above: {@code BattleSim <out.png> <men per side> <seconds,seconds,...> [seed]}.
  */
-final class BattleSim implements Battle.World {
+class BattleSim implements Battle.World {
     final Battle battle;
     final List<double[]> dead = new ArrayList<double[]>();
     final Random rnd;

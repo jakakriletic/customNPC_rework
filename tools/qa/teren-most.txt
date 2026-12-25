@@ -1,0 +1,735 @@
+/gamemode spectator
+!hud 0
+!render 12
+/rwarmy remove rdeci
+/rwarmy remove modri
+/kill @e[type=customnpcs:customnpc]
+/kill @e[type=customnpcs:corpse]
+/kill @e[type=customnpcs:siege_ladder]
+/kill @e[type=minecraft:horse]
+/kill @e[type=minecraft:item]
+/kill @e[type=customnpcs:customnpcprojectile]
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamerule commandBlockOutput false
+/gamerule maxEntityCramming 0
+/gamerule sendCommandFeedback false
+/gamerule logAdminCommands false
+/gamerule doWeatherCycle false
+/gamerule doMobLoot false
+/gamerule doTileDrops false
+/gamerule randomTickSpeed 0
+!fast 24
+/time set 10800
+/weather clear 1000000
+/tp @p -215 130 400
+!wait 100
+/fill -303 100 344 -272 130 375 air
+/fill -303 91 344 -272 98 375 dirt
+/fill -303 99 344 -272 99 375 grass
+/fill -303 100 376 -272 130 407 air
+/fill -303 91 376 -272 98 407 dirt
+/fill -303 99 376 -272 99 407 grass
+/fill -303 100 408 -272 130 439 air
+/fill -303 91 408 -272 98 439 dirt
+/fill -303 99 408 -272 99 439 grass
+/fill -303 100 440 -272 130 456 air
+/fill -303 91 440 -272 98 456 dirt
+/fill -303 99 440 -272 99 456 grass
+/fill -271 100 344 -240 130 375 air
+/fill -271 91 344 -240 98 375 dirt
+/fill -271 99 344 -240 99 375 grass
+/fill -271 100 376 -240 130 407 air
+/fill -271 91 376 -240 98 407 dirt
+/fill -271 99 376 -240 99 407 grass
+/fill -271 100 408 -240 130 439 air
+/fill -271 91 408 -240 98 439 dirt
+/fill -271 99 408 -240 99 439 grass
+/fill -271 100 440 -240 130 456 air
+/fill -271 91 440 -240 98 456 dirt
+/fill -271 99 440 -240 99 456 grass
+/fill -239 100 344 -208 130 375 air
+/fill -239 91 344 -208 98 375 dirt
+/fill -239 99 344 -208 99 375 grass
+/fill -239 100 376 -208 130 407 air
+/fill -239 91 376 -208 98 407 dirt
+/fill -239 99 376 -208 99 407 grass
+/fill -239 100 408 -208 130 439 air
+/fill -239 91 408 -208 98 439 dirt
+/fill -239 99 408 -208 99 439 grass
+/fill -239 100 440 -208 130 456 air
+/fill -239 91 440 -208 98 456 dirt
+/fill -239 99 440 -208 99 456 grass
+/fill -207 100 344 -176 130 375 air
+/fill -207 91 344 -176 98 375 dirt
+/fill -207 99 344 -176 99 375 grass
+/fill -207 100 376 -176 130 407 air
+/fill -207 91 376 -176 98 407 dirt
+/fill -207 99 376 -176 99 407 grass
+/fill -207 100 408 -176 130 439 air
+/fill -207 91 408 -176 98 439 dirt
+/fill -207 99 408 -176 99 439 grass
+/fill -207 100 440 -176 130 456 air
+/fill -207 91 440 -176 98 456 dirt
+/fill -207 99 440 -176 99 456 grass
+/fill -175 100 344 -144 130 375 air
+/fill -175 91 344 -144 98 375 dirt
+/fill -175 99 344 -144 99 375 grass
+/fill -175 100 376 -144 130 407 air
+/fill -175 91 376 -144 98 407 dirt
+/fill -175 99 376 -144 99 407 grass
+/fill -175 100 408 -144 130 439 air
+/fill -175 91 408 -144 98 439 dirt
+/fill -175 99 408 -144 99 439 grass
+/fill -175 100 440 -144 130 456 air
+/fill -175 91 440 -144 98 456 dirt
+/fill -175 99 440 -144 99 456 grass
+/fill -143 100 344 -127 130 375 air
+/fill -143 91 344 -127 98 375 dirt
+/fill -143 99 344 -127 99 375 grass
+/fill -143 100 376 -127 130 407 air
+/fill -143 91 376 -127 98 407 dirt
+/fill -143 99 376 -127 99 407 grass
+/fill -143 100 408 -127 130 439 air
+/fill -143 91 408 -127 98 439 dirt
+/fill -143 99 408 -127 99 439 grass
+/fill -143 100 440 -127 130 456 air
+/fill -143 91 440 -127 98 456 dirt
+/fill -143 99 440 -127 99 456 grass
+/fill -222 91 344 -208 91 399 stone
+/fill -222 91 400 -208 91 455 stone
+/fill -222 92 344 -208 99 371 air
+/fill -222 92 344 -208 92 371 water
+/fill -223 92 344 -223 98 371 stone
+/fill -207 92 344 -207 98 371 stone
+/fill -222 92 372 -208 99 399 air
+/fill -222 92 372 -208 92 399 water
+/fill -223 92 372 -223 98 399 stone
+/fill -207 92 372 -207 98 399 stone
+/fill -222 92 400 -208 99 427 air
+/fill -222 92 400 -208 92 427 water
+/fill -223 92 400 -223 98 427 stone
+/fill -207 92 400 -207 98 427 stone
+/fill -222 92 428 -208 99 455 air
+/fill -222 92 428 -208 92 455 water
+/fill -223 92 428 -223 98 455 stone
+/fill -207 92 428 -207 98 455 stone
+/fill -223 99 384 -207 99 388 planks 1
+/fill -223 100 383 -207 100 383 fence
+/fill -223 99 383 -207 99 383 log 1
+/fill -223 100 389 -207 100 389 fence
+/fill -223 99 389 -207 99 389 log 1
+/fill -223 99 412 -207 99 418 planks 1
+/fill -223 100 411 -207 100 411 fence
+/fill -223 99 411 -207 99 411 log 1
+/fill -223 100 419 -207 100 419 fence
+/fill -223 99 419 -207 99 419 log 1
+/setblock -189 100 388 yellow_flower 0 keep
+/setblock -245 100 388 red_flower 8 keep
+/setblock -163 100 421 tallgrass 1 keep
+/setblock -196 100 432 tallgrass 1 keep
+/setblock -162 100 358 red_flower 8 keep
+/setblock -192 100 350 yellow_flower 0 keep
+/setblock -225 100 443 red_flower 8 keep
+/setblock -202 100 378 tallgrass 1 keep
+/setblock -194 100 404 tallgrass 1 keep
+/setblock -249 100 369 red_flower 8 keep
+/setblock -222 100 365 tallgrass 1 keep
+/setblock -272 100 438 yellow_flower 0 keep
+/setblock -255 100 356 tallgrass 1 keep
+/setblock -179 100 400 tallgrass 1 keep
+/setblock -252 100 354 tallgrass 1 keep
+/setblock -247 100 355 tallgrass 1 keep
+/setblock -197 100 382 yellow_flower 0 keep
+/setblock -183 100 437 yellow_flower 0 keep
+/setblock -213 100 351 tallgrass 1 keep
+/setblock -283 100 360 tallgrass 1 keep
+/setblock -234 100 360 yellow_flower 0 keep
+/setblock -234 100 401 red_flower 8 keep
+/setblock -243 100 349 tallgrass 1 keep
+/setblock -214 100 363 red_flower 8 keep
+/setblock -292 100 442 tallgrass 1 keep
+/setblock -246 100 412 yellow_flower 0 keep
+/setblock -247 100 436 yellow_flower 0 keep
+/setblock -176 100 448 tallgrass 1 keep
+/setblock -188 100 364 yellow_flower 0 keep
+/setblock -196 100 423 tallgrass 1 keep
+/setblock -188 100 428 tallgrass 1 keep
+/setblock -192 100 418 tallgrass 1 keep
+/setblock -154 100 450 yellow_flower 0 keep
+/setblock -296 100 392 tallgrass 1 keep
+/setblock -157 100 376 tallgrass 1 keep
+/setblock -203 100 395 tallgrass 1 keep
+/setblock -184 100 438 tallgrass 1 keep
+/setblock -183 100 407 tallgrass 1 keep
+/setblock -254 100 434 tallgrass 1 keep
+/setblock -153 100 365 tallgrass 1 keep
+/setblock -275 100 398 tallgrass 1 keep
+/setblock -276 100 400 tallgrass 1 keep
+/setblock -231 100 395 red_flower 8 keep
+/setblock -221 100 371 tallgrass 1 keep
+/setblock -142 100 367 yellow_flower 0 keep
+/setblock -211 100 406 red_flower 8 keep
+/setblock -241 100 433 tallgrass 1 keep
+/setblock -179 100 355 tallgrass 1 keep
+/setblock -234 100 439 tallgrass 1 keep
+/setblock -191 100 418 yellow_flower 0 keep
+/setblock -291 100 374 yellow_flower 0 keep
+/setblock -279 100 390 tallgrass 1 keep
+/setblock -251 100 400 yellow_flower 0 keep
+/setblock -184 100 418 yellow_flower 0 keep
+/setblock -180 100 405 yellow_flower 0 keep
+/setblock -277 100 388 tallgrass 1 keep
+/setblock -220 100 395 tallgrass 1 keep
+/setblock -251 100 403 red_flower 8 keep
+/setblock -267 100 417 red_flower 8 keep
+/setblock -287 100 376 tallgrass 1 keep
+/setblock -267 100 387 yellow_flower 0 keep
+/setblock -186 100 355 yellow_flower 0 keep
+/setblock -242 100 448 yellow_flower 0 keep
+/setblock -233 100 402 yellow_flower 0 keep
+/setblock -150 100 409 tallgrass 1 keep
+/setblock -271 100 413 red_flower 8 keep
+/setblock -184 100 363 tallgrass 1 keep
+/setblock -132 100 378 red_flower 8 keep
+/setblock -273 100 369 tallgrass 1 keep
+/setblock -250 100 365 tallgrass 1 keep
+/setblock -204 100 368 tallgrass 1 keep
+/setblock -164 100 448 tallgrass 1 keep
+/setblock -153 100 350 tallgrass 1 keep
+/setblock -241 100 366 red_flower 8 keep
+/setblock -204 100 351 red_flower 8 keep
+/setblock -240 100 440 tallgrass 1 keep
+/setblock -148 100 434 tallgrass 1 keep
+/setblock -201 100 426 tallgrass 1 keep
+/setblock -264 100 432 tallgrass 1 keep
+/setblock -240 100 446 tallgrass 1 keep
+/setblock -134 100 373 tallgrass 1 keep
+/setblock -274 100 379 red_flower 8 keep
+/setblock -148 100 412 tallgrass 1 keep
+/setblock -195 100 391 yellow_flower 0 keep
+/setblock -133 100 450 tallgrass 1 keep
+/setblock -150 100 444 red_flower 8 keep
+/setblock -276 100 434 red_flower 8 keep
+/setblock -141 100 365 tallgrass 1 keep
+/setblock -154 100 387 tallgrass 1 keep
+/setblock -285 100 376 tallgrass 1 keep
+/setblock -138 100 446 red_flower 8 keep
+/setblock -189 100 432 tallgrass 1 keep
+/setblock -163 100 398 tallgrass 1 keep
+/setblock -260 100 442 tallgrass 1 keep
+/setblock -273 100 414 yellow_flower 0 keep
+/setblock -188 100 366 red_flower 8 keep
+/setblock -212 100 392 tallgrass 1 keep
+/setblock -149 100 390 tallgrass 1 keep
+/setblock -155 100 421 tallgrass 1 keep
+/setblock -148 100 398 yellow_flower 0 keep
+/setblock -218 100 403 red_flower 8 keep
+/setblock -158 100 435 tallgrass 1 keep
+/setblock -206 100 413 tallgrass 1 keep
+/setblock -175 100 394 yellow_flower 0 keep
+/setblock -224 100 437 red_flower 8 keep
+/setblock -213 100 380 tallgrass 1 keep
+/setblock -142 100 449 red_flower 8 keep
+/setblock -252 100 432 yellow_flower 0 keep
+/setblock -295 100 394 red_flower 8 keep
+/setblock -174 100 382 yellow_flower 0 keep
+/setblock -238 100 394 yellow_flower 0 keep
+/setblock -275 100 361 tallgrass 1 keep
+/setblock -149 100 440 yellow_flower 0 keep
+/setblock -170 100 366 tallgrass 1 keep
+/setblock -191 100 451 yellow_flower 0 keep
+/setblock -162 100 450 tallgrass 1 keep
+/setblock -149 100 379 red_flower 8 keep
+/setblock -196 100 425 tallgrass 1 keep
+/setblock -297 100 424 tallgrass 1 keep
+/setblock -232 100 358 yellow_flower 0 keep
+/setblock -149 100 392 tallgrass 1 keep
+/setblock -162 100 423 tallgrass 1 keep
+/setblock -237 100 442 tallgrass 1 keep
+/setblock -180 100 390 red_flower 8 keep
+/setblock -285 100 423 red_flower 8 keep
+/setblock -184 100 427 yellow_flower 0 keep
+/setblock -261 100 407 tallgrass 1 keep
+/setblock -242 100 375 tallgrass 1 keep
+/setblock -222 100 420 yellow_flower 0 keep
+/setblock -220 100 393 tallgrass 1 keep
+/setblock -261 100 391 tallgrass 1 keep
+/setblock -215 100 433 tallgrass 1 keep
+/setblock -270 100 349 tallgrass 1 keep
+/setblock -202 100 402 tallgrass 1 keep
+/setblock -295 100 380 tallgrass 1 keep
+/setblock -218 100 372 tallgrass 1 keep
+/setblock -138 100 437 tallgrass 1 keep
+/setblock -281 100 401 tallgrass 1 keep
+/setblock -170 100 384 tallgrass 1 keep
+/setblock -195 100 374 red_flower 8 keep
+/setblock -288 100 438 tallgrass 1 keep
+/setblock -293 100 386 tallgrass 1 keep
+/setblock -159 100 381 tallgrass 1 keep
+/setblock -203 100 431 tallgrass 1 keep
+/setblock -134 100 369 tallgrass 1 keep
+/setblock -245 100 374 red_flower 8 keep
+/setblock -152 100 445 red_flower 8 keep
+/setblock -246 100 358 yellow_flower 0 keep
+/setblock -203 100 405 red_flower 8 keep
+/setblock -188 100 443 tallgrass 1 keep
+/setblock -196 100 358 yellow_flower 0 keep
+/setblock -146 100 405 yellow_flower 0 keep
+/setblock -265 100 382 red_flower 8 keep
+/setblock -252 100 419 tallgrass 1 keep
+/setblock -279 100 420 tallgrass 1 keep
+/setblock -193 100 439 tallgrass 1 keep
+/setblock -206 100 437 tallgrass 1 keep
+/setblock -206 100 361 tallgrass 1 keep
+/setblock -210 100 388 red_flower 8 keep
+/setblock -185 100 398 tallgrass 1 keep
+/setblock -166 100 419 yellow_flower 0 keep
+/setblock -288 100 371 red_flower 8 keep
+/setblock -292 100 441 tallgrass 1 keep
+/setblock -153 100 431 tallgrass 1 keep
+/setblock -143 100 371 tallgrass 1 keep
+/setblock -282 100 384 tallgrass 1 keep
+/setblock -286 100 352 tallgrass 1 keep
+/setblock -155 100 436 red_flower 8 keep
+/setblock -145 100 385 tallgrass 1 keep
+/setblock -234 100 390 tallgrass 1 keep
+/setblock -247 100 361 red_flower 8 keep
+/setblock -168 100 403 red_flower 8 keep
+/setblock -166 100 352 yellow_flower 0 keep
+/setblock -220 100 349 tallgrass 1 keep
+/setblock -158 100 373 tallgrass 1 keep
+/setblock -238 100 451 red_flower 8 keep
+/setblock -143 100 385 tallgrass 1 keep
+/setblock -132 100 418 yellow_flower 0 keep
+/setblock -187 100 388 red_flower 8 keep
+/setblock -271 100 366 tallgrass 1 keep
+/setblock -180 100 354 tallgrass 1 keep
+/setblock -228 100 378 tallgrass 1 keep
+/setblock -189 100 388 tallgrass 1 keep
+/setblock -162 100 432 tallgrass 1 keep
+/setblock -184 100 444 tallgrass 1 keep
+/setblock -166 100 445 tallgrass 1 keep
+/setblock -277 100 350 tallgrass 1 keep
+/setblock -269 100 427 tallgrass 1 keep
+/setblock -268 100 416 red_flower 8 keep
+/setblock -135 100 372 tallgrass 1 keep
+/setblock -235 100 388 tallgrass 1 keep
+/setblock -166 100 392 tallgrass 1 keep
+/setblock -255 100 396 tallgrass 1 keep
+/setblock -283 100 361 tallgrass 1 keep
+/setblock -137 100 403 red_flower 8 keep
+/setblock -227 100 421 tallgrass 1 keep
+/setblock -146 100 410 tallgrass 1 keep
+/setblock -148 100 382 tallgrass 1 keep
+/setblock -149 100 379 red_flower 8 keep
+/setblock -228 100 348 tallgrass 1 keep
+/setblock -220 100 377 red_flower 8 keep
+/setblock -143 100 354 tallgrass 1 keep
+/setblock -289 100 363 tallgrass 1 keep
+/setblock -157 100 392 tallgrass 1 keep
+/setblock -283 100 361 tallgrass 1 keep
+/setblock -211 100 357 yellow_flower 0 keep
+/setblock -251 100 396 tallgrass 1 keep
+/setblock -153 100 431 tallgrass 1 keep
+/setblock -143 100 399 yellow_flower 0 keep
+/setblock -252 100 429 yellow_flower 0 keep
+/setblock -249 100 425 red_flower 8 keep
+/setblock -156 100 380 red_flower 8 keep
+/setblock -167 100 368 red_flower 8 keep
+/setblock -173 100 368 tallgrass 1 keep
+/setblock -209 100 409 tallgrass 1 keep
+/setblock -288 100 433 red_flower 8 keep
+/setblock -274 100 351 tallgrass 1 keep
+/setblock -246 100 386 yellow_flower 0 keep
+/setblock -251 100 417 yellow_flower 0 keep
+/setblock -248 100 364 tallgrass 1 keep
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"rdeci",StartPosNew:[I;-236,100,397],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-236.00d,100.0d,397.95d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"rdeci",StartPosNew:[I;-236,100,399],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-236.00d,100.0d,399.47d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"rdeci",StartPosNew:[I;-236,100,400],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-236.00d,100.0d,400.51d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-236,100,402],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-236.00d,100.0d,402.15d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-238,100,397],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-237.50d,100.0d,397.91d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"rdeci",StartPosNew:[I;-238,100,399],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-237.50d,100.0d,399.15d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-238,100,400],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-237.50d,100.0d,400.82d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-238,100,402],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-237.50d,100.0d,402.10d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"rdeci",StartPosNew:[I;-239,100,397],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-239.00d,100.0d,397.97d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-239,100,399],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-239.00d,100.0d,399.21d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-239,100,400],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-239.00d,100.0d,400.51d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-239,100,401],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-239.00d,100.0d,401.92d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"rdeci",StartPosNew:[I;-241,100,397],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-240.50d,100.0d,397.97d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"rdeci",StartPosNew:[I;-241,100,399],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-240.50d,100.0d,399.24d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-241,100,400],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-240.50d,100.0d,400.83d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"rdeci",StartPosNew:[I;-241,100,402],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-240.50d,100.0d,402.09d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,391],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,391.32d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,392],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,392.91d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,394],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,394.32d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,396],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,396.05d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,397],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,397.50d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,399],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,399.22d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,400],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,400.74d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,402],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,402.37d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,403],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,403.83d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,405],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,405.58d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,407],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,407.06d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-244,100,408],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-244.00d,100.0d,408.70d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,391],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,391.27d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,392],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,392.85d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,394],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,394.33d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,395],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,395.95d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,397],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,397.66d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,399],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,399.20d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,400],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,400.65d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,402],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,402.21d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,404],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,404.17d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,405],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,405.73d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,407],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,407.18d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-246,100,408],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-245.70d,100.0d,408.78d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,391],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,391.06d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,392],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,392.80d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,394],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,394.36d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,395],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,395.94d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,397],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,397.50d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,399],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,399.18d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,400],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,400.99d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,402],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,402.44d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,403],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,403.85d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,405],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,405.68d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,407],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,407.13d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"rdeci",StartPosNew:[I;-248,100,408],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-247.40d,100.0d,408.92d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,391],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,391.30d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,392],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,392.76d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,394],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,394.56d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,395],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,395.95d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,397],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,397.78d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,399],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,399.39d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,400],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,400.88d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,402],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,402.25d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,404],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,404.04d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,405],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,405.53d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,407],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,407.23d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"rdeci",StartPosNew:[I;-250,100,408],ReturnToStart:0b,Rotation:[-90f,0f],Pos:[-249.10d,100.0d,408.86d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,392],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,392.55d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,394],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,394.44d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,396],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,396.24d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,398],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,398.18d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,400],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,400.12d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,401],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,401.78d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,403],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,403.95d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,405],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,405.78d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-254,100,407],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-253.80d,100.0d,407.56d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-256,100,392],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-255.70d,100.0d,392.33d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-256,100,394],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-255.70d,100.0d,394.18d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-256,100,396],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-255.70d,100.0d,396.16d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-256,100,398],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-255.70d,100.0d,398.19d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"rdeci",StartPosNew:[I;-256,100,399],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-255.70d,100.0d,399.92d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"rdeci",StartPosNew:[I;-256,100,401],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-255.70d,100.0d,401.75d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:11546150}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:0,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"rdeci",StartPosNew:[I;-256,100,403],ReturnToStart:0b,Rotation:[-90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-255.70d,100.0d,403.69d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-194,100,397],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-194.00d,100.0d,397.77d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"modri",StartPosNew:[I;-194,100,399],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-194.00d,100.0d,399.37d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-194,100,400],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-194.00d,100.0d,400.61d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-194,100,402],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-194.00d,100.0d,402.25d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"modri",StartPosNew:[I;-193,100,398],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-192.50d,100.0d,398.01d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"modri",StartPosNew:[I;-193,100,399],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-192.50d,100.0d,399.50d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-193,100,400],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-192.50d,100.0d,400.60d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"modri",StartPosNew:[I;-193,100,402],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-192.50d,100.0d,402.07d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"modri",StartPosNew:[I;-191,100,398],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-191.00d,100.0d,398.06d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"modri",StartPosNew:[I;-191,100,399],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-191.00d,100.0d,399.24d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-191,100,400],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-191.00d,100.0d,400.84d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"modri",StartPosNew:[I;-191,100,402],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-191.00d,100.0d,402.10d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-190,100,397],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-189.50d,100.0d,397.76d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-190,100,399],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-189.50d,100.0d,399.42d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"modri",StartPosNew:[I;-190,100,400],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-189.50d,100.0d,400.55d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_pike",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"modri",StartPosNew:[I;-190,100,402],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-189.50d,100.0d,402.00d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,391],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,391.24d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,392],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,392.78d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,394],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,394.43d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-186,100,395],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,395.92d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,397],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,397.70d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,399],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,399.36d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"modri",StartPosNew:[I;-186,100,400],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,401.00d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,402],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,402.30d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,403],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,403.80d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,405],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,405.79d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,407],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,407.25d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"modri",StartPosNew:[I;-186,100,408],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-186.00d,100.0d,408.89d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,391],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,391.22d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,392],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,392.66d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-185,100,394],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,394.42d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,395],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,395.96d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,397],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,397.71d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,399],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,399.25d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,400],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,400.98d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,402],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,402.25d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"modri",StartPosNew:[I;-185,100,404],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,404.12d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,405],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,405.59d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,407],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,407.22d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-185,100,408],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-184.30d,100.0d,408.83d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-183,100,391],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,391.19d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-183,100,392],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,393.00d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"modri",StartPosNew:[I;-183,100,394],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,394.25d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-183,100,396],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,396.07d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-183,100,397],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,397.76d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-183,100,399],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,399.16d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavywarhammer",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-183,100,400],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,400.98d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-183,100,402],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,402.50d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"modri",StartPosNew:[I;-183,100,403],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,403.98d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"modri",StartPosNew:[I;-183,100,405],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,405.80d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/steve.png",RwArmy:"modri",StartPosNew:[I;-183,100,407],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,407.08d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"modri",StartPosNew:[I;-183,100,408],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-182.60d,100.0d,408.79d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,391],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,391.10d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:iron_heatershield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,392],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,392.96d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,394],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,394.34d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:greathelm",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_lochaberaxe",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,396],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,396.17d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_shortsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,397],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,397.44d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,399],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,399.28d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,400],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,400.75d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_buckler",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-181,100,402],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,402.21d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:sallet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_heavymace",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,404],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,404.06d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:steel_claymore",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:130,Health:130f,AttackStrenght:9,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,405],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,405.68d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,407],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,407.32d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"magistuarmory:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"magistuarmory:iron_bastardsword",Count:1b},{Slot:2b,id:"magistuarmory:steel_roundshield",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:120,Health:120f,AttackStrenght:7,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/casualsteve.png",RwArmy:"modri",StartPosNew:[I;-181,100,408],ReturnToStart:0b,Rotation:[90f,0f],Pos:[-180.90d,100.0d,408.86d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"modri",StartPosNew:[I;-177,100,392],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,392.46d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-177,100,394],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,394.44d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-177,100,396],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,396.01d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"modri",StartPosNew:[I;-177,100,398],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,398.20d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/minersteve.png",RwArmy:"modri",StartPosNew:[I;-177,100,400],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,400.09d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"modri",StartPosNew:[I;-177,100,401],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,401.92d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"modri",StartPosNew:[I;-177,100,403],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,403.69d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve.png",RwArmy:"modri",StartPosNew:[I;-177,100,405],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,405.64d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"modri",StartPosNew:[I;-177,100,407],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-176.20d,100.0d,407.72d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/knightsteve.png",RwArmy:"modri",StartPosNew:[I;-175,100,392],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-174.30d,100.0d,392.48d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/villagersteve.png",RwArmy:"modri",StartPosNew:[I;-175,100,394],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-174.30d,100.0d,394.16d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-175,100,396],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-174.30d,100.0d,396.10d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/tradersteve.png",RwArmy:"modri",StartPosNew:[I;-175,100,397],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-174.30d,100.0d,397.97d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/mercenarysteve.png",RwArmy:"modri",StartPosNew:[I;-175,100,400],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-174.30d,100.0d,400.05d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/townsmansteve.png",RwArmy:"modri",StartPosNew:[I;-175,100,401],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-174.30d,100.0d,401.82d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Armor:[{Slot:0b,id:"minecraft:chainmail_helmet",Count:1b},{Slot:1b,id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:3949738}}},{Slot:2b,id:"minecraft:chainmail_leggings",Count:1b},{Slot:3b,id:"minecraft:iron_boots",Count:1b}],Weapons:[{Slot:0b,id:"minecraft:bow",Count:1b},{Slot:1b,id:"minecraft:arrow",Count:1b}],FactionID:2,AttackOtherFactions:1b,ShowName:1,MaxHealth:60,Health:60f,AttackStrenght:4,AttackSpeed:26,AttackRange:2,AggroRange:24,SpawnCycle:3,MovementType:0,Texture:"customnpcs:textures/entity/humanmale/guardsteve2.png",RwArmy:"modri",StartPosNew:[I;-175,100,403],ReturnToStart:0b,Rotation:[90f,0f],MaxFiringRange:32,Accuracy:70,minDelay:40,maxDelay:60,FireRate:20,ShotCount:1,Pos:[-174.30d,100.0d,403.89d]}
+!mount 150
+!wait 20
+/rwarmy create rdeci
+/rwarmy assign rdeci @e[type=customnpcs:customnpc,x=-275,y=100,z=400,r=52]
+/rwarmy create modri
+/rwarmy assign modri @e[type=customnpcs:customnpc,x=-155,y=100,z=400,r=52]
+!wait 20
+/rwarmy list
+!echo pripravljeno
+!fast 1
+!cam -221 123 434 180 34 1
+!wait 40
+!wait 1
+!shot most-01
+/rwarmy move rdeci -163 100 400 freeforall 2 engage
+/rwarmy move modri -267 100 400 freeforall 2 engage
+!wait 50
+!shot most-02
+/rwbattle status
+!fps
+!wait 50
+!shot most-03
+/rwbattle status
+!fps
+!wait 50
+!shot most-04
+/rwbattle status
+!fps
+!battle 13 6 60 85 90
+!wait 60
+!shot most-05
+!wait 28
+!shot most-06
+!cam -221 123 434 180 34 1
+!wait 4
+!shot most-07
+/rwbattle status
+!fps
+!battle 13 6 110 135 90
+!wait 60
+!shot most-08
+!wait 28
+!shot most-09
+!cam -221 123 434 180 34 1
+!wait 4
+!shot most-10
+/rwbattle status
+!fps
+!battle 13 6 160 185 90
+!wait 60
+!shot most-11
+!wait 28
+!shot most-12
+!cam -221 123 434 180 34 1
+!wait 4
+!shot most-13
+/rwbattle status
+!fps
+!battle 13 6 210 235 90
+!wait 60
+!shot most-14
+!wait 28
+!shot most-15
+!cam -221 123 434 180 34 1
+!wait 4
+!shot most-16
+/rwbattle status
+!fps
+!echo konec

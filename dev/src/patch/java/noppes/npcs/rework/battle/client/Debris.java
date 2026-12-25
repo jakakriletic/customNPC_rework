@@ -288,11 +288,15 @@ final class Debris {
         GlStateManager.disableTexture2D(); GlStateManager.disableLighting(); GlStateManager.disableCull(); GlStateManager.disableBlend(); GlStateManager.enableDepth(); GlStateManager.depthMask(true);
         b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
         boolean dust = false, whole = false;
+        net.minecraft.util.math.Vec3d at = net.minecraft.client.renderer.ActiveRenderInfo.getCameraPosition(); // of the eye, from his feet
+        ex = at.x; ey = at.y; ez = at.z;
         for (Piece p : ALL) {
             if (p.kind == DUST) { dust = true; continue; }
             if (p.kind == ITEM) { whole = true; continue; }
             double x = p.px + (p.x - p.px) * pt - cx, y = p.py + (p.y - p.py) * pt - cy, z = p.pz + (p.z - p.pz) * pt - cz;
-            if (p.kind == SPARK) { streak(b, p, x, y, z); } else { box(b, p, x, y, z, p.lies ? 0 : pt); }
+            if (p.kind == SPARK) { streak(b, p, x, y, z); continue; }
+            double far = p.kind == DROP ? 26 : 60; // smaller than a point of the screen from there on
+            if (x * x + y * y + z * z < far * far) { box(b, p, x, y, z, p.lies ? 0 : pt); }
         }
         tes.draw();
         GlStateManager.enableTexture2D();
@@ -303,6 +307,7 @@ final class Debris {
     }
 
     private static final float[] M = new float[9];
+    private static double ex, ey, ez;
 
     private static void box(BufferBuilder b, Piece p, double x, double y, double z, float pt) {
         float rad = 0.017453292f, k = p.life - p.age < 20 ? (p.life - p.age) / 20f : 1;
@@ -314,6 +319,8 @@ final class Debris {
     }
 
     private static void face(BufferBuilder b, float[] m, double x, double y, double z, float w, float h, float d, int axis, int side, float r, float g, float bl, float shade) {
+        // The far side of a closed box is never seen.
+        if (side * ((ex - x) * m[axis] + (ey - y) * m[axis + 3] + (ez - z) * m[axis + 6]) <= (axis == 0 ? w : axis == 1 ? h : d)) { return; }
         for (int i = 0; i < 4; i++) {
             float u = i == 0 || i == 3 ? -1 : 1, v = i < 2 ? -1 : 1, lx, ly, lz;
             if (axis == 0) { lx = side * w; ly = u * h; lz = v * d; } else if (axis == 1) { ly = side * h; lx = u * w; lz = v * d; } else { lz = side * d; lx = u * w; ly = v * h; }

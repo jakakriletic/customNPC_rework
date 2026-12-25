@@ -24,8 +24,17 @@ final class ForeignLayers {
     private static long bareFor = -1L;
     private static int bareId;
     private static boolean bare;
+    /** NPCs without a skin and when to look again (nanoseconds): a new skin shows half a second later at the latest. */
+    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap BARE = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
 
     private ForeignLayers() {
+    }
+
+    /** The skin layer of an NPC without a skin: it only looks through all kinds and slots once more and draws nothing. */
+    static boolean nothing(LayerRenderer<?> layer, EntityLivingBase e) {
+        Integer kind = usable ? KINDS.get(layer.getClass()) : null;
+        if (kind == null || kind != SKINS) { return false; }
+        try { return bare(e); } catch (ReflectiveOperationException | RuntimeException ex) { return false; }
     }
 
     /** True when the layer is known to need nothing beyond the vanilla calls for this entity. */
@@ -39,6 +48,7 @@ final class ForeignLayers {
                     || n.equals(AW + "client.render.entity.SkinLayerRendererBibed") ? SKINS
                     : n.equals(AW + "client.render.entity.SkinLayerRendererHeldItem") ? HELD : OTHER;
             KINDS.put(c, kind);
+            if (n.equals(AW + "common.addons.AddonCustomNPCS$SkinLayerRendererCustomNPC")) { idle(layer); }
             if (kind != OTHER && !bound) {
                 bound = true;
                 usable = bind(c.getClassLoader());
@@ -65,9 +75,25 @@ final class ForeignLayers {
         }
     }
 
+    /**
+     * M20: this layer also listens to the end of drawing of every creature. There it looks up our class by name
+     * (Class.forName, the dearest single call in a battle) and in this version then does nothing: both branches return.
+     */
+    private static void idle(Object layer) {
+        net.minecraftforge.fml.common.ModContainer aw = net.minecraftforge.fml.common.Loader.instance().getIndexedModList().get("armourers_workshop");
+        if (aw != null && "1.12.2-0.51.0".equals(aw.getVersion())) {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(layer);
+        }
+    }
+
     private static boolean bare(Entity e) throws ReflectiveOperationException {
         if (bareFor != NpcScene.npcs || bareId != e.getEntityId()) {
-            bare = skinless(e);
+            long now = System.nanoTime(), until = BARE.get(e.getEntityId());
+            if (until - now > 0L && until - now < 600000000L) { bare = true; } else {
+                bare = skinless(e);
+                if (BARE.size() > 4096) { BARE.clear(); }
+                if (bare) { BARE.put(e.getEntityId(), now + 400000000L + (e.getEntityId() * 7919 & 63) * 2000000L); } else { BARE.remove(e.getEntityId()); }
+            }
             bareFor = NpcScene.npcs;
             bareId = e.getEntityId();
         }

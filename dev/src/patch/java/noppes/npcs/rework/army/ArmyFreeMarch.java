@@ -27,6 +27,7 @@ import net.minecraft.world.World;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.LogWriter;
 import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.rework.climb.Climbs;
 import noppes.npcs.rework.formation.FormationMath;
 import noppes.npcs.rework.formation.FormationMoveTask;
 import noppes.npcs.rework.formation.SquadOrder;
@@ -69,7 +70,7 @@ public final class ArmyFreeMarch {
         final MarchTerrain terrain;
         final MarchCrowd crowd = new MarchCrowd();
         int tick = -1;
-        Ground(World world) { terrain = new MarchTerrain(new MarchWorld(world)); }
+        Ground(World world) { terrain = ArmyGround.of(world); }
     }
 
     private static final Map<World, Ground> grounds = new IdentityHashMap<World, Ground>();
@@ -150,6 +151,10 @@ public final class ArmyFreeMarch {
     private long fieldNanos;
     private double builtX, builtZ;
     private boolean finished, rebuild = true, passed;
+    /** M20: chunks of the field in use; the ground from which the real goal can be reached, when a wall lies between; the leaned ladders it counts with. */
+    private LongOpenHashSet chunks = new LongOpenHashSet();
+    private MarchField beyond;
+    private int version, walledAt = -1000;
     /** Slots were placed on real ground; false while the goal area was not loaded (a far target). */
     private boolean grounded;
     /** The slots were checked against the walking distance around the goal. */
@@ -223,6 +228,7 @@ public final class ArmyFreeMarch {
         Arrays.fill(field, null);
         Arrays.fill(next, null);
         Arrays.fill(streams, null);
+        beyond = null;
         ways = 0;
         for (Long2IntOpenHashMap l : learned) { l.clear(); }
         rebuild = true; builtAt = -1000;
@@ -475,7 +481,11 @@ public final class ArmyFreeMarch {
     void field(long nanos) {
         boolean building = next[0] != null || next[1] != null;
         if (!building && wantsField()) { begin(); building = true; }
-        if (!building) { streams(nanos); return; }
+        if (!building) {
+            if (beyond != null && !beyond.ready()) { long at = System.nanoTime(); beyond.step(at + nanos); fieldNanos += System.nanoTime() - at; return; }
+            streams(nanos);
+            return;
+        }
         long from = System.nanoTime(), until = from + nanos;
         boolean ready = true;
         for (MarchField f : next) { if (f != null && !f.step(until)) { ready = false; break; } }
@@ -495,6 +505,11 @@ public final class ArmyFreeMarch {
             // Walled in or on the other side of something nobody can cross: form up as near as the army gets.
             LogWriter.info("RWARMY freeforall-nearest " + army + " goal=" + (int) goalX + "," + (int) goalY + "," + (int) goalZ
                     + " end=" + man.endX + "," + man.endY + "," + man.endZ);
+            walledAt = ticks;
+            if (beyond == null && Siege.has(npcs())) {
+                int y = ground.terrain.near((int) Math.floor(goalX), (int) Math.floor(goalY + 0.05), (int) Math.floor(goalZ), 8, false);
+                if (y != MarchTerrain.NONE) { beyond = MarchField.toNearest(ground.terrain, false, new int[] {(int) Math.floor(goalX), y, (int) Math.floor(goalZ)}, chunks, new int[0], 0, 60000); }
+            }
             goalX = man.endX + 0.5; goalY = man.endY; goalZ = man.endZ + 0.5;
             assignSlots();
             checked = true;
@@ -550,6 +565,7 @@ public final class ArmyFreeMarch {
 
     private boolean wantsField() {
         if (rebuild) { return ticks - builtAt >= 20; }
+        if (version != ground.terrain.version || ground.terrain.climbable() && ticks - builtAt > 160 && ticks % 20 == 0 && Climbs.queues(members.get(0).npc, 60)) { return ticks - builtAt >= 20; }
         MarchField f = field[0] != null ? field[0] : field[1];
         if (f == null) { return true; }
         if (ticks - builtAt < 40) { return false; }
@@ -560,6 +576,8 @@ public final class ArmyFreeMarch {
     }
 
     private void begin() {
+        version = ground.terrain.version;
+        ArmyGround.crowds(world, ground.terrain);
         rebuild = false; builtAt = ticks; builtX = midX; builtZ = midZ; fields++;
         LongOpenHashSet at = new LongOpenHashSet();
         List<int[]> cells = new ArrayList<int[]>();
@@ -574,7 +592,7 @@ public final class ArmyFreeMarch {
             if (y == MarchTerrain.NONE) { y = (int) Math.floor(footY(npc)); }
             feet[w][n[w]++] = (int) Math.floor(npc.posX); feet[w][n[w]++] = y; feet[w][n[w]++] = (int) Math.floor(npc.posZ);
         }
-        LongOpenHashSet chunks = ArmyFreePlan.region(at, goalX, goalZ, MAX_CHUNKS, new ArmyFreePlan.Loaded() {
+        chunks = ArmyFreePlan.region(at, goalX, goalZ, MAX_CHUNKS, new ArmyFreePlan.Loaded() {
             @Override public boolean loaded(int cx, int cz) { return ground.terrain.tile(cx, cz) != null; }
         });
         for (long c : chunks) { ground.terrain.refresh((int) (c >> 32), (int) c, 100); }
@@ -595,7 +613,7 @@ public final class ArmyFreeMarch {
         budget = PATH_BUDGET;
         if (ground.tick != serverTick) {
             ground.tick = serverTick;
-            ground.terrain.time(serverTick);
+            ground.terrain.time((int) world.getTotalWorldTime());
             ground.crowd.begin(serverTick);
             for (ArmyFreeMarch f : live) {
                 if (f.ground != ground || f.finished) { continue; }
@@ -612,7 +630,7 @@ public final class ArmyFreeMarch {
             m.ticking = !npc.isDead && !npc.isKilled() && npc.world == world && m.stale <= STALE;
             if (!m.ticking) { continue; }
             ticking++;
-            ensureTask(m);
+            if ((ticks + m.body.id & 3) == 0 || ticks < 4) { ensureTask(m); }
             boolean was = m.busy;
             if ((ticks + m.body.id) % 5 == 0 || was && !hasEnemy(npc) || npc.rwFighter != null) { m.busy = busy(npc); }
             m.body.wide = mount(npc) != null;
@@ -626,6 +644,7 @@ public final class ArmyFreeMarch {
             }
         }
         if (ticking == 0) { return; }
+        if (ticks % 20 == 7 && CustomNpcs.RwSiege > 0) { siege(); }
         if (ticks % LANES == 0) { front(); }
         for (int i = 0; i < members.size(); i++) {
             Member m = members.get(i);
@@ -649,8 +668,60 @@ public final class ArmyFreeMarch {
     /** The order can go on to its next waypoint. */
     boolean passed() { return passed; }
 
+    /** A wall between them and the goal, or a long way round: men with ladders of the army put them up. */
+    private void siege() {
+        List<EntityNPCInterface> men = new ArrayList<EntityNPCInterface>();
+        for (Member m : members) { if (m.controls() && !m.body.wide) { men.add(m.npc); } }
+        if (men.isEmpty()) { return; }
+        int faction = men.get(0).getFaction().id;
+        if (walledAt >= 0 && version != ground.terrain.version) {
+            // A ladder stands: on to where they were sent.
+            walledAt = -1000;
+            for (Member m : members) { if (m.phase == Phase.HOLD) { m.phase = Phase.MARCH; } m.walk.clear(ticks, m.npc.posX, m.npc.posZ); m.progress(); }
+            aim();
+            return;
+        }
+        MarchField f = walledAt >= 0 ? beyond : field[0] != null && field[0].kind == MarchField.Kind.GOAL ? field[0] : null;
+        if (f != null && f.ready() && (Siege.has(men) || Siege.of(world, faction, false) != null)) { Siege.of(world, faction, true).want(men, f, chunks); }
+    }
+
+    private final double[] to = new double[2];
+    /** With a ladder on his shoulder: to the place where it goes up, and there he raises it. */
+    private void bear(Member m) {
+        int k = Siege.guide(m.npc, to);
+        m.phase = Phase.MARCH; m.planned = ticks; m.reach = 3; m.own = false;
+        m.dx = k == 1 ? to[0] : 0; m.dz = k == 1 ? to[1] : 0;
+        if (k == 2) { face(m.npc, FormationMath.yawOf(to[0], to[1]), false); m.body.ux = to[0]; m.body.uz = to[1]; }
+        m.progress(); m.walk.reset(ticks, m.npc.posX, m.npc.posZ);
+    }
+
+    /** The way goes up or down a ladder here: to its foot, onto it, or he waits until there is room. */
+    private boolean ladder(Member m) {
+        if (m.body.wide || !ground.terrain.climbable() || !Climbs.on() || m.hopUntil > ticks) { return false; }
+        MarchSteer.Body b = m.body;
+        MarchField f = m.way != null && steer.left(m.way, b.x, b.y, b.z, false) != MarchField.INF ? m.way : field[0];
+        int y = ground.terrain.floor(b.x, b.y, b.z, false);
+        if (f == null || y == MarchTerrain.NONE) { return false; }
+        MarchClimb c = MarchClimb.ahead(ground.terrain, f, (int) Math.floor(b.x), y, (int) Math.floor(b.z));
+        if (c == null) { return false; }
+        if (c.gone) {
+            if (f == m.way) { m.way = null; m.planned = -1000; }
+            m.dx = m.dz = 0; b.ux = b.uz = 0; m.progress(); m.walk.reset(ticks, b.x, b.z);
+            return true;
+        }
+        if (m.phase == Phase.OWN) { m.npc.getNavigator().clearPath(); }
+        m.phase = Phase.MARCH; m.planned = ticks; m.own = false;
+        double dx = c.sx() - b.x, dz = c.sz() - b.z, d = Math.hypot(dx, dz);
+        if (d > 0.8 && !c.early(m.npc, d)) { m.dx = dx / d; m.dz = dz / d; m.reach = d; return true; }
+        if (d > 0.8 || !c.mount(m.npc)) { m.dx = m.dz = 0; b.ux = b.uz = 0; }
+        m.progress(); m.walk.reset(ticks, b.x, b.z);
+        return true;
+    }
+
     private void decide(Member m) {
         EntityNPCInterface npc = m.npc;
+        if (npc.rwClimb != null) { m.progress(); m.walk.reset(ticks, npc.posX, npc.posZ); m.planned = -1000; return; }
+        if (npc.rwSiege != null) { bear(m); return; }
         double toSlot = Math.hypot(npc.posX - m.sx, npc.posZ - m.sz), dy = Math.abs(footY(npc) - m.sy);
         if (m.phase == Phase.HOLD) {
             if (toSlot <= LEAVE && dy <= 1.5) { return; }
@@ -670,6 +741,8 @@ public final class ArmyFreeMarch {
         } else { m.near = -1; }
         int now = m.left != MarchField.INF && toSlot > SEE_SLOT ? m.left : (int) (toSlot * 10);
         if (now < m.best - 10) { m.best = now; m.bestAt = ticks; }
+        if (toSlot > 2 && ladder(m)) { return; }
+        if (ticks - m.bestAt > 25 && ground.terrain.climbable() && Climbs.queues(npc, 12)) { m.progress(); m.walk.reset(ticks, npc.posX, npc.posZ); } // his turn on the ladder comes
         boolean still = m.walk.stuck(ticks, npc.posX, npc.posZ);
         if (m.walk.blocked()) {
             if (m.walk.retryDue(ticks)) { recover(m); }
@@ -869,6 +942,7 @@ public final class ArmyFreeMarch {
 
     private void drive(Member m) {
         EntityNPCInterface npc = m.npc;
+        if (npc.rwClimb != null) { return; }
         if (m.out != null) { climbOn(m); return; }
         EntityLiving walker = mount(npc) != null ? mount(npc) : npc;
         MarchSteer.Body b = m.body;
@@ -1025,6 +1099,7 @@ public final class ArmyFreeMarch {
     boolean done() {
         if (finished) { return true; }
         if (!order.via.isEmpty()) { return false; }
+        if (walledAt >= 0 && (ticks - walledAt < 160 && Siege.has(npcs()) || Siege.coming(world, members.get(0).npc.getFaction().id))) { return false; }
         boolean any = false;
         for (Member m : members) {
             if (!m.ticking) { continue; }
@@ -1104,6 +1179,7 @@ public final class ArmyFreeMarch {
     static void clearAll() {
         for (ArmyFreeMarch f : new ArrayList<ArmyFreeMarch>(live)) { f.cancel(); }
         live.clear(); marching.clear(); grounds.clear();
+        Siege.clear(); ArmyGround.clear();
         flushRemovals();
     }
 

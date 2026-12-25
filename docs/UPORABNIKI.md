@@ -51,7 +51,7 @@ original behaviour:
 | `RwTargetPrefilter` | 2 | server | target search rejects certainly non-hostile candidates before the line-of-sight check |
 | `RwPathFollowCache` | 1 | server | path following shares block evaluations between all NPCs until a block changes (3 = the way before M18) |
 | `RwCrowdIndex` | 1 | server | search for entities near an entity tests the boxes of a crowded chunk section first |
-| `RwEntityTable` | 1 | server | synched entity values by number, remembered attributes, no team lookup without teams |
+| `RwEntityTable` | 1 | server | synched entity values by number, remembered attributes, no team lookup without teams, item data of mods compared without writing NBT |
 | `RwBlockReads` | 1 | server | chunks just asked for stay at hand; block boxes look up the chunk once per column |
 | `RwPathSearchMemo` | 1 | server | path search reuses block evaluations |
 | `RwMoveBoxes` | 1 | server | skips an empty entity collision query |
@@ -80,6 +80,8 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 | `RwCombatEntryCap` | 64 | server | keeps the newest 64 hits per NPC to bound combat history memory (0 removes the cap) |
 
 | `RwBattle` | 1 | both | with `RwArmies=1`, members of an army fight like a medieval army (see "Battles of armies"). NPCs without an army are not touched; 0 = original fighting |
+| `RwClimb` | 1 | server | NPCs climb ladders hand over hand, on paths, marches and in battle (see "Ladders and sieges"). 0 = original: they only slide up a ladder they happen to push against |
+| `RwSiege` | 12 | server | with `RwArmies=1`, army NPCs whose weapon is a ladder raise siege ladders; the most one side raises at a time. 0 = none |
 | `RwBattleBodies` | 1 | server | men and clone horses that fall in such a battle leave a body (`RwCorpseMax`, `RwCorpseSeconds`) |
 | `RwBattleBanners` | 24 | server | one man in this many carries a banner in the colour and with the arms of his faction; 0 = none |
 | `RwBattleArrows` | 1500 | both | arrows that stay visible in the ground for two minutes, drawn together and no entities; 0 = as in the original |
@@ -262,6 +264,31 @@ What a man does follows from what he holds:
 - The moves are data: `assets/rwbattle/moves.animation.json`. Your own go into
   `customnpcs/battle/moves.animation.json`; `/rwbattle reload` reads them again.
 - `/rwbattle` shows the running battles: how many men do what, time per tick, and how close they stand.
+
+### Ladders and sieges (M20, `RwClimb`, `RwSiege`)
+
+**Every NPC climbs ladders** (`RwClimb`, on by default): hand over hand, weapon and shield on his back, one behind the other with
+room between them. It works on paths, when he follows you, chases an enemy, marches with an army or fights in a battle; up and down,
+from the side, through a wooden trapdoor, which he opens and which falls shut behind the last one. Vines are left alone.
+
+**Ladder units.** Give an army NPC a ladder as his weapon (the ladder block, or any item renamed so that its name contains
+"Ladder", "Lestev" or "Lojtra"). He carries a siege ladder on his shoulder. When a wall lies between his army and its goal or its
+enemies, or the way round is long:
+
+- the army picks places along the wall by itself: walls 3 to 12 blocks high, at gaps between the merlons, at least 4 blocks apart;
+- the bearers run there and raise their ladders in two seconds, then draw a sword and fight;
+- everybody else climbs, spread over all ladders; those who find no room wait at the foot, out of the way;
+- if a bearer falls, the next man picks his ladder up;
+- the defenders gather where a ladder leans against their wall, strike climbers off it and push it over now and then (the more men on it, the harder; at most a quarter of an army's ladders lie at a time). It lies on
+  the ground for a few seconds and is raised again. Players can climb the ladders too. After a minute without use they are gone.
+
+`RwSiege` is the largest number of ladders one side raises at the same time (12; 0 = no siege ladders). `/rwbattle` shows them.
+
+**Battles on hard ground.** The line to the enemy is rarely open in a forest, a village or a castle. Each side then shares one
+map of distances to its enemies: men go round trees and houses, through gates (they open wooden doors), over bridges, up stairs and
+ladders. Between walls they stand closer; a block of pikes gets narrower and deeper at a bridge and breaks up in a forest; riders
+go only where a horse fits. An army that was not sent anywhere (no order, or `passive`) keeps its wall and does not climb down to the enemy.
+A heavy blow at the edge of a wall throws a man down.
 
 ### Army Command Staff (M11.8a)
 

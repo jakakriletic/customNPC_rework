@@ -31,6 +31,8 @@ final class Fighter extends Body {
     int delay = 30, shotDelay = 40;
     /** Stands where he is until they come close (an army that holds its ground). */
     boolean holds;
+    /** His army was not sent against anybody: from a wall he does not go down to them. */
+    boolean keeps;
     /** What makes him himself, 0..1, and the hand he circles to. */
     double bold = 0.5, wild = 0.5;
     int hand = 1;
@@ -68,6 +70,26 @@ final class Fighter extends Body {
     boolean runs;
     /** Straight on is blocked for him: the adapter may look for a path to his man. */
     boolean stuck;
+
+    // ---- on ground that is not open
+    static final int UNKNOWN = 0, LED = 1, CUT = 2, CLIMBS = 3, WAITS = 4;
+    /** Straight on to his man is free; else what the way of his side says (a code of ArmyWays), its direction, and the blocks left. */
+    boolean line = true;
+    int way, wayAt;
+    double wayX, wayZ, wayLeft;
+    /** On his way he has come to the back of a crowd. */
+    boolean packed;
+    /** He follows the way now, also down three blocks. */
+    boolean led;
+    /** 1 on open ground, less between walls. */
+    double space = 1;
+    /** On a ladder; with a ladder of his own to raise. */
+    boolean climbs, bears;
+    /** At the head of an enemy ladder, until when. */
+    double postX, postZ;
+    int postUntil;
+    /** Pushed over an edge. */
+    int overUntil;
 
     boolean busy(int now) { return now < busyUntil; }
 }

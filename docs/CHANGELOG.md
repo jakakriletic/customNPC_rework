@@ -2,6 +2,14 @@
 
 ## v2 development
 
+- M20: ladders, sieges and battles on hard ground (`RwClimb`, `RwSiege`, on by default). Every NPC climbs ladders hand over hand,
+  weapon on his back, on ordinary paths, on marches and in battle: up, down, from the side, through wooden hatches, one behind the
+  other. An army NPC whose weapon is a ladder carries a siege ladder: when a wall cuts his army off from its goal or its enemies he
+  runs there and raises it, and the others storm the wall over it. Defenders strike climbers off and push ladders over; they are
+  raised again. No blocks are placed. Battles now work in forests, villages, castles and at bridges: each side shares one map of
+  distances to its enemies, so men go round trees and houses, through doors, over bridges and up stairs without a path search each.
+  [How it works, measurements and limits](meritve/2026-12-25-M20-lestve-in-obleganje.md).
+
 - M19: battles of armies (`RwBattle`, on by default, only for NPCs in an army with `RwArmies=1`). When two armies meet they
   charge, clash and fight man against man with 69 data-driven moves: cuts, thrusts, wards, shield blows, kicks, falls and getting up
   again. Rear ranks keep their distance and step into gaps, flanks go round, archers loose volleys over the others, riders gallop

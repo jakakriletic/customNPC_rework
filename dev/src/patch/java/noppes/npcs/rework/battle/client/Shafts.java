@@ -57,6 +57,16 @@ final class Shafts {
     static void tick() {
         if (BattleClient.ticks % 20 != 0) { return; }
         for (Iterator<Sheaf> it = ALL.iterator(); it.hasNext();) { Sheaf s = it.next(); if (BattleClient.ticks - s.last > LIFE) { s.free(); it.remove(); } }
+        if (BattleClient.world == null) { return; }
+        int i = BattleClient.ticks / 20;
+        for (Sheaf s : ALL) { if (i++ % 3 == 0 && s.arrows.removeIf(a -> loose(BattleClient.world, s, a))) { s.dirty = true; } }
+    }
+
+    /** What it stuck in is gone. */
+    private static boolean loose(World w, Sheaf s, float[] a) {
+        double x = s.ox + a[0], y = s.oy + a[1], z = s.oz + a[2];
+        BlockPos at = new BlockPos(x + a[3] * 0.2, y + a[4] * 0.2, z + a[5] * 0.2);
+        return w.isBlockLoaded(at, false) && w.isAirBlock(at) && w.isAirBlock(new BlockPos(x, y, z));
     }
 
     static int count() { int n = 0; for (Sheaf s : ALL) { n += s.arrows.size(); } return n; }

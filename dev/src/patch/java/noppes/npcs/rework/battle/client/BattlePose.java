@@ -21,7 +21,7 @@ public final class BattlePose {
     private BattlePose() { }
 
     static Posture of(Entity e) {
-        if (!(e instanceof EntityNPCInterface) || !(((EntityNPCInterface) e).rwFighter instanceof Posture)) { return null; }
+        if (!(e instanceof EntityNPCInterface) || !(((EntityNPCInterface) e).rwFighter instanceof Posture) || ((EntityNPCInterface) e).rwClimbs()) { return null; }
         Posture p = (Posture) ((EntityNPCInterface) e).rwFighter;
         p.compute(BattleClient.frame, BattleClient.time());
         return p;
@@ -94,7 +94,7 @@ public final class BattlePose {
 
     /** The whole body, after it was turned to its yaw: lunge, leap, lean, a fall and getting up. */
     public static void root(EntityNPCInterface npc) {
-        if (!(npc.rwFighter instanceof Posture) || npc.isRiding()) { return; }
+        if (!(npc.rwFighter instanceof Posture) || npc.isRiding() || npc.rwClimbs()) { return; }
         Posture p = of(npc);
         float[] a = p.angles();
         float s = npc.scaleY / 5.0F * npc.display.getSize() / 16;

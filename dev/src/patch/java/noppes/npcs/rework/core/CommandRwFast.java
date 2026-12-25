@@ -32,6 +32,7 @@ public class CommandRwFast extends CommandBase {
         if (args.length > 0) {
             if ("reset".equals(args[0])) {
                 EntityTable.reset();
+                ItemCaps.reset();
                 Crowd.reset();
                 ChunkMap.reset();
             } else {
@@ -54,6 +55,7 @@ public class CommandRwFast extends CommandBase {
         }
         String msg = "RWFAST table=" + EntityTable.mode() + " poseg=" + (EntityTablePatch.patched() ? 1 : 0)
                 + " primerjav=" + EntityTable.compared() + " neujemanj=" + EntityTable.mismatches()
+                + " items poseg=" + (ItemCapsPatch.patched() ? 1 : 0) + " primerjav=" + ItemCaps.compared() + " neujemanj=" + ItemCaps.mismatches()
                 + " crowd=" + Crowd.mode() + " poseg=" + (CrowdPatch.patched() ? 1 : 0)
                 + " primerjav=" + Crowd.compared() + " neujemanj=" + Crowd.mismatches()
                 + " blocks=" + ChunkMap.mode() + " poseg=" + (BlockReadsPatch.patched() ? 1 : 0)

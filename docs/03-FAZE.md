@@ -841,6 +841,11 @@ Lastnikov paket, 200 NPC-jev: 100,7 → 253,4 FPS; slika v šumu originala. [Mer
 prapori, rogovi, leteči kosi, padli možje in konji. Vsak ima svoj tempo in prostor. [Zgradba, meritev in meje](meritve/2026-12-24-M19-bitka-vojsk.md),
 [merila](raziskave/M19.0-bitka-vojsk.md).
 
+## M20 — Lestve, obleganje in težek teren (zahteva lastnika 25. 12.)
+
+**Sprejeto 25. 12. (D-116).** NPC-ji plezajo po lestvah (pot, pohod, bitka), enote z lestvami jih prislonijo na zid in vojska naskoči; bitka gre skozi gozd,
+vas, čez most in na obzidje po skupnem polju razdalj. [Zgradba, meritev in meje](meritve/2026-12-25-M20-lestve-in-obleganje.md).
+
 ## M18 — Hitrejši tick strežnika (zahteva lastnika 23. 12.)
 
 **Sprejeto 24. 12. (D-114).** Hoja po poti, gneča, podatki bitij in bloki z enakim izidom: boj 1000 NPC-jev 13,75 → 7,90 ms na tick.

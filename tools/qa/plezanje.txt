@@ -1,0 +1,304 @@
+/gamemode spectator
+!hud 0
+!render 12
+/rwarmy remove rdeci
+/rwarmy remove modri
+/kill @e[type=customnpcs:customnpc]
+/kill @e[type=customnpcs:corpse]
+/kill @e[type=customnpcs:siege_ladder]
+/kill @e[type=minecraft:horse]
+/kill @e[type=minecraft:item]
+/kill @e[type=customnpcs:customnpcprojectile]
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamerule commandBlockOutput false
+/gamerule maxEntityCramming 0
+/gamerule sendCommandFeedback false
+/gamerule logAdminCommands false
+/gamerule doWeatherCycle false
+/gamerule doMobLoot false
+/gamerule doTileDrops false
+/gamerule randomTickSpeed 0
+!fast 24
+/time set 10800
+/weather clear 1000000
+/tp @p -215 130 400
+!wait 100
+/fill -303 100 344 -272 130 375 air
+/fill -303 91 344 -272 98 375 dirt
+/fill -303 99 344 -272 99 375 grass
+/fill -303 100 376 -272 130 407 air
+/fill -303 91 376 -272 98 407 dirt
+/fill -303 99 376 -272 99 407 grass
+/fill -303 100 408 -272 130 439 air
+/fill -303 91 408 -272 98 439 dirt
+/fill -303 99 408 -272 99 439 grass
+/fill -303 100 440 -272 130 456 air
+/fill -303 91 440 -272 98 456 dirt
+/fill -303 99 440 -272 99 456 grass
+/fill -271 100 344 -240 130 375 air
+/fill -271 91 344 -240 98 375 dirt
+/fill -271 99 344 -240 99 375 grass
+/fill -271 100 376 -240 130 407 air
+/fill -271 91 376 -240 98 407 dirt
+/fill -271 99 376 -240 99 407 grass
+/fill -271 100 408 -240 130 439 air
+/fill -271 91 408 -240 98 439 dirt
+/fill -271 99 408 -240 99 439 grass
+/fill -271 100 440 -240 130 456 air
+/fill -271 91 440 -240 98 456 dirt
+/fill -271 99 440 -240 99 456 grass
+/fill -239 100 344 -208 130 375 air
+/fill -239 91 344 -208 98 375 dirt
+/fill -239 99 344 -208 99 375 grass
+/fill -239 100 376 -208 130 407 air
+/fill -239 91 376 -208 98 407 dirt
+/fill -239 99 376 -208 99 407 grass
+/fill -239 100 408 -208 130 439 air
+/fill -239 91 408 -208 98 439 dirt
+/fill -239 99 408 -208 99 439 grass
+/fill -239 100 440 -208 130 456 air
+/fill -239 91 440 -208 98 456 dirt
+/fill -239 99 440 -208 99 456 grass
+/fill -207 100 344 -176 130 375 air
+/fill -207 91 344 -176 98 375 dirt
+/fill -207 99 344 -176 99 375 grass
+/fill -207 100 376 -176 130 407 air
+/fill -207 91 376 -176 98 407 dirt
+/fill -207 99 376 -176 99 407 grass
+/fill -207 100 408 -176 130 439 air
+/fill -207 91 408 -176 98 439 dirt
+/fill -207 99 408 -176 99 439 grass
+/fill -207 100 440 -176 130 456 air
+/fill -207 91 440 -176 98 456 dirt
+/fill -207 99 440 -176 99 456 grass
+/fill -175 100 344 -144 130 375 air
+/fill -175 91 344 -144 98 375 dirt
+/fill -175 99 344 -144 99 375 grass
+/fill -175 100 376 -144 130 407 air
+/fill -175 91 376 -144 98 407 dirt
+/fill -175 99 376 -144 99 407 grass
+/fill -175 100 408 -144 130 439 air
+/fill -175 91 408 -144 98 439 dirt
+/fill -175 99 408 -144 99 439 grass
+/fill -175 100 440 -144 130 456 air
+/fill -175 91 440 -144 98 456 dirt
+/fill -175 99 440 -144 99 456 grass
+/fill -143 100 344 -127 130 375 air
+/fill -143 91 344 -127 98 375 dirt
+/fill -143 99 344 -127 99 375 grass
+/fill -143 100 376 -127 130 407 air
+/fill -143 91 376 -127 98 407 dirt
+/fill -143 99 376 -127 99 407 grass
+/fill -143 100 408 -127 130 439 air
+/fill -143 91 408 -127 98 439 dirt
+/fill -143 99 408 -127 99 439 grass
+/fill -143 100 440 -127 130 456 air
+/fill -143 91 440 -127 98 456 dirt
+/fill -143 99 440 -127 99 456 grass
+/fill -235 100 400 -231 108 404 stonebrick
+/setblock -236 100 402 ladder 4
+/setblock -236 101 402 ladder 4
+/setblock -236 102 402 ladder 4
+/setblock -236 103 402 ladder 4
+/setblock -236 104 402 ladder 4
+/setblock -236 105 402 ladder 4
+/setblock -236 106 402 ladder 4
+/setblock -236 107 402 ladder 4
+/setblock -236 108 402 ladder 4
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Name:"lestev0",Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b}],FactionID:0,ShowName:0,MaxHealth:100,Health:100f,SpawnCycle:3,ReturnToStart:0b,MoveSpeed:5,StartPosNew:[I;-243,100,402],MovementType:0,MovingPathNew:[{Array:[I;-243,100,402]},{Array:[I;-233,109,402]},{Array:[I;-232,109,401]}],MovingPatern:0,MovingState:2,MovingPause:0b,Pos:[-242.5d,100.0d,402.5d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Name:"lestev1",Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b}],FactionID:0,ShowName:0,MaxHealth:100,Health:100f,SpawnCycle:3,ReturnToStart:0b,MoveSpeed:5,StartPosNew:[I;-244,100,402],MovementType:0,MovingPathNew:[{Array:[I;-244,100,402]},{Array:[I;-233,109,402]},{Array:[I;-232,109,402]}],MovingPatern:0,MovingState:2,MovingPause:0b,Pos:[-243.5d,100.0d,402.5d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Name:"lestev2",Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b}],FactionID:0,ShowName:0,MaxHealth:100,Health:100f,SpawnCycle:3,ReturnToStart:0b,MoveSpeed:5,StartPosNew:[I;-245,100,402],MovementType:0,MovingPathNew:[{Array:[I;-245,100,402]},{Array:[I;-233,109,402]},{Array:[I;-232,109,403]}],MovingPatern:0,MovingState:2,MovingPause:0b,Pos:[-244.5d,100.0d,402.5d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Name:"lestev3",Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b}],FactionID:0,ShowName:0,MaxHealth:100,Health:100f,SpawnCycle:3,ReturnToStart:0b,MoveSpeed:5,StartPosNew:[I;-246,100,402],MovementType:0,MovingPathNew:[{Array:[I;-246,100,402]},{Array:[I;-233,109,402]},{Array:[I;-232,109,401]}],MovingPatern:0,MovingState:2,MovingPause:0b,Pos:[-245.5d,100.0d,402.5d]}
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Name:"lestev4",Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b}],FactionID:0,ShowName:0,MaxHealth:100,Health:100f,SpawnCycle:3,ReturnToStart:0b,MoveSpeed:5,StartPosNew:[I;-247,100,402],MovementType:0,MovingPathNew:[{Array:[I;-247,100,402]},{Array:[I;-233,109,402]},{Array:[I;-232,109,402]}],MovingPatern:0,MovingState:2,MovingPause:0b,Pos:[-246.5d,100.0d,402.5d]}
+/fill -221 100 400 -215 106 406 cobblestone
+/fill -220 100 401 -216 105 405 air
+/fill -218 100 400 -218 101 400 air
+/setblock -216 100 403 ladder 4
+/setblock -216 101 403 ladder 4
+/setblock -216 102 403 ladder 4
+/setblock -216 103 403 ladder 4
+/setblock -216 104 403 ladder 4
+/setblock -216 105 403 ladder 4
+/setblock -216 106 403 ladder 4
+/setblock -216 106 403 trapdoor 10
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Name:"loputa",Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b}],FactionID:0,ShowName:0,MaxHealth:100,Health:100f,SpawnCycle:3,ReturnToStart:0b,MoveSpeed:5,StartPosNew:[I;-218,100,395],MovementType:0,MovingPathNew:[{Array:[I;-218,100,395]},{Array:[I;-218,107,403]}],MovingPatern:0,MovingState:2,MovingPause:0b,Pos:[-217.5d,100.0d,395.5d]}
+/fill -201 100 400 -201 110 408 stonebrick
+/fill -203 104 403 -202 104 406 planks 1
+/setblock -202 100 402 ladder 4
+/setblock -202 101 402 ladder 4
+/setblock -202 102 402 ladder 4
+/setblock -202 103 402 ladder 4
+/setblock -202 104 402 ladder 4
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Name:"stran",Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b}],FactionID:0,ShowName:0,MaxHealth:100,Health:100f,SpawnCycle:3,ReturnToStart:0b,MoveSpeed:5,StartPosNew:[I;-207,100,402],MovementType:0,MovingPathNew:[{Array:[I;-207,100,402]},{Array:[I;-202,105,405]}],MovingPatern:0,MovingState:2,MovingPause:0b,Pos:[-206.5d,100.0d,402.5d]}
+/fill -191 94 400 -183 98 408 stone
+/fill -190 95 401 -184 97 407 air
+/fill -187 95 407 -187 99 407 air
+/fill -187 95 408 -187 98 408 stone
+/setblock -187 95 407 ladder 2
+/setblock -187 96 407 ladder 2
+/setblock -187 97 407 ladder 2
+/setblock -187 98 407 ladder 2
+/setblock -187 99 407 ladder 2
+/setblock -187 99 407 trapdoor 8
+/setblock -189 96 403 torch
+/summon customnpcs:customnpc -215 125 346
+/entitydata @e[type=customnpcs:customnpc,x=-215,y=125,z=346,r=3] {Name:"klet",Weapons:[{Slot:0b,id:"minecraft:iron_sword",Count:1b},{Slot:2b,id:"minecraft:shield",Count:1b}],Armor:[{Slot:0b,id:"minecraft:iron_helmet",Count:1b},{Slot:1b,id:"minecraft:iron_chestplate",Count:1b}],FactionID:0,ShowName:0,MaxHealth:100,Health:100f,SpawnCycle:3,ReturnToStart:0b,MoveSpeed:5,StartPosNew:[I;-187,100,414],MovementType:0,MovingPathNew:[{Array:[I;-187,100,414]},{Array:[I;-188,95,402]}],MovingPatern:0,MovingState:2,MovingPause:0b,Pos:[-186.5d,100.0d,414.5d]}
+!wait 60
+!echo pripravljeno
+!fast 1
+!falls
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-01
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-02
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-03
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-04
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-05
+!wait 20
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-06
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-07
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-08
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-09
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-10
+!wait 20
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-11
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-12
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-13
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-14
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-15
+!wait 20
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-16
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-17
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-18
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-19
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-20
+!wait 20
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-21
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-22
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-23
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-24
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-25
+!wait 20
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-26
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-27
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-28
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-29
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-30
+!wait 20
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-31
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-32
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-33
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-34
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-35
+!wait 20
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-36
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-37
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-38
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-39
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-40
+!wait 20
+!cam -241 105 397 -45 8 1
+!wait 9
+!shot plez-41
+!cam -212.5 110.5 400.5 70 38 1
+!wait 9
+!shot plez-42
+!cam -219.6 101.5 405.4 -125 -12 1
+!wait 9
+!shot plez-43
+!cam -205 107.5 397.5 -28 24 1
+!wait 9
+!shot plez-44
+!cam -189.4 96.8 401.8 -28 -8 1
+!wait 9
+!shot plez-45
+!wait 20
+!wait 200
+!falls
+!echo konec

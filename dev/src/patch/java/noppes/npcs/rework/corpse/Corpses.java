@@ -23,7 +23,7 @@ import noppes.npcs.entity.EntityNPCInterface;
 public final class Corpses {
     public static final ResourceLocation ID = new ResourceLocation("customnpcs", "corpse");
     /** Spawn-data keys a body must not carry: role, job, a running rig clip, the switch itself. */
-    static final String[] STRIP = {"Role", "Job", "Bard", "Puppet", "Companion", "RwRigClip", "RwRigAge", "RwRigSeq", "RwDeadBody", "RwBanner", "RwPike"};
+    static final String[] STRIP = {"Role", "Job", "Bard", "Puppet", "Companion", "RwRigClip", "RwRigAge", "RwRigSeq", "RwDeadBody", "RwBanner", "RwPike", "RwLadder"};
     /** How far down a body that fell in the air looks for the ground. */
     static final int DROP = 32;
 

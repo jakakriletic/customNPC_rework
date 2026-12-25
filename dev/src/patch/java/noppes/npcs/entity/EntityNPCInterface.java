@@ -384,6 +384,18 @@ IAnimals {
     public boolean rwBanner;
     /** M19, client: a man of an army with a pike (from the spawn data). */
     public boolean rwPike;
+    /** M20, server: he is on a ladder ({@link noppes.npcs.rework.climb.Climbs} moves him); else null. */
+    public noppes.npcs.rework.climb.Climb rwClimb;
+    /** M20, server: the siege ladder he is to raise ({@link noppes.npcs.rework.army.Siege}), else null; his own ladder stands at a wall. */
+    public Object rwSiege;
+    public boolean rwLadderUp;
+    /** M20, client: 1 he carries a siege ladder, 2 it stands at a wall (from the spawn data). */
+    public int rwLadder;
+    /** M20, client: until this tick of his he pushes a ladder up. */
+    public int rwPush;
+    /** M20, both sides: he is on a ladder (entity flag 2, which the game itself does not use). */
+    public boolean rwClimbs() { return this.getFlag(2); }
+    public void rwClimbs(boolean on) { if (this.getFlag(2) != on) { this.setFlag(2, on); } }
 
     /** M19, server: one man in so many of an army carries its banner; always the same ones. */
     private boolean rwBearer() {
@@ -1910,6 +1922,8 @@ IAnimals {
         HitboxGui.writeSpawn(compound, this.rwHitboxMode);
         if (rwBearer()) { compound.setBoolean("RwBanner", true); }
         if (noppes.npcs.rework.battle.Battles.pikeman(this)) { compound.setBoolean("RwPike", true); }
+        int ladder = noppes.npcs.rework.army.Siege.carries(this);
+        if (ladder != 0) { compound.setByte("RwLadder", (byte) ladder); }
         if (CustomNpcs.RwAnimCore == 1 && this.rwRig.active()) {
             this.rwRig.write(compound);
             this.rwRigPlayer.writeSpawn(compound);
@@ -1933,6 +1947,7 @@ IAnimals {
         this.rwHitboxStored = HitboxGui.readStored(compound);
         this.rwBanner = compound.getBoolean("RwBanner");
         this.rwPike = compound.getBoolean("RwPike");
+        this.rwLadder = compound.getByte("RwLadder");
         noppes.npcs.rework.rig.RigData rig = noppes.npcs.rework.rig.RigData.read(compound);
         if (!rig.sameAs(this.rwRig)) { this.rwRig = rig; }
         this.rwRigPlayer.readSpawn(compound);
@@ -2197,7 +2212,12 @@ IAnimals {
         double d0 = this.posX;
         double d1 = this.posY;
         double d2 = this.posZ;
-        super.travel(f1, f2, f3);
+        boolean clip = this.noClip;
+        if (this.rwClimb != null) {
+            noppes.npcs.rework.climb.Climbs.move(this);
+        }
+        super.travel(this.rwClimb != null ? 0.0f : f1, f2, this.rwClimb != null ? 0.0f : f3);
+        this.noClip = clip;
         if (this.advanced.role == 6 && !this.isRemote()) {
             ((RoleCompanion)this.roleInterface).addMovementStat(this.posX - d0, this.posY - d1, this.posZ - d2);
         }

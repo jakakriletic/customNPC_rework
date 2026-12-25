@@ -149,6 +149,13 @@ final class MarchSteer {
         return take(bx, bz, false);
     }
 
+    /** Only along this way, nothing else; false when it does not lead from where he stands. */
+    boolean along(Body b, MarchField way) {
+        int by = terrain.floor(b.x, b.y, b.z, b.wide);
+        if (by == MarchTerrain.NONE) { by = (int) Math.floor(b.y + 0.05); }
+        return follow(b, by, way);
+    }
+
     /** Along his own way: straight to its farthest cell in plain view, at his place beside it where there is room. */
     private boolean follow(Body b, int by, MarchField way) {
         int cx = (int) Math.floor(b.x), cz = (int) Math.floor(b.z), n = way.descend(cx, by, cz, SIGHT, chain);
@@ -168,6 +175,7 @@ final class MarchSteer {
         double mx = cx + 0.5 - b.x, mz = cz + 0.5 - b.z, m = Math.hypot(mx, mz);
         if (m < 0.2) { mx = chain[0] + 0.5 - b.x; mz = chain[2] + 0.5 - b.z; m = Math.hypot(mx, mz); }
         rayReach = 1;
+        if (m < 0.05) { return false; } // straight up or down: not a step
         return take(mx / m, mz / m, false);
     }
 

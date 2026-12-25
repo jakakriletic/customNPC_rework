@@ -11,6 +11,7 @@ import net.minecraft.block.BlockMagma;
 import net.minecraft.block.BlockPane;
 import net.minecraft.block.BlockSign;
 import net.minecraft.block.BlockTrapDoor;
+import net.minecraft.block.BlockVine;
 import net.minecraft.block.BlockWall;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -60,6 +61,12 @@ final class MarchWorld implements MarchTerrain.Source {
         return any;
     }
 
+    /** Anything a man can climb on by hand; vines hang everywhere in a forest and are left alone. */
+    private boolean ladder(IBlockState state, BlockPos pos) {
+        if (state.getBlock() instanceof BlockVine) { return false; }
+        try { return state.getBlock().isLadder(state, world, pos, null); } catch (RuntimeException odd) { return false; } // asks who is climbing
+    }
+
     private byte classify(IBlockState state, BlockPos pos) {
         Material m = state.getMaterial();
         Block b = state.getBlock();
@@ -69,8 +76,9 @@ final class MarchWorld implements MarchTerrain.Source {
         if (m == Material.LEAVES) { return MarchTerrain.LEAVES; }
         if (b instanceof BlockDoor) { return m == Material.IRON ? MarchTerrain.TALL : MarchTerrain.DOOR; }
         if (b instanceof BlockFenceGate) { return state.getValue(BlockFenceGate.OPEN) ? MarchTerrain.AIR : MarchTerrain.TALL; }
-        if (b instanceof BlockTrapDoor) { return state.getValue(BlockTrapDoor.OPEN) ? MarchTerrain.AIR : MarchTerrain.SOLID; }
+        if (b instanceof BlockTrapDoor) { return state.getValue(BlockTrapDoor.OPEN) ? MarchTerrain.AIR : m == Material.IRON ? MarchTerrain.SOLID : MarchTerrain.HATCH; }
         if (b instanceof BlockFence || b instanceof BlockWall || b instanceof BlockPane) { return MarchTerrain.TALL; }
+        if (ladder(state, pos)) { return MarchTerrain.LADDER; }
         if (!m.blocksMovement() || b instanceof BlockSign || b instanceof BlockBasePressurePlate) { return MarchTerrain.AIR; }
         try {
             AxisAlignedBB box = state.getCollisionBoundingBox(world, pos);

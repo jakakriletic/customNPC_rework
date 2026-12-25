@@ -66,7 +66,7 @@ V kopiji klienta lastnika (vsi modi, oprema Epic Knights, končni JAR pred popra
 
 ## Meje
 
-- Preverjeno na ravnem. Jedro upošteva višino in ne stopi v prepad ali zid, bitka v gozdu, na zidovih in v ozkih prehodih pa ni posebej uglašena.
+- Preverjeno na ravnem. Jedro upošteva višino in ne stopi v prepad ali zid, gozd, zidove in ozke prehode je uredil [M20](2026-12-25-M20-lestve-in-obleganje.md).
 - Leteči in plavajoči NPC-ji, spremljevalci in NPC-ji z odzivom, ki ni boj, se borijo po starem.
 - Pika se riše po materialu iz imena predmeta; lastna tekstura predmeta se v bitki ne vidi.
 - Bitke z več kot 1000 možmi niso izmerjene v klientu; simulator prenese 500 proti 500 v 0,7 ms na tick.

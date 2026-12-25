@@ -20,10 +20,11 @@ import org.objectweb.asm.tree.FieldNode;
 /** M18: the engine patches on the real classes, loaded and run ({@link FastLookupsInside}). */
 public class FastLookupsPatchTest {
     private static final String[] TARGETS = { EntityTablePatch.TARGET_CLASS, CrowdPatch.LIST, CrowdPatch.ENTITY, CrowdPatch.CHUNK,
-            BlockReadsPatch.WORLD, BlockReadsPatch.CHUNKS, BlockReadsPatch.BLOCKS };
+            BlockReadsPatch.WORLD, BlockReadsPatch.CHUNKS, BlockReadsPatch.BLOCKS, ItemCapsPatch.TARGET_CLASS };
 
     @After public void clean() {
         System.clearProperty(EntityTablePatch.PROP_PATCH);
+        System.clearProperty(ItemCapsPatch.PROP_PATCH);
         for (String t : TARGETS) {
             System.clearProperty(CrowdPatch.PROP_PATCH + t);
             System.clearProperty(BlockReadsPatch.PROP_PATCH + t);
@@ -77,6 +78,11 @@ public class FastLookupsPatchTest {
     @Test public void tableAnswersWithTheSameEntries() throws Throwable {
         inside("table");
         assertTrue(EntityTablePatch.patched());
+    }
+
+    @Test public void dataOfItemsComparesTheSame() throws Throwable {
+        inside("items");
+        assertTrue(ItemCapsPatch.patched());
     }
 
     @Test public void crowdFindsTheSameEntitiesInTheSameOrder() throws Throwable {
@@ -202,6 +208,8 @@ public class FastLookupsPatchTest {
         byte[] other = bytes("net.minecraft.util.math.BlockPos");
         assertSame(other, EntityTablePatch.apply(other));
         assertFalse(EntityTablePatch.patched());
+        assertSame(other, ItemCapsPatch.apply(other));
+        assertFalse(ItemCapsPatch.patched());
         for (String t : new String[] { CrowdPatch.LIST, CrowdPatch.ENTITY, CrowdPatch.CHUNK }) {
             assertSame(other, CrowdPatch.apply(t, other));
         }

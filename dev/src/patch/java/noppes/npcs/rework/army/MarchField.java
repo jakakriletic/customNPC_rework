@@ -20,6 +20,8 @@ final class MarchField {
     static final int[] DX = {1, -1, 0, 0, 1, 1, -1, -1}, DZ = {0, 0, 1, -1, 1, -1, 1, -1};
     /** Tenths of a block. */
     static final int STRAIGHT = 10, DIAGONAL = 14, CLIMB = 4;
+    /** A block up and down a ladder, and getting onto it (one at a time). */
+    static final int UP = 12, DOWN = 11, GRAB = 45;
     static final int[] DESCENT = {0, 1, 5, 12};
     /** Unknown ground is taken for a bit longer than the straight line. */
     static final double UNKNOWN = 1.15;
@@ -58,6 +60,10 @@ final class MarchField {
     Kind kind;
     private boolean done, border, flood;
     private int base, limit = -1, asked, farthest, visited;
+    private int margin = MARGIN, most = Integer.MAX_VALUE;
+    /** The whole pocket around the seeds, however far the members are; and no second try from another end. */
+    private boolean whole, plain;
+    private final MarchTerrain.Link[] links;
     /** Outer chunk sides (chunk, direction) whose cells still have to be put on the heap. */
     private final List<int[]> edges = new ArrayList<int[]>();
     private long[] heap = new long[4096];
@@ -83,8 +89,22 @@ final class MarchField {
         start(Kind.GOAL, end[0], end[1], end[2]);
     }
 
+    /**
+     * The way to the nearest of many standing cells (x, y, z triples), from the members; without members the whole pocket
+     * from which they can be reached. At most {@code most} cells.
+     */
+    static MarchField toNearest(MarchTerrain terrain, boolean wide, int[] ends, LongOpenHashSet chunks, int[] members, int margin, int most) {
+        MarchField f = new MarchField(terrain, wide, ends[0] + 0.5, ends[1], ends[2] + 0.5, chunks, members, null, null, 0);
+        f.plain = true; f.margin = margin; f.most = most; f.whole = members.length == 0;
+        f.reset(Kind.GOAL);
+        f.endX = ends[0]; f.endY = ends[1]; f.endZ = ends[2];
+        for (int i = 0; i < ends.length; i += 3) { f.seed(f.at(ends[i], ends[i + 2]), ends[i], ends[i + 1], ends[i + 2], 0); }
+        return f;
+    }
+
     private MarchField(MarchTerrain terrain, boolean wide, double goalX, int goalHint, double goalZ, LongOpenHashSet chunks,
             int[] members, Long2IntOpenHashMap learned, MarchStream band, int lane) {
+        links = wide ? new MarchTerrain.Link[0] : terrain.links();
         this.terrain = terrain; this.wide = wide; this.members = members; this.learned = learned;
         this.goalX = goalX; this.goalZ = goalZ; this.goalHint = goalHint; this.band = band; this.lane = lane;
         for (long key : chunks) {
@@ -179,10 +199,28 @@ final class MarchField {
         if (cost < d[i]) { d[i] = (char) cost; push(cost, c.index, y << 8 | (z & 15) << 4 | x & 15); }
     }
 
+    private static final java.util.ArrayDeque<char[]> SPARE = new java.util.ArrayDeque<char[]>();
+
     private static char[] dist(Cells c, int cy) {
         char[] d = c.dist[cy];
-        if (d == null) { d = new char[4096]; Arrays.fill(d, (char) UNSET); c.dist[cy] = d; }
+        if (d == null) {
+            d = SPARE.poll();
+            if (d == null) { d = new char[4096]; }
+            Arrays.fill(d, (char) UNSET);
+            c.dist[cy] = d;
+        }
         return d;
+    }
+
+    private boolean kept;
+    /** Somebody else still reads it. */
+    void keep() { kept = true; }
+
+    /** Nobody reads this field any more: its memory serves the next one. Server thread only. */
+    void recycle() {
+        if (kept) { return; }
+        for (Cells c : cells) { for (int i = 0; i < 16; i++) { if (c.dist[i] != null) { if (SPARE.size() < 600) { SPARE.push(c.dist[i]); } c.dist[i] = null; } } }
+        limit = -1;
     }
 
     /** Works until the deadline (System.nanoTime). True when the field is ready to be used. */
@@ -200,7 +238,7 @@ final class MarchField {
                 if (System.nanoTime() >= deadline) { return false; }
                 continue;
             }
-            if (heapSize == 0 || !flood && waiting.isEmpty() && limit > farthest + (band == null ? MARGIN : MarchStream.MARGIN)) { finished(); continue; }
+            if (heapSize == 0 || visited >= most || !flood && !whole && waiting.isEmpty() && limit > farthest + (band == null ? margin : MarchStream.MARGIN)) { finished(); continue; }
             if ((++n & 63) == 0 && System.nanoTime() >= deadline) { return false; }
             long top = pop();
             int cost = (int) (top >>> 32), at = (int) top;
@@ -221,11 +259,30 @@ final class MarchField {
             double gap = Math.hypot(x + 0.5 - goalX, z + 0.5 - goalZ) + 2 * Math.abs(y - goalHint);
             if (bestNode < 0 || gap < bestGap) { bestGap = gap; endX = x; endY = y; endZ = z; bestNode = 1; }
         }
-        int enter = cost + node(c, lx, y, lz) - 1;
+        int code = node(c, lx, y, lz), enter = cost + Math.abs(code) - 1;
         if (band != null) {
             int more = band.extra(x, z, lane);
             if (more < 0) { return; }
             enter += more;
+        }
+        for (MarchTerrain.Link l : links) {
+            if (l.tx == x && l.tz == z && l.ty == y) { seed(at(l.fx, l.fz), l.fx, l.fy, l.fz, enter + l.cost); }
+            else if (l.fx == x && l.fz == z && l.fy == y) { seed(at(l.tx, l.tz), l.tx, l.ty, l.tz, enter + l.cost + 100); }
+        }
+        if (!wide) {
+            // Up and down a ladder: this cell or the one above it is on the rungs.
+            int low = y > 1 ? node(c, lx, y - 1, lz) : 0, high = y < 253 ? node(c, lx, y + 1, lz) : 0;
+            boolean hatch = cls(c, lx, y, lz) == MarchTerrain.HATCH;
+            if (low != 0 && (code < 0 || low < 0 && cls(c, lx, y - 1, lz) == MarchTerrain.HATCH)) { seed(c, x, y - 1, z, enter + UP + (low > 0 ? GRAB + terrain.crowd(x, z) : 0)); }
+            if (high < 0 || code < 0 && high > 0 && hatch) { seed(c, x, y + 1, z, enter + DOWN + (high > 0 ? GRAB + terrain.crowd(x, z) : 0)); }
+            if (code < 0) {
+                for (int d = 0; d < 4 && !hatch; d++) {
+                    int ux = lx + DX[d], uz = lz + DZ[d];
+                    Cells u = ((ux | uz) & ~15) == 0 ? c : c.beside[((ux >> 4) + 1) * 3 + (uz >> 4) + 1];
+                    if (u != null && node(u, ux & 15, y, uz & 15) > 0) { seed(u, x + DX[d], y, z + DZ[d], enter + STRAIGHT + GRAB + terrain.crowd(x, z)); }
+                }
+                return;
+            }
         }
         boolean rises = pass(c, lx, y + 2, lz);
         for (int d = 0; d < 8; d++) {
@@ -238,8 +295,8 @@ final class MarchField {
             int mx = ux & 15, mz = uz & 15;
             int from = Math.max(1, y - 1), to = Math.min(253, y + MarchTerrain.DROP);
             for (int uy = from; uy <= to; uy++) {
-                int code = node(u, mx, uy, mz);
-                if (code == 0) { continue; }
+                int there = node(u, mx, uy, mz);
+                if (there == 0 || there < 0 && (d >= 4 || uy > y)) { continue; }
                 int step = d < 4 ? STRAIGHT : DIAGONAL;
                 if (uy < y) {
                     if (!pass(u, mx, uy + 2, mz)) { continue; }
@@ -267,6 +324,8 @@ final class MarchField {
         return n[(y & 15) << 8 | lz << 4 | lx];
     }
 
+    private byte cls(Cells c, int lx, int y, int lz) { return terrain.classes(c.tile, y >> 4)[(y & 15) << 8 | lz << 4 | lx]; }
+
     private boolean pass(Cells c, int lx, int y, int lz) {
         if (y > 255) { return true; }
         return MarchTerrain.pass(terrain.classes(c.tile, y >> 4)[(y & 15) << 8 | lz << 4 | lx]);
@@ -291,7 +350,7 @@ final class MarchField {
             start(Kind.NEAREST, endX, endY, endZ);
             return;
         }
-        if (band == null && kind == Kind.GOAL && asked > 0 && waiting.size() >= asked) {
+        if (band == null && !plain && kind == Kind.GOAL && asked > 0 && waiting.size() >= asked) {
             if (border) { startAround(); return; }
             // The goal is walled in: as near as this side gets.
             for (int i = 0; i < members.length; i += 3) {
@@ -320,6 +379,18 @@ final class MarchField {
         }
     }
 
+    interface Visit { void see(int x, int y, int z, int left); }
+    /** Every cell of one of its chunks that has a way, with the walking distance left. */
+    void each(int chunk, Visit v) {
+        Cells c = cells.get(chunk);
+        int x = c.tile.cx << 4, z = c.tile.cz << 4;
+        for (int cy = 0; cy < 16; cy++) {
+            char[] d = c.dist[cy];
+            if (d == null) { continue; }
+            for (int i = 0; i < 4096; i++) { if (d[i] <= limit && d[i] != UNSET) { v.see(x | i & 15, cy << 4 | i >> 8, z | i >> 4 & 15, base + d[i]); } }
+        }
+    }
+
     boolean ready() { return done; }
     int visited() { return visited; }
     int chunks() { return cells.size(); }
@@ -343,13 +414,14 @@ final class MarchField {
 
     /**
      * Follows the field cell by cell from (x, y, z) for {@code n} steps into {@code out} as x, y, z triples; returns the
-     * number of cells written (0 at the end of the field).
+     * number of cells written (0 at the end of the field). Two cells above each other, or far apart ({@link MarchTerrain.Link}), are a climb.
      */
     int descend(int x, int y, int z, int n, int[] out) {
         int at = cost(x, y, z), k = 0;
         while (k < n && at != INF) {
             int bx = 0, by = 0, bz = 0, best = at;
-            for (int d = 0; d < 8; d++) {
+            boolean hangs = !wide && terrain.hangs(x, y, z);
+            for (int d = 0; d < 8 && !hangs; d++) {
                 int nx = x + DX[d], nz = z + DZ[d];
                 int ny = terrain.step(x, y, z, nx, nz, MarchTerrain.DROP, wide);
                 if (ny == MarchTerrain.NONE) { continue; }
@@ -361,6 +433,30 @@ final class MarchField {
                             || !MarchTerrain.pass(terrain.cls(x, top, nz)) || !MarchTerrain.pass(terrain.cls(x, top + 1, nz))) { continue; }
                 }
                 best = c; bx = nx; by = ny; bz = nz;
+            }
+            if (!wide) {
+                boolean hatch = terrain.cls(x, y, z) == MarchTerrain.HATCH;
+                for (int k2 = 0; k2 < 14; k2++) {
+                    int nx = x, ny = y, nz = z;
+                    if (k2 == 0) { if (!terrain.hangs(x, y + 1, z) && !(hangs && hatch && terrain.node(x, y + 1, z, false) != 0)) { continue; } ny++; }
+                    else if (k2 == 1) { if (!hangs && !(terrain.cls(x, y - 1, z) == MarchTerrain.HATCH && terrain.hangs(x, y - 1, z))) { continue; } ny--; }
+                    else {
+                        int d = k2 - 2 & 3;
+                        nx += DX[d]; nz += DZ[d];
+                        if (k2 >= 10) { if (hangs || terrain.cls(nx, y, nz) == MarchTerrain.HATCH || !terrain.hangs(nx, y, nz)) { continue; } }
+                        else {
+                            if (!hangs) { continue; }
+                            if (k2 >= 6) { ny++; if (!MarchTerrain.pass(terrain.cls(x, y + 2, z))) { continue; } }
+                            if (terrain.node(nx, ny, nz, false) == 0) { continue; }
+                        }
+                    }
+                    int c = cost(nx, ny, nz);
+                    if (c < best) { best = c; bx = nx; by = ny; bz = nz; }
+                }
+                for (MarchTerrain.Link l : links) {
+                    if (l.fx == x && l.fz == z && l.fy == y && cost(l.tx, l.ty, l.tz) < best) { best = cost(bx = l.tx, by = l.ty, bz = l.tz); }
+                    else if (l.tx == x && l.tz == z && l.ty == y && cost(l.fx, l.fy, l.fz) < best) { best = cost(bx = l.fx, by = l.fy, bz = l.fz); }
+                }
             }
             if (best >= at) { break; }
             out[k * 3] = x = bx; out[k * 3 + 1] = y = by; out[k * 3 + 2] = z = bz;
