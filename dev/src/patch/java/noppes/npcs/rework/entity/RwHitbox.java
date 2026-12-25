@@ -72,6 +72,8 @@ public final class RwHitbox {
                 distance = 1;
             }
             double push = Math.min(0.19, Math.min(overlapX, overlapZ) * 0.35) / distance;
+            // M22.1: smart riders of one side let each other through where the way is narrow.
+            if (noppes.npcs.rework.smart.RoleSmart.passes(rider, other.getControllingPassenger())) { push *= 0.2; }
             pushX += dx * push;
             pushZ += dz * push;
         }

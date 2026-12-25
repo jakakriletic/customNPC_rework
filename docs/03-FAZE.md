@@ -851,14 +851,14 @@ vas, čez most in na obzidje po skupnem polju razdalj. [Zgradba, meritev in meje
 **Sprejeto 25. 12. (D-117).** Nova vloga NPC-ja, ki igra kot igralec: cilj (premagaj Minecraft, atentat, napad z nabrano vojsko, naselbina …), značaj, prijatelji,
 lastna četa, igralski PvP in tek, po želji pogovor prek Clauda. [Zgradba, meritev in meje](meritve/2026-12-25-M21-pametni-NPC.md).
 
-## M22 — Pametni NPC: ladje, konjenica, grappling hook (zahteva lastnika 25. 12.) — **načrt, ni začeto**
+## M22 — Pametni NPC: ladje, konjenica, grappling hook (zahteva lastnika 25. 12.) — **v teku**
 
 Cilj: ena poved zadošča. "Naredi 20 pametnih, eden je general, ostali elitni vojaki; naj z ladjami peljejo vojsko v napad na otok s kraljestvom."
 
 | Paket | Vsebina | Sprejeto, ko |
 |---|---|---|
-| M22.0 | Meritev izhodišča: 20 pametnih hkrati (`RwSmartMax`), NPC-ji na mirujoči in plujoči ladji: drsenje, padanje v vodo, tick | zapis številk; zazna se, kaj pri ladjah res odpove |
-| M22.1 | **Konjenica.** Pametni NPC si ujame, ukroti in osedla konja ali dobi svojega; elita potuje jezdeč, zajaha in razjaha sama, bojuje se s sedla ali razjaha v hiši, jami in na krovu. Konj umre z jezdecem (pravilo lastnika), a ne velja za ukročenega konja brez jezdeca | 20 jezdecev 500 blokov prek reke, gozda in klanca brez obtičanja; naskok v pravem klientu |
+| M22.0 **sprejeto 25. 12.** | Meritev izhodišča: 20 pametnih hkrati (`RwSmartMax`), NPC-ji na mirujoči in plujoči ladji: drsenje, padanje v vodo, tick | zapis številk; zazna se, kaj pri ladjah res odpove |
+| M22.1 **sprejeto 25. 12.** | **Konjenica.** Pametni NPC si ujame, ukroti in osedla konja ali dobi svojega; elita potuje jezdeč, zajaha in razjaha sama, bojuje se s sedla ali razjaha v hiši, jami in na krovu. Konj umre z jezdecem (pravilo lastnika), a ne velja za ukročenega konja brez jezdeca | 20 jezdecev 500 blokov prek reke, gozda in klanca brez obtičanja; naskok v pravem klientu |
 | M22.2 | **General.** Vloga v ekipi: razdeli enote (konjenica, pehota, posadka, asasini), nabere navadne NPC-je, počaka vse, da znak in ob smrti preda poveljstvo namestniku. Ukaz z besedami in `/smart <ekipa> general <ime>` | general vodi 19 pametnih in 40 navadnih NPC-jev v napad po načrtu |
 | M22.3 | **Ladje.** Vkrcanje (vsak ima mesto na palubi, konji tudi), plovba, izkrcanje čez bok ali na obalo in takojšen prehod v napad; prazna ladja počaka za umik | 20 pametnih in 40 navadnih z dvema ladjama na otok, izkrcanih ≥ 95 %, nihče ne pade skozi krov |
 | M22.4 **sprejeto 25. 12.** | **Lasten grappling hook v Varied Commodities** (odločitev lastnika: ne tisti iz ladijskega moda). Predmet z receptom, ki ga uporabljajo igralci in NPC-ji: izstrelitev, vrv, ki visi in se napne, zagrabi blok ali bitje, vlek z zagonom, nihanje, odskok čez rob, spust; svoj model, zvoki in animacija roke | igralec in NPC v pravem klientu; brez škode ob padcu med vlekom; ne gre skozi stene; na strežniku brez lagov |

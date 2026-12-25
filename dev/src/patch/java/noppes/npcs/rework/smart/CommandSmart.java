@@ -26,7 +26,7 @@ public final class CommandSmart extends CommandBase {
     @Override public String getName() { return "smart"; }
     @Override public int getRequiredPermissionLevel() { return 2; }
     @Override public String getUsage(ICommandSender s) {
-        return "/smart new <team> [count] | /smart <team> beat|kill <name>|raid <name or x y z> [men]|settle|gather <item> [n]|fight <name>|follow <player>|guard|go <x> <y> <z>|recruit <n>|free|stop | /smart <team> company <n>|follow|hold|attack <name>|dismiss | /smart list | /smart info <team> | /smart make <team> (the NPC in sight) | /smart give <team> <item> [n] | /smart tp <team> | /smart say <words to the one in front of you> | /smart remove <team>";
+        return "/smart new <team> [count] | /smart <team> beat|kill <name>|raid <name or x y z> [men]|settle|gather <item> [n]|fight <name>|follow <player>|guard|go <x> <y> <z>|recruit <n>|free|stop | /smart <team> company <n>|follow|hold|attack <name>|dismiss | /smart <team> cavalry [on|off] | /smart list | /smart info <team> | /smart make <team> (the NPC in sight) | /smart give <team> <item> [n] | /smart tp <team> | /smart say <words to the one in front of you> | /smart remove <team>";
     }
 
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
@@ -53,6 +53,8 @@ public final class CommandSmart extends CommandBase {
             if (me instanceof EntityPlayer) { t.giver = me.getUniqueID(); }
             for (int i = 0; i < n; i++) {
                 double k = i * 2.4, r = 2 + i * 0.35;
+                net.minecraft.util.math.Vec3d deck = Ships.deck(w, new net.minecraft.util.math.Vec3d(c.getX() + 0.5 + Math.cos(k) * r, c.getY(), c.getZ() + 0.5 + Math.sin(k) * r), 4);
+                if (deck != null) { Teams.spawn(w, deck.x, deck.y + 0.05, deck.z, t, null, null); continue; }
                 BlockPos p = Places.stand(w, new BlockPos(c.getX() + 0.5 + Math.cos(k) * r, c.getY(), c.getZ() + 0.5 + Math.sin(k) * r), 5);
                 if (p == null) { p = Places.surface(w, c.getX(), c.getZ()); }
                 Teams.spawn(w, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, t, null, null);
@@ -107,9 +109,16 @@ public final class CommandSmart extends CommandBase {
             return;
         }
         if (verb.equals("remove")) {
-            for (Mind m : new ArrayList<Mind>(t.live)) { m.npc.stats.spawnCycle = 3; m.npc.setDead(); }
+            for (Mind m : new ArrayList<Mind>(t.live)) { m.saddle.release(); m.npc.stats.spawnCycle = 3; m.npc.setDead(); }
             Teams.drop(t);
             tell(s, t.name + " is gone");
+            return;
+        }
+        if (a[1].equalsIgnoreCase("cavalry")) {
+            if (t.live.isEmpty()) { throw new CommandException("nobody of " + t.name + " is awake yet"); }
+            boolean on = a.length < 3 || !a[2].equalsIgnoreCase("off") && !a[2].equalsIgnoreCase("false");
+            for (Mind m : t.live) { ((RoleSmart) m.npc.roleInterface).cavalry = on; if (!on) { m.saddle.release(); } }
+            tell(s, TextFormatting.GOLD + t.name + TextFormatting.GRAY + (on ? ": everybody gets a horse of his own" : ": on foot"));
             return;
         }
         if (a[1].equalsIgnoreCase("company")) {
@@ -150,7 +159,8 @@ public final class CommandSmart extends CommandBase {
         for (Team t : Teams.all()) { teams.add(t.name); }
         if (a.length == 1) { teams.addAll(Arrays.asList("new", "list", "info", "make", "give", "tp", "remove")); return getListOfStringsMatchingLastWord(a, teams); }
         if (a.length == 2 && Arrays.asList("new", "info", "make", "give", "tp", "remove").contains(a[0])) { return getListOfStringsMatchingLastWord(a, teams); }
-        if (a.length == 2) { return getListOfStringsMatchingLastWord(a, "beat", "kill", "raid", "settle", "gather", "fight", "follow", "guard", "go", "recruit", "company", "free", "stop"); }
+        if (a.length == 2) { return getListOfStringsMatchingLastWord(a, "beat", "kill", "raid", "settle", "gather", "fight", "follow", "guard", "go", "recruit", "company", "cavalry", "free", "stop"); }
+        if (a.length == 3 && a[1].equals("cavalry")) { return getListOfStringsMatchingLastWord(a, "on", "off"); }
         if (a.length == 3 && a[1].equals("company")) { return getListOfStringsMatchingLastWord(a, "4", "8", "12", "follow", "hold", "attack", "dismiss"); }
         if (a.length == 3 && (a[1].equals("kill") || a[1].equals("raid") || a[1].equals("fight") || a[1].equals("follow"))) { return getListOfStringsMatchingLastWord(a, server.getOnlinePlayerNames()); }
         return Collections.emptyList();

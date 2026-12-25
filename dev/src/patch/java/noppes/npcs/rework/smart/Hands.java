@@ -89,6 +89,9 @@ final class Hands {
     }
     private double wx, wy;
 
+    /** The eyes are needed for something else than the way. */
+    boolean busy() { return draw > 0; }
+
     void look(BlockPos p) { look(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5); }
 
     /** Shows a stack of the pack in the main hand. */
@@ -195,6 +198,8 @@ final class Hands {
     /** Places a block of the pack at p. The neighbour it leans on may be anything solid. */
     boolean place(BlockPos p, Predicate<ItemStack> what) {
         World w = npc.world;
+        // On board the blocks of the world are not those he sees.
+        if (m.deck != null && m.deck.aboard()) { return false; }
         IBlockState at = w.getBlockState(p);
         if (!at.getBlock().isReplaceable(w, p) || !(m.pack.find(what).getItem() instanceof ItemBlock)) { return false; }
         ItemStack stack = m.pack.find(what);
@@ -290,7 +295,7 @@ final class Hands {
         npc.swingArm(EnumHand.MAIN_HAND);
         float dmg = (float) Pack.damage(weapon);
         if (alive != null) { dmg += EnchantmentHelper.getModifierForCreature(weapon, alive.getCreatureAttribute()); }
-        boolean crit = !npc.onGround && npc.motionY < 0 && !npc.isInWater() && !npc.isOnLadder() && !npc.isSprinting();
+        boolean crit = m.saddle.gallops() || !npc.onGround && npc.motionY < 0 && !npc.isInWater() && !npc.isOnLadder() && !npc.isRiding() && !npc.isSprinting();
         if (crit) { dmg *= 1.5F; }
         if (alive != null) { credit(alive); }
         boolean hit = target.attackEntityFrom(source(target, weapon), dmg);
@@ -314,7 +319,7 @@ final class Hands {
     }
 
     /** The dragon and its crystals only care about players. */
-    private DamageSource source(Entity target, ItemStack held) {
+    DamageSource source(Entity target, ItemStack held) {
         if (target instanceof MultiPartEntityPart || target instanceof IEntityMultiPart || target instanceof net.minecraft.entity.item.EntityEnderCrystal) {
             return DamageSource.causePlayerDamage(ghost().as(npc, held));
         }

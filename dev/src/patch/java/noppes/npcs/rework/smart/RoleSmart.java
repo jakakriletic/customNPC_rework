@@ -21,6 +21,8 @@ public final class RoleSmart extends RoleInterface {
     /** How many men he gathers around himself, and how well he fights: 1 clumsy, 2 good, 3 a master. */
     public int company, skill = 2;
     public boolean claude;
+    /** M22.1: a man of the cavalry has a horse of his own, given to him; anybody else has to catch one. */
+    public boolean cavalry;
     /** Set by the editor's start button until the server has started him. */
     public boolean start;
     /** For the editor: lines about the team. */
@@ -38,6 +40,7 @@ public final class RoleSmart extends RoleInterface {
         c.setInteger("RwSmartCompany", company);
         c.setInteger("RwSmartSkill", skill);
         c.setBoolean("RwSmartClaude", claude);
+        c.setBoolean("RwSmartCavalry", cavalry);
         if (start) { c.setBoolean("RwSmartStart", true); }
         if (c.getBoolean("RoleData")) {
             // For the editor, not for the disk.
@@ -60,6 +63,7 @@ public final class RoleSmart extends RoleInterface {
         company = Math.max(0, Math.min(Company.MAX, c.getInteger("RwSmartCompany")));
         skill = c.hasKey("RwSmartSkill") ? Math.max(1, Math.min(3, c.getInteger("RwSmartSkill"))) : 2;
         claude = c.getBoolean("RwSmartClaude");
+        cavalry = c.getBoolean("RwSmartCavalry");
         start = c.getBoolean("RwSmartStart");
         // The editor sends settings only; what he carries and knows stays.
         if (c.hasKey("RwSmartMind", 10)) { saved = c.getCompoundTag("RwSmartMind"); if (mind != null) { mind.load(saved); } }
@@ -148,6 +152,8 @@ public final class RoleSmart extends RoleInterface {
     public static boolean edge(EntityNPCInterface n, double x, double z) {
         if (!n.onGround || n.isInLava() || n.isInWater() || noppes.npcs.rework.hook.Hooks.rides(n)) { return false; }
         double nx = n.posX + x * 1.5, nz = n.posZ + z * 1.5;
+        Mind s = ((RoleSmart) n.roleInterface).mind;
+        if (s != null && s.deck != null && s.deck.aboard()) { return !s.deck.leaves() && s.deck.holds(n.posX, n.posZ) && !s.deck.holds(nx, nz); }
         if (!abyss(n, nx, nz)) { return false; }
         Mind m = ((RoleSmart) n.roleInterface).mind;
         if (m == null || m.body == null || !m.body.moving()) { return !abyss(n, n.posX, n.posZ); }
@@ -159,6 +165,8 @@ public final class RoleSmart extends RoleInterface {
     static boolean leapless(EntityNPCInterface n, double dx, double dz, double far) {
         double l = Math.sqrt(dx * dx + dz * dz);
         if (l < 0.01) { return false; }
+        Mind s = ((RoleSmart) n.roleInterface).mind;
+        if (s != null && s.deck != null && s.deck.aboard()) { for (double d = 1; d <= far; d += 0.8) { if (!s.deck.holds(n.posX + dx / l * d, n.posZ + dz / l * d)) { return true; } } return false; }
         for (double d = 1; d <= far; d += 0.8) { if (abyss(n, n.posX + dx / l * d, n.posZ + dz / l * d)) { return true; } }
         return false;
     }

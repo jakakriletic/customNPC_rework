@@ -299,8 +299,8 @@ public class CustomNpcs {
     public static int RwCommandStaff = 0;
     @ConfigProp(info="Rework M21 (server): the role Smart NPC, an NPC who plays like a player (needs the mod NPC Baritone), and the command /smart. 0 = the role does nothing. Default 1")
     public static int RwSmart = 1;
-    @ConfigProp(info="Rework M21 (server): at most this many smart NPCs with a task keep their land loaded when no player is near. Default 16")
-    public static int RwSmartMax = 16;
+    @ConfigProp(info="Rework M21 (server): at most this many smart NPCs with a task keep their land loaded when no player is near. Default 24")
+    public static int RwSmartMax = 24;
     @ConfigProp(info="Rework M21 (server): 1 = smart NPCs may also break what looks built by people. Default 0 = natural blocks and their own only")
     public static int RwSmartGrief = 0;
     @ConfigProp(info="Rework M21 (server): 1 = smart NPCs with the switch on in the editor talk through the Claude program logged in on this computer; 2 = all of them. What players say to them in chat is sent to Claude. Default 0 = off")

@@ -90,8 +90,14 @@ final class Body {
     }
 
     private int toldAt;
-    private Way walk(String want, Goal goal) {
-        Way w = go(want, goal);
+    private Way walk(String want, Goal goal, double x, double z, double r) {
+        Way w = m.saddle.ride(want, goal, x, z, r);
+        if (w != null) {
+            asked = npc.ticksExisted;
+            if (m.saddle.mounted()) { if (worker != null && worker.busy()) { worker.cancel(); } fresh = true; stall = 0; key = want; way = w; }
+            return w;
+        }
+        w = go(want, goal);
         if (w == Way.FAILED && npc.ticksExisted - toldAt > 200) { toldAt = npc.ticksExisted; LogWriter.info("RWSMART " + npc.getName() + " no way to " + want + " from " + new BlockPos(npc) + ": " + why); if (npc.isInWater() && !why.startsWith("stalled")) { m.snag(); } }
         return w;
     }
@@ -106,6 +112,11 @@ final class Body {
             fresh = true;
         }
         if (way != Way.MOVING) { return way; }
+        if (m.deck.aboard()) {
+            if (worker.busy()) { worker.cancel(); }
+            fresh = true;
+            return way = m.deck.go(want, goal);
+        }
         if (goal.isInGoal(new BlockPos(npc.posX, npc.posY + 0.1, npc.posZ)) && (npc.onGround || npc.isInWater() || npc.isOnLadder())) {
             halt();
             key = want;
@@ -124,7 +135,11 @@ final class Body {
         return way;
     }
 
-    Way at(BlockPos p) { return walk("at" + p.toLong(), new GoalBlock(p)); }
+    /** To a place on his own feet, whatever else he could do. */
+    Way foot(String want, BlockPos p, int r) { return go(want, new GoalNear(p, r)); }
+    private Way walk(String want, Goal goal, BlockPos p, double r) { return walk(want, goal, p.getX() + 0.5, p.getZ() + 0.5, r); }
+
+    Way at(BlockPos p) { return walk("at" + p.toLong(), new GoalBlock(p), p, 0); }
     Way near(BlockPos p, int r) {
         // What lies high above him or cannot be reached on foot is a matter for the rope.
         double dx = p.getX() + 0.5 - npc.posX, dz = p.getZ() + 0.5 - npc.posZ, up = p.getY() - npc.posY;
@@ -139,11 +154,11 @@ final class Body {
         final boolean dry = npc.dimension == -1 && p.getY() > 31;
         return walk("near" + r + ":" + p.toLong(), !dry ? new GoalNear(p, r) : new GoalNear(p, r) {
             @Override public double heuristic(int x, int y, int z) { return super.heuristic(x, y, z) + (y < 32 ? 60 + (32 - y) * 40 : 0); }
-        });
+        }, p, r);
     }
-    Way nextTo(BlockPos p) { return walk("next" + p.toLong(), new GoalGetToBlock(p)); }
-    Way xz(int x, int z) { return walk("xz" + x + "," + z, new GoalXZ(x, z)); }
-    Way level(int y) { return walk("y" + y, new GoalYLevel(y)); }
+    Way nextTo(BlockPos p) { return walk("next" + p.toLong(), new GoalGetToBlock(p), p, 0); }
+    Way xz(int x, int z) { return walk("xz" + x + "," + z, new GoalXZ(x, z), x + 0.5, z + 0.5, 0); }
+    Way level(int y) { return walk("y" + y, new GoalYLevel(y), Double.NaN, 0, 0); }
 
     /** Within r blocks of a column, at any height. */
     Way column(int x, int z, int r) {
@@ -152,11 +167,17 @@ final class Body {
             @Override public boolean isInGoal(int ax, int ay, int az) { return (ax - x) * (ax - x) + (az - z) * (az - z) <= r * r; }
             @Override public double heuristic(int ax, int ay, int az) { return in.heuristic(ax, ay, az); }
             @Override public String toString() { return "Column{" + x + "," + z + "}"; }
-        });
+        }, x + 0.5, z + 0.5, r);
     }
 
     /** As far as dist away from every given place. */
-    Way away(double dist, String name, BlockPos... from) { return walk("away" + name, new GoalRunAway(dist, from)); }
+    Way away(double dist, String name, BlockPos... from) {
+        double x = 0, z = 0;
+        for (BlockPos p : from) { x += npc.posX - p.getX(); z += npc.posZ - p.getZ(); }
+        double l = Math.max(0.5, Math.sqrt(x * x + z * z));
+        boolean ride = m.saddle.mounted();
+        return walk("away" + name, new GoalRunAway(dist, from), ride ? npc.posX + x / l * dist * 1.5 : Double.NaN, npc.posZ + z / l * dist * 1.5, 0);
+    }
 
     /** Stops walking and digging. */
     void halt() {
@@ -176,7 +197,7 @@ final class Body {
 
     /** Holds the keys down for this tick. */
     void keys(float ahead, float left, boolean run) {
-        if (moving()) { halt(); }
+        if (moving() && !m.deck.aboard()) { halt(); }
         this.ahead = ahead; this.left = left; this.run = run && ahead > 0 && !npc.isHandActive() && !npc.isSneaking() && m.hunger.food > 6 && !npc.isInWater();
         keysAt = npc.ticksExisted;
     }
@@ -189,6 +210,7 @@ final class Body {
     }
 
     float[] steer() {
+        if (npc.isRiding() && m.saddle.mounted()) { return m.saddle.reins(); }
         if (keysAt != npc.ticksExisted) { return null; }
         npc.setSprinting(run);
         npc.setAIMoveSpeed(run ? 0.13F : 0.1F);
@@ -223,7 +245,7 @@ final class Body {
             int i = (Integer) call(c, "getPosition");
             step = " step " + i + "/" + l.size() + (i < l.size() ? " " + l.get(i).getClass().getSimpleName() + " " + call(l.get(i), "getSrc") + ">" + call(l.get(i), "getDest") : "");
         } catch (ReflectiveOperationException | RuntimeException none) { step = " no path"; }
-        return key + "/" + way + step + " yaw " + (int) npc.rotationYaw + " pitch " + (int) npc.rotationPitch + (npc.isSneaking() ? " sneak" : "") + (npc.onGround ? "" : " air") + " in " + npc.world.getBlockState(new BlockPos(npc)).getBlock().getRegistryName() + "/" + s + (nav != null && nav.failReason() != null ? "/" + nav.failReason() : "") + " stall=" + stall;
+        return key + "/" + way + step + m.deck.state() + m.saddle.state() + " yaw " + (int) npc.rotationYaw + " pitch " + (int) npc.rotationPitch + (npc.isSneaking() ? " sneak" : "") + (npc.onGround ? "" : " air") + " in " + npc.world.getBlockState(new BlockPos(npc)).getBlock().getRegistryName() + "/" + s + (nav != null && nav.failReason() != null ? "/" + nav.failReason() : "") + " stall=" + stall;
     }
 
     private static Object call(Object o, String name) throws ReflectiveOperationException { java.lang.reflect.Method m = o.getClass().getMethod(name); m.setAccessible(true); return m.invoke(o); }

@@ -2280,7 +2280,11 @@ IAnimals {
         boolean clip = this.noClip;
         // M21: in a fight a smart NPC moves by keys, with the numbers of a player.
         float[] keys = !this.world.isRemote && noppes.npcs.rework.smart.RoleSmart.on(this) ? ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).keys() : null;
-        if (keys != null) { f1 = keys[0]; f3 = keys[1]; }
+        if (keys != null) {
+            f1 = keys[0]; f3 = keys[1];
+            // M22.1: in the saddle the horse reads them off him; he himself does not walk.
+            if (this.isRiding()) { this.moveStrafing = f1; this.moveForward = f3; f1 = 0.0f; f3 = 0.0f; }
+        }
         if (this.rwClimb != null) {
             noppes.npcs.rework.climb.Climbs.move(this);
         }

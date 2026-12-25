@@ -63,6 +63,8 @@ final class Fight {
 
     /** The act wants this one dead. Goes on until he is, or it is hopeless. */
     void hunt(EntityLivingBase e) { if (prey != e) { prey = e; preyHit = npc.ticksExisted; } }
+    /** A blow that went home. */
+    void hit(EntityLivingBase t) { preyHit = blowAt = npc.ticksExisted; if (!t.isEntityAlive() || t.getHealth() <= 0) { m.talk.on("kill", t.getName()); } }
     boolean hunting(EntityLivingBase e) { return prey == e && e != null; }
     void leave() { prey = null; }
     boolean hopeless(Entity e) { Integer t = hopeless.get(e.getEntityId()); return t != null && npc.ticksExisted - t < 2400; }
@@ -114,7 +116,7 @@ final class Fight {
         double hp = npc.getHealth() / npc.getMaxHealth();
         if (!fleeing && target != null && target != prey | hp < 0.3 && hp < m.persona().retreat * (committed ? 0.6 : 1) && dangerous()) { fleeing = true; fleeUntil = npc.ticksExisted + 300; from = places(); fleeTurn++; m.talk.on("flee", target.getName()); }
         if (!fleeing && target != null && hp < (blazes() || npc.isBurning() ? 0.75 : m.armour() < 10 ? 0.7 : 0.5) && npc.ticksExisted > nextHut && npc.onGround && archers()) { fleeing = true; fleeUntil = npc.ticksExisted + 300; from = places(); fleeTurn++; }
-        if (hut != null || fleeing && npc.onGround && npc.ticksExisted > nextHut && archers()) { if (hut(hp)) { return true; } }
+        if (hut != null || fleeing && npc.onGround && !npc.isRiding() && !m.deck.aboard() && npc.ticksExisted > nextHut && archers()) { if (hut(hp)) { return true; } }
         if (fleeing) { return flee(hp); }
         if (target == null) { m.hands.guard(false); return false; }
         fight(target);
@@ -224,6 +226,7 @@ final class Fight {
         boolean sees = gap < 1.2 || m.hands.sees(t);
         if (sees) { seenAt = npc.ticksExisted; }
         boolean flier = t instanceof EntityBlaze || t instanceof EntityGhast || !t.onGround && t.posY - npc.posY > 3;
+        if (m.saddle.mounted() ? m.saddle.fight(t, d, gap, sees) : d > 9 && !flier && m.saddle.arm(t, d)) { return; }
         // The creeper: one blow, then out of its reach; when it hisses, run.
         if (t instanceof EntityCreeper) {
             EntityCreeper c = (EntityCreeper) t;
@@ -338,7 +341,7 @@ final class Fight {
         m.body.toward(npc.posX + dx, npc.posZ + dz, false);
     }
 
-    private boolean safe(BlockPos p) { return Places.stands(npc.world, p) || npc.isInWater(); }
+    private boolean safe(BlockPos p) { return m.deck.aboard() || Places.stands(npc.world, p) || npc.isInWater(); }
 
     private boolean straight(EntityLivingBase t) {
         double dx = t.posX - npc.posX, dz = t.posZ - npc.posZ, d = Math.sqrt(dx * dx + dz * dz);

@@ -104,8 +104,10 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
         addButton(new GuiButtonBiDirectional(10, f + 126, y, 64, 20, new String[] {t("nerodno", "clumsy"), t("dobro", "well"), t("mojster", "master")}, role.skill - 1));
         y += 23;
         addLabel(new GuiNpcLabel(7, t("Pogovor s Claudom", "Talks with Claude"), x, y + 6));
-        addButton(new GuiNpcButton(7, f, y, 90, 20, new String[] {"gui.no", "gui.yes"}, role.claude ? 1 : 0));
-        addButton(new GuiNpcButton(8, f + 100, y, 90, 20, "§a" + t("Začni", "Start")));
+        addButton(new GuiNpcButton(7, f, y, 50, 20, new String[] {"gui.no", "gui.yes"}, role.claude ? 1 : 0));
+        addLabel(new GuiNpcLabel(11, t("Konj", "Horse"), f + 56, y + 6));
+        addButton(new GuiNpcButton(11, f + 84, y, 44, 20, new String[] {"gui.no", "gui.yes"}, role.cavalry ? 1 : 0));
+        addButton(new GuiNpcButton(8, f + 134, y, 56, 20, "§a" + t("Začni", "Start")));
         y += 27;
         int i = 0;
         for (String s : role.status) { if (i >= 5) { break; } addLabel(new GuiNpcLabel(20 + i, fontRenderer.trimStringToWidth(s, 400), x, y + i * 11, i == 0 ? 0x205080 : 0x404040)); i++; }
@@ -129,6 +131,7 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
             case 9: role.company = v; break;
             case 10: role.skill = v + 1; break;
             case 7: role.claude = v == 1; break;
+            case 11: role.cavalry = v == 1; break;
             case 8:
                 if (kind == Task.Kind.GUARD) { arg = (int) Math.floor(npc.posX) + " " + (int) Math.floor(npc.posY) + " " + (int) Math.floor(npc.posZ); read(); role.goal = "guard " + arg; }
                 role.start = true;

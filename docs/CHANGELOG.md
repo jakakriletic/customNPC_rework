@@ -2,6 +2,10 @@
 
 ## v2 development
 
+- M22.0 and M22.1: smart NPCs on ships and on horseback. They stand, walk, climb and fight on a sailing deck; cavalry (`/smart <team> cavalry`, or a
+  wild horse they tame themselves) rides long ways, charges, shoots from the saddle and dismounts before a house. `RwSmartMax` is now 24.
+  [How it works, measurements and limits](meritve/2026-12-25-M22.1-ladja-in-konjenica.md).
+
 - M22.4: a grappling hook in the bundled Varied Commodities, for players and smart NPCs: reel up walls and over the edge, swing on a rope that
   bends round corners, abseil, pull a foe over or a rider off his horse, leap to a heavy one. Assassins climb a wall and go down the rope inside.
   [How it works, checks and limits](meritve/2026-12-25-M22.4-kavelj.md).

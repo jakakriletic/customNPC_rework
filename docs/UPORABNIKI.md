@@ -323,6 +323,14 @@ ordinary NPCs without a role, job, owner or army, talks them into it (one in eig
 keep formation and fight whoever he fights. `company hold | follow | attack <name> | dismiss`. Companies survive a restart. They are separate from the armies
 of the Command Staff.
 
+**Cavalry.** `/smart <team> cavalry [on|off]` or the button "Horse" in the editor: each gets a horse of his own with saddle and armour by his skill. Without
+the order a smart NPC who has a saddle catches and tames a wild horse himself. He whistles for it when the way is longer than 40 blocks or a fight begins, rides over
+hills and through woods and rivers, and gets off before a house or a cave. In a fight he charges past the foe's shoulder, strikes at a gallop (a critical blow, and
+the horse throws men on foot aside), rides out and turns; with a bow he circles and shoots from the saddle. A horse dies with its rider; one without a rider lives on.
+
+**On ships** (Davinci's Vessels / MovingWorld). They stand firm on a sailing deck, walk over it, up its ladders and steps, fight on it, wait until she
+is at rest when their goal is ashore and then go over the side. Who dies on board comes back on board.
+
 **Fighting.** By the numbers of a player: sprint, sprint jump, blow out of the run, falling critical blows, strafing, stepping out of reach while the arm recovers, shield,
 bow with lead and arc. Skill 1–3 changes his timing. He runs from a hissing creeper, builds a wall of blocks against archers and burrows when he is losing.
 
@@ -332,7 +340,7 @@ bow with lead and arc. Skill 1–3 changes his timing. He runs from a hissing cr
 | Key | Default | Meaning |
 |---|---|---|
 | `RwSmart` | 1 | the role; 0 = they stand still |
-| `RwSmartMax` | 16 | most smart NPCs with a task whose land stays loaded without a player, and most in one `/smart new` |
+| `RwSmartMax` | 24 | most smart NPCs with a task whose land stays loaded without a player, and most in one `/smart new` |
 | `RwSmartGrief` | 0 | 0 = they break only natural blocks and their own; 1 = anything |
 | `RwSmartClaude` | 0 | 1 = NPCs with "talk with Claude" in the editor, 2 = all of them, speak through the Claude program on the computer of the server |
 | `RwSmartClaudeCommand`, `…Talk`, `…Plan`, `…PerHour` | `claude`, Haiku, Sonnet, 60 | program, models for talk and council, most calls in an hour |
@@ -1086,7 +1094,8 @@ Not proven, so not claimed:
 - Smart NPCs (`RwSmart`): they need NPC Baritone; the grappling hook is a way out when the way on foot fails or the goal is well above them, not
   part of route planning, so a long search comes first; they do not trade, enchant, brew or use machines of other mods; badly armed ones still die to creepers,
   skeletons and lava and start again from a wooden pickaxe; a team of ten that starts from nothing
-  needs six to ten hours of game time for the dragon and has killed it only with `keepInventory` so far (once in one go, without any change of the mod on the way). They cannot ride, sail or board ships yet.
+  needs six to ten hours of game time for the dragon and has killed it only with `keepInventory` so far (once in one go, without any change of the mod on the way). They do not steer ships, and horses do not come aboard;
+  a horse swims slowly (about 2 blocks a second) and does not go into houses or caves, there the rider walks. [Ships and cavalry](meritve/2026-12-25-M22.1-ladja-in-konjenica.md).
   [Evidence and limits](meritve/2026-12-25-M21-pametni-NPC.md).
 
 The full list of behaviour changes is in the [changelog](CHANGELOG.md) and in

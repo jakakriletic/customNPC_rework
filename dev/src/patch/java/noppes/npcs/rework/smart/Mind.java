@@ -60,6 +60,10 @@ public final class Mind {
     /** Last act that failed, for the status line. */
     String trouble = "";
 
+    /** The ship he is on, if any. */
+    Deck deck;
+    final Saddle saddle;
+
     Mind(EntityNPCInterface npc, RoleSmart role) {
         this.npc = npc;
         this.role = role;
@@ -68,6 +72,7 @@ public final class Mind {
         fight = new Fight(this);
         talk = new Talk(this);
         company = new Company(this);
+        saddle = new Saddle(this);
         heading = npc.getRNG().nextDouble() * Math.PI * 2;
         home = new BlockPos(npc);
         homeDim = npc.dimension;
@@ -121,7 +126,9 @@ public final class Mind {
         if (body == null) {
             if (!Legs.available()) { if (npc.ticksExisted % 1200 == 40) { talk.say("Brez moda NPC Baritone nimam nog."); trouble = "npcbaritone missing"; } return; }
             body = new Body(this);
+            deck = new Deck(this);
         }
+        saddle.tick();
         senses();
         company.tick();
         hunger.tick(this);
@@ -164,6 +171,7 @@ public final class Mind {
             net.minecraft.entity.Entity e = Teams.spawn(npc.world, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, team, null, null);
             RoleSmart r = (RoleSmart) ((EntityNPCInterface) e).roleInterface;
             r.claude = role.claude;
+            r.cavalry = role.cavalry;
             r.company = role.company;
             r.skill = role.skill;
         }
@@ -176,7 +184,7 @@ public final class Mind {
     private void watchdog() {
         double d = npc.getDistanceSq(px, py, pz);
         String text = act == null ? "" : act.chain();
-        if (d > 36 || dug != lastDug || pack.version != lastPack || fight.busy() || !text.equals(lastText) || act != null && patient(act)) {
+        if (d > 36 || dug != lastDug || pack.version != lastPack || fight.busy() || deck.waits() || !text.equals(lastText) || act != null && patient(act)) {
             idle = 0; px = npc.posX; py = npc.posY; pz = npc.posZ; lastDug = dug; lastPack = pack.version; lastText = text;
         } else if (++idle > 1200) {
             idle = 0;
@@ -193,7 +201,7 @@ public final class Mind {
     /** No headway again. When nothing helped in the same spot for so long, he turns up on the ground above: better than a statue in a waterfall. */
     void snag() {
         if (snagAt == null || npc.getDistanceSq(snagAt) > 14 * 14) { snagAt = new BlockPos(npc); snags = 0; }
-        if (++snags < 8 || !npc.world.provider.isSurfaceWorld()) { return; }
+        if (++snags < 8 || deck.aboard() || !npc.world.provider.isSurfaceWorld()) { return; }
         snags = 0;
         BlockPos p = Places.surface(npc.world, snagAt.getX() + npc.getRNG().nextInt(9) - 4, snagAt.getZ() + npc.getRNG().nextInt(9) - 4);
         if (p == null) { return; }
@@ -282,6 +290,7 @@ public final class Mind {
 
     /** Things that go before any plan. True when they took this tick. */
     private boolean reflex() {
+        boolean aboard = deck.aboard();
         if (npc.isInLava()) {
             BlockPos out = Places.dry(npc.world, new BlockPos(npc), 6);
             body.halt();
@@ -293,10 +302,10 @@ public final class Mind {
             return true;
         }
         if (swing != null) { if (swing.tick()) { return true; } swing = null; nextSwing = npc.ticksExisted + 30; }
-        if (npc.fallDistance > 4 && npc.motionY < -0.55 && npc.ticksExisted % 2 == 0) { swing = Swing.fall(this); if (swing != null && swing.tick()) { return true; } }
-        if (npc.fallDistance > 5 && npc.motionY < -0.6 && npc.world.provider.getDimension() != -1) { splash(); }
+        if (!aboard && npc.fallDistance > 4 && npc.motionY < -0.55 && npc.ticksExisted % 2 == 0) { swing = Swing.fall(this); if (swing != null && swing.tick()) { return true; } }
+        if (!aboard && npc.fallDistance > 5 && npc.motionY < -0.6 && npc.world.provider.getDimension() != -1) { splash(); }
         if (breath()) { return true; }
-        if (npc.isBurning() && npc.world.provider.getDimension() != -1 && pack.has(s -> s.getItem() == Items.WATER_BUCKET) && npc.world.isAirBlock(new BlockPos(npc))) {
+        if (!aboard && npc.isBurning() && npc.world.provider.getDimension() != -1 && pack.has(s -> s.getItem() == Items.WATER_BUCKET) && npc.world.isAirBlock(new BlockPos(npc))) {
             BlockPos here = new BlockPos(npc);
             if (hands.pour(here, Items.WATER_BUCKET)) { npc.extinguish(); wet = here; }
         }
@@ -305,7 +314,7 @@ public final class Mind {
             else if (!npc.isBurning() && hands.scoop(wet)) { wet = null; }
         }
         if (burrow != null) { if (burrow.tick()) { return true; } burrow = null; nextBurrow = npc.ticksExisted + 300; }
-        if (niche()) { return true; }
+        if (!aboard && !npc.isRiding() && niche()) { return true; }
         // Hardly any armour, night, and they are about: under the ground until the morning.
         if (npc.ticksExisted % 3 == 0 && (armour() < 10 || night() && waits()) && (night() || npc.getHealth() < 12) && (fight.watched() || night() && npc.world.getClosestPlayerToEntity(npc, 40) == null) && homely() && npc.world.canSeeSky(feet().up()) && burrow(night())) { return true; }
         if (npc.isInWater() && !body.moving() && !fight.busy()) { npc.getJumpHelper().setJumping(); }
@@ -321,14 +330,14 @@ public final class Mind {
     private int nextSwing, nextYank;
     /** Up the wall on his rope, if the goal is up there and he has a hook. */
     boolean hop(BlockPos goal, double least) {
-        if (swing != null || npc.ticksExisted < nextSwing || !Swing.has(this)) { return swing != null; }
+        if (deck.aboard() || swing != null || npc.ticksExisted < nextSwing || !Swing.has(this)) { return swing != null; }
         nextSwing = npc.ticksExisted + 25;
         swing = Swing.to(this, goal, least);
         return swing != null;
     }
     /** There is no way on foot: down the wall he stands on, or over the one before him. */
     boolean over(BlockPos goal) {
-        if (swing != null || npc.ticksExisted < nextOver || !Swing.has(this)) { return swing != null; }
+        if (deck.aboard() || swing != null || npc.ticksExisted < nextOver || !Swing.has(this)) { return swing != null; }
         nextOver = npc.ticksExisted + 50;
         if (npc.posY - goal.getY() >= 4) { swing = Swing.down(this, goal); }
         if (swing == null) { swing = Swing.to(this, goal, npc.posY - goal.getY() >= 4 ? 5 : 0.8, true); }
@@ -346,7 +355,7 @@ public final class Mind {
     private Burrow burrow;
     private int nextBurrow;
     boolean burrow(boolean night) {
-        if (npc.ticksExisted < nextBurrow || !Burrow.time(this, fight.around())) { return false; }
+        if (npc.isRiding() || npc.ticksExisted < nextBurrow || deck.aboard() || !Burrow.time(this, fight.around())) { return false; }
         burrow = Burrow.at(this, night);
         if (burrow != null) { body.halt(); }
         return burrow != null;
@@ -413,7 +422,7 @@ public final class Mind {
             for (ItemStack s : pack.tidy()) { throwAway(s); }
             if (npc.ticksExisted % 2400 == 0) { long now = npc.world.getTotalWorldTime(); for (java.util.Iterator<Long> i = bans.values().iterator(); i.hasNext(); ) { if (i.next() < now) { i.remove(); } } }
         }
-        if (npc.ticksExisted % 30 == 0 && !fight.busy() && npc.onGround && npc.posY < 56 && npc.world.getLightFromNeighbors(new BlockPos(npc)) < 4) {
+        if (npc.ticksExisted % 30 == 0 && !fight.busy() && npc.onGround && npc.posY < 56 && deck != null && !deck.aboard() && npc.world.getLightFromNeighbors(new BlockPos(npc)) < 4) {
             BlockPos at = new BlockPos(npc);
             if (pack.has(s -> s.getItem() == Item.getItemFromBlock(Blocks.TORCH)) && npc.world.isAirBlock(at) && npc.world.getBlockState(at.down()).isOpaqueCube()) { hands.place(at, s -> s.getItem() == Item.getItemFromBlock(Blocks.TORCH)); }
         }
@@ -496,6 +505,7 @@ public final class Mind {
 
     /** Falls where he falls: what he carried lies there, unless the world keeps inventories. */
     void died() {
+        saddle.died();
         deaths++;
         LogWriter.info("RWSMART " + npc.getName() + " fell by " + lastBlow + " while " + lastDoing);
         if (team != null) { team.report(npc.getName(), "umrl sem (" + lastBlow + " at " + new BlockPos(npc) + ")"); }
@@ -529,7 +539,9 @@ public final class Mind {
         int dim = team != null && team.base != null ? team.baseDim : homeDim;
         BlockPos s = null;
         if (dim == npc.dimension) { s = Places.stand(npc.world, to, 6); }
-        LogWriter.info("RWSMART " + npc.getName() + " is back at " + to + " in " + dim);
+        net.minecraft.util.math.Vec3d d = (team == null || team.base == null) && deck != null ? deck.berth() : null;
+        LogWriter.info("RWSMART " + npc.getName() + " is back at " + (d == null ? to : "his ship " + d) + " in " + dim);
+        if (d != null) { npc.setPositionAndUpdate(d.x, d.y + 0.05, d.z); return false; }
         if (dim != npc.dimension) { Travel.move(npc, dim, to); return true; }
         if (s == null) { s = npc.world.getTopSolidOrLiquidBlock(to); }
         npc.setPositionAndUpdate(s.getX() + 0.5, s.getY(), s.getZ() + 0.5);
@@ -552,7 +564,8 @@ public final class Mind {
 
     void greet(EntityPlayer p) { talk.greet(p); }
 
-    public String status() { return swing != null ? swing.text() : burrow != null ? burrow.text() : (fight.busy() ? "boj: " + fight.text() + " | " : "") + (act == null ? "-" : act.chain()); }
+    public String status() { String s = saddle.text(); return (s.isEmpty() ? "" : s + ", ") + doing(); }
+    private String doing() { return swing != null ? swing.text() : burrow != null ? burrow.text() : (fight.busy() ? "boj: " + fight.text() + " | " : "") + (act == null ? "-" : act.chain()); }
 
     /** For the editor: a few lines about him and the team. */
     List<String> report() {
@@ -576,6 +589,7 @@ public final class Mind {
         c.setInteger("Deaths", deaths);
         c.setInteger("Kills", kills);
         c.setTag("Company", company.save());
+        saddle.save(c);
         if (grave != null) { c.setLong("Grave", grave.toLong()); c.setInteger("GraveDim", graveDim); c.setLong("GraveTime", graveTime); }
         return c;
     }
@@ -586,6 +600,7 @@ public final class Mind {
         if (c.hasKey("Home")) { home = BlockPos.fromLong(c.getLong("Home")); homeDim = c.getInteger("HomeDim"); heading = c.getDouble("Heading"); }
         deaths = c.getInteger("Deaths");
         kills = c.getInteger("Kills");
+        saddle.load(c);
         if (c.hasKey("Company")) { company.load(c.getCompoundTag("Company")); }
         if (c.hasKey("Grave")) { grave = BlockPos.fromLong(c.getLong("Grave")); graveDim = c.getInteger("GraveDim"); graveTime = c.getLong("GraveTime"); }
     }
