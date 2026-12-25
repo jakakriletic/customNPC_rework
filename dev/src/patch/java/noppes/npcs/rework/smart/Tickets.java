@@ -25,6 +25,8 @@ public final class Tickets {
     private static final int RADIUS = 3;
 
     private static final class Hold {
+        final WorldServer world;
+        Hold(WorldServer w) { world = w; }
         final List<ForgeChunkManager.Ticket> tickets = new ArrayList<ForgeChunkManager.Ticket>();
         final Map<Long, ForgeChunkManager.Ticket> by = new HashMap<Long, ForgeChunkManager.Ticket>();
         final Set<Long> blank = new LinkedHashSet<Long>();
@@ -87,7 +89,8 @@ public final class Tickets {
             WorldServer w = DimensionManager.getWorld(e.getKey());
             if (w == null) { continue; }
             Hold h = HOLDS.get(e.getKey());
-            if (h == null) { HOLDS.put(e.getKey(), h = new Hold()); }
+            // The dimension went to sleep and woke up as another object: the old tickets hold nothing any more.
+            if (h == null || h.world != w) { HOLDS.put(e.getKey(), h = new Hold(w)); }
             for (Iterator<Map.Entry<Long, ForgeChunkManager.Ticket>> it = h.by.entrySet().iterator(); it.hasNext(); ) {
                 Map.Entry<Long, ForgeChunkManager.Ticket> f = it.next();
                 if (!e.getValue().contains(f.getKey())) { ForgeChunkManager.unforceChunk(f.getValue(), pos(f.getKey())); h.blank.remove(f.getKey()); it.remove(); }

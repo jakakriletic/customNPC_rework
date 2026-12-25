@@ -303,6 +303,7 @@ final class Fight {
         }
         if (npc.onGround && !npc.isInWater()) {
             boolean dash = run && gap > 5 && npc.isSprinting() && on, hop = leap && gap < 4 && rest <= 6 && now - jumpAt > 11, over = npc.collidedHorizontally && (ahead != 0 || left != 0);
+            if ((dash || hop || over) && RoleSmart.leapless(npc, dx, dz, dash ? 4.6 : 2.4)) { m.body.keys(over ? 0 : ahead, left, false); return; }
             if (dash || hop || over) { npc.getJumpHelper().setJumping(); jumpAt = now; }
         } else if (npc.isInWater()) { npc.getJumpHelper().setJumping(); }
         m.body.keys(ahead, left, run);
@@ -313,6 +314,7 @@ final class Fight {
         double l = Math.sqrt(dx * dx + dz * dz);
         if (l < 0.01 || !npc.onGround) { return true; }
         BlockPos p = new BlockPos(npc.posX + dx / l * 1.3, npc.posY + 0.1, npc.posZ + dz / l * 1.3);
+        if (RoleSmart.leapless(npc, dx, dz, 1.3)) { return false; }
         return safe(p) || safe(p.up()) || safe(p.down()) || safe(p.down(2));
     }
 

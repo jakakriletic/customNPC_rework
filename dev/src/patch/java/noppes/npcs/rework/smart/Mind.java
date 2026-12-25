@@ -206,6 +206,66 @@ public final class Mind {
     /** Acts that wait on purpose. */
     interface Patient { default boolean waiting() { return true; } }
 
+    private boolean slipped;
+
+    /** The water bucket under his feet at the last moment of a long fall, as good players do; one time in eight it slips. */
+    private void splash() {
+        if (npc.fallDistance < 7) { slipped = npc.getRNG().nextInt(8) == 0; }
+        if (slipped || wet != null) { return; }
+        BlockPos p = new BlockPos(npc.posX, npc.posY, npc.posZ);
+        for (int i = 0; i <= Math.min(4, 1 - npc.motionY * 1.6); i++, p = p.down()) {
+            if (!npc.world.isAirBlock(p)) { return; }
+            if (npc.world.getBlockState(p.down()).getMaterial().blocksMovement()) { if (hands.pour(p, Items.WATER_BUCKET)) { wet = p; } return; }
+        }
+    }
+
+    private boolean gasping;
+    /** He digs under water with his feet on the ground: swimming he would be five times slower. */
+    boolean planted;
+
+    /** A third of his breath is gone: to the nearest air there is a way to, whatever else he was about; through the roof if there is none. */
+    private boolean breath() {
+        planted = false;
+        boolean under = npc.isInsideOfMaterial(net.minecraft.block.material.Material.WATER);
+        if (!gasping && !(under && npc.getAir() < 200)) { return false; }
+        if (!under && npc.getAir() > 200) { gasping = false; return false; }
+        gasping = true;
+        body.halt();
+        hands.guard(false);
+        BlockPos feet = new BlockPos(npc.posX, npc.posY + 0.2, npc.posZ), to = air(feet);
+        if (to == null) {
+            BlockPos roof = feet.up(2);
+            if (hands.distance(roof) <= Hands.REACH && rules.mayBreak(roof, npc.world.getBlockState(roof))) { planted = true; hands.dig(roof); return true; }
+            to = feet.up();
+        }
+        if (to.getY() >= feet.getY()) { npc.getJumpHelper().setJumping(); }
+        npc.getMoveHelper().setMoveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1.2);
+        return true;
+    }
+
+    /** First step of the shortest way through the water to a place with air at his head; null = walled in. */
+    private BlockPos air(BlockPos feet) {
+        java.util.Map<BlockPos, BlockPos> from = new java.util.HashMap<BlockPos, BlockPos>();
+        java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<BlockPos>();
+        open.add(feet);
+        from.put(feet, feet);
+        while (!open.isEmpty() && from.size() < 1500) {
+            BlockPos p = open.poll();
+            if (npc.world.getBlockState(p.up()).getMaterial() == net.minecraft.block.material.Material.AIR) {
+                if (p.equals(feet)) { return feet.up(); }
+                while (!from.get(p).equals(feet)) { p = from.get(p); }
+                return p;
+            }
+            for (net.minecraft.util.EnumFacing f : new net.minecraft.util.EnumFacing[] {net.minecraft.util.EnumFacing.UP, net.minecraft.util.EnumFacing.NORTH, net.minecraft.util.EnumFacing.SOUTH, net.minecraft.util.EnumFacing.WEST, net.minecraft.util.EnumFacing.EAST, net.minecraft.util.EnumFacing.DOWN}) {
+                BlockPos q = p.offset(f);
+                if (from.containsKey(q) || npc.world.getBlockState(q).getMaterial().blocksMovement() || npc.world.getBlockState(q.up()).getMaterial().blocksMovement()) { continue; }
+                from.put(q, p);
+                open.add(q);
+            }
+        }
+        return null;
+    }
+
     /** Stones into the lava round him, the springs first, but not where he wants to climb out. */
     private void dam(BlockPos out) {
         BlockPos f = new BlockPos(npc), best = null;
@@ -232,6 +292,8 @@ public final class Mind {
             npc.getJumpHelper().setJumping();
             return true;
         }
+        if (npc.fallDistance > 5 && npc.motionY < -0.6 && npc.world.provider.getDimension() != -1) { splash(); }
+        if (breath()) { return true; }
         if (npc.isBurning() && npc.world.provider.getDimension() != -1 && pack.has(s -> s.getItem() == Items.WATER_BUCKET) && npc.world.isAirBlock(new BlockPos(npc))) {
             BlockPos here = new BlockPos(npc);
             if (hands.pour(here, Items.WATER_BUCKET)) { npc.extinguish(); wet = here; }
@@ -243,7 +305,7 @@ public final class Mind {
         if (burrow != null) { if (burrow.tick()) { return true; } burrow = null; nextBurrow = npc.ticksExisted + 300; }
         if (niche()) { return true; }
         // Hardly any armour, night, and they are about: under the ground until the morning.
-        if (npc.ticksExisted % 3 == 0 && armour() < 10 && (night() || npc.getHealth() < 12) && (fight.watched() || night() && npc.world.getClosestPlayerToEntity(npc, 40) == null) && homely() && npc.world.canSeeSky(feet().up()) && burrow(night())) { return true; }
+        if (npc.ticksExisted % 3 == 0 && (armour() < 10 || night() && waits()) && (night() || npc.getHealth() < 12) && (fight.watched() || night() && npc.world.getClosestPlayerToEntity(npc, 40) == null) && homely() && npc.world.canSeeSky(feet().up()) && burrow(night())) { return true; }
         if (npc.isInWater() && !body.moving() && !fight.busy()) { npc.getJumpHelper().setJumping(); }
         if (fight.tick()) { hunger.interrupted(this); return true; }
         if (hunger.wants(this) && !body.moving() | npc.getHealth() < 10 | hunger.food < 7) {
@@ -263,6 +325,12 @@ public final class Mind {
     }
     /** An errand of his own that can wait until the morning. */
     private boolean homely() { Task.Kind k = team.task.kind; return k == Task.Kind.BEAT || k == Task.Kind.GATHER || k == Task.Kind.SETTLE || k == Task.Kind.FREE || k == Task.Kind.KILL && !(act != null && patient(act)); }
+    /** Work that is as good in the morning. Spiders come at night only. */
+    private boolean waits() {
+        if (act == null || team.task.kind == Task.Kind.KILL) { return false; }
+        String c = act.chain();
+        return !c.contains("string") && (c.contains("feather") || c.contains("rawmeat") || c.contains("flint") || c.contains(" log") || c.contains("leather"));
+    }
     private String lastDoing = "";
     private BlockPos wet, niche;
     private int asideUntil, jam;

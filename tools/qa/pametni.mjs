@@ -47,7 +47,7 @@ if (what.includes('delo')) {
 if (what.includes('gui')) {
   L(`/tp @p ${X} ${Y} ${Z - 3} 0 12`); L('!wait 60');
   L(`/fill ${X - 24} ${Y - 1} ${Z - 24} ${X + 24} ${Y - 1} ${Z + 24} grass`); L('/kill @e[type=customnpcs:customnpc,r=200]');
-  L('/gamemode creative'); L('/clear @p'); L('/give @p customnpcs:npcwand'); L(`/smart new gospod 1 ${X} ${Y} ${Z}`); L('!wait 50'); L('/smart gospod stop'); L('!wait 10');
+  L('/gamemode creative'); L('/clear @p'); L('/give @p customnpcs:npcwand'); L(`/smart new gospod 1 ${X} ${Y} ${Z}`); L('!wait 60'); L('/smart gospod stop'); L('!wait 30');
   L(`/tp @e[type=customnpcs:customnpc,c=1] ${X} ${Y} ${Z}`); L(`/tp @p ${X} ${Y} ${Z - 2.5} 0 12`); L('!wait 6'); L('!use'); L('!wait 20'); L('!shot gui-0');
   L('!mouse 624 144'); L('!wait 5'); L('!click 312 72'); L('!wait 20'); L('!shot gui-1'); L('!button Edit'); L('!wait 20'); L('!shot gui-2'); L('!screen'); L('!close');
 }

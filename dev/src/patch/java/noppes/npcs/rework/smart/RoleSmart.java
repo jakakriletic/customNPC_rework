@@ -143,7 +143,35 @@ public final class RoleSmart extends RoleInterface {
     /** The keys he holds down in this tick, or null: {to the left, ahead}. He walks, runs and jumps by the numbers of a player then. */
     public float[] keys() { return mind == null || mind.body == null ? null : mind.body.steer(); }
     /** At a wall in the water he stands on the bottom while his breath lasts: afloat he digs 25 times slower. */
-    public boolean stands() { return npc.isSwingInProgress && npc.getAir() > 100 && walks(); }
+    public boolean stands() { return npc.isSwingInProgress && (npc.getAir() > 100 || mind.planted) && walks(); }
+    /** One step more and there is lava or an abyss under him: whoever looks where he goes does not take it. A jump, a push and a portal are something else. */
+    public static boolean edge(EntityNPCInterface n, double x, double z) {
+        if (!n.onGround || n.isInLava() || n.isInWater()) { return false; }
+        return abyss(n, n.posX + x * 1.5, n.posZ + z * 1.5) && !abyss(n, n.posX, n.posZ);
+    }
+
+    /** Whether a leap this way could end in lava or an abyss. */
+    static boolean leapless(EntityNPCInterface n, double dx, double dz, double far) {
+        double l = Math.sqrt(dx * dx + dz * dz);
+        if (l < 0.01) { return false; }
+        for (double d = 1; d <= far; d += 0.8) { if (abyss(n, n.posX + dx / l * d, n.posZ + dz / l * d)) { return true; } }
+        return false;
+    }
+
+    private static boolean abyss(EntityNPCInterface n, double x, double z) {
+        net.minecraft.util.math.BlockPos.MutableBlockPos p = new net.minecraft.util.math.BlockPos.MutableBlockPos();
+        int y = net.minecraft.util.math.MathHelper.floor(n.posY + 0.01), px = net.minecraft.util.math.MathHelper.floor(x), pz = net.minecraft.util.math.MathHelper.floor(z);
+        for (int i = 0; i < 8; i++) {
+            p.setPos(px, y - i, pz);
+            if (!n.world.isBlockLoaded(p)) { return false; }
+            net.minecraft.block.state.IBlockState s = n.world.getBlockState(p);
+            net.minecraft.block.material.Material k = s.getMaterial();
+            if (k == net.minecraft.block.material.Material.LAVA) { return true; }
+            if (k.blocksMovement() || k.isLiquid() || k == net.minecraft.block.material.Material.PORTAL || s.getBlock().isLadder(s, n.world, p, n)) { return false; }
+        }
+        return n.dimension != 1;
+    }
+
     /** The AI tasks were rebuilt. */
     public void rebuilt() { if (mind != null && mind.body != null) { mind.body.rebuilt(); } }
 

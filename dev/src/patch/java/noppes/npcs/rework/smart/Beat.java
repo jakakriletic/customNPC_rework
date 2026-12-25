@@ -59,19 +59,21 @@ final class Beat extends Act {
         boolean eyes = rods(t) >= EYES && pearls(t) >= EYES || t.facts.containsKey("endportal");
         if (dim == -1) {
             note(t, "PortalN", "nether");
-            if (m.pack.food() < 6 && t.live.size() > 1 || m.pack.pickTier() < 0) { return begin(new Through(0)); }
+            if (m.pack.food() < (m.npc.getHealth() < 12 ? 12 : 6) && t.live.size() > 1 || m.pack.pickTier() < 0) { return begin(new Through(0)); }
             if (rods(t) < EYES) { return begin(new Blazes()); }
             if (pearls(t) < EYES) { return begin(new GetItem("ender_pearl", m.pack.count(PEARL) + 1)); }
             return begin(new Through(0));
         }
         Act a = kit.iron(m);
         if (a != null) { return begin(a); }
-        if (eyes) { return begin(new Stronghold()); }
+        // Water for the long falls from the towers of the End.
+        if (eyes) { a = kit.water(m); return begin(a != null ? a : new Stronghold()); }
         // The bow: against blazes, crystals and the dragon.
-        // Half of the team with bows is enough; string and feathers are a long walk.
-        a = archers(t, m) >= Math.max(2, t.live.size() / 2) ? null : kit.bow(m, 24);
+        // A third of the team with bows is enough; string and feathers are a long walk.
+        a = archers(t, m) >= Math.max(2, (t.live.size() + 2) / 3) ? null : kit.bow(m, 24);
         if (a != null) { return begin(a); }
-        if (m.pack.food() < 24 && fails % 3 != 2) { return begin(new Acts.Food(30)); }
+        // Every wound from fire costs two steaks: provisions for the nether.
+        if (m.pack.food() < (t.fact("portal0") == null ? 24 : 44) && fails % 3 != 2) { return begin(new Acts.Food(t.fact("portal0") == null ? 30 : 56)); }
         if (m.pack.count(Know::filler) < 48) { return begin(new GetItem("cobblestone", m.pack.count(Item.getItemFromBlock(Blocks.COBBLESTONE)) + 48)); }
         if (t.fact("portal0") == null) {
             if (builder(t) == m) { return begin(new Portal()); }
@@ -359,6 +361,13 @@ final class Beat extends Act {
                     if (coming > 0) { patience++; if (m.body.moving()) { m.body.halt(); } return R.RUN; }
                 }
                 if (far > 64) { return begin(new Acts.Go(s, far > 32 * 32 ? 24 : 4)); }
+                // They are there, behind a wall or a floor: up to them.
+                EntityBlaze near = null;
+                for (EntityBlaze b : m.npc.world.getEntitiesWithinAABB(EntityBlaze.class, m.npc.getEntityBoundingBox().grow(24, 14, 24))) { if (b.isEntityAlive() && !m.fight.hopeless(b) && (near == null || m.npc.getDistanceSq(b) < m.npc.getDistanceSq(near))) { near = b; } }
+                if (near != null) { now = near; m.fight.hunt(near); return R.RUN; }
+                // Nobody in the open: on top of the nest, not under it.
+                BlockPos top = m.npc.posY < s.getY() - 1 ? Places.stand(m.npc.world, s.add(m.npc.getRNG().nextInt(5) - 2, 0, m.npc.getRNG().nextInt(5) - 2), 2) : null;
+                if (top != null && top.getY() >= s.getY() - 1) { return begin(new Acts.Go(top, 1)); }
                 return begin(new Acts.Wait(40, "čakam blaze"));
             }
             if (m.npc.getDistanceSq(f.getX(), m.npc.posY, f.getZ()) > 40 * 40 && !t.notes.getBoolean("Fort")) { return begin(new Acts.Go(new BlockPos(f.getX(), 64, f.getZ()), 8)); }
@@ -583,7 +592,15 @@ final class Beat extends Act {
                 if (crystal != null) { return crystal(m, crystal); }
                 if (d != null && m.hands.sees(d) && m.npc.getDistanceSq(d) < 45 * 45 && m.pack.arrows() > 6) { if (m.body.moving()) { m.body.halt(); } m.hands.shoot(d); return R.RUN; }
             }
-            if (hard.size() > 0 && crystals(w) > 0 && m.team.index(m) % 2 == 0) { for (Entity e : w.loadedEntityList) { if (e instanceof EntityEnderCrystal && !e.isDead && hard.contains(e.getEntityId()) && t.claim(new BlockPos(e.getEntityId(), 2, 7), m)) { hard.remove(e.getEntityId()); return begin(new Cage((EntityEnderCrystal) e)); } } }
+            else if (m.npc.getHealth() > 12 && m.pack.count(Know::filler) > 40 && !sits) {
+                EntityEnderCrystal low = null;
+                for (Entity e : w.loadedEntityList) {
+                    if (e instanceof EntityEnderCrystal && !e.isDead && !hard.contains(e.getEntityId()) && !t.taken(new BlockPos(e.getEntityId(), 2, 7), m) && (low == null || e.posY < low.posY)) { low = (EntityEnderCrystal) e; }
+                }
+                if (low != null && t.claim(new BlockPos(low.getEntityId(), 2, 7), m)) { hard.add(low.getEntityId()); return begin(new Climb(low)); }
+                if (low == null && m.npc.ticksExisted % 1200 == 0) { hard.clear(); }
+            }
+            if (hard.size() > 0 && m.pack.canShoot() && crystals(w) > 0 && m.team.index(m) % 2 == 0) { for (Entity e : w.loadedEntityList) { if (e instanceof EntityEnderCrystal && !e.isDead && hard.contains(e.getEntityId()) && t.claim(new BlockPos(e.getEntityId(), 2, 7), m)) { hard.remove(e.getEntityId()); return begin(new Cage((EntityEnderCrystal) e)); } } }
             // Around the fountain, not on it.
             double a = Math.atan2(m.npc.posZ, m.npc.posX) + (m.npc.ticksExisted % 400 == 0 ? 0.6 : 0);
             if (mid > 20 || mid < 8) { if (stand == null || standTicks++ > 200) { standTicks = 0; stand = new BlockPos(Math.cos(a) * 14, 64, Math.sin(a) * 14); } m.body.column(stand.getX(), stand.getZ(), 3); }
@@ -621,6 +638,40 @@ final class Beat extends Act {
                 stand = new BlockPos(c.posX + Math.cos(a) * r, 64, c.posZ + Math.sin(a) * r);
             }
             if (m.body.column(stand.getX(), stand.getZ(), 3) != Body.Way.MOVING) { stand = null; shots++; if (shots > 8) { hard.add(c.getEntityId()); crystal = null; } }
+            return R.RUN;
+        }
+    }
+
+    /** No arrows: up beside the tower, a stone between his legs and the crystal, and one blow over it. */
+    static final class Climb extends Act {
+        private final EntityEnderCrystal c;
+        private int side = -1, tried;
+        private boolean down;
+        Climb(EntityEnderCrystal c) { this.c = c; }
+        @Override String text() { return "na stolp po kristal"; }
+        @Override R tick(Mind m) {
+            if (busy(m)) { return R.RUN; }
+            BlockPos k = new BlockPos(c.posX, c.posY - 1, c.posZ);
+            if (c.isDead) { down = true; }
+            if (down) { return m.npc.posY > 70 && age < 5000 && m.body.away(16, "tower" + k.toLong(), k) == Body.Way.MOVING ? R.RUN : R.DONE; }
+            if (age > 4000) { return fail("too long"); }
+            m.team.claim(new BlockPos(c.getEntityId(), 2, 7), m);
+            if (side < 0) { side = net.minecraft.util.EnumFacing.getFacingFromVector((float) (m.npc.posX - c.posX), 0, (float) (m.npc.posZ - c.posZ)).getHorizontalIndex() & 3; }
+            net.minecraft.util.EnumFacing f = net.minecraft.util.EnumFacing.getHorizontal(side);
+            BlockPos feet = k.offset(f, 3), wall = k.offset(f, 2);
+            if (!new BlockPos(m.npc.posX, m.npc.posY + 0.1, m.npc.posZ).equals(feet) || !m.npc.onGround) {
+                if (m.body.at(feet) == Body.Way.FAILED) { side = (side + 1) & 3; if (++tried > 5) { return fail("cannot climb there"); } }
+                return R.RUN;
+            }
+            if (m.body.moving()) { m.body.halt(); }
+            for (BlockPos p : new BlockPos[]{wall, wall.up()}) {
+                if (m.at(p).getBlock() == Blocks.IRON_BARS) { m.rules.granted.add(p.toLong()); m.hands.dig(p); return R.RUN; }
+            }
+            if (!m.at(wall).getMaterial().blocksMovement()) { if (m.npc.ticksExisted % 4 == 0) { m.hands.place(wall, Know::filler); } return R.RUN; }
+            // The blast costs him half of his life even so: up there he first gets his breath back.
+            if (m.npc.getHealth() < Math.min(17, m.npc.getMaxHealth() * 0.85) && age < 3000) { return R.RUN; }
+            m.hands.look(c.posX, c.posY + 1.5, c.posZ);
+            if (m.hands.sees(c)) { m.hands.strike(c); }
             return R.RUN;
         }
     }

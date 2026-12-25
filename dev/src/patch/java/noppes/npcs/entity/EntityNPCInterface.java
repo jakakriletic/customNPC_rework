@@ -2261,6 +2261,18 @@ IAnimals {
         this.dataManager = dataManager;
     }
 
+    public void move(net.minecraft.entity.MoverType type, double x, double y, double z) {
+        // M21: a smart NPC does not walk into lava or over a cliff.
+        if (type == net.minecraft.entity.MoverType.SELF && !this.world.isRemote && (x != 0.0 || z != 0.0) && noppes.npcs.rework.smart.RoleSmart.on(this) && noppes.npcs.rework.smart.RoleSmart.edge(this, x, z)) {
+            this.motionX = 0.0;
+            this.motionZ = 0.0;
+            x = 0.0;
+            z = 0.0;
+        }
+        super.move(type, x, y, z);
+    }
+
+    @Override
     public void travel(float f1, float f2, float f3) {
         double d0 = this.posX;
         double d1 = this.posY;

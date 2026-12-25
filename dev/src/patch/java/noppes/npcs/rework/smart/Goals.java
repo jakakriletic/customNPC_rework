@@ -129,6 +129,12 @@ final class Goals {
         }
 
         /** Bow and arrows. */
+        Act water(Mind m) {
+            if (m.pack.has(s -> s.getItem() == net.minecraft.init.Items.WATER_BUCKET) || !open("water", 2)) { return null; }
+            now = "water";
+            return new Beat.Water();
+        }
+
         Act bow(Mind m, int arrows) {
             if (!m.pack.has(s -> s.getItem() instanceof ItemBow)) { return open("bow", 2) ? get("bow", 1) : null; }
             if (m.pack.arrows() < arrows && open("arrow", 2)) { return get("arrow", arrows); }

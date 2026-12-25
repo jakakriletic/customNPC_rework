@@ -164,7 +164,9 @@ public final class Nature {
         DragonFightManager f = ((WorldProviderEnd) w.provider).getDragonFightManager();
         if (f == null) { return; }
         BossInfoServer bar = ObfuscationReflectionHelper.getPrivateValue(DragonFightManager.class, f, "field_186109_c");
-        if (some == null) { if (guest != null) { bar.removePlayer(guest); guest = null; } return; }
+        // The game writes the fight down with the overworld only; the End may be unloaded before that and the dead dragon would be back.
+        if (some == null) { if (guest != null) { bar.removePlayer(guest); guest = null; w.provider.onWorldSave(); } return; }
+        if (now % 100 == 0) { w.provider.onWorldSave(); }
         if (guest == null || guest.world != w) { guest = new Ghost(w, "smart_end"); }
         bar.addPlayer(guest);
         if (now % 20 != 0 || player(w, 0, 64, 0, 192)) { return; }

@@ -33,7 +33,7 @@ final class Rules {
         long key = pos.toLong();
         if (granted.contains(key) || m.own(key)) { return true; }
         if (b == Blocks.COBBLESTONE || b == Blocks.TORCH || b instanceof BlockLog || b == Blocks.OBSIDIAN) { return false; }
-        return Know.NATURAL.contains(b);
+        return Know.natural(state);
     }
 
     boolean mayPlace(BlockPos pos) { return pos.getY() < 254; }

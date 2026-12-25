@@ -138,7 +138,9 @@ final class Hands {
         ItemStack tool = toolFor(state);
         hold(tool);
         Ghost g = ghost().as(npc, tool);
-        progress += ForgeHooks.blockStrength(state, g, w, p) * (npc.isInWater() ? 0.25F : 1);
+        // The game itself slows down whoever has his head under water, and once more whoever floats.
+        g.onGround = npc.onGround || !npc.isInWater();
+        progress += ForgeHooks.blockStrength(state, g, w, p);
         if (npc.ticksExisted % 5 == 0) {
             npc.swingArm(EnumHand.MAIN_HAND);
             SoundType s = state.getBlock().getSoundType(state, w, p, g);
