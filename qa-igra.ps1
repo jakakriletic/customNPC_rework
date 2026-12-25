@@ -63,10 +63,11 @@ if ($Scenarij) {
         $npcs = Join-Path $run "saves/$svet/customnpcs"
         if (Test-Path -LiteralPath $npcs) { & node (Join-Path $root 'tools/qa/sovrazni-frakciji.mjs') (Join-Path $npcs 'factions.dat') $(if ($Scenarij -eq 'spopad') { 'barve' }) }
     }
-    [IO.File]::WriteAllLines((Join-Path $run 'qa/ukazi.txt'), [string[]](@("!load $(if ($Scenarij -eq 'spopad') { 'QA Bitka' } else { 'QA Bojisce' })", '!wait 100') + [IO.File]::ReadAllLines($file)))
+    [IO.File]::WriteAllLines((Join-Path $run 'qa/ukazi.txt'), [string[]](@("!load $(if ($Scenarij -eq 'spopad') { 'QA Bitka' } elseif ($Scenarij -eq 'pametni') { 'QA Pametni' } else { 'QA Bojisce' })", '!wait 100') + [IO.File]::ReadAllLines($file)))
 }
 
 $gradleArgs = @('runClient', '--no-daemon', '-PrwRunDir=run-qa', '-PrwUsername=QA_Poveljnik',
     ('-PrwSet=RwArmies=1,RwCommandStaff=1' + $(if ($Stikala) { ",$Stikala" } else { '' })))
+if ($Scenarij -eq 'pametni') { $gradleArgs += '-PnpcBaritoneDev' }
 if (-not $Online) { $gradleArgs += '--offline' }
 & (Join-Path $root 'dev.ps1') @gradleArgs

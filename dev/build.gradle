@@ -284,6 +284,7 @@ task testOriginal(type: Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = (sourceSets.test.output + sourceSets.test.compileClasspath) - sourceSets.main.output
     // Tests for brand-new rework classes cannot be loaded against the untouched binary.
+    exclude '**/rework/smart/**'
     exclude '**/BattleTest.class'
     exclude '**/BattleSim*.class'
     exclude '**/SafeFileWriterTest.class'

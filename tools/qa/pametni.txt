@@ -1,0 +1,57 @@
+/gamemode spectator
+!hud 0
+!render 10
+/time set 3000
+/weather clear 100000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamerule commandBlockOutput false
+/gamerule sendCommandFeedback false
+/gamerule logAdminCommands false
+/smart remove rdeci
+/smart remove modri
+/smart remove gospod
+/smart remove delavci
+/tp @p 1200 100 1197 0 12
+!wait 60
+/fill 1176 99 1176 1224 99 1224 grass
+/kill @e[type=customnpcs:customnpc,r=200]
+/smart new druzba 2 1200 100 1200
+!wait 60
+/smart druzba guard
+!wait 60
+/tp @p 1200 100 1197 0 12
+/tp @e[type=customnpcs:customnpc,c=1] 1200 100 1200
+!wait 3
+/gamemode creative
+!hud 1
+/smart say kdo si in kaj znas?
+!wait 35
+!shot pogovor-0
+!wait 35
+!shot pogovor-1
+!wait 35
+!shot pogovor-2
+!wait 35
+!shot pogovor-3
+!wait 35
+!shot pogovor-4
+!wait 35
+!shot pogovor-5
+/smart say greste z mano, prosim? rabim druzbo
+!wait 35
+!shot pogovor-6
+!wait 35
+!shot pogovor-7
+!wait 35
+!shot pogovor-8
+!wait 35
+!shot pogovor-9
+!wait 35
+!shot pogovor-10
+!wait 35
+!shot pogovor-11
+/smart info druzba
+!wait 5
+!echo KONEC
+!quit

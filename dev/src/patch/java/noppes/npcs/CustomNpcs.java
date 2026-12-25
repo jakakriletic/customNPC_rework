@@ -297,6 +297,24 @@ public class CustomNpcs {
     public static int RwArmies = 0;
     @ConfigProp(info="Enable the Command Staff for selecting NPCs, issuing formation moves and setting their orders. Match on client and server. Default 0")
     public static int RwCommandStaff = 0;
+    @ConfigProp(info="Rework M21 (server): the role Smart NPC, an NPC who plays like a player (needs the mod NPC Baritone), and the command /smart. 0 = the role does nothing. Default 1")
+    public static int RwSmart = 1;
+    @ConfigProp(info="Rework M21 (server): at most this many smart NPCs with a task keep their land loaded when no player is near. Default 16")
+    public static int RwSmartMax = 16;
+    @ConfigProp(info="Rework M21 (server): 1 = smart NPCs may also break what looks built by people. Default 0 = natural blocks and their own only")
+    public static int RwSmartGrief = 0;
+    @ConfigProp(info="Rework M21 (server): 1 = smart NPCs with the switch on in the editor talk through the Claude program logged in on this computer; 2 = all of them. What players say to them in chat is sent to Claude. Default 0 = off")
+    public static int RwSmartClaude = 0;
+    @ConfigProp(info="Rework M21 (server): the Claude program. Default claude")
+    public static String RwSmartClaudeCommand = "claude";
+    @ConfigProp(info="Rework M21 (server): the model for talk. Default claude-haiku-5-5")
+    public static String RwSmartClaudeTalk = "claude-haiku-5-5";
+    @ConfigProp(info="Rework M21 (server): the model for the council of a team. Default claude-sonnet-5-6")
+    public static String RwSmartClaudePlan = "claude-sonnet-5-6";
+    @ConfigProp(info="Rework M21 (server): at most this many questions to Claude in an hour. Default 60")
+    public static int RwSmartClaudePerHour = 60;
+    @ConfigProp(info="Rework M21: the language of smart NPCs, sl or en. Default sl")
+    public static String RwSmartLanguage = "sl";
     @ConfigProp(info="Rework M10.4 (server): keep only the newest N combat tracker entries per NPC to bound memory use in ongoing fights. Older hits no longer count for the best attacker and death message. 0 = original unbounded hit history during combat. Default 64")
     public static int RwCombatEntryCap = 64;
     @ConfigProp(info="Rework M11.2: with RwArmies=1, members of one army this close (blocks, horizontally, 1-512) are one cluster, the point of the army on a map. Read at startup. Default 48")
@@ -491,6 +509,7 @@ public class CustomNpcs {
                 Class.forName("noppes.npcs.rework.mount.client.MountRender").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWMOUNT renderer", e); }
         }
+        noppes.npcs.rework.smart.Smart.install();
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {
@@ -536,8 +555,8 @@ public class CustomNpcs {
         MinecraftForge.EVENT_BUS.register((Object)proxy);
         NpcAPI.Instance().events().register((Object)new AbilityEventHandler());
         // M11.6: only with armies on, a wrapper first releases army tickets a crash left in forcedchunks.dat.
-        ForgeChunkManager.setForcedChunkLoadingCallback((Object)this, RwArmies >= 1 ? ArmyTickets.callback(new ChunkController())
-                : (ForgeChunkManager.LoadingCallback)new ChunkController());
+        ForgeChunkManager.setForcedChunkLoadingCallback((Object)this, noppes.npcs.rework.smart.Tickets.callback(RwArmies >= 1 ? ArmyTickets.callback(new ChunkController())
+                : (ForgeChunkManager.LoadingCallback)new ChunkController()));
         proxy.load();
         // M5-K.0: klientski merilni harness, samo z -Drwharness=<navodilo>. Refleksija, da
         // dedicated server razreda s klientskimi tipi nikoli ne nalozi.
@@ -636,6 +655,7 @@ public class CustomNpcs {
         DiagChunkLoader.disable();
         // M11.6: army tickets likewise, before the last save.
         ArmyMarches.releaseTickets();
+        noppes.npcs.rework.smart.Smart.stopping();
         noppes.npcs.rework.battle.Battles.clear();
         noppes.npcs.rework.climb.Climbs.clear();
     }
@@ -647,6 +667,7 @@ public class CustomNpcs {
         // v forcedchunks.dat, bi naslednji zagon tiho tekel pod drugacnim pogojem meritve.
         DiagChunkLoader.disable();
         ArmyMarches.clear();
+        noppes.npcs.rework.smart.Smart.stopped();
         noppes.npcs.rework.linked.LinkedUpdates.clear();
         noppes.npcs.rework.diag.LinkedProbeDiagnostics.stop();
         SquadManager.clear();
@@ -668,6 +689,7 @@ public class CustomNpcs {
         // event bus. Ukaz je registriran vedno, da jo je mogoce vklopiti brez zagona z
         // drugacnimi parametri; -Drwdiag=on jo vklopi ze pred prvim tickom.
         event.registerServerCommand((ICommand)new CommandRwDiag());
+        event.registerServerCommand((ICommand)new noppes.npcs.rework.smart.CommandSmart());
         DiagEventCollector.enableIfRequestedByProperty();
         // M3.3: nacin krmiljenja nosilca iz configa; /rwmount ga med tekom preklopi.
         event.registerServerCommand((ICommand)new CommandRwMount());

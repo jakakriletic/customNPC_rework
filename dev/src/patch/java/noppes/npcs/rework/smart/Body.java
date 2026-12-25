@@ -1,0 +1,215 @@
+package noppes.npcs.rework.smart;
+
+import java.util.Arrays;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.util.math.BlockPos;
+import noppes.npcs.LogWriter;
+import noppes.npcs.entity.EntityNPCInterface;
+import si.ladja.npcbaritone.api.DoorMode;
+import si.ladja.npcbaritone.api.INpcNavigator;
+import si.ladja.npcbaritone.api.NavState;
+import si.ladja.npcbaritone.api.NpcBaritone;
+import si.ladja.npcbaritone.api.SpeedMode;
+import si.ladja.npcbaritone.api.work.INpcWorker;
+import si.ladja.npcbaritone.api.work.IWorkPermission;
+import si.ladja.npcbaritone.api.work.IWorkerListener;
+import si.ladja.npcbaritone.api.work.WorkArea;
+import si.ladja.npcbaritone.api.work.WorkerSpec;
+import si.ladja.npcbaritone.core.api.pathing.goals.Goal;
+import si.ladja.npcbaritone.core.api.pathing.goals.GoalBlock;
+import si.ladja.npcbaritone.core.api.pathing.goals.GoalGetToBlock;
+import si.ladja.npcbaritone.core.api.pathing.goals.GoalNear;
+import si.ladja.npcbaritone.core.api.pathing.goals.GoalRunAway;
+import si.ladja.npcbaritone.core.api.pathing.goals.GoalXZ;
+import si.ladja.npcbaritone.core.api.pathing.goals.GoalYLevel;
+
+/**
+ * Legs of a smart NPC: NPC Baritone's worker, which walks, swims, bridges, climbs up and digs its way like a player. The only class
+ * that links to that mod; without it a smart NPC says so and stays put.
+ *
+ * <p>Every walk has a key. Acts ask for their walk each tick; the same key goes on, another one replaces it.
+ */
+final class Body {
+    enum Way { MOVING, THERE, FAILED }
+
+    private static final int STALL = 400;
+
+    private final Mind m;
+    private final EntityNPCInterface npc;
+    private INpcWorker worker;
+    private BlockPos centre;
+    private String key = "";
+    private Way way = Way.THERE;
+    private boolean fresh;
+    private int stall;
+    /** Of the last walk that failed. */
+    String why = "";
+    private double sx, sy, sz;
+    /** Set by the last call of a walk; a walk nobody asked for in this tick is stopped. */
+    private int asked;
+
+    Body(Mind m) { this.m = m; this.npc = m.npc; }
+
+    private final IWorkPermission rules = new IWorkPermission() {
+        @Override public boolean canBreak(BlockPos pos, IBlockState state) { return m.rules.mayBreak(pos, state); }
+        @Override public boolean canPlace(BlockPos pos, IBlockState state) { return m.rules.mayPlace(pos); }
+    };
+
+    private final IWorkerListener ears = new IWorkerListener() {
+        @Override public void onBlockPlaced(EntityLiving e, BlockPos pos, IBlockState state) { m.rules.placed(pos); }
+        @Override public void onBlockBroken(EntityLiving e, BlockPos pos, IBlockState state) { m.rules.gone(pos); m.dug++; }
+        @Override public void onDone(EntityLiving e) { way = Way.THERE; }
+        @Override public void onFailed(EntityLiving e, String reason) { way = Way.FAILED; INpcNavigator n = worker == null ? null : worker.navigator(); why = reason + (n == null ? "" : "/" + n.failReason()); }
+    };
+
+    /** The worker, attached and with a work area around the place he is at now. */
+    private boolean attach() {
+        BlockPos at = new BlockPos(npc);
+        boolean lost = worker == null || !worker.active();
+        if (!lost && centre != null && Math.abs(at.getX() - centre.getX()) < 24 && Math.abs(at.getZ() - centre.getZ()) < 24) { return true; }
+        try {
+            WorkerSpec spec = WorkerSpec.builder().inventory(m.pack).area(WorkArea.box(new BlockPos(at.getX() - 72, 1, at.getZ() - 72), new BlockPos(at.getX() + 72, 255, at.getZ() + 72)))
+                    .owner(m.hands.ghost().getGameProfile()).permission(rules).build();
+            INpcWorker w = NpcBaritone.worker(npc, spec);
+            if (w == null) { return false; }
+            if (w != worker) {
+                worker = w;
+                w.addListener(ears);
+                INpcNavigator nav = w.navigator();
+                if (nav != null) { nav.setSpeedMode(SpeedMode.PLAYER); nav.setDoorMode(DoorMode.WOODEN); }
+                key = "";
+            }
+            centre = at;
+            return true;
+        } catch (RuntimeException e) {
+            LogWriter.error("RWSMART no legs for " + npc.getName(), e);
+            return false;
+        }
+    }
+
+    private int toldAt;
+    private Way walk(String want, Goal goal) {
+        Way w = go(want, goal);
+        if (w == Way.FAILED && npc.ticksExisted - toldAt > 200) { toldAt = npc.ticksExisted; LogWriter.info("RWSMART " + npc.getName() + " no way to " + want + " from " + new BlockPos(npc) + ": " + why); if (npc.isInWater() && !why.startsWith("stalled")) { m.snag(); } }
+        return w;
+    }
+
+    private Way go(String want, Goal goal) {
+        asked = npc.ticksExisted;
+        if (!attach()) { why = "no legs"; return Way.FAILED; }
+        if (!want.equals(key)) {
+            key = want;
+            way = Way.MOVING;
+            stall = 0;
+            fresh = true;
+        }
+        if (way != Way.MOVING) { return way; }
+        if (goal.isInGoal(new BlockPos(npc.posX, npc.posY + 0.1, npc.posZ)) && (npc.onGround || npc.isInWater() || npc.isOnLadder())) {
+            halt();
+            key = want;
+            return way = Way.THERE;
+        }
+        if (fresh || !worker.busy()) {
+            // Also after a fight or a rebuild of the AI: the errand is still wanted, so it is given again.
+            fresh = false;
+            if (worker.paused()) { worker.resume(); }
+            if (!worker.goTo(goal)) { why = "refused/" + (worker.navigator() == null ? "" : "" + worker.navigator().failReason()); return way = Way.FAILED; }
+        }
+        // Bobbing up and down in a pool is no headway.
+        double d = (npc.posX - sx) * (npc.posX - sx) + (npc.posZ - sz) * (npc.posZ - sz);
+        if (d > 1.5 || Math.abs(npc.posY - sy) > 1.7) { stall = 0; sx = npc.posX; sy = npc.posY; sz = npc.posZ; }
+        else if (++stall > (npc.isSwingInProgress ? STALL * 4 : STALL)) { m.snag(); why = "stalled in " + state(); halt(); key = want; return way = Way.FAILED; }
+        return way;
+    }
+
+    Way at(BlockPos p) { return walk("at" + p.toLong(), new GoalBlock(p)); }
+    Way near(BlockPos p, int r) { return walk("near" + r + ":" + p.toLong(), new GoalNear(p, r)); }
+    Way nextTo(BlockPos p) { return walk("next" + p.toLong(), new GoalGetToBlock(p)); }
+    Way xz(int x, int z) { return walk("xz" + x + "," + z, new GoalXZ(x, z)); }
+    Way level(int y) { return walk("y" + y, new GoalYLevel(y)); }
+
+    /** Within r blocks of a column, at any height. */
+    Way column(int x, int z, int r) {
+        final Goal in = new GoalXZ(x, z);
+        return walk("col" + x + "," + z + "," + r, new Goal() {
+            @Override public boolean isInGoal(int ax, int ay, int az) { return (ax - x) * (ax - x) + (az - z) * (az - z) <= r * r; }
+            @Override public double heuristic(int ax, int ay, int az) { return in.heuristic(ax, ay, az); }
+            @Override public String toString() { return "Column{" + x + "," + z + "}"; }
+        });
+    }
+
+    /** As far as dist away from every given place. */
+    Way away(double dist, String name, BlockPos... from) { return walk("away" + name, new GoalRunAway(dist, from)); }
+
+    /** Stops walking and digging. */
+    void halt() {
+        key = "";
+        if (worker != null && worker.active()) { worker.cancel(); }
+    }
+
+    /** Called after all thinking of a tick. */
+    void settle() { if (!key.isEmpty() && way == Way.MOVING && npc.ticksExisted - asked > 2) { halt(); } }
+
+    // ---- without the library: the keys under his fingers, for fights and short dashes
+
+    private float ahead, left;
+    private boolean run;
+    private int keysAt = -1;
+    private final float[] keys = new float[2];
+
+    /** Holds the keys down for this tick. */
+    void keys(float ahead, float left, boolean run) {
+        if (moving()) { halt(); }
+        this.ahead = ahead; this.left = left; this.run = run && ahead > 0 && !npc.isHandActive() && !npc.isSneaking() && m.hunger.food > 6 && !npc.isInWater();
+        keysAt = npc.ticksExisted;
+    }
+
+    /** Towards a place without turning the eyes from the enemy: the two of the eight ways of the keys that come nearest. */
+    void toward(double x, double z, boolean run) {
+        double a = Math.toRadians(net.minecraft.util.math.MathHelper.wrapDegrees(Math.toDegrees(net.minecraft.util.math.MathHelper.atan2(z - npc.posZ, x - npc.posX)) - 90 - npc.rotationYaw));
+        double f = Math.cos(a), s = -Math.sin(a);
+        keys(f > 0.38 ? 1 : f < -0.38 ? -1 : 0, s > 0.38 ? 1 : s < -0.38 ? -1 : 0, run);
+    }
+
+    float[] steer() {
+        if (keysAt != npc.ticksExisted) { return null; }
+        npc.setSprinting(run);
+        npc.setAIMoveSpeed(run ? 0.13F : 0.1F);
+        npc.jumpMovementFactor = run ? 0.026F : 0.02F;
+        float k = npc.isHandActive() ? 0.196F : npc.isSneaking() ? 0.294F : 0.98F;
+        keys[0] = left * k; keys[1] = ahead * k;
+        return keys;
+    }
+
+    int stall() { return moving() ? stall : 0; }
+    boolean moving() { return !key.isEmpty() && way == Way.MOVING; }
+
+    /** The AI tasks were rebuilt: the game's own navigator stands in the place of ours. */
+    void rebuilt() {
+        INpcNavigator nav = NpcBaritone.get(npc);
+        if (nav != null) { nav.reinstall(); }
+        fresh = true;
+    }
+
+    void release() {
+        if (worker != null) { worker.cancel(); NpcBaritone.release(npc); NpcBaritone.detach(npc); worker = null; }
+    }
+
+    String state() {
+        INpcNavigator nav = worker == null ? null : worker.navigator();
+        NavState s = nav == null ? null : nav.state();
+        String step = "";
+        try {
+            // Only words for the log; read by name, so that no other class of the library is linked.
+            Object b = Class.forName("si.ladja.npcbaritone.forge.Attach").getMethod("get", EntityLiving.class).invoke(null, npc), c = call(call(b, "getPathingBehavior"), "getCurrent");
+            java.util.List<?> l = (java.util.List<?>) call(call(c, "getPath"), "movements");
+            int i = (Integer) call(c, "getPosition");
+            step = " step " + i + "/" + l.size() + (i < l.size() ? " " + l.get(i).getClass().getSimpleName() + " " + call(l.get(i), "getSrc") + ">" + call(l.get(i), "getDest") : "");
+        } catch (ReflectiveOperationException | RuntimeException none) { step = " no path"; }
+        return key + "/" + way + step + " yaw " + (int) npc.rotationYaw + " pitch " + (int) npc.rotationPitch + (npc.isSneaking() ? " sneak" : "") + (npc.onGround ? "" : " air") + " in " + npc.world.getBlockState(new BlockPos(npc)).getBlock().getRegistryName() + "/" + s + (nav != null && nav.failReason() != null ? "/" + nav.failReason() : "") + " stall=" + stall;
+    }
+
+    private static Object call(Object o, String name) throws ReflectiveOperationException { java.lang.reflect.Method m = o.getClass().getMethod(name); m.setAccessible(true); return m.invoke(o); }
+}

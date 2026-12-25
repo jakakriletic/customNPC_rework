@@ -62,6 +62,11 @@ public final class RwNavBackend {
     }
 
     private static void apply(EntityNPCInterface npc, boolean afterRebuild) {
+        // M21: a smart NPC drives the library himself.
+        if (npc.world != null && !npc.world.isRemote && noppes.npcs.rework.smart.RoleSmart.on(npc)) {
+            if (afterRebuild) { ((noppes.npcs.rework.smart.RoleSmart) npc.roleInterface).rebuilt(); }
+            return;
+        }
         if (npc.world == null || npc.world.isRemote || !Loader.isModLoaded("npcbaritone")) {
             return;
         }

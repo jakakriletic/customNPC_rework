@@ -1,0 +1,165 @@
+package noppes.npcs.rework.smart;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.DamageSource;
+import noppes.npcs.CustomNpcs;
+import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.roles.RoleInterface;
+
+/** Role 8: an NPC who plays Minecraft like a player. Settings from the editor; the thinking is in {@link Mind}. */
+public final class RoleSmart extends RoleInterface {
+    public static final int ID = 8;
+
+    public String team = "";
+    /** What the editor asked for; given to the team when it starts. */
+    public String goal = "";
+    public Persona persona = Persona.BRAVE;
+    public int buddies;
+    /** How many men he gathers around himself, and how well he fights: 1 clumsy, 2 good, 3 a master. */
+    public int company, skill = 2;
+    public boolean claude;
+    /** Set by the editor's start button until the server has started him. */
+    public boolean start;
+    /** For the editor: lines about the team. */
+    public final java.util.List<String> status = new java.util.ArrayList<String>();
+    Mind mind;
+    private NBTTagCompound saved;
+
+    public RoleSmart(EntityNPCInterface npc) { super(npc); }
+
+    @Override public NBTTagCompound writeToNBT(NBTTagCompound c) {
+        c.setString("RwSmartTeam", team);
+        c.setString("RwSmartGoal", goal);
+        c.setString("RwSmartPersona", persona.name());
+        c.setInteger("RwSmartBuddies", buddies);
+        c.setInteger("RwSmartCompany", company);
+        c.setInteger("RwSmartSkill", skill);
+        c.setBoolean("RwSmartClaude", claude);
+        if (start) { c.setBoolean("RwSmartStart", true); }
+        if (c.getBoolean("RoleData")) {
+            // For the editor, not for the disk.
+            net.minecraft.nbt.NBTTagList l = new net.minecraft.nbt.NBTTagList();
+            if (mind != null) { for (String s : mind.report()) { l.appendTag(new net.minecraft.nbt.NBTTagString(s)); } }
+            c.setTag("RwSmartStatus", l);
+            return c;
+        }
+        if (mind != null) { c.setTag("RwSmartMind", mind.save()); } else if (saved != null) { c.setTag("RwSmartMind", saved); }
+        return c;
+    }
+
+    @Override public void readFromNBT(NBTTagCompound c) {
+        String was = team;
+        team = c.getString("RwSmartTeam");
+        goal = c.getString("RwSmartGoal");
+        Persona p = Persona.of(c.getString("RwSmartPersona"));
+        persona = p == null ? Persona.BRAVE : p;
+        buddies = Math.max(0, Math.min(15, c.getInteger("RwSmartBuddies")));
+        company = Math.max(0, Math.min(Company.MAX, c.getInteger("RwSmartCompany")));
+        skill = c.hasKey("RwSmartSkill") ? Math.max(1, Math.min(3, c.getInteger("RwSmartSkill"))) : 2;
+        claude = c.getBoolean("RwSmartClaude");
+        start = c.getBoolean("RwSmartStart");
+        // The editor sends settings only; what he carries and knows stays.
+        if (c.hasKey("RwSmartMind", 10)) { saved = c.getCompoundTag("RwSmartMind"); if (mind != null) { mind.load(saved); } }
+        if (mind != null && !was.equalsIgnoreCase(team)) { mind.leaveTeam(was); }
+        status(c);
+    }
+
+    public void status(NBTTagCompound c) {
+        status.clear();
+        net.minecraft.nbt.NBTTagList l = c.getTagList("RwSmartStatus", 8);
+        for (int i = 0; i < l.tagCount(); i++) { status.add(l.getStringTagAt(i)); }
+    }
+
+    /** The body of a player: 20 hearts' halves, no healing by itself, comes back after death. */
+    void setUp() {
+        npc.stats.maxHealth = 20;
+        npc.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH).setBaseValue(20);
+        npc.stats.healthRegen = 0;
+        npc.stats.combatRegen = 0;
+        npc.stats.spawnCycle = 0;
+        npc.stats.respawnTime = 10;
+        npc.stats.hideKilledBody = true;
+        npc.ais.returnToStart = false;
+        npc.ais.onAttack = 0;
+        npc.ais.doorInteract = 1;
+        npc.ais.findShelter = 2;
+        npc.ais.stopAndInteract = false;
+        npc.ais.setWalkingSpeed(5);
+        npc.advanced.attackOtherFactions = false;
+        npc.advanced.defendFaction = false;
+    }
+
+    /** Every server tick, before the NPC moves. */
+    public void tick() {
+        if (CustomNpcs.RwSmart < 1 || npc.world.isRemote) { return; }
+        if (mind == null) {
+            if (npc.stats.healthRegen != 0 || npc.stats.spawnCycle != 0) { setUp(); }
+            mind = new Mind(npc, this);
+            // A copy of him (cloner, spawn egg) starts his own life: no doubled things.
+            if (saved != null && npc.getUniqueID().toString().equals(saved.getString("Soul"))) { mind.load(saved); }
+            saved = null;
+        }
+        try { mind.tick(); }
+        catch (RuntimeException e) {
+            // Whatever goes wrong in one head must not stop the world.
+            if (npc.world.getTotalWorldTime() - failedAt > 200) { failedAt = npc.world.getTotalWorldTime(); noppes.npcs.LogWriter.error("RWSMART " + npc.getName() + " stumbled", e); }
+        }
+    }
+    private long failedAt = -1000;
+
+    @Override public void interact(EntityPlayer player) { if (mind != null) { mind.greet(player); } else { npc.say(player, npc.advanced.getInteractLine()); } }
+    @Override public void killed() { if (mind != null) { mind.died(); } }
+    @Override public void delete() { if (mind != null) { mind.removed(); } }
+    @Override public boolean aiShouldExecute() { return false; }
+
+    public Mind mind() { return mind; }
+
+    // ---- hooks of the NPC class
+
+    /** Armour counts for him as for a player, and wears out. */
+    public void wear(DamageSource source, float damage) {
+        if (source.isUnblockable() || mind == null) { return; }
+        int d = (int) Math.max(1, damage / 4);
+        for (EntityEquipmentSlot s : Mind.ARMOUR) {
+            ItemStack a = npc.getItemStackFromSlot(s);
+            if (a.isEmpty() || !a.isItemStackDamageable()) { continue; }
+            a.damageItem(d, npc);
+            if (a.isEmpty()) { npc.setItemStackToSlot(s, ItemStack.EMPTY); }
+        }
+    }
+
+    public void wearShield(float damage) {
+        ItemStack s = npc.getHeldItemOffhand();
+        if (damage < 3 || s.isEmpty()) { return; }
+        s.damageItem(1 + (int) damage, npc);
+        if (s.isEmpty()) { npc.resetActiveHand(); npc.setItemStackToSlot(EntityEquipmentSlot.OFFHAND, ItemStack.EMPTY); }
+    }
+
+    /** Somebody or something hit him. */
+    public void hurt(DamageSource source) { if (mind != null) { mind.hurt(source); } }
+    /** The keys he holds down in this tick, or null: {to the left, ahead}. He walks, runs and jumps by the numbers of a player then. */
+    public float[] keys() { return mind == null || mind.body == null ? null : mind.body.steer(); }
+    /** At a wall in the water he stands on the bottom while his breath lasts: afloat he digs 25 times slower. */
+    public boolean stands() { return npc.isSwingInProgress && npc.getAir() > 100 && walks(); }
+    /** The AI tasks were rebuilt. */
+    public void rebuilt() { if (mind != null && mind.body != null) { mind.body.rebuilt(); } }
+
+    /** One who is on his way or at work is not shoved about by his own people: they let him by. */
+    public static boolean passes(EntityNPCInterface a, net.minecraft.entity.Entity b) {
+        if (a.world.isRemote || !(b instanceof EntityNPCInterface)) { return false; }
+        EntityNPCInterface o = (EntityNPCInterface) b;
+        boolean x = on(a), y = on(o);
+        if (!x && !y || !(x && ((RoleSmart) a.roleInterface).walks() || y && ((RoleSmart) o.roleInterface).walks())) { return false; }
+        return Teams.friends(a, o);
+    }
+    private boolean walks() { return mind != null && mind.body != null && mind.body.moving(); }
+
+    /** Whether the smart head runs him now. */
+    public static boolean on(EntityNPCInterface npc) { return CustomNpcs.RwSmart >= 1 && is(npc); }
+    public static boolean is(EntityNPCInterface npc) { return npc.advanced != null && npc.advanced.role == ID && npc.roleInterface instanceof RoleSmart; }
+    /** Whether the blow of one NPC on another counts although they are of one faction. */
+    public static boolean foes(EntityNPCInterface a, EntityNPCInterface b) { return (is(a) || is(b)) && !Teams.friends(a, b); }
+}

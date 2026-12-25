@@ -1,0 +1,468 @@
+package noppes.npcs.rework.smart;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.math.BlockPos;
+import noppes.npcs.LogWriter;
+import noppes.npcs.entity.EntityNPCInterface;
+
+/** The head of one smart NPC: senses, needs, reflexes and the act he is busy with. Server thread only. */
+public final class Mind {
+    static final EntityEquipmentSlot[] ARMOUR = {EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET};
+
+    public final EntityNPCInterface npc;
+    private final RoleSmart role;
+    public final Pack pack = new Pack();
+    final Hunger hunger = new Hunger();
+    final Rules rules;
+    final Hands hands;
+    Body body;
+    final Fight fight;
+    final Talk talk;
+    final Company company;
+    Team team;
+    Act act;
+    /** Blocks dug since he was made; progress for the watchdog. */
+    int dug;
+    /** The way he looks for new land. */
+    double heading;
+    /** Where he comes back to after death: his bed, so to say. */
+    BlockPos home;
+    int homeDim;
+    int deaths, kills;
+    /** The kind of monster he is out for; where no player is near, nature has more of them for him ({@link Nature}). */
+    Class<? extends EntityLivingBase> seeking;
+
+    private final Map<Long, Long> bans = new HashMap<Long, Long>();
+    private int knownOrder = -1, startIn = 20;
+    private boolean wasDead;
+    // The watchdog.
+    private int idle, lastDug, lastPack;
+    private double px, py, pz;
+    private String lastText = "";
+    /** Last act that failed, for the status line. */
+    String trouble = "";
+
+    Mind(EntityNPCInterface npc, RoleSmart role) {
+        this.npc = npc;
+        this.role = role;
+        rules = new Rules(this);
+        hands = new Hands(this);
+        fight = new Fight(this);
+        talk = new Talk(this);
+        company = new Company(this);
+        heading = npc.getRNG().nextDouble() * Math.PI * 2;
+        home = new BlockPos(npc);
+        homeDim = npc.dimension;
+    }
+
+    RoleSmart role() { return role; }
+    Persona persona() { return role.persona; }
+    boolean lost() { return npc.isDead && !npc.isKilled() || npc.world == null; }
+
+    // ---- belonging
+
+    private void join() {
+        if (role.team.isEmpty()) { role.team = Teams.freeName(); }
+        if (team == null || !team.name.equalsIgnoreCase(role.team)) { team = Teams.make(role.team); knownOrder = -1; }
+        if (!team.live.contains(this)) {
+            // The same soul in a new body (another dimension, a reloaded chunk) takes the old one's place.
+            for (int i = team.live.size() - 1; i >= 0; i--) { if (team.live.get(i).npc.getUniqueID().equals(npc.getUniqueID())) { team.live.remove(i); } }
+            team.live.add(this);
+        }
+        team.member(npc);
+    }
+
+    void leaveTeam(String was) {
+        company.dismiss();
+        Team t = was.isEmpty() ? null : Teams.get(was);
+        if (t != null) { t.live.remove(this); t.members.remove(npc.getUniqueID()); if (t.members.isEmpty()) { Teams.drop(t); } }
+        team = null;
+        newOrder();
+    }
+
+    void newOrder() { drop(); knownOrder = -1; }
+
+    private void drop() { if (aside != null) { aside.stop(this); aside = null; } if (act != null) { act.stop(this); act = null; } if (body != null) { body.halt(); } hands.guard(false); }
+
+    // ---- the tick
+
+    void tick() {
+        if (npc.isKilled() || npc.getHealth() <= 0) { wasDead = true; return; }
+        if (wasDead) { wasDead = false; if (reborn()) { return; } }
+        if (startIn > 0) { startIn--; join(); return; }
+        join();
+        if (role.start) { begin(); }
+        if (body == null) {
+            if (!Legs.available()) { if (npc.ticksExisted % 1200 == 40) { talk.say("Brez moda NPC Baritone nimam nog."); trouble = "npcbaritone missing"; } return; }
+            body = new Body(this);
+        }
+        senses();
+        company.tick();
+        hunger.tick(this);
+        if (sayWhat != null && npc.ticksExisted >= sayAt) { talk.words(sayWhat); sayWhat = null; }
+        if (reflex()) { settle(); return; }
+        if (team.order != knownOrder) { knownOrder = team.order; if (act != null) { act.stop(this); } act = Goals.of(this, team.task); }
+        if (act == null) { act = Goals.of(this, team.task); }
+        if (aside == null) { aside = company.passing(); }
+        if (aside != null) {
+            if (aside.step(this) != Act.R.RUN) { aside.stop(this); aside = null; }
+            settle();
+            return;
+        }
+        Act.R r;
+        try { r = act.step(this); }
+        catch (RuntimeException e) { LogWriter.error("RWSMART " + npc.getName() + " lost the thread of " + status(), e); r = Act.R.FAIL; act.why = String.valueOf(e); }
+        if (r != Act.R.RUN) {
+            if (r == Act.R.FAIL) { trouble = act.text() + ": " + act.why; }
+            act.stop(this);
+            act = null;
+        }
+        watchdog();
+        settle();
+    }
+
+    /** A word with somebody on the way; then he goes on with what he did. */
+    private Act aside;
+
+    private void settle() { if (body != null) { body.settle(); } }
+
+    /** The start button of the editor: a team, friends and the order. */
+    private void begin() {
+        role.start = false;
+        company.want = role.company;
+        Task t = Task.parse(role.goal);
+        for (int i = team.live.size() + missing(); i < role.buddies + 1 && i < Teams.max(); i++) {
+            double a = npc.getRNG().nextDouble() * Math.PI * 2;
+            BlockPos p = Places.stand(npc.world, new BlockPos(npc.posX + Math.cos(a) * 3, npc.posY, npc.posZ + Math.sin(a) * 3), 4);
+            if (p == null) { p = new BlockPos(npc); }
+            net.minecraft.entity.Entity e = Teams.spawn(npc.world, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, team, null, null);
+            RoleSmart r = (RoleSmart) ((EntityNPCInterface) e).roleInterface;
+            r.claude = role.claude;
+            r.company = role.company;
+            r.skill = role.skill;
+        }
+        if (t != null) { team.order(t, team.giver); team.report(npc.getName(), talk.accept(t)); }
+    }
+
+    private int missing() { int n = 0; for (Team.Member v : team.members.values()) { if (!v.gone) { n++; } } return Math.max(0, n - team.live.size()); }
+
+    /** Nothing moved, dug, picked up or changed for a minute: whatever it is, it does not work. */
+    private void watchdog() {
+        double d = npc.getDistanceSq(px, py, pz);
+        String text = act == null ? "" : act.chain();
+        if (d > 36 || dug != lastDug || pack.version != lastPack || fight.busy() || !text.equals(lastText) || act != null && patient(act)) {
+            idle = 0; px = npc.posX; py = npc.posY; pz = npc.posZ; lastDug = dug; lastPack = pack.version; lastText = text;
+        } else if (++idle > 1200) {
+            idle = 0;
+            snag();
+            trouble = "stuck: " + text;
+            LogWriter.info("RWSMART " + npc.getName() + " stuck at " + new BlockPos(npc) + " in " + text + " " + body.state());
+            drop();
+            act = new Acts.Wander(12);
+        }
+    }
+
+    private BlockPos snagAt;
+    private int snags;
+    /** No headway again. When nothing helped in the same spot for so long, he turns up on the ground above: better than a statue in a waterfall. */
+    void snag() {
+        if (snagAt == null || npc.getDistanceSq(snagAt) > 14 * 14) { snagAt = new BlockPos(npc); snags = 0; }
+        if (++snags < 8 || !npc.world.provider.isSurfaceWorld()) { return; }
+        snags = 0;
+        BlockPos p = Places.surface(npc.world, snagAt.getX() + npc.getRNG().nextInt(9) - 4, snagAt.getZ() + npc.getRNG().nextInt(9) - 4);
+        if (p == null) { return; }
+        LogWriter.info("RWSMART " + npc.getName() + " is lifted out of " + snagAt + " to " + p);
+        npc.setPositionAndUpdate(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+        npc.fallDistance = 0;
+    }
+
+    private static boolean patient(Act a) { for (; a != null; a = a.sub) { if (a instanceof Patient && ((Patient) a).waiting()) { return true; } } return false; }
+    /** Acts that wait on purpose. */
+    interface Patient { default boolean waiting() { return true; } }
+
+    /** Things that go before any plan. True when they took this tick. */
+    private boolean reflex() {
+        if (npc.isInLava()) {
+            BlockPos out = Places.dry(npc.world, new BlockPos(npc), 6);
+            body.halt();
+            BlockPos head = new BlockPos(npc).up();
+            if (npc.world.provider.getDimension() != -1 && npc.world.isAirBlock(head) && pack.has(s -> s.getItem() == Items.WATER_BUCKET) && hands.pour(head, Items.WATER_BUCKET)) { wet = head; }
+            if (out != null) { npc.getMoveHelper().setMoveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, 1.4); }
+            npc.getJumpHelper().setJumping();
+            return true;
+        }
+        if (npc.isBurning() && npc.world.provider.getDimension() != -1 && pack.has(s -> s.getItem() == Items.WATER_BUCKET) && npc.world.isAirBlock(new BlockPos(npc))) {
+            BlockPos here = new BlockPos(npc);
+            if (hands.pour(here, Items.WATER_BUCKET)) { npc.extinguish(); wet = here; }
+        }
+        if (wet != null) {
+            if (npc.getDistanceSqToCenter(wet) > 20 || npc.world.getBlockState(wet).getBlock() != Blocks.WATER) { wet = null; }
+            else if (!npc.isBurning() && hands.scoop(wet)) { wet = null; }
+        }
+        if (burrow != null) { if (burrow.tick()) { return true; } burrow = null; nextBurrow = npc.ticksExisted + 300; }
+        if (niche()) { return true; }
+        // Hardly any armour, night, and they are about: under the ground until the morning.
+        if (npc.ticksExisted % 3 == 0 && armour() < 10 && (night() || npc.getHealth() < 12) && (fight.watched() || night() && npc.world.getClosestPlayerToEntity(npc, 40) == null) && homely() && npc.world.canSeeSky(feet().up()) && burrow(night())) { return true; }
+        if (npc.isInWater() && !body.moving() && !fight.busy()) { npc.getJumpHelper().setJumping(); }
+        if (fight.tick()) { hunger.interrupted(this); return true; }
+        if (hunger.wants(this) && !body.moving() | npc.getHealth() < 10 | hunger.food < 7) {
+            if (body.moving()) { body.halt(); }
+            if (hunger.eat(this)) { return true; }
+        }
+        return false;
+    }
+
+    private Burrow burrow;
+    private int nextBurrow;
+    boolean burrow(boolean night) {
+        if (npc.ticksExisted < nextBurrow || !Burrow.time(this, fight.around())) { return false; }
+        burrow = Burrow.at(this, night);
+        if (burrow != null) { body.halt(); }
+        return burrow != null;
+    }
+    /** An errand of his own that can wait until the morning. */
+    private boolean homely() { Task.Kind k = team.task.kind; return k == Task.Kind.BEAT || k == Task.Kind.GATHER || k == Task.Kind.SETTLE || k == Task.Kind.FREE || k == Task.Kind.KILL && !(act != null && patient(act)); }
+    private String lastDoing = "";
+    private BlockPos wet, niche;
+    private int asideUntil, jam;
+    private double jx, jy, jz;
+
+    /** Two in one shaft are in each other's way and neither gets out: the later one digs himself a niche and lets the other go. */
+    private boolean niche() {
+        if (niche == null) {
+            if (npc.ticksExisted % 10 != 0) { return false; }
+            if (!crowded(0.95) || npc.getDistanceSq(jx, jy, jz) > 1.2) { jam = 0; jx = npc.posX; jy = npc.posY; jz = npc.posZ; return false; }
+            if (++jam < 6) { return false; }
+            jam = 0;
+            BlockPos f = feet();
+            for (int pass = 0; pass < 2 && niche == null; pass++) {
+                for (net.minecraft.util.EnumFacing d : net.minecraft.util.EnumFacing.HORIZONTALS) {
+                    BlockPos p = f.offset(d);
+                    if (!at(p.down()).isOpaqueCube() || at(p).getMaterial().isLiquid() || at(p.up()).getMaterial().isLiquid()) { continue; }
+                    boolean free = Places.stands(npc.world, p);
+                    boolean room = !team.taken(p, this);
+                    for (Mind o : team.live) { room &= o == this || o.npc.getDistanceSqToCenter(p) > 1.5; }
+                    if (!room) { continue; }
+                    if (pass == 0 ? free : (free || soft(p)) && (soft(p.up()) || npc.world.isAirBlock(p.up()))) { niche = p; break; }
+                }
+            }
+            if (niche == null) { return false; }
+            team.claim(niche, this);
+            body.halt();
+            asideUntil = npc.ticksExisted + 260;
+        }
+        if (npc.ticksExisted > asideUntil || npc.ticksExisted % 20 == 0 && npc.getDistanceSqToCenter(niche) < 0.6 && !crowded(2.6)) { niche = null; return false; }
+        for (BlockPos p : new BlockPos[] {niche.up(), niche}) { if (at(p).getMaterial().blocksMovement()) { if (soft(p)) { hands.dig(p); } else { niche = null; } return true; } }
+        npc.getMoveHelper().setMoveTo(niche.getX() + 0.5, niche.getY(), niche.getZ() + 0.5, 1);
+        return true;
+    }
+
+    private boolean soft(BlockPos p) { return at(p).getMaterial().blocksMovement() && rules.mayBreak(p, at(p)); }
+
+    /** A friend with the older right stands this close, in the same column or beside. */
+    private boolean crowded(double r) {
+        for (Mind f : team.live) {
+            if (f == this || f.npc.world != npc.world || team.index(f) > team.index(this) || !f.npc.isEntityAlive()) { continue; }
+            if (Math.abs(f.npc.posX - npc.posX) < r && Math.abs(f.npc.posZ - npc.posZ) < r && Math.abs(f.npc.posY - npc.posY) < 2.5) { return true; }
+        }
+        return false;
+    }
+
+    private void senses() {
+        if (npc.ticksExisted % 4 == 0) { pickUp(); }
+        if (npc.ticksExisted % 20 == npc.getEntityId() % 20) { dress(); talk.idle(); }
+        if (npc.isInWater() && npc.getAir() < 60 && !fight.busy()) { npc.getJumpHelper().setJumping(); }
+        if (npc.ticksExisted % 100 == 0) {
+            for (ItemStack s : pack.tidy()) { throwAway(s); }
+            if (npc.ticksExisted % 2400 == 0) { long now = npc.world.getTotalWorldTime(); for (java.util.Iterator<Long> i = bans.values().iterator(); i.hasNext(); ) { if (i.next() < now) { i.remove(); } } }
+        }
+        if (npc.ticksExisted % 30 == 0 && !fight.busy() && npc.onGround && npc.posY < 56 && npc.world.getLightFromNeighbors(new BlockPos(npc)) < 4) {
+            BlockPos at = new BlockPos(npc);
+            if (pack.has(s -> s.getItem() == Item.getItemFromBlock(Blocks.TORCH)) && npc.world.isAirBlock(at) && npc.world.getBlockState(at.down()).isOpaqueCube()) { hands.place(at, s -> s.getItem() == Item.getItemFromBlock(Blocks.TORCH)); }
+        }
+    }
+
+    private void pickUp() {
+        for (EntityItem e : npc.world.getEntitiesWithinAABB(EntityItem.class, npc.getEntityBoundingBox().grow(1.3, 0.7, 1.3))) {
+            if (e.isDead || e.cannotPickup() || thrown.containsKey(e.getEntityId())) { continue; }
+            ItemStack rest = pack.add(e.getItem().copy());
+            int got = e.getItem().getCount() - rest.getCount();
+            if (got <= 0) { continue; }
+            npc.world.playSound(null, npc.posX, npc.posY, npc.posZ, SoundEvents.ENTITY_ITEM_PICKUP, net.minecraft.util.SoundCategory.PLAYERS, 0.2F, 1.6F);
+            npc.onItemPickup(e, got);
+            if (rest.isEmpty()) { e.setDead(); } else { e.setItem(rest); }
+        }
+    }
+
+    /** Things he threw away himself. */
+    private final Map<Integer, Boolean> thrown = new java.util.LinkedHashMap<Integer, Boolean>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<Integer, Boolean> e) { return size() > 100; }
+    };
+
+    void throwAway(ItemStack s) {
+        EntityItem e = new EntityItem(npc.world, npc.posX, npc.posY + 1.2, npc.posZ, s);
+        float a = npc.rotationYawHead * 0.017453292F;
+        e.motionX = -Math.sin(a) * 0.3; e.motionZ = Math.cos(a) * 0.3; e.motionY = 0.1;
+        e.setPickupDelay(40);
+        e.lifespan = 1200;
+        npc.world.spawnEntity(e);
+        thrown.put(e.getEntityId(), true);
+    }
+
+    /** Puts a stack into the pack; what does not fit falls at his feet. */
+    void keep(ItemStack s) { ItemStack rest = pack.add(s); if (!rest.isEmpty()) { throwAway(rest); } }
+
+    /** The best armour he has, a shield in the other hand. */
+    void dress() {
+        for (EntityEquipmentSlot slot : ARMOUR) {
+            ItemStack worn = npc.getItemStackFromSlot(slot);
+            int best = pack.bestSlot(s -> s.getItem() instanceof ItemArmor && ((ItemArmor) s.getItem()).armorType == slot, Pack::armour);
+            if (best < 0 || Pack.armour(pack.getStackInSlot(best)) <= Pack.armour(worn)) { continue; }
+            ItemStack on = pack.extractItem(best, 1, false);
+            npc.setItemStackToSlot(slot, on);
+            npc.world.playSound(null, npc.posX, npc.posY, npc.posZ, ((ItemArmor) on.getItem()).getArmorMaterial().getSoundEvent(), net.minecraft.util.SoundCategory.PLAYERS, 1, 1);
+            if (!worn.isEmpty() && Pack.armour(worn) >= 2) { keep(worn.copy()); }
+        }
+        if (!shield() && pack.shieldSlot() >= 0) { npc.setItemStackToSlot(EntityEquipmentSlot.OFFHAND, pack.extractItem(pack.shieldSlot(), 1, false)); }
+    }
+
+    boolean shield() { ItemStack s = npc.getHeldItemOffhand(); return !s.isEmpty() && s.getItem().isShield(s, npc); }
+
+    /** Pieces of armour he wears, or carries, that are at least this strong in sum: a full iron suit is 15. */
+    int armour() { int n = 0; for (EntityEquipmentSlot s : ARMOUR) { ItemStack a = npc.getItemStackFromSlot(s); if (a.getItem() instanceof ItemArmor) { n += ((ItemArmor) a.getItem()).damageReduceAmount; } } return n; }
+    boolean wears(EntityEquipmentSlot s, int points) { ItemStack a = npc.getItemStackFromSlot(s); return a.getItem() instanceof ItemArmor && ((ItemArmor) a.getItem()).damageReduceAmount >= points; }
+
+    // ---- memory
+
+    void ban(BlockPos p) { ban(p, 6000); }
+    void ban(BlockPos p, int ticks) { if (p != null) { bans.put(p.toLong(), npc.world.getTotalWorldTime() + ticks); } }
+    boolean banned(BlockPos p) { Long t = bans.get(p.toLong()); return t != null && t > npc.world.getTotalWorldTime(); }
+
+    private volatile java.util.Set<Long> ownHere;
+    private int ownDim = Integer.MIN_VALUE;
+    private java.util.Set<Long> ownSet() { if (ownHere == null || ownDim != npc.dimension) { Team t = team; if (t == null) { return java.util.Collections.<Long>emptySet(); } ownDim = npc.dimension; ownHere = t.own(ownDim); } return ownHere; }
+    boolean own(long p) { return ownSet().contains(p); }
+    void own(long p, boolean yes) { if (team == null) { return; } if (yes) { ownSet().add(p); } else { ownSet().remove(p); } }
+
+    IBlockState at(BlockPos p) { return npc.world.getBlockState(p); }
+    BlockPos feet() { return new BlockPos(npc.posX, npc.posY + 0.2, npc.posZ); }
+    boolean night() { return npc.world.provider.isSurfaceWorld() && !npc.world.isDaytime(); }
+
+    // ---- life and death
+
+    void hurt(DamageSource source) {
+        Entity e = source.getTrueSource();
+        lastBlow = source.damageType + (e == null ? "" : " " + e.getName());
+        lastDoing = status() + " " + (body == null ? "" : body.state());
+        if (e instanceof EntityLivingBase && e != npc) { fight.hitBy((EntityLivingBase) e); }
+    }
+
+    /** Falls where he falls: what he carried lies there, unless the world keeps inventories. */
+    void died() {
+        deaths++;
+        LogWriter.info("RWSMART " + npc.getName() + " fell by " + lastBlow + " while " + lastDoing);
+        if (team != null) { team.report(npc.getName(), "umrl sem (" + lastBlow + " at " + new BlockPos(npc) + ")"); }
+        if (!npc.world.getGameRules().getBoolean("keepInventory")) {
+            List<ItemStack> all = new ArrayList<ItemStack>(pack.all());
+            for (EntityEquipmentSlot s : EntityEquipmentSlot.values()) { if (s != EntityEquipmentSlot.MAINHAND) { ItemStack a = npc.getItemStackFromSlot(s); if (!a.isEmpty()) { all.add(a.copy()); } npc.setItemStackToSlot(s, ItemStack.EMPTY); } }
+            for (ItemStack s : all) { EntityItem e = new EntityItem(npc.world, npc.posX, npc.posY + 0.5, npc.posZ, s.copy()); e.setDefaultPickupDelay(); npc.world.spawnEntity(e); }
+            pack.load(new NBTTagCompound());
+            if (!all.isEmpty()) { grave = new BlockPos(npc); graveDim = npc.dimension; graveTime = npc.world.getTotalWorldTime(); }
+        }
+        hands.hold(ItemStack.EMPTY);
+        drop();
+        fight.clear();
+    }
+
+    private String lastBlow = "";
+    /** Where his things lie. */
+    BlockPos grave;
+    int graveDim;
+    long graveTime;
+
+    /** Back to life at home. True when he had to change the world and this body is finished. */
+    private boolean reborn() {
+        hunger.fresh();
+        BlockPos to = team != null && team.base != null ? team.base : home;
+        int dim = team != null && team.base != null ? team.baseDim : homeDim;
+        BlockPos s = null;
+        if (dim == npc.dimension) { s = Places.stand(npc.world, to, 6); }
+        LogWriter.info("RWSMART " + npc.getName() + " is back at " + to + " in " + dim);
+        if (dim != npc.dimension) { Travel.move(npc, dim, to); return true; }
+        if (s == null) { s = npc.world.getTopSolidOrLiquidBlock(to); }
+        npc.setPositionAndUpdate(s.getX() + 0.5, s.getY(), s.getZ() + 0.5);
+        return false;
+    }
+
+    void removed() {
+        if (moving) { return; }
+        if (body != null) { body.release(); }
+        if (team != null) { team.live.remove(this); Team.Member v = team.members.get(npc.getUniqueID()); if (v != null) { v.gone = true; } }
+    }
+
+    /** Something to say in a while. */
+    void later(int ticks, String text) { sayAt = npc.ticksExisted + ticks; sayWhat = text; }
+    private int sayAt;
+    private String sayWhat;
+
+    /** On his way to another dimension: the old body goes, he does not. */
+    boolean moving;
+
+    void greet(EntityPlayer p) { talk.greet(p); }
+
+    public String status() { return burrow != null ? burrow.text() : (fight.busy() ? "boj: " + fight.text() + " | " : "") + (act == null ? "-" : act.chain()); }
+
+    /** For the editor: a few lines about him and the team. */
+    List<String> report() {
+        List<String> l = new ArrayList<String>();
+        if (team == null) { return l; }
+        l.add(team.name + ": " + team.task + (team.done ? " (opravljeno)" : "") + (trouble.isEmpty() ? "" : "  ! " + trouble));
+        for (Mind m : team.live) { l.add((m == this ? "> " : "") + m.npc.getName() + "  " + (int) m.npc.getHealth() + "/20  " + (m.company.text().isEmpty() ? "" : "četa " + m.company.text() + "  ") + m.status()); }
+        return l;
+    }
+
+    // ---- save
+
+    NBTTagCompound save() {
+        NBTTagCompound c = new NBTTagCompound();
+        c.setString("Soul", npc.getUniqueID().toString());
+        c.setTag("Pack", pack.save());
+        hunger.save(c);
+        c.setLong("Home", home.toLong());
+        c.setInteger("HomeDim", homeDim);
+        c.setDouble("Heading", heading);
+        c.setInteger("Deaths", deaths);
+        c.setInteger("Kills", kills);
+        c.setTag("Company", company.save());
+        if (grave != null) { c.setLong("Grave", grave.toLong()); c.setInteger("GraveDim", graveDim); c.setLong("GraveTime", graveTime); }
+        return c;
+    }
+
+    void load(NBTTagCompound c) {
+        pack.load(c.getCompoundTag("Pack"));
+        hunger.load(c);
+        if (c.hasKey("Home")) { home = BlockPos.fromLong(c.getLong("Home")); homeDim = c.getInteger("HomeDim"); heading = c.getDouble("Heading"); }
+        deaths = c.getInteger("Deaths");
+        kills = c.getInteger("Kills");
+        if (c.hasKey("Company")) { company.load(c.getCompoundTag("Company")); }
+        if (c.hasKey("Grave")) { grave = BlockPos.fromLong(c.getLong("Grave")); graveDim = c.getInteger("GraveDim"); graveTime = c.getLong("GraveTime"); }
+    }
+}

@@ -846,6 +846,11 @@ prapori, rogovi, leteči kosi, padli možje in konji. Vsak ima svoj tempo in pro
 **Sprejeto 25. 12. (D-116).** NPC-ji plezajo po lestvah (pot, pohod, bitka), enote z lestvami jih prislonijo na zid in vojska naskoči; bitka gre skozi gozd,
 vas, čez most in na obzidje po skupnem polju razdalj. [Zgradba, meritev in meje](meritve/2026-12-25-M20-lestve-in-obleganje.md).
 
+## M21 — Pametni NPC (zahteva lastnika 25. 12.)
+
+**Sprejeto 25. 12. (D-117).** Nova vloga NPC-ja, ki igra kot igralec: cilj (premagaj Minecraft, atentat, napad z nabrano vojsko, naselbina …), značaj, prijatelji,
+lastna četa, igralski PvP in tek, po želji pogovor prek Clauda. [Zgradba, meritev in meje](meritve/2026-12-25-M21-pametni-NPC.md).
+
 ## M18 — Hitrejši tick strežnika (zahteva lastnika 23. 12.)
 
 **Sprejeto 24. 12. (D-114).** Hoja po poti, gneča, podatki bitij in bloki z enakim izidom: boj 1000 NPC-jev 13,75 → 7,90 ms na tick.

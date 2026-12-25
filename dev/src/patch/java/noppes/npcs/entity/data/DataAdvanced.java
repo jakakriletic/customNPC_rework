@@ -270,6 +270,14 @@ implements INPCAdvanced {
     }
 
     public void setRole(int i) {
+        // M21: role 8 is the smart NPC. The original folded 8 and above back into the first eight.
+        if (i == noppes.npcs.rework.smart.RoleSmart.ID) {
+            this.role = i;
+            if (!(this.npc.roleInterface instanceof noppes.npcs.rework.smart.RoleSmart)) {
+                this.npc.roleInterface = new noppes.npcs.rework.smart.RoleSmart(this.npc);
+            }
+            return;
+        }
         if (8 <= i) {
             i -= 2;
         }

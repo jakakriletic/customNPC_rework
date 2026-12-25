@@ -296,6 +296,8 @@ IAnimals {
     public boolean updateClient = false;
     public boolean updateAI = false;
     public noppes.npcs.rework.commandstaff.StaffOrder rwStaffOrder;
+    /** M21: whose man he is; null for everybody who serves nobody. */
+    public noppes.npcs.rework.smart.Vassal rwVassal;
     /** Walks with an army march, which steers without a navigator path. Server only, never saved. */
     public boolean rwMarching;
     /** M19: his part in a battle of armies (rework.battle), server; on the client his pose. Null = none. */
@@ -702,6 +704,8 @@ IAnimals {
         // (R1). RiderState odloci, kdo krmili; v nacinu ORIGINAL (privzeto) je g vedno null.
         if (!this.world.isRemote) {
             RwNavBackend.beforeTick(this);
+            // M21: the smart role thinks before the NPC moves.
+            if (noppes.npcs.rework.smart.RoleSmart.on(this)) { ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).tick(); }
         }
         MountGuard mountGuard = this.world.isRemote ? null : MountGuard.beforeRiderTick(this);
         super.onLivingUpdate();
@@ -783,7 +787,7 @@ IAnimals {
         if (EventHooks.onNPCInteract(this, player)) {
             return false;
         }
-        if (this.getFaction().isAggressiveToPlayer(player)) {
+        if (this.getFaction().isAggressiveToPlayer(player) && !noppes.npcs.rework.smart.RoleSmart.on(this)) {
             return !this.isAttacking();
         }
         this.addInteract((EntityLivingBase)player);
@@ -856,13 +860,13 @@ IAnimals {
         }
         if (attackingEntity instanceof EntityNPCInterface) {
             EntityNPCInterface npc = (EntityNPCInterface)attackingEntity;
-            if (npc.faction.id == this.faction.id) {
+            if (npc.faction.id == this.faction.id && !noppes.npcs.rework.smart.RoleSmart.foes(npc, this)) {
                 return false;
             }
             if (npc.getOwner() instanceof EntityPlayer) {
                 this.recentlyHit = 100;
             }
-        } else if (attackingEntity instanceof EntityPlayer && this.faction.isFriendlyToPlayer((EntityPlayer)attackingEntity)) {
+        } else if (attackingEntity instanceof EntityPlayer && this.faction.isFriendlyToPlayer((EntityPlayer)attackingEntity) && !noppes.npcs.rework.smart.RoleSmart.on(this)) {
             ForgeHooks.onLivingAttack((EntityLivingBase)this, (DamageSource)damagesource, (float)i);
             return false;
         }
@@ -874,6 +878,10 @@ IAnimals {
         i = event.damage;
         if (this.isKilled()) {
             return false;
+        }
+        if (noppes.npcs.rework.smart.RoleSmart.on(this)) {
+            ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).hurt(damagesource);
+            return super.attackEntityFrom(damagesource, i);
         }
         if (attackingEntity == null) {
             return super.attackEntityFrom(damagesource, i);
@@ -921,6 +929,7 @@ IAnimals {
             return;
         }
         if (entity != null && !noppes.npcs.rework.commandstaff.StaffOrder.canEngage(this, entity)) { return; }
+        if (entity != null && this.rwVassal != null && !noppes.npcs.rework.smart.Vassal.mayTarget(this, entity)) { return; }
         Line line;
         if (entity instanceof EntityPlayer && ((EntityPlayer)entity).capabilities.disableDamage || entity != null && entity == this.getOwner() || this.getAttackTarget() == entity) {
             return;
@@ -951,7 +960,8 @@ IAnimals {
     @Override
     public void setRevengeTarget(EntityLivingBase entity) {
         super.setRevengeTarget(noppes.npcs.rework.army.ArmyMarches.isPassive(this)
-                || entity != null && !noppes.npcs.rework.commandstaff.StaffOrder.canEngage(this, entity) ? null : entity);
+                || entity != null && !noppes.npcs.rework.commandstaff.StaffOrder.canEngage(this, entity)
+                || entity != null && this.rwVassal != null && !noppes.npcs.rework.smart.Vassal.mayTarget(this, entity) ? null : entity);
     }
 
     public void attackEntityWithRangedAttack(EntityLivingBase entity, float f) {
@@ -1020,6 +1030,16 @@ IAnimals {
             RwNavBackend.afterTasks(this);
             return;
         }
+        // M21: a smart NPC decides for himself; only the navigator is made new.
+        if (noppes.npcs.rework.smart.RoleSmart.on(this)) {
+            net.minecraft.world.RwWorldAccess.pathListener(this.world).onEntityRemoved((Entity)this);
+            this.moveHelper = new EntityMoveHelper((EntityLiving)this);
+            this.navigator = new noppes.npcs.rework.nav.RwPathNavigateGround((EntityLiving)this, this.world);
+            net.minecraft.world.RwWorldAccess.pathListener(this.world).onEntityAdded((Entity)this);
+            this.taskCount = 1;
+            RwNavBackend.afterTasks(this);
+            return;
+        }
         NPCAttackSelector attackEntitySelector = new NPCAttackSelector(this);
         this.targetTasks.addTask(0, (EntityAIBase)new EntityAIClearTarget(this));
         this.targetTasks.addTask(1, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, false, new Class[0]));
@@ -1044,10 +1064,12 @@ IAnimals {
         this.taskCount = 1;
         this.addRegularEntries();
         this.doorInteractType();
-        if (!noppes.npcs.rework.commandstaff.StaffOrder.active(this)) { this.seekShelter(); }
+        if (!noppes.npcs.rework.commandstaff.StaffOrder.active(this) && !noppes.npcs.rework.smart.Vassal.active(this)) { this.seekShelter(); }
         this.setResponse();
         if (noppes.npcs.rework.commandstaff.StaffOrder.active(this)) {
             noppes.npcs.rework.commandstaff.StaffOrder.addTasks(this, ++this.taskCount);
+        } else if (noppes.npcs.rework.smart.Vassal.active(this)) {
+            noppes.npcs.rework.smart.Vassal.addTasks(this, ++this.taskCount);
         } else {
             this.setMoveType();
         }
@@ -1185,7 +1207,7 @@ IAnimals {
     }
 
     public void addRegularEntries() {
-        if (!noppes.npcs.rework.commandstaff.StaffOrder.active(this)) {
+        if (!noppes.npcs.rework.commandstaff.StaffOrder.active(this) && !noppes.npcs.rework.smart.Vassal.active(this)) {
             this.tasks.addTask(this.taskCount++, (EntityAIBase)new EntityAIReturn(this));
             this.tasks.addTask(this.taskCount++, (EntityAIBase)new EntityAIFollow(this));
         }
@@ -1325,6 +1347,7 @@ IAnimals {
         this.ais.readToNBT(compound);
         this.pendingCloneHorse = compound.hasKey("RwCloneHorse", 10) ? compound.getCompoundTag("RwCloneHorse").copy() : null;
         this.rwStaffOrder = noppes.npcs.rework.commandstaff.StaffOrder.read(this, compound);
+        this.rwVassal = noppes.npcs.rework.smart.Vassal.read(compound);
         this.rwNavBackend = compound.getInteger("RwNavBackend") == 1 ? 1 : 0;
         this.rwFlightMode = FlightMode.read(compound).id();
         this.rwHitboxMode = HitboxWeights.sanitize(compound.getInteger("RwHitboxMode"));
@@ -1362,6 +1385,8 @@ IAnimals {
         if (this.pendingCloneHorse != null) { compound.setTag("RwCloneHorse", this.pendingCloneHorse.copy()); }
         if (this.rwStaffOrder != null) { this.rwStaffOrder.write(compound); }
         else { compound.removeTag("RwCommandStaff"); }
+        if (this.rwVassal != null) { this.rwVassal.write(compound); }
+        else { compound.removeTag("RwVassal"); }
         this.getRwFlightMode().write(compound);
         if (this.rwNavBackend == 1) {
             compound.setInteger("RwNavBackend", 1);
@@ -1795,7 +1820,8 @@ IAnimals {
     }
 
     public boolean isSneaking() {
-        return this.currentAnimation == 4;
+        // M21: a smart NPC sneaks like a player, by the entity flag (only he and NPC Baritone ever set it).
+        return this.currentAnimation == 4 || super.isSneaking() && (this.world.isRemote || noppes.npcs.rework.smart.RoleSmart.on(this));
     }
 
     public void knockBack(Entity par1Entity, float strength, double ratioX, double ratioZ) {
@@ -2061,7 +2087,14 @@ IAnimals {
         return CustomNpcs.RwHitbox == 1 ? this.rwHitboxMode : HitboxWeights.ORIGINAL;
     }
 
+    @Override
+    protected void handleJumpWater() {
+        if (!this.world.isRemote && noppes.npcs.rework.smart.RoleSmart.on(this) && ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).stands()) { return; }
+        super.handleJumpWater();
+    }
+
     public void applyEntityCollision(Entity entityIn) {
+        if (noppes.npcs.rework.smart.RoleSmart.passes(this, entityIn)) { return; }
         // Tudi originalni NPC gre v RwHitbox, ce ima nasprotnik nacin (5. 10., scenarij H1):
         // sicer bi trk, ki ga sprozi on, solid NPC-ja vseeno odrinil.
         if (this.getRwHitboxEffective() == HitboxWeights.ORIGINAL && RwHitbox.modeOf(entityIn) == HitboxWeights.ORIGINAL) {
@@ -2072,6 +2105,7 @@ IAnimals {
     }
 
     protected void collideWithEntity(Entity entityIn) {
+        if (noppes.npcs.rework.smart.RoleSmart.passes(this, entityIn)) { return; }
         if (this.getRwHitboxEffective() == HitboxWeights.ORIGINAL) {
             super.collideWithEntity(entityIn);
             return;
@@ -2182,7 +2216,26 @@ IAnimals {
         this.ais.setStartPos(pos);
     }
 
+    /** M21: a smart NPC goes through portals with the same body data; others as before. */
+    @Override
+    public Entity changeDimension(int dim, net.minecraftforge.common.util.ITeleporter teleporter) {
+        if (!this.world.isRemote && noppes.npcs.rework.smart.RoleSmart.on(this)) {
+            return noppes.npcs.rework.smart.Travel.through(this, dim);
+        }
+        return super.changeDimension(dim, teleporter);
+    }
+
+    @Override
+    protected void damageShield(float damage) {
+        if (noppes.npcs.rework.smart.RoleSmart.on(this)) { ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).wearShield(damage); }
+        super.damageShield(damage);
+    }
+
     protected float applyArmorCalculations(DamageSource source, float damage) {
+        if (noppes.npcs.rework.smart.RoleSmart.on(this)) {
+            ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).wear(source, damage);
+            return super.applyArmorCalculations(source, damage);
+        }
         if (this.advanced.role == 6) {
             damage = ((RoleCompanion)this.roleInterface).applyArmorCalculations(source, damage);
         }
@@ -2213,6 +2266,9 @@ IAnimals {
         double d1 = this.posY;
         double d2 = this.posZ;
         boolean clip = this.noClip;
+        // M21: in a fight a smart NPC moves by keys, with the numbers of a player.
+        float[] keys = !this.world.isRemote && noppes.npcs.rework.smart.RoleSmart.on(this) ? ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).keys() : null;
+        if (keys != null) { f1 = keys[0]; f3 = keys[1]; }
         if (this.rwClimb != null) {
             noppes.npcs.rework.climb.Climbs.move(this);
         }

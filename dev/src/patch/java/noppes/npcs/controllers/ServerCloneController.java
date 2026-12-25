@@ -192,6 +192,7 @@ implements ICloneHandler {
         nbttagcompound.removeTag("Pos");
         nbttagcompound.removeTag("Riding");
         nbttagcompound.removeTag("RwCommandStaff");
+        nbttagcompound.removeTag("RwVassal");
         nbttagcompound.removeTag("UUID");
         nbttagcompound.removeTag("UUIDMost");
         nbttagcompound.removeTag("UUIDLeast");

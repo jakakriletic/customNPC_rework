@@ -1249,3 +1249,11 @@ Lestve, lopute in prislonjene lestve so vozlišča istega skupnega polja razdalj
 Bitka na zaprtem terenu uporablja isto polje v obratni smeri: eno na stran, od vseh sovražnikov naenkrat, v rezinah do 0,45 ms na tick, in samo, dokler kdo vpraša;
 na odprtem polju se ne računa nič. Oblegovalna lestev je bitje brez trka in brez blokov (sveta ne spremeni, se ne shrani); mesta ob zidu izbere
 `SiegePlan` iz polja cilja in polja lastnih mož. Privzeto 1; povratek `RwClimb=0`, `RwSiege=0`. [Zgradba, meritev in meje](meritve/2026-12-25-M20-lestve-in-obleganje.md).
+
+### D-117 — M21: pametni NPC igra igro, ne skripte (2026-12-25)
+
+NPC z vlogo 8 dobi cilj in vse ostalo naredi z istimi pravili kot igralec: lastna shramba, lakota, orodje, hitrost kopanja, doseg in zamah prek skritega
+`FakePlayer`. Načrt je sklad majhnih dejanj, ki se vsak tick odzovejo na svet; nič ni zapisano kot zaporedje korakov, zato preživi smrt, ponovni zagon in sosedov poseg.
+Hojo vodi knjižnica NPC Baritone (samo prek njenega API), v boju pa NPC "drži tipke", da teče, skače in se umika kot igralec. Navadni NPC-ji v četi ostanejo navadni;
+pametni jim samo daje mesto in tarčo. Claude je dodatek za besede in nasvet: brez orodij, odgovor je en obrazec z ukazi, ki jih govorec že sme dati, privzeto izklopljen
+in lokalna glava dela enako brez njega. Privzeto 1 (brez takega NPC-ja brez cene); povratek `RwSmart=0`. [Zgradba, meritev in meje](meritve/2026-12-25-M21-pametni-NPC.md).

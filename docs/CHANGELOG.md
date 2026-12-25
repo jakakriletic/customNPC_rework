@@ -2,6 +2,12 @@
 
 ## v2 development
 
+- M21: smart NPCs (`RwSmart`, a new role in the editor; needs NPC Baritone on the server). An NPC who plays like a player: gathers, crafts,
+  mines, eats, builds, fights with sprint jumps, critical blows, shield and bow, has a character and friends, and works towards a goal: beat
+  Minecraft, assassinate somebody, raid a place with recruited men, settle, gather, follow, guard. Each can lead a company of his own that follows him.
+  Orders by editor, `/smart` or plain words; optional free talk through the Claude program of the server's owner (`RwSmartClaude`, off).
+  [How it works, measurements and limits](meritve/2026-12-25-M21-pametni-NPC.md).
+
 - M20: ladders, sieges and battles on hard ground (`RwClimb`, `RwSiege`, on by default). Every NPC climbs ladders hand over hand,
   weapon on his back, on ordinary paths, on marches and in battle: up, down, from the side, through wooden hatches, one behind the
   other. An army NPC whose weapon is a ladder carries a siege ladder: when a wall cuts his army off from its goal or its enemies he

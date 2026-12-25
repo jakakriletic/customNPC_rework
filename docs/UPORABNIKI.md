@@ -66,6 +66,7 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 
 | Key | Default | Side | Change |
 |---|---|---|---|
+| `RwSmart` | 1 | both | the NPC role "Smart NPC" (see [Smart NPCs](#smart-npcs-m21-rwsmart)); no cost without such an NPC |
 | `RwPathNegCache` | 1 | server | an NPC with no path to its target waits 20 ticks before searching again (reacts up to 20 ticks later) |
 | `RwHeadwearSkip` | 1 | client | 3D headwear skips fully transparent quads; single edge pixels may differ |
 | `RwRenderBox` | 1 | client | culling box covers the whole model; NPCs without a hitbox are visible as far as NPCs with one |
@@ -115,6 +116,8 @@ existing installation, set `RwNpcScene=1`, `RwNpcInstancing=1` and `RwLodStart=3
 | `RwLinkedOwnFields` | 0 | Linked NPCs: each member keeps its own home, orientation, moving path and place on that path when group data is applied; 0 = original (see §6). Does not repair values already overwritten |
 | `RwLinkedGroups` | 0 | Linked NPCs: per-group transfer categories (scripts off by default), undo of the last change, `/rwlinked`, the boxes in *Global → Linked NPCs* and multiple selection in the wand list (read at startup); 0 = original (see §6) |
 | `RwLinkedBudget` | 50 | with `RwLinkedGroups=1`: group transfers per server tick; a member over the budget waits 20 ticks. Transfers when a chunk loads are not limited. 0 = no limit |
+| `RwSmartClaude` | 0 | smart NPCs speak through the Claude program logged in on the computer of the server: 1 = those with the switch in the editor, 2 = all; what players say to them is sent to Anthropic (see [Smart NPCs](#smart-npcs-m21-rwsmart)) |
+| `RwSmartGrief` | 0 | smart NPCs may also break what looks built by people |
 | `RwJavaClasspath` | empty | enables Java scripts (see §4); `auto` = classpath built from the running server |
 
 ### Per-NPC settings (saved in the NPC)
@@ -140,6 +143,8 @@ the stored flight mode; Hover applies only while flying. A new NPC defaults to O
 `/rwnav`, `/rwhitbox`, `/rwsquad` (formations), `/rwfar`, `/rwimpostor`, and diagnostics
 `/rwcollide`, `/rwdata`, `/rwmove`, `/rwblink`, `/rwfast`, `/rwcore`. Runtime changes made by a command
 are not written to the config.
+
+`/smart` gives orders to smart NPCs (see [Smart NPCs](#smart-npcs-m21-rwsmart)).
 
 With `RwAnimHooks>=1`: `/npcanim reload [entityId]` loads animations from
 `config/customnpcs/animations/<entityId>.animation.json` (no file = the clips from the mod jar) and
@@ -289,6 +294,57 @@ map of distances to its enemies: men go round trees and houses, through gates (t
 ladders. Between walls they stand closer; a block of pikes gets narrower and deeper at a bridge and breaks up in a forest; riders
 go only where a horse fits. An army that was not sent anywhere (no order, or `passive`) keeps its wall and does not climb down to the enemy.
 A heavy blow at the edge of a wall throws a man down.
+
+### Smart NPCs (M21, `RwSmart`)
+
+A new role in the NPC editor, **Advanced → role "Smart NPC"**: an NPC that plays the game like a player. He digs, crafts, smelts, eats,
+fights, builds, sleeps out the night in a hole and speaks; he has 36 slots, hunger, armour that wears out and a character of his own
+(brave, careful, joker, greedy, stern, sneaky). He never gets anything for nothing: every sword has been a stone and a tree before.
+**Needs the mod NPC Baritone on the server** (his legs); without it he stands and says so.
+
+Give him a goal in the editor (**Edit** next to the role: goal, character, friends, his own company, fighting skill, START), with a command
+or in words. Friends who start together are a team with one goal, one chest and one memory.
+
+| Goal | Command | What they do |
+|---|---|---|
+| live | `/smart <team> free` | look after themselves |
+| beat Minecraft | `/smart <team> beat` | tools, iron, bows, portal, fortress, blazes, pearls, stronghold, dragon |
+| assassinate | `/smart <team> kill <player or NPC>` | arm themselves, dig a hideout, watch the target in turns, learn his habits, wait for a chance (alone, hurt, asleep, badly armed) and strike together; then they get away |
+| raid | `/smart <team> raid <name or x y z> [men]` | recruit free NPCs in the neighbourhood, gather, march and attack from more than one side |
+| settle | `/smart <team> settle` | a base with chest, table and furnace |
+| gather | `/smart <team> gather diamond 5` | get it by whatever way there is and bring it |
+| fight, follow, guard, go, recruit, stop | `/smart <team> fight <name>` … | as it says |
+
+`/smart new <team> [count]` puts a team in the world; `/smart make <team>` turns the NPC you look at into one; `/smart info <team>` tells what each
+of them does and why; `/smart list`, `give`, `tp`, `remove`. Orders need operator rights or the player who gave the team its goal.
+
+**Companies.** Every smart NPC can have his own men: "own company" in the editor, `/smart <team> company <n>`, or say to him "recruit 6". He goes to
+ordinary NPCs without a role, job, owner or army, talks them into it (one in eight refuses), arms them with what he can spare, and they follow him,
+keep formation and fight whoever he fights. `company hold | follow | attack <name> | dismiss`. Companies survive a restart. They are separate from the armies
+of the Command Staff.
+
+**Fighting.** By the numbers of a player: sprint, sprint jump, blow out of the run, falling critical blows, strafing, stepping out of reach while the arm recovers, shield,
+bow with lead and arc. Skill 1–3 changes his timing. He runs from a hissing creeper, builds a wall of blocks against archers and burrows when he is losing.
+
+**Speech.** Say something to the one in front of you or use his name: "Klemen, follow me", "ubij Zombie", "naberi diamond 5", "četa, napadi Jaka". With
+`RwSmartClaude` you can talk freely and he answers in character, and the team talks its plan over.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `RwSmart` | 1 | the role; 0 = they stand still |
+| `RwSmartMax` | 16 | most smart NPCs with a task whose land stays loaded without a player, and most in one `/smart new` |
+| `RwSmartGrief` | 0 | 0 = they break only natural blocks and their own; 1 = anything |
+| `RwSmartClaude` | 0 | 1 = NPCs with "talk with Claude" in the editor, 2 = all of them, speak through the Claude program on the computer of the server |
+| `RwSmartClaudeCommand`, `…Talk`, `…Plan`, `…PerHour` | `claude`, Haiku, Sonnet, 60 | program, models for talk and council, most calls in an hour |
+| `RwSmartLanguage` | `sl` | `sl` or `en` for what they say |
+
+With `RwSmartClaude` above 0 the words a player says **to a smart NPC**, that player's name and a short description of the scene are sent to Anthropic under the account
+the program is logged in with, and count against its limits. Tell your players. Claude gets no tools and no files; its answer can only be a sentence and one of the
+goals above, and only for players who may give orders.
+
+What is not like a player: they know roughly where the nearest fortress and stronghold are and the direction of their target; they notice ore six blocks away in the rock;
+where no player is near they bring their own monsters and blaze spawner to life; more endermen come to those who look for pearls; a team member who dies comes back after ten seconds
+at the base (his things stay where he fell, unless `keepInventory`); who is stuck in one place for minutes is lifted to the surface.
 
 ### Army Command Staff (M11.8a)
 
@@ -1003,6 +1059,10 @@ Not proven, so not claimed:
   [M14.3b2 evidence and limits](meritve/2026-11-18-M14.3b2-konteksti.md),
   [M14.3b5 evidence and limits](meritve/2026-11-18-M14.3b5-hoja-boj.md),
   [M14.3b6 evidence and limits](meritve/2026-11-18-M14.3b6-url.md).
+
+- Smart NPCs (`RwSmart`): they need NPC Baritone; they do not trade, enchant, brew or use machines of other mods; badly armed ones still die to creepers,
+  skeletons and lava and start again from a wooden pickaxe; a team of ten that starts from nothing needs many hours of game time for the dragon.
+  [Evidence and limits](meritve/2026-12-25-M21-pametni-NPC.md).
 
 The full list of behaviour changes is in the [changelog](CHANGELOG.md) and in
 [04-REGISTRI.md](04-REGISTRI.md#sprejete-spremembe-obnašanja).
