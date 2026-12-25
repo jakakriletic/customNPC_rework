@@ -17,6 +17,10 @@ naskoči; bitka gre skozi gozd, vas in čez most po skupnem polju razdalj. Kopij
 Nameščeno 25. 12. na oba cilja, SHA-256 `0280af0bbbe2fbb59050bf9a81c30d18443b619c937944c28c1914cde5bd11af` (brez M4.11.1), prejšnja JAR-a v `.overnight/m20-deploy-2026-12-25`.
 Strežniška izdaja PirateMCA (`davincisvessels-…-server.jar`) tekstur ne nalaga znova; oba cilja jo že imata. [Zgradba, meritev in meje](meritve/2026-12-25-M20-lestve-in-obleganje.md).
 
+**25. 12. — Popravek: sesutje v glavnem meniju in manjkajoč LOTR model.** Napaki iz dnevnika lastnikovega klienta ponovljeni v zapakiranem klientu in odpravljeni.
+Nameščeno na oba cilja, SHA-256 `a4f68f0e4bed2cad11a62865018e01e447a1a596d8f44edbc8979cb5163572e7` (M20 s popravkom, brez M21 in M4.11.1), prejšnja JAR-a v
+`.overnight/meni-lotr-deploy-2026-12-25`. Testi 1121. [Vzrok in preizkus](meritve/2026-12-25-popravek-meni-lotr.md).
+
 **24. 12. — M19 bitka vojsk sprejeta (`RwBattle`, privzeto 1, samo za NPC-je v vojski).** Vojski se zaletita in borita kot srednjeveški: 69 gibov, dvoboji,
 zaledje, boki, salve lokostrelcev, konjenica, ki podira pešce, bloki pikinirjev s spuščenimi pikami, prapori, rogovi, leteči kosi, padli možje in konji. Lastnik je
 med delom izbral počasnejše zamahe, različen tempo in več prostora. 500 proti 500: 56–84 FPS (izvirni boj 107–118), tick 13–20 ms, jedro do 2,6 ms. Testi 1072 + 51.
