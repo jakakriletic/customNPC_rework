@@ -195,6 +195,8 @@ final class Fight {
     private BlockPos[] places() { List<BlockPos> l = new ArrayList<BlockPos>(); for (EntityLivingBase e : threats) { if (l.size() < 5) { l.add(new BlockPos(e)); } } if (l.isEmpty()) { l.add(new BlockPos(npc)); } return l.toArray(new BlockPos[0]); }
 
     private boolean flee(double hp) {
+        // Up onto a roof, where they do not follow so soon.
+        if (fleeUntil - npc.ticksExisted > 270 && target != null && npc.onGround) { double x = npc.posX - target.posX, z = npc.posZ - target.posZ, l = Math.max(0.1, Math.sqrt(x * x + z * z)); if (m.hop(new BlockPos(npc.posX + x / l * 22, npc.posY + 14, npc.posZ + z / l * 22), 10)) { return true; } }
         EntityLivingBase near = null;
         double low = Double.MAX_VALUE;
         for (EntityLivingBase e : threats) { double d = npc.getDistanceSq(e); if (d < low) { low = d; near = e; } }
@@ -246,6 +248,7 @@ final class Fight {
                 return;
             }
         }
+        if (sees && gap > 4 && m.yank(t, d)) { preyHit = npc.ticksExisted; return; }
         boolean shoots = m.pack.canShoot() && sees && d < 45 && (d > (flier ? 3.5 : 9) || t instanceof EntityCreeper && d > 5);
         if (shoots) {
             if (m.body.moving()) { m.body.halt(); }

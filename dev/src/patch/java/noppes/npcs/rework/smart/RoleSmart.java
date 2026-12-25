@@ -146,7 +146,7 @@ public final class RoleSmart extends RoleInterface {
     public boolean stands() { return npc.isSwingInProgress && (npc.getAir() > 100 || mind.planted) && walks(); }
     /** One step more and there is lava or an abyss under him: whoever looks where he goes does not take it. A jump, a push and a portal are something else. */
     public static boolean edge(EntityNPCInterface n, double x, double z) {
-        if (!n.onGround || n.isInLava() || n.isInWater()) { return false; }
+        if (!n.onGround || n.isInLava() || n.isInWater() || noppes.npcs.rework.hook.Hooks.rides(n)) { return false; }
         double nx = n.posX + x * 1.5, nz = n.posZ + z * 1.5;
         if (!abyss(n, nx, nz)) { return false; }
         Mind m = ((RoleSmart) n.roleInterface).mind;

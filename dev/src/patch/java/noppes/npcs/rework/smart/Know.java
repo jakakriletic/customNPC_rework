@@ -135,6 +135,7 @@ public final class Know {
         name = name.toLowerCase(java.util.Locale.ROOT).trim();
         Thing t = THINGS.get(name);
         if (t == null) { t = THINGS.get("minecraft:" + name); }
+        if (t == null && name.equals("grappling_hook") && noppes.npcs.rework.hook.HookItem.item != null) { return of(noppes.npcs.rework.hook.HookItem.item); }
         if (t != null) { return t; }
         Item i = Item.REGISTRY.getObject(new ResourceLocation(name));
         return i == null || i == Items.AIR ? null : of(i);

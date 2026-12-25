@@ -2,6 +2,10 @@
 
 ## v2 development
 
+- M22.4: a grappling hook in the bundled Varied Commodities, for players and smart NPCs: reel up walls and over the edge, swing on a rope that
+  bends round corners, abseil, pull a foe over or a rider off his horse, leap to a heavy one. Assassins climb a wall and go down the rope inside.
+  [How it works, checks and limits](meritve/2026-12-25-M22.4-kavelj.md).
+
 - M21: smart NPCs (`RwSmart`, a new role in the editor; needs NPC Baritone on the server). An NPC who plays like a player: gathers, crafts,
   mines, eats, builds, fights with sprint jumps, critical blows, shield and bow, has a character and friends, and works towards a goal: beat
   Minecraft, assassinate somebody, raid a place with recruited men, settle, gather, follow, guard. Each can lead a company of his own that follows him.

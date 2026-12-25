@@ -190,6 +190,7 @@ final class Assassin extends Act implements Mind.Patient {
         a = kit.iron(m);
         if (a == null && m.team.index(m) % 2 == 1) { a = kit.bow(m, 16); }
         if (a == null && (m.team.notes.getInteger("Beaten") > 0 || x != null && x.getTotalArmorValue() >= 16)) { a = kit.diamond(m, m.team.notes.getInteger("Beaten") > 1); }
+        if (a == null) { a = kit.hook(m); }
         String focus = m.team.notes.getString("Focus");
         if (a == null && focus.equals("bow")) { a = kit.bow(m, 24); }
         if (a == null && focus.equals("diamond")) { a = kit.diamond(m, false); }

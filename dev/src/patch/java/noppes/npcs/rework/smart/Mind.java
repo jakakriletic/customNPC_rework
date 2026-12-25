@@ -292,6 +292,8 @@ public final class Mind {
             npc.getJumpHelper().setJumping();
             return true;
         }
+        if (swing != null) { if (swing.tick()) { return true; } swing = null; nextSwing = npc.ticksExisted + 30; }
+        if (npc.fallDistance > 4 && npc.motionY < -0.55 && npc.ticksExisted % 2 == 0) { swing = Swing.fall(this); if (swing != null && swing.tick()) { return true; } }
         if (npc.fallDistance > 5 && npc.motionY < -0.6 && npc.world.provider.getDimension() != -1) { splash(); }
         if (breath()) { return true; }
         if (npc.isBurning() && npc.world.provider.getDimension() != -1 && pack.has(s -> s.getItem() == Items.WATER_BUCKET) && npc.world.isAirBlock(new BlockPos(npc))) {
@@ -313,6 +315,32 @@ public final class Mind {
             if (hunger.eat(this)) { return true; }
         }
         return false;
+    }
+
+    private Swing swing;
+    private int nextSwing, nextYank;
+    /** Up the wall on his rope, if the goal is up there and he has a hook. */
+    boolean hop(BlockPos goal, double least) {
+        if (swing != null || npc.ticksExisted < nextSwing || !Swing.has(this)) { return swing != null; }
+        nextSwing = npc.ticksExisted + 25;
+        swing = Swing.to(this, goal, least);
+        return swing != null;
+    }
+    /** There is no way on foot: down the wall he stands on, or over the one before him. */
+    boolean over(BlockPos goal) {
+        if (swing != null || npc.ticksExisted < nextOver || !Swing.has(this)) { return swing != null; }
+        nextOver = npc.ticksExisted + 50;
+        if (npc.posY - goal.getY() >= 4) { swing = Swing.down(this, goal); }
+        if (swing == null) { swing = Swing.to(this, goal, npc.posY - goal.getY() >= 4 ? 5 : 0.8, true); }
+        return swing != null;
+    }
+    private int nextOver;
+    /** Pulls somebody over whom his legs do not catch. */
+    boolean yank(EntityLivingBase t, double d) {
+        if (swing != null || npc.ticksExisted < nextYank || npc.ticksExisted % 5 != 0) { return swing != null; }
+        swing = Swing.yank(this, t, d);
+        if (swing != null) { nextYank = npc.ticksExisted + 110 + npc.getRNG().nextInt(80); }
+        return swing != null;
     }
 
     private Burrow burrow;
@@ -524,7 +552,7 @@ public final class Mind {
 
     void greet(EntityPlayer p) { talk.greet(p); }
 
-    public String status() { return burrow != null ? burrow.text() : (fight.busy() ? "boj: " + fight.text() + " | " : "") + (act == null ? "-" : act.chain()); }
+    public String status() { return swing != null ? swing.text() : burrow != null ? burrow.text() : (fight.busy() ? "boj: " + fight.text() + " | " : "") + (act == null ? "-" : act.chain()); }
 
     /** For the editor: a few lines about him and the team. */
     List<String> report() {

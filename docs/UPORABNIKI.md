@@ -342,6 +342,28 @@ With `RwSmartClaude` above 0 the words a player says **to a smart NPC**, that pl
 the program is logged in with, and count against its limits. Tell your players. Claude gets no tools and no files; its answer can only be a sentence and one of the
 goals above, and only for players who may give orders.
 
+### Grappling hook (M22.4)
+
+A weapon of the bundled **Varied Commodities** (creative tab Weapons, `customnpcs:grappling_hook`), for players and smart NPCs. Recipe: iron ingots in the two
+upper corners, a tripwire hook in the middle, three strings below. 384 throws, mended with iron. A dedicated server has it only together with Varied Commodities.
+
+| Hand | What it does |
+|---|---|
+| right click | throws the claw, up to 48 blocks; marks round the crosshair show that it will reach and hold |
+| hold right click | reels in: up the wall and over the edge by itself |
+| let go | swings; the rope bends round corners |
+| sneak | lets rope out: abseil |
+| jump | lets go and keeps the speed |
+| hit an enemy | pulls him over, off his horse too (2 damage, slowed for a moment); a shield turned to you throws the claw off |
+| sneak and hit, or hit something heavy (golem, boss) | takes you to him |
+| hit an item | brings it |
+
+There is no fall damage while the rope carries you; after you let go there is. The claw does not go through walls and lets go when its block is broken.
+
+**Smart NPCs** use it by themselves when they have one (`/smart <team> give customnpcs:grappling_hook`; assassins make their own if they can): up a wall, a tower or
+over a gap, over a wall into a yard and down the rope on the other side, off a roof, to stop a fall, and to pull a foe over who shoots, flees or stands above them.
+[Checks and limits](meritve/2026-12-25-M22.4-kavelj.md).
+
 What is not like a player: they know roughly where the nearest fortress and stronghold are and the direction of their target; they notice ore six blocks away in the rock;
 where no player is near they bring their own monsters and blaze spawner to life; more endermen come to those who look for pearls; a team member who dies comes back after ten seconds
 at the base (his things stay where he fell, unless `keepInventory`); who is stuck in one place for minutes is lifted to the surface.
@@ -1061,9 +1083,10 @@ Not proven, so not claimed:
   [M14.3b5 evidence and limits](meritve/2026-11-18-M14.3b5-hoja-boj.md),
   [M14.3b6 evidence and limits](meritve/2026-11-18-M14.3b6-url.md).
 
-- Smart NPCs (`RwSmart`): they need NPC Baritone; they do not trade, enchant, brew or use machines of other mods; badly armed ones still die to creepers,
+- Smart NPCs (`RwSmart`): they need NPC Baritone; the grappling hook is a way out when the way on foot fails or the goal is well above them, not
+  part of route planning, so a long search comes first; they do not trade, enchant, brew or use machines of other mods; badly armed ones still die to creepers,
   skeletons and lava and start again from a wooden pickaxe; a team of ten that starts from nothing
-  needs six to seven hours of game time for the dragon and has killed it only with `keepInventory` so far. They cannot ride, sail or board ships yet.
+  needs six to ten hours of game time for the dragon and has killed it only with `keepInventory` so far (once in one go, without any change of the mod on the way). They cannot ride, sail or board ships yet.
   [Evidence and limits](meritve/2026-12-25-M21-pametni-NPC.md).
 
 The full list of behaviour changes is in the [changelog](CHANGELOG.md) and in

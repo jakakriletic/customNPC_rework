@@ -141,6 +141,9 @@ final class Goals {
             return null;
         }
 
+        /** The rope of an assassin; without it he goes on foot. */
+        Act hook(Mind m) { return noppes.npcs.rework.hook.HookItem.item == null || Swing.has(m) || !open("grappling_hook", 1) ? null : get("grappling_hook", 1); }
+
         Act diamond(Mind m, boolean armour) {
             // Nobody goes to the depth of the diamonds without water against the lava.
             if (!m.pack.has(s -> s.getItem() == net.minecraft.init.Items.WATER_BUCKET) && open("water", 2)) { now = "water"; return new Beat.Water(); }

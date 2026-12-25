@@ -49,10 +49,11 @@ Svež preživetveni svet, deset NPC-jev brez vsega, čas do 10-krat pospešen, b
 | `k18` (seme `puscava`) | `keepInventory` | **zmaj mrtev**, vseh devet, ki so bili v Endu, skozi portal domov; približno 6 ur igre |
 | `k17` (seme `rework21`) | `keepInventory` | **zmaj mrtev**, vseh deset domov; približno 7 ur igre |
 | `k18` ponovljen od vstopa v End | `keepInventory` | **zmaj mrtev** drugič, od 9 kristalov do konca v 5 minutah pri 10-kratni hitrosti, svet zapiše `DragonKilled: 1` |
+| `n22` (seme `puscava`) | `keepInventory` | **zmaj mrtev** z eno samo različico kode od začetka do konca; svet zapiše `DragonKilled: 1`; 710 000 tickov (9,9 ure igre), 57 smrti |
 | `n21` (seme `rework21`) | brez | do trdnjave s 16 očesi; nosilca je ubil creeper, očesa izgubljena |
 
 Dokaz za `k17` in `k18` je v shranjenem svetu: odprt izhodni portal in zmajevo jajce na vodnjaku. V obeh igrah je bila koda **enkrat zamenjana** (pri vstopu v End, ko
-so obstali brez puščic pri devetih kristalih); neprekinjene igre z eno samo različico do konca še ni. Brez `keepInventory` zmaj še ni padel.
+so obstali brez puščic pri devetih kristalih); `n22` je prva neprekinjena igra z eno samo različico. Brez `keepInventory` zmaj še ni padel.
 
 Enote: 1094 + 51, vse uspešne.
 

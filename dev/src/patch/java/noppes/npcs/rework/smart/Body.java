@@ -126,6 +126,15 @@ final class Body {
 
     Way at(BlockPos p) { return walk("at" + p.toLong(), new GoalBlock(p)); }
     Way near(BlockPos p, int r) {
+        // What lies high above him or cannot be reached on foot is a matter for the rope.
+        double dx = p.getX() + 0.5 - npc.posX, dz = p.getZ() + 0.5 - npc.posZ, up = p.getY() - npc.posY;
+        boolean close = dx * dx + dz * dz < 44 * 44;
+        if (close && up > 4 && m.hop(p, 5)) { halt(); return Way.MOVING; }
+        Way w = onFoot(p, r);
+        if (w == Way.FAILED && close && dx * dx + dz * dz + up * up > (r + 3) * (r + 3) && m.over(p)) { halt(); return Way.MOVING; }
+        return w;
+    }
+    private Way onFoot(BlockPos p, int r) {
         // In the nether nobody digs his way under the sea of lava: from down there he would not come up again.
         final boolean dry = npc.dimension == -1 && p.getY() > 31;
         return walk("near" + r + ":" + p.toLong(), !dry ? new GoalNear(p, r) : new GoalNear(p, r) {
