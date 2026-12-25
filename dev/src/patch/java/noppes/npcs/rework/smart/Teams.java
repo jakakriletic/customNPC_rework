@@ -125,7 +125,14 @@ public final class Teams extends WorldSavedData {
     }
 
     /** The team he is of, or serves; null for everybody else. */
-    static String team(EntityNPCInterface n) { return n.roleInterface instanceof RoleSmart ? ((RoleSmart) n.roleInterface).team : n.rwVassal != null ? n.rwVassal.team : null; }
+    static String team(EntityNPCInterface n) {
+        if (n.roleInterface instanceof RoleSmart) { return ((RoleSmart) n.roleInterface).team; }
+        if (n.rwVassal != null) { return n.rwVassal.team; }
+        // An army under the general of a team.
+        String a = n.getRwArmy();
+        if (a != null && !a.isEmpty() && !n.world.isRemote) { for (Team t : all()) { if (t.army.equalsIgnoreCase(a)) { return t.name; } } }
+        return null;
+    }
     static boolean belongs(EntityNPCInterface n, String team) { return team.equalsIgnoreCase(team(n)); }
 
     // ---- the tick of the whole

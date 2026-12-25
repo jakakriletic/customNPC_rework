@@ -2,6 +2,10 @@
 
 ## v2 development
 
+- M22.2: a general for a smart team. `/smart <team> general [name]` (or "you are the general", or the button in the editor): he takes the army he is given or
+  recruits one, looks at the defenders and the ground, sends foot to the front, cavalry to the flank and assassins to the rear, waits for all and gives the signal with a
+  horn; he retreats and tries again from another side, and a deputy takes over when he falls. [How it works, checks and limits](meritve/2026-12-25-M22.2-general.md).
+
 - M22.0 and M22.1: smart NPCs on ships and on horseback. They stand, walk, climb and fight on a sailing deck; cavalry (`/smart <team> cavalry`, or a
   wild horse they tame themselves) rides long ways, charges, shoots from the saddle and dismounts before a house. `RwSmartMax` is now 24.
   [How it works, measurements and limits](meritve/2026-12-25-M22.1-ladja-in-konjenica.md).

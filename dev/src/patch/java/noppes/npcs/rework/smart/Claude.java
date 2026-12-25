@@ -146,7 +146,7 @@ final class Claude {
         return b.toString();
     }
 
-    private static final String KINDS = "beat (beat Minecraft: kill the dragon), kill <player or NPC name>, raid <name or x y z> <number of recruits>, settle, gather <item id> <number>, follow <player name>, guard [x y z], go <x> <y> <z>, recruit <number> (win over NPCs who then follow him as his own company), company follow, company hold, company attack <name>, company dismiss, free, stop";
+    private static final String KINDS = "beat (beat Minecraft: kill the dragon), kill <player or NPC name>, raid <name or x y z> <number of recruits>, settle, gather <item id> <number>, follow <player name>, guard [x y z], go <x> <y> <z>, recruit <number> (win over NPCs who then follow him as his own company), company follow, company hold, company attack <name>, company dismiss, general (this NPC takes command of the team; its raids then follow a battle plan with an army, cavalry on the flank, assassins from behind and a signal), general now (give the signal), general retreat, free, stop";
 
     /** An answer to a player's words. */
     static boolean talk(final Mind m, final EntityPlayerMP p, String text, final boolean may) {
@@ -163,6 +163,7 @@ final class Claude {
                 String say = str(a, "say");
                 String o = str(a, "order");
                 if (may && o.toLowerCase(java.util.Locale.ROOT).startsWith("company ") && Talk.company(m, o.substring(8), p)) { m.talk.words(say); return; }
+                if (may && o.toLowerCase(java.util.Locale.ROOT).startsWith("general")) { String g = o.substring(7).trim(); m.team.giver = who; m.team.war.order(g.isEmpty() ? m.npc.getName() : g); m.talk.words(say); return; }
                 Task t = Task.parse(o);
                 EntityPlayerMP now = m.npc.world.getMinecraftServer().getPlayerList().getPlayerByUUID(who);
                 if (t != null && may && now != null) { m.talk.take(now, t, say); } else { m.talk.words(say); }

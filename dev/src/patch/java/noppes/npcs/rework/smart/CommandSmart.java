@@ -88,6 +88,7 @@ public final class CommandSmart extends CommandBase {
         if (t == null) { throw new CommandException("no team '" + (named ? a[1] : a[0]) + "'; /smart list"); }
         if (verb.equals("info")) {
             tell(s, TextFormatting.GOLD + t.name + TextFormatting.GRAY + "  " + t.task + (t.done ? " (done)" : "") + "  facts " + t.facts.keySet() + " " + t.notes.getString("Phase") + (t.notes.hasKey("Chance") ? " chance " + (int) t.notes.getDouble("Chance") : ""));
+            if (t.general != null) { tell(s, TextFormatting.AQUA + t.war.info()); }
             for (Team.Member v : t.members.values()) { tell(s, TextFormatting.YELLOW + v.name + TextFormatting.GRAY + " dim " + v.dim + " (" + (int) v.x + " " + (int) v.y + " " + (int) v.z + ") hp " + (int) v.health + "  " + v.doing); }
             for (Mind m : t.live) { tell(s, TextFormatting.DARK_GRAY + m.npc.getName() + " [" + m.persona().name().toLowerCase(java.util.Locale.ROOT) + "] food " + m.hunger.food + " armour " + m.armour() + " deaths " + m.deaths + " kills " + m.kills + (m.company.text().isEmpty() ? "" : " company " + m.company.text()) + (m.trouble.isEmpty() ? "" : " | " + m.trouble) + " | " + m.pack.summary() + (m.body == null ? "" : " | " + m.body.state())); }
             return;
@@ -119,6 +120,11 @@ public final class CommandSmart extends CommandBase {
             boolean on = a.length < 3 || !a[2].equalsIgnoreCase("off") && !a[2].equalsIgnoreCase("false");
             for (Mind m : t.live) { ((RoleSmart) m.npc.roleInterface).cavalry = on; if (!on) { m.saddle.release(); } }
             tell(s, TextFormatting.GOLD + t.name + TextFormatting.GRAY + (on ? ": everybody gets a horse of his own" : ": on foot"));
+            return;
+        }
+        if (a[1].equalsIgnoreCase("general")) {
+            if (me instanceof EntityPlayer) { t.giver = me.getUniqueID(); }
+            tell(s, TextFormatting.GOLD + t.name + TextFormatting.GRAY + ": " + t.war.order(a.length > 2 ? buildString(a, 2) : ""));
             return;
         }
         if (a[1].equalsIgnoreCase("company")) {
@@ -159,7 +165,13 @@ public final class CommandSmart extends CommandBase {
         for (Team t : Teams.all()) { teams.add(t.name); }
         if (a.length == 1) { teams.addAll(Arrays.asList("new", "list", "info", "make", "give", "tp", "remove")); return getListOfStringsMatchingLastWord(a, teams); }
         if (a.length == 2 && Arrays.asList("new", "info", "make", "give", "tp", "remove").contains(a[0])) { return getListOfStringsMatchingLastWord(a, teams); }
-        if (a.length == 2) { return getListOfStringsMatchingLastWord(a, "beat", "kill", "raid", "settle", "gather", "fight", "follow", "guard", "go", "recruit", "company", "cavalry", "free", "stop"); }
+        if (a.length == 2) { return getListOfStringsMatchingLastWord(a, "beat", "kill", "raid", "settle", "gather", "fight", "follow", "guard", "go", "recruit", "company", "cavalry", "general", "free", "stop"); }
+        if (a[1].equals("general") && Teams.get(a[0]) != null) {
+            List<String> l = new ArrayList<String>();
+            if (a.length == 3) { l.addAll(Arrays.asList("army", "now", "retreat", "off")); for (Mind m : Teams.get(a[0]).live) { l.add(m.npc.getName()); } }
+            if (a.length == 4 && a[2].equals("army")) { l.add("off"); for (noppes.npcs.rework.army.Army x : noppes.npcs.rework.army.ArmyCommandService.list(server)) { l.add(x.name()); } }
+            return getListOfStringsMatchingLastWord(a, l);
+        }
         if (a.length == 3 && a[1].equals("cavalry")) { return getListOfStringsMatchingLastWord(a, "on", "off"); }
         if (a.length == 3 && a[1].equals("company")) { return getListOfStringsMatchingLastWord(a, "4", "8", "12", "follow", "hold", "attack", "dismiss"); }
         if (a.length == 3 && (a[1].equals("kill") || a[1].equals("raid") || a[1].equals("fight") || a[1].equals("follow"))) { return getListOfStringsMatchingLastWord(a, server.getOnlinePlayerNames()); }

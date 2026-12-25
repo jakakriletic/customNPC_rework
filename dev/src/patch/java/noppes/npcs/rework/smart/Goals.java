@@ -23,7 +23,7 @@ final class Goals {
         switch (t.kind) {
             case BEAT: return new Beat();
             case KILL: return new Assassin(t.arg);
-            case RAID: return new Raid(t);
+            case RAID: return m.team.general != null ? new Campaign(t) : new Raid(t);
             case SETTLE: return new Settle();
             case GATHER: return new Gather(t);
             case FOLLOW: return new Acts.Follow(t.arg.isEmpty() ? giver(m) : t.arg);

@@ -15,9 +15,9 @@ import noppes.npcs.rework.army.ArmyActor;
 import noppes.npcs.rework.army.ArmyCommandService;
 
 /** "Raise an army and attack": they go from NPC to NPC and win them over, gather them, march as one army and lead the assault. */
-final class Raid extends Act {
-    private final Task t;
-    private final Goals.Kit kit = new Goals.Kit();
+class Raid extends Act {
+    final Task t;
+    final Goals.Kit kit = new Goals.Kit();
     private EntityNPCInterface man;
     private int dry, marchAge;
     private BlockPos marched;
@@ -27,7 +27,8 @@ final class Raid extends Act {
     @Override String text() { return "napad na " + t.arg; }
     @Override void stop(Mind m) { super.stop(m); m.fight.leave(); m.fight.committed = false; }
 
-    private static String army(Team t) { return "smart_" + t.name.replaceAll("[^A-Za-z0-9_]", ""); }
+    /** The army of the team: the one it was given, or its own. */
+    static String army(Team t) { return !t.army.isEmpty() ? t.army : "smart_" + t.name.replaceAll("[^A-Za-z0-9_]", ""); }
 
     @Override R tick(Mind m) {
         Team team = m.team;
@@ -40,7 +41,7 @@ final class Raid extends Act {
         if (team.done) { return begin(new Acts.Wait(400, "opravljeno")); }
         List<EntityNPCInterface> men = men(m, army);
         if (phase.isEmpty()) {
-            if (lead) { team.notes.setString("Phase", "RECRUIT"); team.notes.setLong("Muster", m.feet().toLong()); team.report(m.npc.getName(), "zbiramo vojsko za " + t.arg); }
+            if (lead) { EntityLivingBase now = Goals.find(m, t.arg); if (now != null) { team.notes.setLong("Goal", new BlockPos(now).toLong()); } team.notes.setString("Phase", "RECRUIT"); team.notes.setLong("Muster", m.feet().toLong()); team.report(m.npc.getName(), "zbiramo vojsko za " + t.arg); }
             return R.RUN;
         }
         BlockPos muster = BlockPos.fromLong(team.notes.getLong("Muster"));
@@ -65,7 +66,7 @@ final class Raid extends Act {
                 for (EntityNPCInterface n : men) { if (n.getDistanceSqToCenter(muster) < 24 * 24) { here++; } }
                 long since = m.npc.world.getTotalWorldTime() - team.notes.getLong("Since");
                 if (goal != null && (here * 5 >= men.size() * 4 || since > 1800)) { team.notes.setString("Phase", "MARCH"); team.report(m.npc.getName(), "vojska " + men.size() + " mož gre nad " + t.arg); m.talk.on("strike", t.arg); }
-                if (goal == null && since > 1200 && since % 1200 < 20) { team.report(m.npc.getName(), "ne vem, kje je " + t.arg); }
+                if (goal == null && since > 0 && since % 1200 == 0) { team.report(m.npc.getName(), "ne vem, kje je " + t.arg + "; povej mi kraj: /smart " + team.name + " raid x y z"); }
             }
             if (m.npc.getDistanceSqToCenter(muster) > 60) { m.body.near(muster, 5); return R.RUN; }
             Act a = kit.basics(m);
@@ -102,14 +103,14 @@ final class Raid extends Act {
     }
 
     /** Whom they won over. */
-    private static List<EntityNPCInterface> men(Mind m, String army) {
+    static List<EntityNPCInterface> men(Mind m, String army) {
         List<EntityNPCInterface> l = new ArrayList<EntityNPCInterface>();
         if (CustomNpcs.RwArmies >= 1) { for (EntityNPCInterface n : ArmyCommandService.members(m.npc.world.getMinecraftServer(), army)) { if (n.isEntityAlive()) { l.add(n); } } return l; }
         for (net.minecraft.entity.Entity e : m.npc.world.loadedEntityList) { if (e instanceof EntityNPCInterface && e.getTags().contains(army) && ((EntityNPCInterface) e).isEntityAlive()) { l.add((EntityNPCInterface) e); } }
         return l;
     }
 
-    private R recruit(Mind m, String army, int want, int have) {
+    final R recruit(Mind m, String army, int want, int have) {
         if (man != null) {
             // The one he has just talked to.
             if (man.rwVassal != null && man.rwVassal.lord.equals(m.npc.getUniqueID())) { enlist(m, man, army); if ((have + 1) % 5 == 0) { m.team.report(m.npc.getName(), "že " + (have + 1) + " od " + want); } }
@@ -146,6 +147,17 @@ final class Raid extends Act {
             if (n.isAttacking() || n.getDistanceSq(m.npc) < 36) { continue; }
             double k = Math.min(1, 20 / Math.max(1, n.getDistance(m.npc)));
             n.getNavigator().tryMoveToXYZ(n.posX + (m.npc.posX - n.posX) * k, n.posY + (m.npc.posY - n.posY) * k, n.posZ + (m.npc.posZ - n.posZ) * k, 1.2);
+        }
+    }
+
+    /** The same, to a place. */
+    static void drive(List<EntityNPCInterface> men, BlockPos to) {
+        for (EntityNPCInterface n : men) {
+            double d = Math.sqrt(War.flat(n, to));
+            if (n.isAttacking() || d < 8) { continue; }
+            double k = Math.min(1, 20 / d);
+            BlockPos p = Places.surface(n.world, (int) (n.posX + (to.getX() - n.posX) * k), (int) (n.posZ + (to.getZ() - n.posZ) * k));
+            n.getNavigator().tryMoveToXYZ(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 1.2);
         }
     }
 }

@@ -12,11 +12,17 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**25. 12. — M22.2 sprejet: general vodi 19 elitnih in 40 navadnih NPC-jev v napad.** `/smart <ekipa> general [ime]`: zbor, pohod v tabor, ogled branilcev in terena, pehota spredaj,
+konjenica z boka, asasini od zadaj, znak z rogom, umik in nov poskus, namestnik ob smrti generala; `general army <vojska>` da pod poveljstvo obstoječo vojsko. 51 branilcev premaganih z 2 izgubama.
+Testi 1085 v izdajnem drevesu, 0 neuspešnih. Nameščeno 26. 12. na oba cilja, SHA-256 `2a9a93f4c397dbd287f4f9249537aa60424d87289c9a1d1202a0f88b5669277d`
+(brez M4.11.1), prejšnja JAR-a v `.overnight/m22-2-deploy-2026-12-26`. Ukazi z besedami so preverjeni z enotskimi testi, ne pa še v klepetu v igri.
+[Zgradba, preizkusi in meje](meritve/2026-12-25-M22.2-general.md), ponovljivo z `audit/m22-orodja/general.js`. **Naslednje: M22.3** (vkrcanje in plovba), nato M22.5.
+
 **25. 12. — M22.0 in M22.1 sprejeta: 20 pametnih hkrati, NPC-ji na ladji in konjenica.** Na plujoči ladji stojijo na centimeter, hodijo, plezajo in se borijo (prej so zdrsnili proti krmi).
 `/smart <ekipa> cavalry`: konj po klicu, pot za konja čez hribe, gozd in reko, naskok, streljanje s sedla, razjahanje pred hišo; divjega konja si ukrotijo sami.
 Testi 1081 v izdajnem drevesu, 0 neuspešnih. Nameščeno 25. 12. na oba cilja, SHA-256 `43d1be7d848becb26873267abe1d5873a20ad48105da08e73454ee654379ac51`
 (brez M4.11.1), prejšnja JAR-a v `.overnight/m22-1-deploy-2026-12-25`.
-[Zgradba, meritev in meje](meritve/2026-12-25-M22.1-ladja-in-konjenica.md), ponovljivo z `audit/m22-orodja/preizkus.js`. **Naslednje: M22.2** (general), nato M22.3 (vkrcanje in plovba) in M22.5.
+[Zgradba, meritev in meje](meritve/2026-12-25-M22.1-ladja-in-konjenica.md), ponovljivo z `audit/m22-orodja/preizkus.js`.
 
 **25. 12. — M22.4 in M22.4b sprejeta: lasten grappling hook v Varied Commodities, za igralce in pametne NPC-je.** Vrv se ovija okrog vogalov: navijanje na zid in čez rob,
 nihanje z zagonom, spust, vlek nasprotnika (tudi s konja), skok k težkemu. Štirje asasini gredo čez 12 blokov visok zid in po vrvi na dvorišče do tarče. Preverjeno v kopiji klienta

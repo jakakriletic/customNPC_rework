@@ -50,6 +50,11 @@ public final class BattleNet {
         if (channel != null) { channel.sendTo(new FMLProxyPacket(b, CHANNEL), player); }
     }
 
+    /** A horn that all who are near enough hear. */
+    public static void sound(net.minecraft.world.World w, int kind, double x, double y, double z) {
+        for (net.minecraft.entity.player.EntityPlayer p : w.playerEntities) { if (p instanceof EntityPlayerMP && p.getDistanceSq(x, y, z) < 220 * 220) { send(horn(kind, x, y, z), (EntityPlayerMP) p); } }
+    }
+
     static PacketBuffer horn(int kind, double x, double y, double z) {
         PacketBuffer b = buffer(HORN);
         b.writeByte(kind); b.writeFloat((float) x); b.writeFloat((float) y); b.writeFloat((float) z);

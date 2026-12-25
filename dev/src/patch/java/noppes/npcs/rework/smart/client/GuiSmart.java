@@ -77,10 +77,10 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
     @Override public void initGui() {
         super.initGui();
         int x = guiLeft + 8, y = guiTop + 8, f = guiLeft + 120;
-        String[] kinds = new String[Task.Kind.values().length], people = new String[Persona.values().length], buddies = new String[16];
+        String[] kinds = new String[Task.Kind.values().length], people = new String[Persona.values().length], buddies = new String[RoleSmart.MOST + 1];
         for (int i = 0; i < kinds.length; i++) { kinds[i] = kind(Task.Kind.values()[i]); }
         for (int i = 0; i < people.length; i++) { people[i] = persona(Persona.values()[i]); }
-        for (int i = 0; i < 16; i++) { buddies[i] = i == 0 ? t("sam", "alone") : "+" + i; }
+        for (int i = 0; i < buddies.length; i++) { buddies[i] = i == 0 ? t("sam", "alone") : "+" + i; }
         addLabel(new GuiNpcLabel(1, t("Cilj", "Goal"), x, y + 6));
         addButton(new GuiButtonBiDirectional(1, f, y, 190, 20, kinds, kind.ordinal()));
         y += 23;
@@ -90,7 +90,10 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
         y += 23;
         addLabel(new GuiNpcLabel(4, t("Osebnost", "Personality"), x, y + 6));
         addButton(new GuiButtonBiDirectional(4, f, y, 190, 20, people, role.persona.ordinal()));
+        addLabel(new GuiNpcLabel(12, t("General", "General"), f + 198, y + 6));
+        addButton(new GuiNpcButton(12, f + 240, y, 44, 20, new String[] {"gui.no", "gui.yes"}, role.general ? 1 : 0));
         y += 23;
+        if (role.general) { addLabel(new GuiNpcLabel(13, t("Vojska", "Army"), f + 198, y + 6)); addTextField(new GuiNpcTextField(13, this, fontRenderer, f + 241, y + 1, 62, 18, role.army)); }
         addLabel(new GuiNpcLabel(5, t("Prijatelji", "Friends"), x, y + 6));
         addButton(new GuiButtonBiDirectional(5, f, y, 90, 20, buddies, role.buddies));
         addLabel(new GuiNpcLabel(6, t("Ekipa", "Team"), f + 98, y + 6));
@@ -117,6 +120,7 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
     private void read() {
         if (getTextField(2) != null) { arg = getTextField(2).getText().trim(); }
         if (getTextField(3) != null) { n = getTextField(3).getText().replaceAll("\\D", ""); }
+        if (getTextField(13) != null) { role.army = getTextField(13).getText().trim().replaceAll("[^A-Za-z0-9_-]", ""); }
         if (getTextField(6) != null) { role.team = getTextField(6).getText().trim().replaceAll("[^\\p{L}\\p{N}_-]", ""); }
         role.goal = new Task(kind, kind == Task.Kind.BEAT || kind == Task.Kind.SETTLE || kind == Task.Kind.FREE || kind == Task.Kind.STOP ? "" : arg, n.isEmpty() || count(kind).isEmpty() ? 0 : Math.min(999, Integer.parseInt(n.length() > 4 ? "999" : n))).toString();
     }
@@ -132,6 +136,7 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
             case 10: role.skill = v + 1; break;
             case 7: role.claude = v == 1; break;
             case 11: role.cavalry = v == 1; break;
+            case 12: role.general = v == 1; initGui(); break;
             case 8:
                 if (kind == Task.Kind.GUARD) { arg = (int) Math.floor(npc.posX) + " " + (int) Math.floor(npc.posY) + " " + (int) Math.floor(npc.posZ); read(); role.goal = "guard " + arg; }
                 role.start = true;
@@ -153,7 +158,7 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
         if (!c.hasKey("RwSmartStatus")) { return; }
         role.status(c);
         boolean typing = false;
-        for (int i : new int[] {2, 3, 6}) { typing |= getTextField(i) != null && getTextField(i).isFocused(); }
+        for (int i : new int[] {2, 3, 6, 13}) { typing |= getTextField(i) != null && getTextField(i).isFocused(); }
         if (!typing) { read(); initGui(); }
     }
 

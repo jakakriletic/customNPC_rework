@@ -80,6 +80,13 @@ public final class Tickets {
                 for (int k = 0; k <= r; k++) { for (int x = -k; x <= k; x++) { for (int z = -k; z <= k; z++) { if (Math.max(Math.abs(x), Math.abs(z)) == k) { s.add(ChunkPos.asLong(cx + x, cz + z)); } } } }
             }
         }
+        // The battlefield of a war: the general looks at all of it before he sends anybody in.
+        for (Team t : Teams.all()) {
+            net.minecraft.util.math.BlockPos g = t.war.field();
+            LinkedHashSet<Long> s = g == null ? null : want.get(t.general().npc.dimension);
+            if (s == null) { continue; }
+            for (int k = 0; k <= 6; k++) { for (int x = -k; x <= k; x++) { for (int z = -k; z <= k; z++) { if (Math.max(Math.abs(x), Math.abs(z)) == k) { s.add(ChunkPos.asLong((g.getX() >> 4) + x, (g.getZ() >> 4) + z)); } } } }
+        }
         for (int dim : want.keySet()) { if (DimensionManager.getWorld(dim) == null) { DimensionManager.initDimension(dim); } }
         for (Iterator<Map.Entry<Integer, Hold>> it = HOLDS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Hold> e = it.next();

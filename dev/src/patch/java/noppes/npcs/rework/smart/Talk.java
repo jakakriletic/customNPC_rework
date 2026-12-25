@@ -35,6 +35,9 @@ final class Talk {
         line("yes", l("Velja, grem z vami.", "Že dolgo čakam na to.", "Za %s? Takoj.", "Moj meč je vas."), l("I'm in.", "I waited for this.", "My sword is yours."));
         line("no", l("Ne, imam družino.", "To ni moja vojna.", "Pustite me pri miru."), l("No, I have a family.", "Not my war."));
         line("join", l("Hej, ti! Bi šel z mano?", "V moji četi je še prostor. Greš?", "Iščem dobre može. Si za?"), l("Hey, you! Come with me?", "There is room in my company. Are you in?"));
+        line("command", l("%s je padel. Poveljstvo je moje!", "Zdaj vodim jaz. Vrsta naj drži!"), l("%s has fallen. I take command!", "I lead now. Hold the line!"));
+        line("speech", l("Možje! Danes se bo pelo o nas. Držite vrsto in poslušajte rog!", "Pogledam vas in vidim vojsko, ki je ne ustavi nihče. Na pot!", "Ne tecite pred rogom, ne tecite za njim. Tecite z njim! Gremo!"), l("Men! They will sing of this day. Hold the line and listen for the horn!", "I look at you and see an army nobody can stop. March!"));
+        line("plan", l("Pehota v sredino, konjenica na bok. Nihče ne gre pred znakom.", "Vsak ve, kje je njegovo mesto. Tiho na položaje."), l("Foot in the centre, horse on the wing. Nobody moves before the signal.", "You all know your places. Quietly now."));
         line("wait", l("Počakajte tu, takoj bom nazaj.", "Četa, varujte jašek.", "Vi stražite, jaz grem dol."), l("Wait here, I'll be back.", "Company, guard the shaft."));
         line("fallen", l("%s je padel!", "Ne, %s!", "%s, maščevali te bomo."), l("%s has fallen!", "No, %s!"));
         line("bring", l("Izvoli, %s.", "Tu imaš, %s, sveže iz zemlje."), l("Here you are, %s.", "Fresh from the ground, %s."));
@@ -52,7 +55,7 @@ final class Talk {
         line("STERN", l("Manj besed, več dela.", "Vrsta naj drzi."), l("Less talk, more work.", "Hold the line."));
     }
 
-    private static boolean sl() { return !"en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage); }
+    static boolean sl() { return !"en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage); }
 
     static String pick(String key, String arg, Random r) {
         String[][] all = LINES.get(key);
@@ -131,6 +134,8 @@ final class Talk {
         m.hands.look(p.posX, p.posY + 1.5, p.posZ);
         String c = company(text);
         if (c != null) { if (!may(p)) { say(pick("deny", "", m.npc.getRNG())); return; } if (company(m, c, p)) { say(pick("order", "", m.npc.getRNG())); return; } }
+        String g = War.words(text);
+        if (g != null && (m.team.general != null || g.equals("me"))) { if (!may(p)) { say(pick("deny", "", m.npc.getRNG())); return; } m.team.giver = p.getUniqueID(); say(m.team.war.order(g.equals("me") ? m.npc.getName() : g)); return; }
         Task t = plain(p, text);
         if (t != null) { take(p, t, null); return; }
         if (m.role().claude || CustomNpcs.RwSmartClaude >= 2) { if (Claude.talk(m, p, text, may(p))) { return; } }

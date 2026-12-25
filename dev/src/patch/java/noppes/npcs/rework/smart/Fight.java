@@ -81,8 +81,8 @@ final class Fight {
             boolean mine = e instanceof EntityLiving && ((EntityLiving) e).getAttackTarget() == npc;
             Integer g = grudges.get(e.getEntityId());
             boolean foe = g != null && npc.ticksExisted - g < 300;
-            if (e instanceof EntityNPCInterface) { if (Teams.friends(npc, (EntityNPCInterface) e) || ((EntityNPCInterface) e).isKilled() || !mine && !foe) { continue; } }
-            else if (e instanceof EntityPlayer) { if (!foe || ((EntityPlayer) e).capabilities.disableDamage) { continue; } }
+            if (e instanceof EntityNPCInterface) { if (Teams.friends(npc, (EntityNPCInterface) e) || ((EntityNPCInterface) e).isKilled() || !mine && !foe && !m.team.war.against(m, e)) { continue; } }
+            else if (e instanceof EntityPlayer) { if (!foe && !m.team.war.against(m, e) || ((EntityPlayer) e).capabilities.disableDamage) { continue; } }
             else if (!mine && !foe) {
                 if (!(e instanceof IMob) || d > 64 || quiet) { continue; }
                 if (e instanceof EntityPigZombie && !((EntityPigZombie) e).isAngry() || e instanceof EntityEnderman && !((EntityEnderman) e).isScreaming()) { continue; }

@@ -23,10 +23,15 @@ public final class RoleSmart extends RoleInterface {
     public boolean claude;
     /** M22.1: a man of the cavalry has a horse of his own, given to him; anybody else has to catch one. */
     public boolean cavalry;
+    /** M22.2: with Start he becomes the general of the team, over this army if one is named. */
+    public boolean general;
+    public String army = "";
     /** Set by the editor's start button until the server has started him. */
     public boolean start;
     /** For the editor: lines about the team. */
     public final java.util.List<String> status = new java.util.ArrayList<String>();
+    /** Friends one can bring along in the editor. */
+    public static final int MOST = 23;
     Mind mind;
     private NBTTagCompound saved;
 
@@ -41,6 +46,8 @@ public final class RoleSmart extends RoleInterface {
         c.setInteger("RwSmartSkill", skill);
         c.setBoolean("RwSmartClaude", claude);
         c.setBoolean("RwSmartCavalry", cavalry);
+        c.setBoolean("RwSmartGeneral", general);
+        c.setString("RwSmartArmy", army);
         if (start) { c.setBoolean("RwSmartStart", true); }
         if (c.getBoolean("RoleData")) {
             // For the editor, not for the disk.
@@ -59,11 +66,13 @@ public final class RoleSmart extends RoleInterface {
         goal = c.getString("RwSmartGoal");
         Persona p = Persona.of(c.getString("RwSmartPersona"));
         persona = p == null ? Persona.BRAVE : p;
-        buddies = Math.max(0, Math.min(15, c.getInteger("RwSmartBuddies")));
+        buddies = Math.max(0, Math.min(MOST, c.getInteger("RwSmartBuddies")));
         company = Math.max(0, Math.min(Company.MAX, c.getInteger("RwSmartCompany")));
         skill = c.hasKey("RwSmartSkill") ? Math.max(1, Math.min(3, c.getInteger("RwSmartSkill"))) : 2;
         claude = c.getBoolean("RwSmartClaude");
         cavalry = c.getBoolean("RwSmartCavalry");
+        general = c.getBoolean("RwSmartGeneral");
+        army = c.getString("RwSmartArmy");
         start = c.getBoolean("RwSmartStart");
         // The editor sends settings only; what he carries and knows stays.
         if (c.hasKey("RwSmartMind", 10)) { saved = c.getCompoundTag("RwSmartMind"); if (mind != null) { mind.load(saved); } }

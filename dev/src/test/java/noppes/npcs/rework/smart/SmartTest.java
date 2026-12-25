@@ -1,7 +1,9 @@
 package noppes.npcs.rework.smart;
 
 import static org.junit.Assert.*;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Bootstrap;
@@ -103,5 +105,52 @@ public class SmartTest {
         Set<String> seen = new HashSet<String>();
         for (Persona p : Persona.values()) { assertTrue(seen.add(p.name())); assertSame(p, Persona.of(p.name())); }
         assertTrue(seen.size() >= 6);
+    }
+
+    @Test public void generalGivesEveryUnitItsPeople() {
+        List<WarPlan.Soldier> l = new ArrayList<WarPlan.Soldier>();
+        for (int i = 0; i < 19; i++) { l.add(new WarPlan.Soldier(true, i == 3 ? 2 : 0, i == 5 ? 2 : 0)); }
+        WarPlan.split(l);
+        int[] n = new int[WarPlan.Unit.values().length];
+        for (WarPlan.Soldier s : l) { n[s.unit.ordinal()]++; }
+        assertEquals(3, n[WarPlan.Unit.ASSASSIN.ordinal()]);
+        assertEquals(2, n[WarPlan.Unit.GUARD.ordinal()]);
+        assertEquals(7, n[WarPlan.Unit.CAVALRY.ordinal()]);
+        assertEquals(7, n[WarPlan.Unit.INFANTRY.ordinal()]);
+        assertEquals(WarPlan.Unit.ASSASSIN, l.get(3).unit);
+        assertEquals(WarPlan.Unit.GUARD, l.get(5).unit);
+        List<WarPlan.Soldier> few = new ArrayList<WarPlan.Soldier>();
+        for (int i = 0; i < 3; i++) { few.add(new WarPlan.Soldier(false, 0, 0)); }
+        WarPlan.split(few);
+        for (WarPlan.Soldier s : few) { assertEquals(WarPlan.Unit.INFANTRY, s.unit); }
+    }
+
+    @Test public void ranksStandBehindEachOther() {
+        // Facing east: the second rank stands to the west of the first, the ranks are centred.
+        double[] a = WarPlan.slot(0, 6, 3, 2, 100, 50, 1, 0), b = WarPlan.slot(2, 6, 3, 2, 100, 50, 1, 0), c = WarPlan.slot(3, 6, 3, 2, 100, 50, 1, 0);
+        assertEquals(100, a[0], 1e-9); assertEquals(48, a[1], 1e-9);
+        assertEquals(52, b[1], 1e-9);
+        assertEquals(98, c[0], 1e-9); assertEquals(48, c[1], 1e-9);
+    }
+
+    @Test public void generalKeepsHisDistanceAndKnowsWhenItIsLost() {
+        List<double[]> foes = new ArrayList<double[]>();
+        assertEquals(38, WarPlan.reach(foes, 0, 0, 1, 0), 1e-9);
+        foes.add(new double[] {30, 0});
+        assertEquals(60, WarPlan.reach(foes, 0, 0, 1, 0), 1e-9);
+        assertEquals(38, WarPlan.reach(foes, 0, 0, -1, 0), 1e-9);
+        assertTrue(WarPlan.rough(new double[] {64, 64, 65, 65}) < WarPlan.rough(new double[] {64, Double.NaN, 64, 70}));
+        assertFalse(WarPlan.lost(60, 100, 200, 0.5));
+        assertTrue(WarPlan.lost(40, 100, 200, 0.5));
+        assertFalse(WarPlan.lost(40, 100, 30, 0.5));
+    }
+
+    @Test public void onlyAGeneralUnderstandsTheseWords() {
+        assertEquals("me", War.words("Ti si general!"));
+        assertEquals("me", War.words("zdaj si poveljnik"));
+        assertEquals("retreat", War.words("Umik!"));
+        assertEquals("now", War.words("Juriš!"));
+        assertNull(War.words("napadi Jaka"));
+        assertNull(War.words("general je zanič"));
     }
 }

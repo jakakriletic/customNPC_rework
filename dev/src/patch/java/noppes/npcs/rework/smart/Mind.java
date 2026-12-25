@@ -46,6 +46,8 @@ public final class Mind {
     /** Where he comes back to after death: his bed, so to say. */
     BlockPos home;
     int homeDim;
+    /** M22.2: the camp of a war; whoever falls comes back there. */
+    BlockPos tent;
     int deaths, kills;
     /** The kind of monster he is out for; where no player is near, nature has more of them for him ({@link Nature}). */
     Class<? extends EntityLivingBase> seeking;
@@ -131,6 +133,7 @@ public final class Mind {
         saddle.tick();
         senses();
         company.tick();
+        team.war.tick(this);
         hunger.tick(this);
         if (sayWhat != null && npc.ticksExisted >= sayAt) { talk.words(sayWhat); sayWhat = null; }
         if (reflex()) { settle(); return; }
@@ -175,6 +178,7 @@ public final class Mind {
             r.company = role.company;
             r.skill = role.skill;
         }
+        if (role.general) { team.general = npc.getUniqueID(); team.army = role.army; }
         if (t != null) { team.order(t, team.giver); team.report(npc.getName(), talk.accept(t)); }
     }
 
@@ -507,6 +511,7 @@ public final class Mind {
     void died() {
         saddle.died();
         deaths++;
+        if (team != null) { team.war.fell(this); }
         LogWriter.info("RWSMART " + npc.getName() + " fell by " + lastBlow + " while " + lastDoing);
         if (team != null) { team.report(npc.getName(), "umrl sem (" + lastBlow + " at " + new BlockPos(npc) + ")"); }
         if (!npc.world.getGameRules().getBoolean("keepInventory")) {
@@ -538,8 +543,9 @@ public final class Mind {
         BlockPos to = team != null && team.base != null ? team.base : home;
         int dim = team != null && team.base != null ? team.baseDim : homeDim;
         BlockPos s = null;
+        if (tent != null) { to = tent; dim = npc.dimension; }
         if (dim == npc.dimension) { s = Places.stand(npc.world, to, 6); }
-        net.minecraft.util.math.Vec3d d = (team == null || team.base == null) && deck != null ? deck.berth() : null;
+        net.minecraft.util.math.Vec3d d = (team == null || team.base == null) && tent == null && deck != null ? deck.berth() : null;
         LogWriter.info("RWSMART " + npc.getName() + " is back at " + (d == null ? to : "his ship " + d) + " in " + dim);
         if (d != null) { npc.setPositionAndUpdate(d.x, d.y + 0.05, d.z); return false; }
         if (dim != npc.dimension) { Travel.move(npc, dim, to); return true; }
@@ -571,7 +577,7 @@ public final class Mind {
     List<String> report() {
         List<String> l = new ArrayList<String>();
         if (team == null) { return l; }
-        l.add(team.name + ": " + team.task + (team.done ? " (opravljeno)" : "") + (trouble.isEmpty() ? "" : "  ! " + trouble));
+        l.add(team.name + ": " + team.task + (team.done ? " (opravljeno)" : "") + team.war.line() + (trouble.isEmpty() ? "" : "  ! " + trouble));
         for (Mind m : team.live) { l.add((m == this ? "> " : "") + m.npc.getName() + "  " + (int) m.npc.getHealth() + "/20  " + (m.company.text().isEmpty() ? "" : "četa " + m.company.text() + "  ") + m.status()); }
         return l;
     }

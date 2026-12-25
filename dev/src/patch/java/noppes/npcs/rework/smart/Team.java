@@ -57,6 +57,10 @@ public final class Team {
     /** Free notes of the plans (watch journal, raid state). */
     NBTTagCompound notes = new NBTTagCompound();
     boolean done;
+    /** M22.2: who commands them in a war, and the army that was put under him; null and "" without. */
+    UUID general;
+    String army = "";
+    final transient War war = new War(this);
     /** Whom somebody of the team has asked already. */
     final transient Set<UUID> said = new java.util.HashSet<UUID>();
     /** Members in the world right now. */
@@ -69,6 +73,9 @@ public final class Team {
         for (UUID id : members.keySet()) { for (Mind m : live) { if (m.npc.getUniqueID().equals(id)) { return m; } } }
         return live.isEmpty() ? null : live.get(0);
     }
+
+    /** The commander, if he is awake. */
+    Mind general() { if (general != null) { for (Mind m : live) { if (m.npc.getUniqueID().equals(general)) { return m; } } } return null; }
 
     int index(Mind m) {
         int i = 0;
@@ -83,6 +90,8 @@ public final class Team {
         order++;
         done = false;
         if (from != null) { giver = from; }
+        if (notes.hasKey("First")) { general = UUID.fromString(notes.getString("First")); }
+        war.clear();
         notes = new NBTTagCompound();
         said.clear();
         for (Mind m : live) { m.newOrder(); }
@@ -134,6 +143,8 @@ public final class Team {
         c.setBoolean("Done", done);
         c.setLong("Started", started);
         if (giver != null) { c.setUniqueId("Giver", giver); }
+        if (general != null) { c.setUniqueId("General", general); }
+        if (!army.isEmpty()) { c.setString("Army", army); }
         if (base != null) { c.setLong("Base", base.toLong()); c.setInteger("BaseDim", baseDim); }
         NBTTagList l = new NBTTagList();
         for (Map.Entry<UUID, Member> e : members.entrySet()) {
@@ -178,6 +189,8 @@ public final class Team {
         t.done = c.getBoolean("Done");
         t.started = c.getLong("Started");
         if (c.hasUniqueId("Giver")) { t.giver = c.getUniqueId("Giver"); }
+        if (c.hasUniqueId("General")) { t.general = c.getUniqueId("General"); }
+        t.army = c.getString("Army");
         if (c.hasKey("Base")) { t.base = BlockPos.fromLong(c.getLong("Base")); t.baseDim = c.getInteger("BaseDim"); }
         NBTTagList l = c.getTagList("Members", 10);
         for (int i = 0; i < l.tagCount(); i++) {

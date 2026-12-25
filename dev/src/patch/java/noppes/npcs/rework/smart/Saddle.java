@@ -38,6 +38,8 @@ final class Saddle {
     private final EntityNPCInterface npc;
     private UUID id;
     private boolean issued;
+    /** M22.2: he fights on foot today; he stays in the saddle also where he only waits. */
+    boolean foot, stay;
 
     Saddle(Mind m) { this.m = m; this.npc = m.npc; }
 
@@ -106,6 +108,14 @@ final class Saddle {
     /** Under the sky, or under nothing but trees. */
     private boolean outside() { return npc.world.provider.isSurfaceWorld() && npc.posY > Places.surface(npc.world, MathHelper.floor(npc.posX), MathHelper.floor(npc.posZ)).getY() - 2.5; }
 
+    boolean has() { return id != null; }
+    /** Into the saddle, if the horse is this near. */
+    void seat(double r) {
+        AbstractHorse h = mounted() || id == null || npc.ticksExisted < notBefore ? null : own();
+        if (h == null || h.isBeingRidden() || !h.isHorseSaddled() || h.getDistanceSq(npc) > r * r) { return; }
+        if (h.getDistanceSq(npc) < 4 * 4) { up(h); } else { call(h); }
+    }
+
     private int called, near, notBefore, sat;
 
     /** The horse comes when he whistles. */
@@ -167,7 +177,7 @@ final class Saddle {
             lastAt = npc.ticksExisted;
             if (!h.isTame()) { breakIn(h); return; }
             // Nobody wanted to ride for a while: he has work to do.
-            if (npc.ticksExisted - asked > (npc.isHandActive() ? 200 : 60)) { down("nothing to ride for"); }
+            if (stay) { asked = npc.ticksExisted; } else if (npc.ticksExisted - asked > (npc.isHandActive() ? 200 : 60)) { down("nothing to ride for"); }
             else if (h.isInLava() || h.isBurning() && h.getHealth() < 8) { notBefore = npc.ticksExisted + 200; down("fire"); }
             return;
         }
@@ -274,7 +284,7 @@ final class Saddle {
         AbstractHorse h = mount();
         double dx = tx - npc.posX, dz = tz - npc.posZ, d = Math.sqrt(dx * dx + dz * dz);
         if (h == null) {
-            if (d < (npc.ticksExisted - called < 100 ? 16 : FAR) || npc.ticksExisted < notBefore || npc.isInWater() || m.deck.aboard()) { return null; }
+            if (foot || d < (npc.ticksExisted - called < 100 ? 16 : FAR) || npc.ticksExisted < notBefore || npc.isInWater() || m.deck.aboard()) { return null; }
             if (id == null && wild == null && (npc.ticksExisted < nextWild || !m.pack.has(s -> s.getItem() == Items.SADDLE)) || !outside()) { return null; }
             if (id == null) { return hunt() ? Body.Way.MOVING : null; }
             h = own();
@@ -290,7 +300,7 @@ final class Saddle {
         if (!h.isTame()) { return Body.Way.MOVING; }
         if (!h.isHorseSaddled()) { saddle(h); if (!h.isHorseSaddled()) { notBefore = npc.ticksExisted + 600; down("no saddle"); return null; } }
         if (goal.isInGoal(MathHelper.floor(h.posX), MathHelper.floor(h.posY + 0.1), MathHelper.floor(h.posZ)) && (h.onGround || h.isInWater())) { return Body.Way.THERE; }
-        if (d < Math.max(5, r)) { down("there"); return null; }
+        if (d < Math.max(5, r)) { if (stay) { return Body.Way.THERE; } down("there"); return null; }
         if (!key.equals(want)) { want = key; way.clear(); step = 0; fails = 0; dead.clear(); }
         if (!go(h, tx, tz, Math.max(4, r))) { notBefore = npc.ticksExisted + 300; down("no way for a horse to " + (int) tx + " " + (int) tz + " looked " + looked); return null; }
         return Body.Way.MOVING;
@@ -431,7 +441,7 @@ final class Saddle {
 
     /** To horse, while the enemy is still some way off. True when that takes the tick. */
     boolean arm(EntityLivingBase t, double d) {
-        if (id == null || npc.ticksExisted < notBefore || npc.isInWater() || m.deck.aboard() || t.isInWater() || Math.abs(t.posY - npc.posY) > 6 || !outside()) { return false; }
+        if (id == null || foot || npc.ticksExisted < notBefore || npc.isInWater() || m.deck.aboard() || t.isInWater() || Math.abs(t.posY - npc.posY) > 6 || !outside()) { return false; }
         AbstractHorse h = own();
         if (h == null || h.isBeingRidden() || !h.isHorseSaddled() || h.getHealth() < h.getMaxHealth() * 0.4) { return false; }
         double q = h.getDistance(npc);

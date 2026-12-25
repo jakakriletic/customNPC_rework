@@ -323,6 +323,13 @@ ordinary NPCs without a role, job, owner or army, talks them into it (one in eig
 keep formation and fight whoever he fights. `company hold | follow | attack <name> | dismiss`. Companies survive a restart. They are separate from the armies
 of the Command Staff.
 
+**A general.** `/smart <team> general [name]`, "Klemen, you are the general" ("ti si general") or the button "General" in the editor. From then on `/smart <team> raid <name or x y z> [men]`
+is a planned battle: he gathers everybody, leads them to a camp before the enemy, counts the defenders and looks at the ground, puts the foot in front, the cavalry on the flank,
+the assassins behind and himself with two guards on a hill, waits until all are in place and lets the horn sound. If it goes badly he calls them back to the camp and tries from
+another side, three times at most; if he falls, his deputy leads on. `general army <army>` puts an army of `/rwarmy` or the Command Staff under him, so that he need not recruit;
+`general now` ("zdaj") gives the signal at once, `general retreat` ("umik") calls everybody to the camp until you say "now", `general off` ends it. `/smart info <team>` shows phase and units.
+[How it works and limits](meritve/2026-12-25-M22.2-general.md).
+
 **Cavalry.** `/smart <team> cavalry [on|off]` or the button "Horse" in the editor: each gets a horse of his own with saddle and armour by his skill. Without
 the order a smart NPC who has a saddle catches and tames a wild horse himself. He whistles for it when the way is longer than 40 blocks or a fight begins, rides over
 hills and through woods and rivers, and gets off before a house or a cave. In a fight he charges past the foe's shoulder, strikes at a gallop (a critical blow, and
@@ -1094,7 +1101,7 @@ Not proven, so not claimed:
 - Smart NPCs (`RwSmart`): they need NPC Baritone; the grappling hook is a way out when the way on foot fails or the goal is well above them, not
   part of route planning, so a long search comes first; they do not trade, enchant, brew or use machines of other mods; badly armed ones still die to creepers,
   skeletons and lava and start again from a wooden pickaxe; a team of ten that starts from nothing
-  needs six to ten hours of game time for the dragon and has killed it only with `keepInventory` so far (once in one go, without any change of the mod on the way). They do not steer ships, and horses do not come aboard;
+  needs six to ten hours of game time for the dragon and has killed it only with `keepInventory` so far (once in one go, without any change of the mod on the way). They do not steer ships, and horses do not come aboard; a general finds a target by name only while its land is loaded (else give him the place), his ordinary men cannot fight defenders of their own faction, and assassins do not open gates yet;
   a horse swims slowly (about 2 blocks a second) and does not go into houses or caves, there the rider walks. [Ships and cavalry](meritve/2026-12-25-M22.1-ladja-in-konjenica.md).
   [Evidence and limits](meritve/2026-12-25-M21-pametni-NPC.md).
 

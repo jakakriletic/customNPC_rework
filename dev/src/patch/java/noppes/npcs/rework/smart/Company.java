@@ -230,6 +230,7 @@ public final class Company {
     /** Free people only: no traders, no one with work, nobody's soldiers, nobody's servants. */
     static boolean free(Mind m, EntityNPCInterface n) {
         if (n == m.npc || n.isKilled() || !n.isEntityAlive() || RoleSmart.is(n) || n.rwVassal != null || n.rwStaffOrder != null || n.hasOwner() || n.advanced.role != 0 || n.advanced.job != 0 && n.advanced.job != 3 || !n.getRwArmy().isEmpty() || n.isAttacking() || n.ais.movementType != 0) { return false; }
+        if (m.team.war.on()) { for (int f : m.team.notes.getIntArray("Foes")) { if (n.faction.id == f) { return false; } } }
         return !m.team.said.contains(n.getUniqueID()) && !(m.team.task.kind == Task.Kind.KILL || m.team.task.kind == Task.Kind.RAID ? Talk.same(n.getName(), m.team.task.arg) : false);
     }
 
