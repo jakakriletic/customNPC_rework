@@ -12,6 +12,12 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**25. 12. — M21 pametni NPC-ji sprejeti (`RwSmart`, nova vloga "Pametni NPC"; rabi NPC Baritone na strežniku).** Igrajo kot igralec: kopljejo, kujejo, gradijo, se borijo in
+tečejo po igralčevih številkah, imajo značaj, cilj (premagaj Minecraft, atentat, napad z nabrano vojsko, naselbina), prijatelje in lastno četo; po želji govorijo prek Clauda.
+Deset iz nič je v dveh svetovih ubilo zmaja (`keepInventory`, koda enkrat zamenjana med igro); brez `keepInventory` še ne. Testi 1078 v izdajnem drevesu, 0 neuspešnih.
+Nameščeno 25. 12. na oba cilja, SHA-256 `fc75434f52a7a97019c4c22a502d7fd81b586d5825e3515a063b4fe0bcd0f868` (brez M4.11.1, s popravkom menija in LOTR), prejšnja JAR-a v `.overnight/m21-deploy-2026-12-25`.
+[Zgradba, meritev in meje](meritve/2026-12-25-M21-pametni-NPC.md). **Naslednje: M22** (lasten grappling hook v Varied Commodities, konjenica, general, ladje), načrt v `03-FAZE.md`.
+
 **25. 12. — M20 lestve, obleganje in težek teren sprejeti (`RwClimb=1`, `RwSiege=12`).** Vsi NPC-ji plezajo po lestvah brez padcev; enote z lestvami jih prislonijo na zid in vojska
 naskoči; bitka gre skozi gozd, vas in čez most po skupnem polju razdalj. Kopija klienta lastnika, 300 proti 150: 72–77 FPS, 750 mož 45–49 FPS, strežnik drži 20 TPS. Testi 1083 + 51.
 Nameščeno 25. 12. na oba cilja, SHA-256 `0280af0bbbe2fbb59050bf9a81c30d18443b619c937944c28c1914cde5bd11af` (brez M4.11.1), prejšnja JAR-a v `.overnight/m20-deploy-2026-12-25`.
