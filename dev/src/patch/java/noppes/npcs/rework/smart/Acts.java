@@ -38,7 +38,7 @@ final class Acts {
             if (busy(m)) { return R.RUN; }
             double d = Math.sqrt(m.npc.getDistanceSqToCenter(to));
             // Far away only the direction counts; the height comes when the land is there.
-            Body.Way w = d > 90 || !m.npc.world.isBlockLoaded(to) ? m.body.column(to.getX(), to.getZ(), 40) : m.body.near(to, r);
+            Body.Way w = d > 90 || !m.npc.world.isBlockLoaded(to) && m.npc.dimension != -1 ? m.body.column(to.getX(), to.getZ(), 40) : m.body.near(to, r);
             if (w == Body.Way.MOVING) { return R.RUN; }
             if (w == Body.Way.THERE) { return d > r + 3 ? R.RUN : R.DONE; }
             if (++fails > 6) { return fail("no way to " + to); }

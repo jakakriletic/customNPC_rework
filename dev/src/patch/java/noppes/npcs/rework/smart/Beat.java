@@ -43,6 +43,32 @@ final class Beat extends Act {
     @Override String text() { return "premagujem Minecraft"; }
 
     private static int rods(Team t) { return t.carried(ROD) * 2 + t.carried(POWDER) + t.carried(EYE); }
+    /** Where rods, pearls and eyes of a fallen one lie, for the one who is nearest. */
+    private static BlockPos loss(Mind m) {
+        BlockPos p = m.team.fact("loss" + m.npc.dimension);
+        if (p == null || m.team.taken(p, m)) { return null; }
+        double d = m.npc.getDistanceSqToCenter(p);
+        for (Mind x : m.team.live) { if (x != m && x.npc.dimension == m.npc.dimension && x.npc.isEntityAlive() && x.npc.getDistanceSqToCenter(p) < d) { return null; } }
+        return m.team.claim(p, m) ? p : null;
+    }
+
+    static final class Fetch extends Act {
+        private final BlockPos at;
+        private int look;
+        Fetch(BlockPos at) { this.at = at; }
+        @Override String text() { return "rešujem očesa in palice"; }
+        private R over(Mind m) { if (at.equals(m.team.fact("loss" + m.npc.dimension))) { m.team.fact("loss" + m.npc.dimension, null); } return R.DONE; }
+        @Override R tick(Mind m) {
+            if (age > 5000) { return over(m); }
+            m.team.claim(at, m);
+            if (m.npc.getDistanceSqToCenter(at) > 16) { return m.body.near(at, 2) == Body.Way.FAILED && ++look > 5 ? over(m) : R.RUN; }
+            for (net.minecraft.entity.item.EntityItem e : m.npc.world.getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class, new net.minecraft.util.math.AxisAlignedBB(at).grow(8, 6, 8))) {
+                if (!e.isDead && TREASURE.test(e.getItem()) && ++look < 400) { m.body.near(new BlockPos(e), 0); return R.RUN; }
+            }
+            return over(m);
+        }
+    }
+
     private static int pearls(Team t) { return t.carried(PEARL) + t.carried(EYE); }
 
     @Override R tick(Mind m) {
@@ -56,6 +82,7 @@ final class Beat extends Act {
         if (t.facts.containsKey("dragon")) { return begin(dim == 1 ? new Home() : new Party()); }
         if (dim == 1) { return begin(new Dragon()); }
         if (m.grave != null && m.graveDim == dim && m.npc.world.getTotalWorldTime() - m.graveTime < 5000 && m.npc.getDistanceSqToCenter(m.grave) < 250 * 250 && !(m.night() && m.npc.getTotalArmorValue() < 10)) { return begin(new Acts.Grave()); }
+        if (loss(m) != null) { return begin(new Fetch(loss(m))); }
         boolean eyes = rods(t) >= EYES && pearls(t) >= EYES || t.facts.containsKey("endportal");
         if (dim == -1) {
             note(t, "PortalN", "nether");
@@ -324,7 +351,10 @@ final class Beat extends Act {
         @Override R tick(Mind m) {
             if (busy(m)) { return R.RUN; }
             if (last == R.FAIL && ++fails > 8) { return fail(lastWhy); }
+            // Under the sea of lava there is no way up: back to where he came in, and over it.
+            BlockPos gate = last == R.FAIL && m.npc.posY < 31 ? m.team.fact("portalN") : null;
             last = R.DONE;
+            if (gate != null && gate.getY() > 31) { return begin(new Acts.Go(gate, 6)); }
             m.seeking = EntityBlaze.class;
             Team t = m.team;
             if (rods(t) >= EYES) { return R.DONE; }
@@ -401,6 +431,7 @@ final class Beat extends Act {
             for (Mind x : t.live) { if (x.npc.dimension == 0 && (boss == null || x.pack.count(TREASURE) > boss.pack.count(TREASURE))) { boss = x; } }
             BlockPos end = t.fact("endportal");
             if (end != null) { return enter(m, end); }
+            if (loss(m) != null) { return begin(new Fetch(loss(m))); }
             if (boss != m) {
                 still = age;
                 if (boss == null) { return R.RUN; }

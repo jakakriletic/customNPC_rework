@@ -851,6 +851,29 @@ vas, čez most in na obzidje po skupnem polju razdalj. [Zgradba, meritev in meje
 **Sprejeto 25. 12. (D-117).** Nova vloga NPC-ja, ki igra kot igralec: cilj (premagaj Minecraft, atentat, napad z nabrano vojsko, naselbina …), značaj, prijatelji,
 lastna četa, igralski PvP in tek, po želji pogovor prek Clauda. [Zgradba, meritev in meje](meritve/2026-12-25-M21-pametni-NPC.md).
 
+## M22 — Pametni NPC: ladje, konjenica, grappling hook (zahteva lastnika 25. 12.) — **načrt, ni začeto**
+
+Cilj: ena poved zadošča. "Naredi 20 pametnih, eden je general, ostali elitni vojaki; naj z ladjami peljejo vojsko v napad na otok s kraljestvom."
+
+| Paket | Vsebina | Sprejeto, ko |
+|---|---|---|
+| M22.0 | Meritev izhodišča: 20 pametnih hkrati (`RwSmartMax`), NPC-ji na mirujoči in plujoči ladji: drsenje, padanje v vodo, tick | zapis številk; zazna se, kaj pri ladjah res odpove |
+| M22.1 | **Konjenica.** Pametni NPC si ujame, ukroti in osedla konja ali dobi svojega; elita potuje jezdeč, zajaha in razjaha sama, bojuje se s sedla ali razjaha v hiši, jami in na krovu. Konj umre z jezdecem (pravilo lastnika), a ne velja za ukročenega konja brez jezdeca | 20 jezdecev 500 blokov prek reke, gozda in klanca brez obtičanja; naskok v pravem klientu |
+| M22.2 | **General.** Vloga v ekipi: razdeli enote (konjenica, pehota, posadka, asasini), nabere navadne NPC-je, počaka vse, da znak in ob smrti preda poveljstvo namestniku. Ukaz z besedami in `/smart <ekipa> general <ime>` | general vodi 19 pametnih in 40 navadnih NPC-jev v napad po načrtu |
+| M22.3 | **Ladje.** Vkrcanje (vsak ima mesto na palubi, konji tudi), plovba, izkrcanje čez bok ali na obalo in takojšen prehod v napad; prazna ladja počaka za umik | 20 pametnih in 40 navadnih z dvema ladjama na otok, izkrcanih ≥ 95 %, nihče ne pade skozi krov |
+| M22.4 | **Lasten grappling hook v Varied Commodities** (odločitev lastnika: ne tisti iz ladijskega moda). Predmet z receptom, ki ga uporabljajo igralci in NPC-ji: izstrelitev, vrv, ki visi in se napne, zagrabi blok ali bitje, vlek z zagonom, nihanje, odskok čez rob, spust; svoj model, zvoki in animacija roke | igralec in NPC v pravem klientu; brez škode ob padcu med vlekom; ne gre skozi stene; na strežniku brez lagov |
+| M22.4b | **Pametni NPC-ji s kavljem**, predvsem asasini: na zid, streho ali drevo, tih vstop k tarči, beg, vlek nasprotnika k sebi, rešitev pred padcem | atentat čez 12 blokov visok zid, beg s strehe |
+| M22.5 | **Velik napad na otok** v pravem klientu z vsemi modi: ladje, konjenica, asasini odprejo vrata, vojska vdre | lastnik ga vidi; FPS in tick zapisana |
+
+Kaj ladijski mod že ima (pregledano 25. 12., samo branje; `davincis-vessels/src`, paket `com.elytradev.davincisvessels`):
+
+- Njegov kavelj (`EntityGrapplingHook`) pustimo pri miru; naš je neodvisen in dela tudi brez ladijskega moda. Oprijem plujoče ladje je dodatek v M22.3.
+- `api/fleet/FleetCommandService`: premik ladij s kapitani po poti prek morja (`FleetRoutePlanner`, `CorridorSearch`). Ukaz sprejme samo od igralca z oblastjo nad kapitanom; general zato pluje v imenu
+  lastnika ekipe ali pa ladijski mod dobi majhen dodatek. `common/entity/EntitySeat` je sedež na ladji.
+- Povezava je **neobvezna** (kot NPC Baritone): brez ladijskega moda vse ostalo dela enako. `mod/pirate-mca` se ne dotikamo, v `ladja_mod` brez git operacij.
+
+Vrstni red: M22.4 → M22.4b → M22.0 → M22.1 → M22.2 → M22.3 → M22.5.
+
 ## M18 — Hitrejši tick strežnika (zahteva lastnika 23. 12.)
 
 **Sprejeto 24. 12. (D-114).** Hoja po poti, gneča, podatki bitij in bloki z enakim izidom: boj 1000 NPC-jev 13,75 → 7,90 ms na tick.

@@ -480,6 +480,7 @@ public final class Mind {
             grave = null;
             boolean worth = false;
             for (ItemStack s : all) { worth |= Pack.tier(s) >= 2 || s.getItem() instanceof net.minecraft.item.ItemArmor || s.getItem() == net.minecraft.init.Items.DIAMOND || s.getItem() == net.minecraft.init.Items.BLAZE_ROD || s.getItem() == net.minecraft.init.Items.ENDER_PEARL; }
+            if (team != null && !lastBlow.startsWith("lava") && all.stream().anyMatch(Beat.TREASURE)) { team.fact("loss" + npc.dimension, new BlockPos(npc)); }
             if (worth && !lastBlow.startsWith("lava")) { grave = new BlockPos(npc); graveDim = npc.dimension; graveTime = npc.world.getTotalWorldTime(); }
         }
         hands.hold(ItemStack.EMPTY);

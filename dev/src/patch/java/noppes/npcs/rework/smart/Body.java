@@ -125,7 +125,13 @@ final class Body {
     }
 
     Way at(BlockPos p) { return walk("at" + p.toLong(), new GoalBlock(p)); }
-    Way near(BlockPos p, int r) { return walk("near" + r + ":" + p.toLong(), new GoalNear(p, r)); }
+    Way near(BlockPos p, int r) {
+        // In the nether nobody digs his way under the sea of lava: from down there he would not come up again.
+        final boolean dry = npc.dimension == -1 && p.getY() > 31;
+        return walk("near" + r + ":" + p.toLong(), !dry ? new GoalNear(p, r) : new GoalNear(p, r) {
+            @Override public double heuristic(int x, int y, int z) { return super.heuristic(x, y, z) + (y < 32 ? 60 + (32 - y) * 40 : 0); }
+        });
+    }
     Way nextTo(BlockPos p) { return walk("next" + p.toLong(), new GoalGetToBlock(p)); }
     Way xz(int x, int z) { return walk("xz" + x + "," + z, new GoalXZ(x, z)); }
     Way level(int y) { return walk("y" + y, new GoalYLevel(y)); }

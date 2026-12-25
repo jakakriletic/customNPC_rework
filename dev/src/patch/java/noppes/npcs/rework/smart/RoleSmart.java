@@ -147,7 +147,12 @@ public final class RoleSmart extends RoleInterface {
     /** One step more and there is lava or an abyss under him: whoever looks where he goes does not take it. A jump, a push and a portal are something else. */
     public static boolean edge(EntityNPCInterface n, double x, double z) {
         if (!n.onGround || n.isInLava() || n.isInWater()) { return false; }
-        return abyss(n, n.posX + x * 1.5, n.posZ + z * 1.5) && !abyss(n, n.posX, n.posZ);
+        double nx = n.posX + x * 1.5, nz = n.posZ + z * 1.5;
+        if (!abyss(n, nx, nz)) { return false; }
+        Mind m = ((RoleSmart) n.roleInterface).mind;
+        if (m == null || m.body == null || !m.body.moving()) { return !abyss(n, n.posX, n.posZ); }
+        // On a planned way he may lean over the edge, as whoever builds a bridge does, while there is something under his heels.
+        return abyss(n, nx - 0.27, nz - 0.27) && abyss(n, nx - 0.27, nz + 0.27) && abyss(n, nx + 0.27, nz - 0.27) && abyss(n, nx + 0.27, nz + 0.27);
     }
 
     /** Whether a leap this way could end in lava or an abyss. */
