@@ -56,14 +56,17 @@ public final class GearClient {
         RenderingRegistry.registerEntityRenderingHandler(Shot.class,Renderer::new);
     }
     @SubscribeEvent public static void bake(ModelBakeEvent event){
+        List<String> missing=new ArrayList<>();
         for(Gear g:Gear.all.values()){
             if(variants(g).isEmpty())continue;
             Map<String,IBakedModel> found=new HashMap<>();
             found.put("",event.getModelRegistry().getObject(key(g,"")));
             for(String suffix:variants(g))found.put(suffix,event.getModelRegistry().getObject(key(g,suffix)));
-            if(found.containsValue(null))throw new IllegalStateException("LOTR model missing: "+g.id);
+            // Resources can be reloaded while the registry lacks an item (seen when leaving a server): an exception here makes the game drop all resource packs.
+            if(found.containsValue(null)){missing.add(g.id);continue;}
             event.getModelRegistry().putObject(key(g,""),new Dual(g,found,""));
         }
+        if(!missing.isEmpty())net.minecraftforge.fml.common.FMLLog.log.warn("CustomNPCs: LOTR models missing, left as they are: {}",missing);
     }
     private static final Map<EntityLivingBase,Integer> watch=new WeakHashMap<>();
     static boolean danger(EntityLivingBase user){

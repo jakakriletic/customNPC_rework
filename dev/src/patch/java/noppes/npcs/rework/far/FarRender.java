@@ -272,7 +272,13 @@ public final class FarRender {
             ++frameNo;
             L2.clear();
             l2Budget = L2_HASHES_PER_FRAME;
-            if ((frameNo & 1023) == 0 && l2World != null) {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (l2World != null && l2World != mc.world) {
+                // The world was left. In the menu there is no player, and WorldClient.getEntityByID needs one.
+                L2_STATE.clear();
+                l2World = null;
+            }
+            if ((frameNo & 1023) == 0 && l2World != null && mc.player != null) {
                 for (java.util.Iterator<Integer> it = L2_STATE.keySet().iterator(); it.hasNext();) {
                     if (l2World.getEntityByID(it.next()) == null) {
                         it.remove();

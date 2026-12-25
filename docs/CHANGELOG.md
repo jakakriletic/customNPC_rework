@@ -16,6 +16,10 @@
   distances to its enemies, so men go round trees and houses, through doors, over bridges and up stairs without a path search each.
   [How it works, measurements and limits](meritve/2026-12-25-M20-lestve-in-obleganje.md).
 
+- Fixed: the game crashed in the main menu up to half a minute after a world with NPCs farther than `RwImpostorStart` (56 blocks) was left.
+  Fixed: a missing model of one LOTR weapon while resources load made the game switch off all resource packs; that weapon is now skipped
+  and named in the log. [Cause and check](meritve/2026-12-25-popravek-meni-lotr.md).
+
 - M19: battles of armies (`RwBattle`, on by default, only for NPCs in an army with `RwArmies=1`). When two armies meet they
   charge, clash and fight man against man with 69 data-driven moves: cuts, thrusts, wards, shield blows, kicks, falls and getting up
   again. Rear ranks keep their distance and step into gaps, flanks go round, archers loose volleys over the others, riders gallop
