@@ -1062,7 +1062,8 @@ Not proven, so not claimed:
   [M14.3b6 evidence and limits](meritve/2026-11-18-M14.3b6-url.md).
 
 - Smart NPCs (`RwSmart`): they need NPC Baritone; they do not trade, enchant, brew or use machines of other mods; badly armed ones still die to creepers,
-  skeletons and lava and start again from a wooden pickaxe; a team of ten that starts from nothing needs many hours of game time for the dragon.
+  skeletons and lava and start again from a wooden pickaxe; a team of ten that starts from nothing
+  needs six to seven hours of game time for the dragon and has killed it only with `keepInventory` so far. They cannot ride, sail or board ships yet.
   [Evidence and limits](meritve/2026-12-25-M21-pametni-NPC.md).
 
 The full list of behaviour changes is in the [changelog](CHANGELOG.md) and in

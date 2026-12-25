@@ -97,7 +97,8 @@ final class Beat extends Act {
         if (eyes) { a = kit.water(m); return begin(a != null ? a : new Stronghold()); }
         // The bow: against blazes, crystals and the dragon.
         // A third of the team with bows is enough; string and feathers are a long walk.
-        a = archers(t, m) >= Math.max(2, (t.live.size() + 2) / 3) ? null : kit.bow(m, 24);
+        int bows = Math.max(2, (t.live.size() + 2) / 3);
+        a = archers(t, m) >= bows || t.index(m) > bows ? null : kit.bow(m, 24);
         if (a != null) { return begin(a); }
         // Every wound from fire costs two steaks: provisions for the nether.
         if (m.pack.food() < (t.fact("portal0") == null ? 24 : 44) && fails % 3 != 2) { return begin(new Acts.Food(t.fact("portal0") == null ? 30 : 56)); }

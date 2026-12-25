@@ -40,11 +40,32 @@ Orodji: `audit/m21-orodja/igra.js` (pravi strežnik, preživetveni svet, do 10-k
 | Brez moda NPC Baritone | strežnik teče, NPC pove, da nima nog |
 | Cena | 0,4–2,6 ms na tick za 4–10 pametnih; brez njih nič |
 
-@@DESET@@
+### Deset iz nič do zmaja
+
+Svež preživetveni svet, deset NPC-jev brez vsega, čas do 10-krat pospešen, brez ukazov med igro.
+
+| Igra | Pravilo | Izid |
+|---|---|---|
+| `k18` (seme `puscava`) | `keepInventory` | **zmaj mrtev**, vseh devet, ki so bili v Endu, skozi portal domov; približno 6 ur igre |
+| `k17` (seme `rework21`) | `keepInventory` | **zmaj mrtev**, vseh deset domov; približno 7 ur igre |
+| `k18` ponovljen od vstopa v End | `keepInventory` | **zmaj mrtev** drugič, od 9 kristalov do konca v 5 minutah pri 10-kratni hitrosti, svet zapiše `DragonKilled: 1` |
+| `n21` (seme `rework21`) | brez | do trdnjave s 16 očesi; nosilca je ubil creeper, očesa izgubljena |
+
+Dokaz za `k17` in `k18` je v shranjenem svetu: odprt izhodni portal in zmajevo jajce na vodnjaku. V obeh igrah je bila koda **enkrat zamenjana** (pri vstopu v End, ko
+so obstali brez puščic pri devetih kristalih); neprekinjene igre z eno samo različico do konca še ni. Brez `keepInventory` zmaj še ni padel.
 
 Enote: 1094 + 51, vse uspešne.
 
 ## Popravljeno po poti (vredno vedeti)
+
+- Brez puščic se povzpnejo na stolp, postavijo kamen pred noge in kristal udarijo čez njega. Ob dolgem padcu si pod noge zlijejo vodo.
+- End se izklopi, preden igra zapiše, da je zmaj mrtev; zapišemo ga sami, sicer bi igralec tam našel novega.
+- Ob ponovnem nalaganju dimenzije je svet nov objekt; vstopnice za chunke na stari svet ne veljajo več (Nether je zamrznil).
+- Kopanje pod vodo je bilo štirikrat počasnejše kot pri igralcu (dvojna kazen). Iz zalitega rova iščejo pot do zraka; pasti 6 od 6, prej utopljeni 4 od 6.
+- Pravilo "ne stopi čez rob" je ustavilo tudi gradnjo mostu; na načrtovani poti velja šele, ko pod nogami ni nobene opore.
+- V Netherju ne kopljejo pod morjem lave: od tam ni poti navzgor. Ista ekipa je prej tam obstala, nato v minuti in pol pri gnezdu.
+- Palice, bisere in očesa padlega pobere najbližji soigralec.
+- Med `/smart <ekipa> stop` se chunki sprostijo: brez igralca v bližini NPC zamrzne.
 
 - Kdor v vodi plava in koplje, koplje 25-krat počasneje; zato pri steni stoji na dnu (`handleJumpWater`).
 - Palice blaze da samo igralec: udarec se zapiše skritemu igralcu.
