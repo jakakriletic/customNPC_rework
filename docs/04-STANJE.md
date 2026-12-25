@@ -12,11 +12,17 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**25. 12. — M22.4 in M22.4b sprejeta: lasten grappling hook v Varied Commodities, za igralce in pametne NPC-je.** Vrv se ovija okrog vogalov: navijanje na zid in čez rob,
+nihanje z zagonom, spust, vlek nasprotnika (tudi s konja), skok k težkemu. Štirje asasini gredo čez 12 blokov visok zid in po vrvi na dvorišče do tarče. Preverjeno v kopiji klienta
+lastnika in na strežniku z vsemi modi; dva prava igralca na povezavi še ne. Testi 1080 + 51. Deset pametnih je v `n22` ubilo zmaja z eno samo različico kode (`keepInventory`).
+Nameščeno 25. 12. na oba cilja, SHA-256 `a18dab402ffa82cea57aea206e27832588302904075d953e12eeacfdfc547219` (brez M4.11.1), prejšnja JAR-a v `.overnight/m22-deploy-2026-12-25`.
+[Zgradba, preizkusi in meje](meritve/2026-12-25-M22.4-kavelj.md). **Naslednje: M22.0** (20 pametnih hkrati, NPC-ji na ladji), nato M22.1–M22.3 in M22.5.
+
 **25. 12. — M21 pametni NPC-ji sprejeti (`RwSmart`, nova vloga "Pametni NPC"; rabi NPC Baritone na strežniku).** Igrajo kot igralec: kopljejo, kujejo, gradijo, se borijo in
 tečejo po igralčevih številkah, imajo značaj, cilj (premagaj Minecraft, atentat, napad z nabrano vojsko, naselbina), prijatelje in lastno četo; po želji govorijo prek Clauda.
 Deset iz nič je v dveh svetovih ubilo zmaja (`keepInventory`, koda enkrat zamenjana med igro); brez `keepInventory` še ne. Testi 1078 v izdajnem drevesu, 0 neuspešnih.
 Nameščeno 25. 12. na oba cilja, SHA-256 `fc75434f52a7a97019c4c22a502d7fd81b586d5825e3515a063b4fe0bcd0f868` (brez M4.11.1, s popravkom menija in LOTR), prejšnja JAR-a v `.overnight/m21-deploy-2026-12-25`.
-[Zgradba, meritev in meje](meritve/2026-12-25-M21-pametni-NPC.md). **Naslednje: M22** (lasten grappling hook v Varied Commodities, konjenica, general, ladje), načrt v `03-FAZE.md`.
+[Zgradba, meritev in meje](meritve/2026-12-25-M21-pametni-NPC.md). Nadaljevanje M22: načrt v `03-FAZE.md`.
 
 **25. 12. — M20 lestve, obleganje in težek teren sprejeti (`RwClimb=1`, `RwSiege=12`).** Vsi NPC-ji plezajo po lestvah brez padcev; enote z lestvami jih prislonijo na zid in vojska
 naskoči; bitka gre skozi gozd, vas in čez most po skupnem polju razdalj. Kopija klienta lastnika, 300 proti 150: 72–77 FPS, 750 mož 45–49 FPS, strežnik drži 20 TPS. Testi 1083 + 51.
