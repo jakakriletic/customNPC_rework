@@ -153,4 +153,63 @@ public class SmartTest {
         assertNull(War.words("napadi Jaka"));
         assertNull(War.words("general je zanič"));
     }
+
+    /** An island right across the way, open only far in the south. */
+    private static final SeaWay.Chart ISLAND = (x, z) -> x >= 8 && x <= 10 && z > -30 && z < 12 ? -1 : 1;
+
+    @Test public void theCourseGoesRoundTheIsland() {
+        List<int[]> way = SeaWay.find(ISLAND, 0, 0, 20, 0, 9000), marks = SeaWay.straight(ISLAND, way);
+        assertArrayEquals(new int[] {20, 0}, way.get(way.size() - 1));
+        for (int[] p : way) { assertTrue(ISLAND.cost(p[0], p[1]) > 0); }
+        for (int i = 1; i < marks.size(); i++) { assertTrue(SeaWay.clear(ISLAND, marks.get(i - 1), marks.get(i))); }
+        assertTrue(marks.size() < 7);
+        assertFalse(SeaWay.clear(ISLAND, new int[] {0, 0}, new int[] {20, 0}));
+    }
+
+    @Test public void theCourseEndsWhereTheSeaEnds() {
+        // The goal lies ashore: she stops at the last water before it.
+        SeaWay.Chart coast = (x, z) -> x > 15 || x < -40 || Math.abs(z) > 40 ? -1 : 1;
+        List<int[]> way = SeaWay.find(coast, 0, 0, 25, 3, 9000);
+        assertArrayEquals(new int[] {15, 3}, way.get(way.size() - 1));
+        assertTrue(SeaWay.longest((x, z) -> x > 15 ? -1 : 1, way) > 100);
+        assertEquals(0, SeaWay.longest((x, z) -> -1, way), 1e-9);
+    }
+
+    @Test public void theWheelTurnsTheBowToTheMark() {
+        assertTrue(SeaWay.wheel(40, 0, 2) * SeaWay.wheel(-40, 0, 2) < 0);
+        assertEquals(0, SeaWay.wheel(0, 0, 2), 1e-9);
+        // Already turning fast enough: he eases the wheel.
+        assertTrue(Math.abs(SeaWay.wheel(6, 0.5, 2)) < Math.abs(SeaWay.wheel(6, 0, 2)) + 1e-9);
+        assertEquals(0, Vessel.error(1, 0, 5, 0), 1e-6);
+        assertEquals(90, Math.abs(Vessel.error(1, 0, 0, 5)), 1e-6);
+    }
+
+    @Test public void fromTheBeachToTheShipOneWalksThenSwims() {
+        Shore s = new Shore(100, 200, 20, 9);
+        for (int i = 0; i < s.kind.length; i++) { boolean land = s.x(i) < 108; s.kind[i] = land ? Shore.LAND : Shore.WATER; s.feet[i] = land ? 64 : 63; }
+        // A cliff in the way with one gap, and her planks in the water.
+        for (int z = 200; z < 208; z++) { s.feet[s.at(104, z)] = 70; }
+        s.kind[s.at(115, 204)] = Shore.SHUT;
+        Shore.Flood f = s.flood(s.at(118, 204));
+        List<int[]> way = s.way(f, s.at(100, 200));
+        assertEquals(118, way.get(way.size() - 1)[0]);
+        boolean swam = false;
+        for (int i = 0; i < way.size(); i++) {
+            int[] p = way.get(i);
+            assertTrue(p[1] < 66 && !(p[0] == 115 && p[2] == 204));
+            swam |= p[3] == Shore.WATER;
+            assertFalse(swam && p[3] == Shore.LAND);
+            if (i > 0) { assertTrue(Math.abs(p[0] - way.get(i - 1)[0]) <= 1 && Math.abs(p[2] - way.get(i - 1)[2]) <= 1); }
+        }
+        assertTrue(swam);
+        assertFalse(f.reaches(s.at(104, 200)));
+        assertEquals(-1, s.at(99, 200));
+    }
+
+    @Test public void theGeneralIsToldToTakeTheShips() {
+        assertEquals("ships on", War.words("Na ladje!"));
+        assertEquals("ships on", War.words("z ladjami"));
+        assertEquals("home", War.words("gremo domov"));
+        assertNull(War.words("ladja je lepa"));
+    }
 }

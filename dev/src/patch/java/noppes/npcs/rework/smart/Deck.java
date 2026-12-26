@@ -78,10 +78,10 @@ final class Deck {
 
     // ---- where one can stand and go
 
-    private static AxisAlignedBB box(World w, BlockPos p) { return w.getBlockState(p).getCollisionBoundingBox(w, p); }
-    private static boolean ladder(World w, BlockPos p) { IBlockState s = w.getBlockState(p); return s.getBlock().isLadder(s, w, p, null); }
+    static AxisAlignedBB box(World w, BlockPos p) { return w.getBlockState(p).getCollisionBoundingBox(w, p); }
+    static boolean ladder(World w, BlockPos p) { IBlockState s = w.getBlockState(p); return s.getBlock().isLadder(s, w, p, null); }
     /** Nothing in the way at the feet but perhaps a slab or a carpet. */
-    private static boolean open(World w, BlockPos p, boolean feet) {
+    static boolean open(World w, BlockPos p, boolean feet) {
         IBlockState s = w.getBlockState(p);
         if (s.getMaterial().isLiquid() || s.getMaterial() == net.minecraft.block.material.Material.FIRE) { return false; }
         AxisAlignedBB b = s.getCollisionBoundingBox(w, p);
@@ -115,8 +115,11 @@ final class Deck {
     private final Map<BlockPos, Integer> bad = new HashMap<BlockPos, Integer>();
 
     /** Every place he can walk to, the nearest first, with the way there. */
-    private Map<BlockPos, BlockPos> reach(BlockPos from, List<BlockPos> order) {
-        World w = npc.world;
+    private Map<BlockPos, BlockPos> reach(BlockPos from, List<BlockPos> order) { return reach(npc.world, from, order, bad, npc.ticksExisted, false); }
+
+    /** Every place that can be reached from here, each with the one before it; or, the other way, every place from which one gets here, each with the next one. */
+    static Map<BlockPos, BlockPos> reach(World w, BlockPos from, List<BlockPos> order, Map<BlockPos, Integer> bad, int now, boolean here) {
+        Walk v = new Walk(w, bad, now);
         Map<BlockPos, BlockPos> back = new HashMap<BlockPos, BlockPos>();
         PriorityQueue<Node> open = new PriorityQueue<Node>(64, Comparator.comparingDouble(n -> n.cost));
         open.add(new Node(from, from, 0));
@@ -126,29 +129,40 @@ final class Deck {
             if (back.containsKey(p)) { continue; }
             back.put(p, n.from);
             order.add(p);
-            cost = n.cost;
+            v.cost = n.cost;
             boolean up = ladder(w, p), head = open(w, p.up(2), false);
-            if (up && open(w, p.up(2), false)) { add(back, open, p, p.up()); }
-            if (up || ladder(w, p.down())) { if (open(w, p.down(), false)) { add(back, open, p, p.down()); } }
+            if (up && open(w, p.up(2), false)) { v.add(back, open, p, p.up()); }
+            if (up || ladder(w, p.down())) { if (open(w, p.down(), false)) { v.add(back, open, p, p.down()); } }
             for (EnumFacing f : SIDES) {
                 BlockPos q = p.offset(f);
-                if (stands(w, q)) { add(back, open, p, q); continue; }
-                if (head && stands(w, q.up())) { add(back, open, p, q.up()); continue; }
+                if (stands(w, q)) { v.add(back, open, p, q); continue; }
+                if (here) {
+                    // One step up to here, or down from as much as three.
+                    if (open(w, q.up(), false) && stands(w, q.down())) { v.add(back, open, p, q.down()); }
+                    for (int i = 1; i < 4 && open(w, p.up(i + 1), false); i++) { if (stands(w, q.up(i))) { v.add(back, open, p, q.up(i)); break; } }
+                    continue;
+                }
+                if (head && stands(w, q.up())) { v.add(back, open, p, q.up()); continue; }
                 if (!open(w, q, false) || !open(w, q.up(), false)) { continue; }
-                for (int i = 1; i < 4; i++) { if (stands(w, q.down(i))) { add(back, open, p, q.down(i)); break; } if (!open(w, q.down(i), false)) { break; } }
+                for (int i = 1; i < 4; i++) { if (stands(w, q.down(i))) { v.add(back, open, p, q.down(i)); break; } if (!open(w, q.down(i), false)) { break; } }
             }
         }
         return back;
     }
-    private double cost;
-    private void add(Map<BlockPos, BlockPos> back, PriorityQueue<Node> open, BlockPos p, BlockPos q) {
-        if (back.containsKey(q)) { return; }
-        Integer until = bad.get(q);
-        if (until != null) { if (until > npc.ticksExisted) { return; } bad.remove(q); }
-        // Rather over free planks than over guns, chests and through the shrouds.
-        World w = npc.world;
-        boolean clear = w.isAirBlock(q) || ladder(w, q), planks = w.getBlockState(q.down()).isFullCube() || !clear;
-        open.add(new Node(q, p, cost + 1 + (clear ? 0 : 3) + (planks ? 0 : 2) + (q.getY() > p.getY() ? 1 : 0)));
+    private static final class Walk {
+        final World w;
+        final Map<BlockPos, Integer> bad;
+        final int now;
+        double cost;
+        Walk(World w, Map<BlockPos, Integer> bad, int now) { this.w = w; this.bad = bad; this.now = now; }
+        void add(Map<BlockPos, BlockPos> back, PriorityQueue<Node> open, BlockPos p, BlockPos q) {
+            if (back.containsKey(q)) { return; }
+            Integer until = bad.get(q);
+            if (until != null) { if (until > now) { return; } bad.remove(q); }
+            // Rather over free planks than over guns, chests and through the shrouds.
+            boolean clear = w.isAirBlock(q) || ladder(w, q), planks = w.getBlockState(q.down()).isFullCube() || !clear;
+            open.add(new Node(q, p, cost + 1 + (clear ? 0 : 3) + (planks ? 0 : 2) + (q.getY() > p.getY() ? 1 : 0)));
+        }
     }
 
     private Vec3d middle(BlockPos p) { return new Vec3d(p.getX() + 0.5, p.getY(), p.getZ() + 0.5); }
@@ -228,14 +242,7 @@ final class Deck {
             BlockPos p = all.get(i);
             for (EnumFacing f : SIDES) {
                 // Past the rail, if there is one, and what bulges below, in one leap.
-                BlockPos r = null;
-                AxisAlignedBB rail = box(w, p.offset(f));
-                if (rail != null && rail.maxY > 1.5) { continue; }
-                for (int k = 1; k < 5 && r == null; k++) {
-                    BlockPos q = p.offset(f, k);
-                    if (k > 1 && !open(w, q, false) || !open(w, q.up(), false) || !open(w, q.up(2), false)) { break; }
-                    if (!deckBelow(w, q, 40)) { r = q; }
-                }
+                BlockPos r = outside(w, p, f);
                 if (r == null) { continue; }
                 Vec3d out = Ships.world(ship, middle(r));
                 BlockPos o = new BlockPos(out);
@@ -247,6 +254,17 @@ final class Deck {
             }
         }
         return best;
+    }
+    /** The column beside the ship over which one gets when he climbs over the rail here, or null. */
+    static BlockPos outside(World w, BlockPos p, EnumFacing f) {
+        AxisAlignedBB rail = box(w, p.offset(f));
+        if (rail != null && rail.maxY > 1.5) { return null; }
+        for (int k = 1; k < 5; k++) {
+            BlockPos q = p.offset(f, k);
+            if (k > 1 && !open(w, q, false) || !open(w, q.up(), false) || !open(w, q.up(2), false)) { return null; }
+            if (!deckBelow(w, q, 40)) { return q; }
+        }
+        return null;
     }
     private static boolean deckBelow(World w, BlockPos p, int deep) { for (int i = 0; i <= deep; i++) { if (box(w, p.down(i)) != null) { return true; } } return false; }
     /** Water, or ground not far down. */

@@ -12,6 +12,12 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**26. 12. — M22.3 sprejet: general pelje vojsko z ladjami v napad.** Vkrcanje (tudi konji), plovba ena ob drugi, izkrcanje na obalo in takoj boj; prazne ladje počakajo, `general home` pripelje preživele nazaj.
+20 elitnih in 40 mož z dvema ladjama: 60 od 60 izkrcanih, zmaga 31 : 0, nihče čez krov, tick povprečno okoli 5 ms. Naš kavelj prime tudi plujočo ladjo. Testi 1096 v izdajnem drevesu, 0 neuspešnih.
+**Popravek M24:** puške in ladijski mod sta vsak tick znova ovijala miško, klient se je po približno 7 minutah sesul (`StackOverflowError`); zdaj se ovijeta enkrat, preverjeno v klientu z vsemi modi.
+Nameščeno 26. 12. na oba cilja (M22.3 in puške), SHA-256 `a497c8fbc3f8dfebd6e773d1a2dd85f97fc8b74f0f05ea75c394973f1b398b19` (brez M4.11.1), prejšnja JAR-a v `.overnight/m22-3-deploy-2026-12-26`.
+[Zgradba, preizkusi in meje](meritve/2026-12-26-M22.3-ladje.md), ponovljivo z `audit/m22-orodja/ladje.js`. **Naslednje: M23** (NPC-ji na več jedrih, najprej meritev), nato M22.5 in M25 (AI-kraljestvo).
+
 **26. 12. — M24 sprejet: puške v Varied Commodities, za igralce in NPC-je.** 20 modernih in 9 iz moda Pixel Gun, enchant High Caliber I–V, merjenje, polnjenje, lastni zvoki.
 Držo v prvi osebi presoja lastnik po slikah iz igre: blizu telesa, neraztegnjeno, brez nagiba; roka ima pravo dolžino. Preverjeno v kopiji njegovega klienta in na strežniku z vsemi modi.
 Testi 1091 v izdajnem drevesu, 0 neuspešnih. Nameščeno 26. 12. na oba cilja, SHA-256 `9b0af39b6c867e4ff906139236bc3828307d57b9e6c7c6e9b53d09e95ad28267`
@@ -22,7 +28,7 @@ Pri izdaji: `integrations/lotr-gear/build/libs/rework-lotr-gear.jar` je star (14
 konjenica z boka, asasini od zadaj, znak z rogom, umik in nov poskus, namestnik ob smrti generala; `general army <vojska>` da pod poveljstvo obstoječo vojsko. 51 branilcev premaganih z 2 izgubama.
 Testi 1085 v izdajnem drevesu, 0 neuspešnih. Nameščeno 26. 12. na oba cilja, SHA-256 `2a9a93f4c397dbd287f4f9249537aa60424d87289c9a1d1202a0f88b5669277d`
 (brez M4.11.1), prejšnja JAR-a v `.overnight/m22-2-deploy-2026-12-26`. Ukazi z besedami so preverjeni z enotskimi testi, ne pa še v klepetu v igri.
-[Zgradba, preizkusi in meje](meritve/2026-12-25-M22.2-general.md), ponovljivo z `audit/m22-orodja/general.js`. **Naslednje: M22.3** (vkrcanje in plovba), nato M22.5.
+[Zgradba, preizkusi in meje](meritve/2026-12-25-M22.2-general.md), ponovljivo z `audit/m22-orodja/general.js`.
 
 **25. 12. — M22.0 in M22.1 sprejeta: 20 pametnih hkrati, NPC-ji na ladji in konjenica.** Na plujoči ladji stojijo na centimeter, hodijo, plezajo in se borijo (prej so zdrsnili proti krmi).
 `/smart <ekipa> cavalry`: konj po klicu, pot za konja čez hribe, gozd in reko, naskok, streljanje s sedla, razjahanje pred hišo; divjega konja si ukrotijo sami.

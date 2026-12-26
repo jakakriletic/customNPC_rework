@@ -860,7 +860,7 @@ Cilj: ena poved zadošča. "Naredi 20 pametnih, eden je general, ostali elitni v
 | M22.0 **sprejeto 25. 12.** | Meritev izhodišča: 20 pametnih hkrati (`RwSmartMax`), NPC-ji na mirujoči in plujoči ladji: drsenje, padanje v vodo, tick | zapis številk; zazna se, kaj pri ladjah res odpove |
 | M22.1 **sprejeto 25. 12.** | **Konjenica.** Pametni NPC si ujame, ukroti in osedla konja ali dobi svojega; elita potuje jezdeč, zajaha in razjaha sama, bojuje se s sedla ali razjaha v hiši, jami in na krovu. Konj umre z jezdecem (pravilo lastnika), a ne velja za ukročenega konja brez jezdeca | 20 jezdecev 500 blokov prek reke, gozda in klanca brez obtičanja; naskok v pravem klientu |
 | M22.2 **sprejeto 25. 12.** | **General.** Vloga v ekipi: razdeli enote (konjenica, pehota, posadka, asasini), nabere navadne NPC-je, počaka vse, da znak in ob smrti preda poveljstvo namestniku. Ukaz z besedami in `/smart <ekipa> general <ime>` | general vodi 19 pametnih in 40 navadnih NPC-jev v napad po načrtu |
-| M22.3 | **Ladje.** Vkrcanje (vsak ima mesto na palubi, konji tudi), plovba, izkrcanje čez bok ali na obalo in takojšen prehod v napad; prazna ladja počaka za umik | 20 pametnih in 40 navadnih z dvema ladjama na otok, izkrcanih ≥ 95 %, nihče ne pade skozi krov |
+| M22.3 **sprejeto 26. 12.** | **Ladje.** Vkrcanje (vsak ima mesto na palubi, konji tudi), plovba, izkrcanje čez bok ali na obalo in takojšen prehod v napad; prazna ladja počaka za umik | 20 pametnih in 40 navadnih z dvema ladjama na otok, izkrcanih ≥ 95 %, nihče ne pade skozi krov |
 | M22.4 **sprejeto 25. 12.** | **Lasten grappling hook v Varied Commodities** (odločitev lastnika: ne tisti iz ladijskega moda). Predmet z receptom, ki ga uporabljajo igralci in NPC-ji: izstrelitev, vrv, ki visi in se napne, zagrabi blok ali bitje, vlek z zagonom, nihanje, odskok čez rob, spust; svoj model, zvoki in animacija roke | igralec in NPC v pravem klientu; brez škode ob padcu med vlekom; ne gre skozi stene; na strežniku brez lagov |
 | M22.4b **sprejeto 25. 12.** | **Pametni NPC-ji s kavljem**, predvsem asasini: na zid, streho ali drevo, tih vstop k tarči, beg, vlek nasprotnika k sebi, rešitev pred padcem | atentat čez 12 blokov visok zid, beg s strehe |
 | M22.5 | **Velik napad na otok** v pravem klientu z vsemi modi: ladje, konjenica, asasini odprejo vrata, vojska vdre | lastnik ga vidi; FPS in tick zapisana |
@@ -873,6 +873,24 @@ Kaj ladijski mod že ima (pregledano 25. 12., samo branje; `davincis-vessels/src
 - Povezava je **neobvezna** (kot NPC Baritone): brez ladijskega moda vse ostalo dela enako. `mod/pirate-mca` se ne dotikamo, v `ladja_mod` brez git operacij.
 
 Vrstni red: M22.4 → M22.4b → M22.0 → M22.1 → M22.2 → M22.3 → M22.5.
+
+## M23 — Računanje NPC-jev na več jedrih (zahteva lastnika 26. 12.)
+
+Končni cilj lastnika: strežnik advantura s kraljestvi z meščani in vojaki in vojnami med njimi; eno vodijo igralci, drugo AI. Zato je treba iz strežnika s 6 jedri (12 niti) iztisniti čim več. Glavna nit ostane edina, ki spreminja svet; druge niti računajo na posnetku in vrnejo predlog.
+
+| Paket | Vsebina | Sprejeto, ko |
+|---|---|---|
+| M23.0 | **Meritev spopada kraljestev:** nekaj sto meščanov z vlogami in urniki, posadka, 5 generalov s 60 možmi hkrati (kopno, morje), igralci zraven; profil glavne niti po delih in promet do klienta | znano je, kateri del žre tick in koliko ga je sploh mogoče preseliti |
+| M23.1 | Največji preseljivi del na 2–4 delovne niti (kandidati: iskanje poti NPC Baritone in CNPC, izbira tarč, načrt generala, morska pot): posnetek stanja, omejena vrsta, zastarel izid se zavrže | enako vedenje v obstoječih prizorih, nižji povprečni in najdaljši tick, brez napak v daljšem teku |
+| M23.2 | Meščani daleč od igralcev in bojev računajo redkeje (samo z izbiro za posameznega NPC-ja ali kraljestvo, nikoli za vse) | v bližini ni razlike, ob prihodu igralca takoj polno vedenje |
+| M23.3 | Naslednji deli po vrsti iz meritve, dokler se splača | številke pred in po |
+
+Vrstni red: M22.3 → M23 → M22.5 → M25.
+
+## M25 — AI-kraljestvo (zahteva lastnika 26. 12.)
+
+Kraljestvo, ki ga vodi AI, proti kraljestvu igralcev. Osnutek, pred začetkom ga lastnik potrdi: kralj sam izbira, koga, kdaj in s koliko generali (do 5) napade, tudi z več strani in po morju; vojaki se
+nadomeščajo iz vojašnice, hrane in opreme; meščani živijo po urniku; pravila za pošten boj (napad samo ob navzočih igralcih, opozorilo, premori, kaj se sme uničiti); obleganje obzidja in vrat.
 
 ## M24 — Orožje v Varied Commodities (zahteva lastnika 26. 12.)
 
@@ -892,9 +910,9 @@ Do nadaljnjega, ne glede na to, kako mamljivo se zdi:
 
 - port na 1.16.5 / 1.20.1 ali katerokoli drugo verzijo (D-005)
 - menjava Jave 8 (Nashorn)
-- večnitni AI
+- večnitni svet (premikanje, udarci, bloki in entitete ostanejo na glavni niti); računanje NPC-jev na drugih jedrih je M23
 - deljen script engine med NPC-ji
-- globalno redkejši NPC tick ali uspavanje oddaljenih NPC-jev
+- globalno redkejši NPC tick ali uspavanje oddaljenih NPC-jev (dovoljena izjema: izbirno za meščane, M23.2)
 - sprememba omrežnega protokola / packet formata
 - javna distribucija (odprta licenčna vprašanja, glej `01-ARHITEKTURA.md` §8)
 

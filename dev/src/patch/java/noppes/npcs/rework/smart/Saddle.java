@@ -53,13 +53,16 @@ final class Saddle {
     boolean mounted() { return mount() != null; }
 
     private AbstractHorse own;
+    /** Whether the world still knows it: a horse whose land went to sleep is a copy that never moves again, and whoever sits on it does not either. */
+    static boolean real(Entity e) { return !(e.world instanceof WorldServer) || ((WorldServer) e.world).getEntityFromUuid(e.getUniqueID()) == e; }
     /** His own horse, if it is somewhere about. */
     private AbstractHorse own() {
-        if (own != null && own.isEntityAlive() && !own.isDead && own.world == npc.world && own.getUniqueID().equals(id)) { return own; }
+        if (own != null && own.isEntityAlive() && !own.isDead && own.world == npc.world && own.getUniqueID().equals(id) && real(own)) { return own; }
         own = null;
         if (id == null || !(npc.world instanceof WorldServer) || npc.ticksExisted % 10 != 0) { return null; }
         Entity e = ((WorldServer) npc.world).getEntityFromUuid(id);
         if (e instanceof AbstractHorse && e.isEntityAlive()) { own = (AbstractHorse) e; missing = 0; }
+        else if (m.team.war.fleet.any()) { missing = 0; }
         else if ((missing += 10) > 1200) { id = null; missing = 0; }
         return own;
     }
@@ -109,10 +112,24 @@ final class Saddle {
     private boolean outside() { return npc.world.provider.isSurfaceWorld() && npc.posY > Places.surface(npc.world, MathHelper.floor(npc.posX), MathHelper.floor(npc.posZ)).getY() - 2.5; }
 
     boolean has() { return id != null; }
+    /** His horse, whether he sits on it or not. */
+    AbstractHorse horse() {
+        AbstractHorse h = mount();
+        if (h != null) { return h; }
+        if (own != null && own.isEntityAlive() && !own.isDead && own.world == npc.world && own.getUniqueID().equals(id) && real(own)) { return own; }
+        Entity e = id == null || !(npc.world instanceof WorldServer) ? null : ((WorldServer) npc.world).getEntityFromUuid(id);
+        return e instanceof AbstractHorse && e.isEntityAlive() ? (AbstractHorse) e : null;
+    }
+    /** Before the ships: a man of the cavalry has his horse by him, for it goes on board too. */
+    void ready() {
+        if (id == null && m.role().cavalry && outside()) { issue(); }
+        AbstractHorse h = horse();
+        if (h != null && h != mount() && h.getDistanceSq(npc) > 24 * 24) { bring(h); }
+    }
     /** Into the saddle, if the horse is this near. */
     void seat(double r) {
         AbstractHorse h = mounted() || id == null || npc.ticksExisted < notBefore ? null : own();
-        if (h == null || h.isBeingRidden() || !h.isHorseSaddled() || h.getDistanceSq(npc) > r * r) { return; }
+        if (h == null || h.isBeingRidden() || h.isRiding() || !h.isHorseSaddled() || h.getDistanceSq(npc) > r * r) { return; }
         if (h.getDistanceSq(npc) < 4 * 4) { up(h); } else { call(h); }
     }
 
@@ -129,7 +146,7 @@ final class Saddle {
     }
     /** As a wolf does: he turns up behind his master. */
     private void bring(AbstractHorse h) {
-        if (h.isBeingRidden()) { return; }
+        if (h.isBeingRidden() || h.isRiding() || m.team.war.fleet.busy() || m.team.war.fleet.any() && h.getDistanceSq(npc) > 120 * 120) { return; }
         BlockPos p = spot(5);
         if (p != null) { h.getNavigator().clearPath(); h.setPositionAndUpdate(p.getX(), p.getY(), p.getZ()); h.fallDistance = 0; }
     }
@@ -170,6 +187,7 @@ final class Saddle {
 
     /** Before anything else is thought of. */
     void tick() {
+        if (npc.isRiding() && !real(npc.getRidingEntity())) { npc.dismountRidingEntity(); own = null; }
         AbstractHorse h = mount();
         ahead = 0;
         if (h != null) {
@@ -181,11 +199,11 @@ final class Saddle {
             else if (h.isInLava() || h.isBurning() && h.getHealth() < 8) { notBefore = npc.ticksExisted + 200; down("fire"); }
             return;
         }
-        if (m.role().cavalry && id == null && npc.ticksExisted % 40 == 0 && npc.onGround && !m.fight.busy() && !m.deck.aboard() && outside()) { issue(); }
+        if (m.role().cavalry && id == null && npc.ticksExisted % 40 == 0 && !m.team.war.fleet.any() && npc.onGround && !m.fight.busy() && !m.deck.aboard() && outside()) { issue(); }
         if (npc.ticksExisted % 40 != 7) { return; }
         if (m.role().cavalry && npc.ticksExisted % 400 == 7) { sweep(); }
         AbstractHorse o = own();
-        if (o == null || o.isBeingRidden() || npc.ticksExisted - called < 60) { return; }
+        if (o == null || o.isBeingRidden() || npc.ticksExisted - called < 60 || m.team.war.fleet.busy()) { return; }
         // It grazes where he works.
         double d = o.getDistanceSq(npc);
         if (d < 14 * 14) { o.setHomePosAndDistance(new BlockPos(npc), 10); }

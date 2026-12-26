@@ -2,6 +2,10 @@
 
 ## v2 development
 
+- M22.3: ships. With MovingWorld and Davinci's Vessels a general whose target lies across the sea takes his whole army there by ship: everybody finds a place on
+  deck, the horses too, the ships sail side by side, run up a beach near the target and all go over the side into battle; the empty ships wait and bring the survivors home
+  (`general ships on|off|auto`, `general home`, "z ladjami", "domov"). The grappling hook now grips a sailing ship and pulls you up on her deck. Without the ship mods nothing changes.
+  [How it works, checks and limits](meritve/2026-12-26-M22.3-ladje.md).
 - M24: guns in the bundled Varied Commodities, for players and NPCs: twenty modern ones and nine of the Pixel Gun mod, with aiming, scopes, reloading,
   recoil and sounds of their own, and the enchantment High Caliber. [How it works, checks and limits](meritve/2026-12-26-M24-orozje.md).
 

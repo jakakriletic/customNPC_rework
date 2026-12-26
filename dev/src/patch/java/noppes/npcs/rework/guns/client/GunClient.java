@@ -419,12 +419,15 @@ public final class GunClient {
         fx.tick();
         if (mc.world == null) { return; }
         for (Entity e : mc.world.loadedEntityList) { if (e instanceof EntityGunShot && !e.isDead) { GunShotRender.trail((EntityGunShot) e, fx); if (e.ticksExisted == 1 && ((EntityGunShot) e).gun != null && ((EntityGunShot) e).gun.shot.model.equals("rocket")) { final Entity r = e; new GunSound.Loop("rocket_fly", r, 0.9F, 1.1F, () -> r.isDead ? 0 : 2).start(); } } }
-        if (!(mc.mouseHelper instanceof Slow)) { mc.mouseHelper = new Slow(mc.mouseHelper); }
+        // Once only: the ship mod puts its own round ours, and two that wrap each other every tick end in a stack overflow.
+        if (slow == null) { mc.mouseHelper = slow = new Slow(mc.mouseHelper); }
         if (gun == null) { return; }
         while (RELOAD_KEY.isPressed()) { if (playing()) { startReload(gun, mc.player, mc.player.getHeldItemMainhand()); } }
         // The hand itself never swings.
         mc.player.isSwingInProgress = false; mc.player.swingProgressInt = 0; mc.player.swingProgress = 0;
     }
+
+    private Slow slow;
 
     /** The mouse goes as much slower as the scope brings things nearer. */
     private final class Slow extends MouseHelper {

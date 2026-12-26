@@ -30,9 +30,10 @@ import noppes.npcs.rework.smart.WarPlan.Unit;
  * deputy goes on. What must survive a restart lies in the notes of the team.
  */
 final class War {
-    enum Phase { RECRUIT, MUSTER, MARCH, DEPLOY, ATTACK, RETREAT, WON, LOST }
+    enum Phase { RECRUIT, MUSTER, EMBARK, SAIL, MARCH, LAND, DEPLOY, ATTACK, RETREAT, WON, LOST }
 
     private final Team t;
+    final Fleet fleet;
     /** Whom they fight, as of the last look. */
     final Set<EntityLivingBase> foes = new HashSet<EntityLivingBase>();
     private final Map<EntityLivingBase, Integer> taken = new IdentityHashMap<EntityLivingBase, Integer>();
@@ -44,9 +45,9 @@ final class War {
     private double[] centre;
     private int headless, lostSight, clear, speech, moveAge, warned;
 
-    War(Team t) { this.t = t; }
+    War(Team t) { this.t = t; this.fleet = new Fleet(t); }
 
-    void clear() { foes.clear(); taken.clear(); out.clear(); known.clear(); felled.clear(); men.clear(); prize = null; headless = lostSight = clear = speech = moveAge = warned = 0; }
+    void clear() { fleet.clear(); foes.clear(); taken.clear(); out.clear(); known.clear(); felled.clear(); men.clear(); prize = null; headless = lostSight = clear = speech = moveAge = warned = 0; }
 
     // ---- what is written down
 
@@ -139,6 +140,9 @@ final class War {
                 if (men.size() >= want || t.notes.getInteger("Dry") >= t.live.size() * 2 && !men.isEmpty() || t.notes.getInteger("Dry") >= t.live.size() * 6) { units(); assemble(muster, goal, 14, "legion", "passive"); phase(Phase.MUSTER); t.report(g.npc.getName(), "imamo " + men.size() + " mož; zbor!"); }
                 break;
             case MUSTER: muster(g, task, goal, muster); break;
+            case EMBARK: embark(g, task, muster); break;
+            case SAIL: sail(g, task, goal, x); break;
+            case LAND: ashore(g, task, goal); break;
             case MARCH: march(g, task, goal, x); break;
             case DEPLOY: deploy(g, task, goal); break;
             case ATTACK: attack(g, task, goal, x); break;
@@ -150,7 +154,7 @@ final class War {
                     int n = t.notes.getInteger("Try") + 1, up = 0;
                     for (Mind m : t.live) { if (m.npc.isEntityAlive()) { up++; } }
                     t.notes.setInteger("Try", n);
-                    if (n >= 3 || up < 2) { phase(Phase.LOST); t.done = true; t.report(g.npc.getName(), task.arg + " je premočan. Ostalo nas je " + (men.size() + up) + "."); break; }
+                    if (n >= 3 || up < 2) { phase(Phase.LOST); t.done = true; t.report(g.npc.getName(), task.arg + " je premočan. Ostalo nas je " + (men.size() + up) + "."); if (fleet.any()) { home(g, Phase.LOST); } break; }
                     out.clear();
                     t.notes.setDouble("Start", strength());
                     t.report(g.npc.getName(), "še enkrat, z druge strani");
@@ -283,7 +287,7 @@ final class War {
 
     /** Whether he lifts his hand against this one now, unasked. */
     boolean against(Mind m, EntityLivingBase e) {
-        if (on() && phase() == Phase.MARCH && foes.contains(e)) { return e instanceof EntityLiving && ours(((EntityLiving) e).getAttackTarget()) && m.npc.getDistanceSq(e) < 18 * 18; }
+        if (on() && (phase() == Phase.MARCH || phase() == Phase.LAND) && foes.contains(e)) { return e instanceof EntityLiving && ours(((EntityLiving) e).getAttackTarget()) && m.npc.getDistanceSq(e) < 18 * 18; }
         if (!fights() || !foes.contains(e) || out.contains(m.npc.getUniqueID())) { return false; }
         Unit u = unit(m);
         if (u == Unit.ASSASSIN) { return !m.fight.quiet; }
@@ -366,11 +370,103 @@ final class War {
             g.talk.say(Talk.pick("speech", task.arg, g.npc.getRNG()));
             t.report(g.npc.getName(), describe());
         } else if (speech > 0 && ++speech > 7) {
+            if (bySea(goal, muster)) {
+                // No ship, no war: he asks for one and looks again.
+                if (speech % 60 != 8) { return; }
+                String no = fleet.gather(g, muster);
+                if (no != null) { if (speech == 8 || speech % 300 == 8) { t.report(g.npc.getName(), no); } return; }
+                phase(Phase.EMBARK);
+                return;
+            }
             at("Camp", camp(goal, muster));
             phase(Phase.MARCH);
             assemble(at("Camp"), goal, 0, "legion", "engage");
             g.talk.on("strike", task.arg);
         }
+    }
+
+    // ---- over the sea
+
+    private boolean bySea(BlockPos goal, BlockPos muster) {
+        if (t.ships.equals("off")) { return false; }
+        if (t.ships.equals("on")) { return true; }
+        if (!t.notes.hasKey("Sea")) { t.notes.setBoolean("Sea", Fleet.across(world(), muster, goal)); }
+        return t.notes.getBoolean("Sea");
+    }
+
+    /** Where the ships are bound for: the goal, or home. */
+    BlockPos shoreGoal() { return at(t.notes.hasKey("Home") ? "Muster" : "Goal"); }
+
+    /** Back over the sea; what the war has come to is written down for the day they land. */
+    private void home(Mind g, Phase end) {
+        t.notes.setString("Home", end.name());
+        for (EntityNPCInterface n : men) { n.setAttackTarget(null); }
+        for (Mind m : t.live) { m.fight.leave(); m.fight.quiet = false; }
+        out.clear();
+        fleet.homeward();
+        BattleNet.sound(g.npc.world, BattleNet.RETREAT, g.npc.posX, g.npc.posY, g.npc.posZ);
+        t.report(g.npc.getName(), "na ladje, gremo domov");
+        phase(Phase.EMBARK);
+    }
+
+    private BlockPos sent;
+
+    private void embark(Mind g, Task task, BlockPos muster) {
+        if (fleet.sunk()) { drowned(g); return; }
+        BlockPos q = fleet.quay();
+        moveAge += 20;
+        if (q != null && (speech == 0 || moveAge > 300 && (sent == null || sent.distanceSq(q) > 400) || moveAge > 900)) { speech = 1; moveAge = 0; sent = q; send(q, "freeforall", "passive", null); }
+        if (!fleet.embark(g, muster, t.notes.hasKey("Home"))) { return; }
+        if (CustomNpcs.RwArmies >= 1) { ArmyCommandService.cancel(world().getMinecraftServer(), ArmyActor.SYSTEM, Raid.army(t)); }
+        phase(Phase.SAIL);
+        fleet.sail(shoreGoal());
+        t.report(g.npc.getName(), "vsi so na krovu. Odplujemo!");
+        BattleNet.sound(g.npc.world, BattleNet.CHARGE, g.npc.posX, g.npc.posY, g.npc.posZ);
+    }
+
+    private void sail(Mind g, Task task, BlockPos goal, EntityLivingBase x) {
+        if (fleet.sunk()) { drowned(g); return; }
+        if (!fleet.voyage(g, task.arg)) { return; }
+        fleet.landing();
+        at("Camp", inland(fleet.beach()));
+        phase(Phase.LAND);
+        t.report(g.npc.getName(), "obala! Čez bok in na kopno!");
+        g.talk.on("strike", task.arg);
+        BattleNet.sound(g.npc.world, BattleNet.CHARGE, g.npc.posX, g.npc.posY, g.npc.posZ);
+    }
+
+    private BlockPos inland(BlockPos beach) {
+        BlockPos to = shoreGoal();
+        if (beach == null) { return to; }
+        double[] d = dir(beach, to);
+        for (int r = 14; r > 2; r -= 3) { BlockPos p = ground(beach.getX() + d[0] * r, beach.getZ() + d[1] * r, true); if (p != null && Math.abs(p.getY() - beach.getY()) < 10) { return p; } }
+        return beach;
+    }
+
+    private void ashore(Mind g, Task task, BlockPos goal) {
+        boolean all = fleet.land(g, shoreGoal());
+        if (!all && since() < 6000) { return; }
+        BlockPos camp = at("Camp");
+        if (t.notes.hasKey("Home")) {
+            Phase end = Phase.valueOf(t.notes.getString("Home"));
+            t.notes.removeTag("Home");
+            assemble(at("Muster"), goal, 0, "legion", "passive");
+            phase(end);
+            t.report(g.npc.getName(), "doma smo");
+            return;
+        }
+        t.report(g.npc.getName(), "na kopnem nas je " + (men.size() + t.live.size()) + "; ladje čakajo");
+        for (EntityNPCInterface n : men) { n.setAttackTarget(null); }
+        if (Math.sqrt(flat(g.npc, goal)) < 135) { phase(Phase.DEPLOY); }
+        else { at("Camp", camp(goal, camp)); phase(Phase.MARCH); assemble(at("Camp"), goal, 0, "legion", "engage"); }
+    }
+
+    private void drowned(Mind g) {
+        phase(Phase.LOST);
+        t.done = true;
+        t.report(g.npc.getName(), "ladij ni več; napad je končan");
+        fleet.clear();
+        if (at("Muster") != null) { assemble(at("Muster"), at("Goal"), 0, "freeforall", "passive"); }
     }
 
     /** Dry land some way before the goal, on the side they come from. */
@@ -517,7 +613,7 @@ final class War {
     /** Where one of a unit stands in this phase. */
     BlockPos place(Unit u, int i, int n) {
         Phase p = phase();
-        BlockPos goal = at("Goal"), c = p == Phase.DEPLOY || p == Phase.ATTACK ? at("Front") : p == Phase.MUSTER || p == Phase.RECRUIT ? at("Muster") : at("Camp");
+        BlockPos goal = at("Goal"), c = p == Phase.DEPLOY || p == Phase.ATTACK ? at("Front") : p == Phase.EMBARK ? fleet.quay() : p == Phase.MUSTER || p == Phase.RECRUIT ? at("Muster") : at("Camp");
         if (c == null) { c = at("Camp"); }
         if (c == null) { c = at("Muster"); }
         double[] d = goal == null ? new double[] {1, 0} : dir(c, goal), s;
@@ -538,6 +634,8 @@ final class War {
         World w = world();
         if (!w.isBlockLoaded(q)) { return q; }
         BlockPos g = Places.surface(w, q.getX(), q.getZ());
+        // Nobody waits in the water: nearer to the middle there is dry land.
+        for (double k = 0.8; k > -0.1 && w.getBlockState(g.down()).getMaterial().isLiquid(); k -= 0.2) { g = Places.surface(w, (int) Math.floor(c.getX() + (s[0] - c.getX()) * k), (int) Math.floor(c.getZ() + (s[1] - c.getZ()) * k)); }
         if (Math.abs(g.getY() - c.getY()) > 12) { g = q; }
         BlockPos b = Places.stand(w, g, 3);
         return b == null ? g : b;
@@ -633,19 +731,21 @@ final class War {
     String info() {
         Mind g = t.general();
         Team.Member v = t.members.get(t.general);
-        return "general " + (g != null ? g.npc.getName() : v != null ? v.name : "?") + (t.army.isEmpty() ? "" : ", army " + t.army) + (on() && phase() != null ? "  " + phase() + " " + since() / 20 + " s, foes " + foes.size() + ", " + describe() : "");
+        return "general " + (g != null ? g.npc.getName() : v != null ? v.name : "?") + (t.army.isEmpty() ? "" : ", army " + t.army) + (on() && phase() != null ? "  " + phase() + " " + since() / 20 + " s, foes " + foes.size() + ", " + describe() + (fleet.ships.isEmpty() ? "" : " | " + fleet.state()) : "");
     }
 
     /** What a player says that only a general understands: the order in one word, or null. */
     static String words(String text) {
         String s = Talk.fold(text).replaceAll("[^a-z ]", " ").replaceAll(" +", " ").trim();
         if (s.matches("(zdaj( ti si| si)?|ti si( zdaj)?|bodi|postani|prevzemi|be|you are( the| our)?|take) ?(nas |the |our )?(general|poveljnik|poveljstvo|command)")) { return "me"; }
+        if (s.matches("(z ladjami|z ladjo|na ladje|na ladjo|vkrcajte se|to the ships|take the ships|by ship)")) { return "ships on"; }
+        if (s.matches("(domov|gremo domov|nazaj domov|plujte domov|home|go home|sail home)")) { return "home"; }
         if (s.matches("(umik|umaknite se|umakni se|nazaj|retreat|fall back|pull back)")) { return "retreat"; }
         if (s.matches("(zdaj|naprej|juris|napad|v napad|daj znak|znak|now|charge|attack|go)")) { return "now"; }
         return null;
     }
 
-    /** "", a name, "off", "army x", "now" or "retreat"; the answer is for the player. */
+    /** "", a name, "off", "army x", "now", "retreat", "ships on|off|auto" or "home"; the answer is for the player. */
     String order(String text) {
         String[] w = text.trim().split("\\s+", 2);
         String rest = w.length > 1 ? w[1].trim() : "";
@@ -677,6 +777,15 @@ final class War {
                     default: return info();
                 }
             }
+            case "ships": case "ladje":
+                t.ships = rest.equalsIgnoreCase("off") || rest.equalsIgnoreCase("auto") ? rest.equalsIgnoreCase("off") ? "off" : "" : "on";
+                t.notes.removeTag("Sea");
+                Teams.dirty();
+                return t.ships.equals("on") ? (sl ? "Gremo z ladjami." : "We take the ships.") : t.ships.isEmpty() ? (sl ? "Z ladjami, kadar je vmes morje." : "By ship when there is a sea between.") : (sl ? "Brez ladij." : "No ships.");
+            case "home": case "domov":
+                if (g == null || !on() || phase() == null || !fleet.any() || phase().ordinal() < Phase.DEPLOY.ordinal()) { return sl ? "nimamo ladij, ki bi nas čakale" : "no ships are waiting for us"; }
+                home(g, phase() == Phase.WON ? Phase.WON : Phase.LOST);
+                return sl ? "Na ladje, gremo domov!" : "To the ships, we go home!";
             case "retreat": case "umik":
                 if (g == null || !on() || phase() != Phase.DEPLOY && phase() != Phase.ATTACK) { return sl ? "ni se od kod umakniti" : "nothing to retreat from"; }
                 retreat(g, t.task);

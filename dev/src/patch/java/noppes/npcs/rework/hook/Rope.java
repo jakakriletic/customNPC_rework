@@ -49,7 +49,8 @@ public final class Rope {
         if (l < 0.4) { return null; }
         d = d.scale(1 / l);
         RayTraceResult r = w.rayTraceBlocks(a.add(d.scale(0.12)), b.subtract(d.scale(0.12)), false, true, false);
-        return r == null || r.typeOfHit != RayTraceResult.Type.BLOCK ? null : r;
+        // The ship mod answers with a block of the ship, stored far away: the rope does not bend round a hull.
+        return r == null || r.typeOfHit != RayTraceResult.Type.BLOCK || r.getBlockPos().distanceSqToCenter(r.hitVec.x, r.hitVec.y, r.hitVec.z) > 16 ? null : r;
     }
 
     /** The edge of the block the rope lies over: the nearest one to where it goes in from which the hand is in sight. */

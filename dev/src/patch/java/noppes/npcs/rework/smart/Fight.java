@@ -67,6 +67,8 @@ final class Fight {
     void hit(EntityLivingBase t) { preyHit = blowAt = npc.ticksExisted; if (!t.isEntityAlive() || t.getHealth() <= 0) { m.talk.on("kill", t.getName()); } }
     boolean hunting(EntityLivingBase e) { return prey == e && e != null; }
     void leave() { prey = null; }
+    /** Called away: whoever is not at his throat is let go. */
+    void drop() { prey = null; if (target != null) { hopeless.put(target.getEntityId(), npc.ticksExisted); npc.setRevengeTarget(null); target = null; } }
     boolean hopeless(Entity e) { Integer t = hopeless.get(e.getEntityId()); return t != null && npc.ticksExisted - t < 2400; }
 
     List<EntityLivingBase> around() { return threats; }

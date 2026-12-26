@@ -134,6 +134,8 @@ public final class Mind {
         senses();
         company.tick();
         team.war.tick(this);
+        // Up the side of a ship he is led.
+        if (npc.rwLed) { hands.guard(false); settle(); return; }
         hunger.tick(this);
         if (sayWhat != null && npc.ticksExisted >= sayAt) { talk.words(sayWhat); sayWhat = null; }
         if (reflex()) { settle(); return; }

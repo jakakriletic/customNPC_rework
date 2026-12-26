@@ -26,7 +26,7 @@ public final class CommandSmart extends CommandBase {
     @Override public String getName() { return "smart"; }
     @Override public int getRequiredPermissionLevel() { return 2; }
     @Override public String getUsage(ICommandSender s) {
-        return "/smart new <team> [count] | /smart <team> beat|kill <name>|raid <name or x y z> [men]|settle|gather <item> [n]|fight <name>|follow <player>|guard|go <x> <y> <z>|recruit <n>|free|stop | /smart <team> company <n>|follow|hold|attack <name>|dismiss | /smart <team> cavalry [on|off] | /smart list | /smart info <team> | /smart make <team> (the NPC in sight) | /smart give <team> <item> [n] | /smart tp <team> | /smart say <words to the one in front of you> | /smart remove <team>";
+        return "/smart new <team> [count] | /smart <team> beat|kill <name>|raid <name or x y z> [men]|settle|gather <item> [n]|fight <name>|follow <player>|guard|go <x> <y> <z>|recruit <n>|free|stop | /smart <team> company <n>|follow|hold|attack <name>|dismiss | /smart <team> general [name|army <army>|now|retreat|ships on/off/auto|home|off] | /smart <team> cavalry [on|off] | /smart list | /smart info <team> | /smart make <team> (the NPC in sight) | /smart give <team> <item> [n] | /smart tp <team> | /smart say <words to the one in front of you> | /smart remove <team>";
     }
 
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
@@ -168,7 +168,8 @@ public final class CommandSmart extends CommandBase {
         if (a.length == 2) { return getListOfStringsMatchingLastWord(a, "beat", "kill", "raid", "settle", "gather", "fight", "follow", "guard", "go", "recruit", "company", "cavalry", "general", "free", "stop"); }
         if (a[1].equals("general") && Teams.get(a[0]) != null) {
             List<String> l = new ArrayList<String>();
-            if (a.length == 3) { l.addAll(Arrays.asList("army", "now", "retreat", "off")); for (Mind m : Teams.get(a[0]).live) { l.add(m.npc.getName()); } }
+            if (a.length == 3) { l.addAll(Arrays.asList("army", "now", "retreat", "ships", "home", "off")); for (Mind m : Teams.get(a[0]).live) { l.add(m.npc.getName()); } }
+            if (a.length == 4 && a[2].equals("ships")) { return getListOfStringsMatchingLastWord(a, "on", "off", "auto"); }
             if (a.length == 4 && a[2].equals("army")) { l.add("off"); for (noppes.npcs.rework.army.Army x : noppes.npcs.rework.army.ArmyCommandService.list(server)) { l.add(x.name()); } }
             return getListOfStringsMatchingLastWord(a, l);
         }

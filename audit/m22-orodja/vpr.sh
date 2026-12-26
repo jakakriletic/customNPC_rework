@@ -1,0 +1,2 @@
+# vpr.sh <port> <expression>...: stops a running test server at War.leads and prints the expressions (jdb)
+P=$1; shift; (echo "stop in noppes.npcs.rework.smart.War.leads"; sleep 1.2; for e in "$@"; do echo "print $e"; sleep 0.25; done; echo "clear noppes.npcs.rework.smart.War.leads"; echo cont; sleep 0.3; echo quit) | timeout 50 "$(dirname "$0")/../../.tools/jdk8/bin/jdb.exe" -connect com.sun.jdi.SocketAttach:hostname=127.0.0.1,port=$P 2>&1 | tr '\r' '\n' | grep -a " = \|xcept" | sed 's/Server thread\[1\]//g' | cut -c1-260

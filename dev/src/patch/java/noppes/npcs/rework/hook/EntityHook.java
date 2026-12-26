@@ -29,6 +29,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.rework.smart.Ships;
 
 /** The claw at the end of the rope: flying, holding in a block, holding a body, or on its way back. */
 public final class EntityHook extends Entity implements IEntityAdditionalSpawnData {
@@ -47,6 +48,9 @@ public final class EntityHook extends Entity implements IEntityAdditionalSpawnDa
     private Entity caught;
     /** The block it holds on to. */
     public BlockPos block;
+    /** M22.3: the ship it holds on to and the place on her: it sails along. */
+    Object hull;
+    private Vec3d spot;
     public final Rope rope = new Rope();
     /** Ticks since it caught hold, for the looks and the reel. */
     public int held;
@@ -120,6 +124,12 @@ public final class EntityHook extends Entity implements IEntityAdditionalSpawnDa
             case BLOCK:
                 held++;
                 if (world.isRemote) { anchored(o); }
+                if (hull != null) {
+                    if (block == null || Ships.of(world, block) != hull) { release(); break; }
+                    Vec3d at = Ships.world(hull, spot);
+                    setPosition(at.x, at.y, at.z);
+                    rope.anchor(at);
+                }
                 if (!world.isRemote && (block == null || !grips(world, block))) { release(); break; }
                 rope.follow(world, getPositionVector(), Hooks.grip(o));
                 if (world.isRemote && (Hooks.keys == null || !Hooks.keys.mine(o))) { rope.seen(Hooks.grip(o), !o.onGround); }
@@ -135,7 +145,11 @@ public final class EntityHook extends Entity implements IEntityAdditionalSpawnDa
         if (dataManager.get(STATE) != BLOCK || p.equals(BlockPos.ORIGIN)) { return; }
         net.minecraft.util.math.Rotations q = dataManager.get(PART);
         Vec3d at = new Vec3d(p.getX() + q.getX(), p.getY() + q.getY(), p.getZ() + q.getZ());
+        if (hull != null && p.equals(block)) { return; }
         block = p;
+        Object ship = p.distanceSq(o.posX, o.posY, o.posZ) > 1e6 ? Ships.of(world, p) : null;
+        if (ship != null) { hull = ship; spot = at; rope.start(Ships.world(ship, at), Hooks.grip(o)); return; }
+        if (p.distanceSq(o.posX, o.posY, o.posZ) > 1e6) { return; }
         if (at.squareDistanceTo(getPositionVector()) > 0.0025) { setPosition(at.x, at.y, at.z); rope.start(at, Hooks.grip(o)); }
     }
 
@@ -145,6 +159,8 @@ public final class EntityHook extends Entity implements IEntityAdditionalSpawnDa
         Vec3d a = getPositionVector(), b = a.addVector(motionX, motionY, motionZ);
         RayTraceResult r = world.rayTraceBlocks(a, b, false, true, false);
         if (r != null && r.typeOfHit == RayTraceResult.Type.BLOCK) { b = r.hitVec; } else { r = null; }
+        RayTraceResult s = Ships.trace(world, a, b);
+        if (s != null) { r = s; b = s.hitVec; }
         if (!world.isRemote) {
             Entity best = null;
             double low = 1e9;
@@ -163,9 +179,11 @@ public final class EntityHook extends Entity implements IEntityAdditionalSpawnDa
             block = r.getBlockPos();
             motionX = motionY = motionZ = 0;
             rope.start(b, Hooks.grip(o));
+            Vec3d in = b;
+            if (r == s) { hull = Ships.of(world, block); in = spot = Ships.local(hull, b); }
             if (world.isRemote) { local = BLOCK; return; }
             dataManager.set(FACE, (byte) r.sideHit.getIndex());
-            dataManager.set(PART, new net.minecraft.util.math.Rotations((float) (b.x - block.getX()), (float) (b.y - block.getY()), (float) (b.z - block.getZ())));
+            dataManager.set(PART, new net.minecraft.util.math.Rotations((float) (in.x - block.getX()), (float) (in.y - block.getY()), (float) (in.z - block.getZ())));
             dataManager.set(ANCHOR, block);
             state(BLOCK);
             IBlockState at = world.getBlockState(block);

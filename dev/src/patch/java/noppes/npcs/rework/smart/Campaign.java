@@ -33,11 +33,13 @@ final class Campaign extends Raid implements Mind.Patient {
         if (p == null || team.general() == null) { return R.RUN; }
         Unit u = w.unit(m);
         boolean field = p == War.Phase.DEPLOY || p == War.Phase.ATTACK, leads = u == Unit.GENERAL || u == Unit.GUARD;
-        m.saddle.foot = field && u != Unit.CAVALRY && !leads;
+        boolean sea = p == War.Phase.EMBARK || p == War.Phase.SAIL || p == War.Phase.LAND;
+        m.saddle.foot = field && u != Unit.CAVALRY && !leads || sea;
         m.saddle.stay = p == War.Phase.MARCH || p == War.Phase.DEPLOY && !m.saddle.foot || field && leads;
         m.tent = p.ordinal() >= War.Phase.MARCH.ordinal() && p != War.Phase.LOST ? w.at("Camp") : null;
         boolean out = w.out.contains(m.npc.getUniqueID());
         m.fight.quiet = u == Unit.ASSASSIN && (p == War.Phase.DEPLOY || p == War.Phase.ATTACK && m.fight.quiet && !out);
+        if (sea && (p != War.Phase.LAND || w.fleet.aboard(m.npc))) { return aboard(m, w); }
         switch (p) {
             case RECRUIT:
                 if (u == Unit.GENERAL) { return hold(m, w, u); }
@@ -55,9 +57,28 @@ final class Campaign extends Raid implements Mind.Patient {
                 if (g != null && War.flat(m.npc, g) > 24 * 24) { go(m, g, 8); return R.RUN; }
                 return begin(new Acts.Guard(g == null ? m.feet() : g));
             }
-            case LOST: return begin(new Acts.Wait(400, "poraženi"));
+            case LOST:
+                // Their ships are gone: back to where they came from, whoever swims.
+                if (w.at("Muster") != null && (m.npc.isInWater() || m.npc.world.getBlockState(m.feet().down()).getMaterial().isLiquid())) { go(m, w.at("Muster"), 6); return R.RUN; }
+                return begin(new Acts.Wait(100, "poraženi"));
             default: return hold(m, w, u);
         }
+    }
+
+    /** To the ship, and on board he waits; a general looks where they are bound for. */
+    private R aboard(Mind m, War w) {
+        waiting = true;
+        if (w.fleet.aboard(m.npc)) {
+            if (m.body.moving()) { m.body.halt(); }
+            BlockPos g = w.shoreGoal();
+            if (g != null && (w.unit(m) == Unit.GENERAL || w.unit(m) == Unit.GUARD)) { m.hands.look(g.getX() + 0.5, m.npc.posY + 1, g.getZ() + 0.5); }
+            return R.RUN;
+        }
+        BlockPos q = w.fleet.errand(m);
+        if (q == null) { return R.RUN; }
+        waiting = false;
+        if (War.flat(m.npc, q) > 9) { go(m, q, w.fleet.fetches(m) ? 4 : 2); } else { waiting = true; m.body.halt(); }
+        return R.RUN;
     }
 
     /** To his place in the line, and there he waits with his eyes on the general or on the enemy. */

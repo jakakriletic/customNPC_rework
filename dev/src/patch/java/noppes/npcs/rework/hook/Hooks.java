@@ -25,6 +25,7 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.internal.FMLProxyPacket;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
+import noppes.npcs.rework.smart.Ships;
 import noppes.npcs.entity.EntityNPCInterface;
 
 /** Who hangs on which rope, and how it carries him. A player is moved by his own client, an NPC by the server. */
@@ -44,6 +45,9 @@ public final class Hooks {
         public boolean reel, down;
         /** The ledge he pulls himself onto. */
         public Vec3d ledge;
+        /** A ledge on a ship: which, and where on her. */
+        private Object ship;
+        private Vec3d deck;
         int climbed, glide;
         private boolean air, jumped = true;
         boolean over() { return ledge == null && glide <= 0; }
@@ -136,7 +140,7 @@ public final class Hooks {
             r.glide = 30;
             if (reel && !leap && h.rope.pivot().squareDistanceTo(hand) < 2.1 * 2.1) {
                 Vec3d to = landing(e, h);
-                if (to != null) { r.ledge = to; r.climbed = 0; if (h.rope.bends.size() == 1) { letGo(e, h); } }
+                if (to != null) { r.ledge = to; r.climbed = 0; r.ship = h.rope.bends.size() == 1 ? h.hull : null; r.deck = r.ship == null ? null : Ships.local(r.ship, to); if (h.rope.bends.size() == 1) { letGo(e, h); } }
             }
         } else if (--r.glide <= 0 || !air) { r.glide = 0; }
         if (!on && r.over()) { rides(e.world).remove(e); }
@@ -146,6 +150,10 @@ public final class Hooks {
     private static Vec3d landing(EntityLivingBase e, EntityHook h) {
         World w = e.world;
         Vec3d p = h.rope.pivot(), way;
+        if (h.hull != null && h.rope.bends.size() == 1) {
+            Vec3d to = Ships.deck(w, h.hull, p.addVector(0, 0.5, 0), 2);
+            return to == null || to.y - e.posY < 0.1 || to.y - e.posY > 3.6 ? null : to;
+        }
         if (h.rope.bends.size() > 1) { way = h.rope.bends.get(h.rope.bends.size() - 2).subtract(p); }
         else { way = new Vec3d(-h.face().getFrontOffsetX(), 0, -h.face().getFrontOffsetZ()); if (way.lengthSquared() < 0.1) { way = p.subtract(e.posX, p.y, e.posZ); } }
         way = new Vec3d(way.x, 0, way.z).normalize();
@@ -172,6 +180,7 @@ public final class Hooks {
     }
 
     private static void climb(EntityLivingBase e, Ride r) {
+        if (r.ship != null) { r.ledge = Ships.world(r.ship, r.deck); }
         double x = r.ledge.x - e.posX, z = r.ledge.z - e.posZ, d = Math.sqrt(x * x + z * z), up = r.ledge.y - e.posY;
         if (++r.climbed > 30 || d < 0.3 && up < 0.05 || up < -1.2) { r.ledge = null; r.glide = 0; e.motionX *= 0.4; e.motionZ *= 0.4; return; }
         if (up > 0.02) { e.motionX = e.motionZ = 0; e.motionY = Math.min(0.46, up + 0.12); return; }

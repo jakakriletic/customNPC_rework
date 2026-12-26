@@ -302,6 +302,8 @@ IAnimals {
     public boolean rwMarching;
     /** M19: his part in a battle of armies (rework.battle), server; on the client his pose. Null = none. */
     public Object rwFighter;
+    /** M22.3: led block by block up the side of a ship or down again; his own legs and the pull of the earth rest. Server only, never saved. */
+    public boolean rwLed;
     private NBTTagCompound pendingCloneHorse;
     /** M7: per-NPC opt-in, persisted only when enabled to preserve old NBT by default. */
     private int rwNavBackend;
@@ -2279,6 +2281,7 @@ IAnimals {
         double d1 = this.posY;
         double d2 = this.posZ;
         boolean clip = this.noClip;
+        if (this.rwLed && !this.world.isRemote) { this.motionX = this.motionY = this.motionZ = 0.0; return; }
         // M21: in a fight a smart NPC moves by keys, with the numbers of a player.
         float[] keys = !this.world.isRemote && noppes.npcs.rework.smart.RoleSmart.on(this) ? ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).keys() : null;
         if (keys != null) {

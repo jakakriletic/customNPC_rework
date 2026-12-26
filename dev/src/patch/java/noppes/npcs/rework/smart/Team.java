@@ -60,6 +60,8 @@ public final class Team {
     /** M22.2: who commands them in a war, and the army that was put under him; null and "" without. */
     UUID general;
     String army = "";
+    /** M22.3: "" = the general takes ships when there is a sea between, "on" always, "off" never. */
+    String ships = "";
     final transient War war = new War(this);
     /** Whom somebody of the team has asked already. */
     final transient Set<UUID> said = new java.util.HashSet<UUID>();
@@ -145,6 +147,7 @@ public final class Team {
         if (giver != null) { c.setUniqueId("Giver", giver); }
         if (general != null) { c.setUniqueId("General", general); }
         if (!army.isEmpty()) { c.setString("Army", army); }
+        if (!ships.isEmpty()) { c.setString("Ships", ships); }
         if (base != null) { c.setLong("Base", base.toLong()); c.setInteger("BaseDim", baseDim); }
         NBTTagList l = new NBTTagList();
         for (Map.Entry<UUID, Member> e : members.entrySet()) {
@@ -177,6 +180,7 @@ public final class Team {
             o.setTag(String.valueOf(e.getKey()), ls);
         }
         c.setTag("Own", o);
+        if (!war.fleet.ships.isEmpty()) { war.fleet.save(notes); }
         c.setTag("Notes", notes);
         return c;
     }
@@ -191,6 +195,7 @@ public final class Team {
         if (c.hasUniqueId("Giver")) { t.giver = c.getUniqueId("Giver"); }
         if (c.hasUniqueId("General")) { t.general = c.getUniqueId("General"); }
         t.army = c.getString("Army");
+        t.ships = c.getString("Ships");
         if (c.hasKey("Base")) { t.base = BlockPos.fromLong(c.getLong("Base")); t.baseDim = c.getInteger("BaseDim"); }
         NBTTagList l = c.getTagList("Members", 10);
         for (int i = 0; i < l.tagCount(); i++) {

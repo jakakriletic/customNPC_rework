@@ -330,6 +330,12 @@ another side, three times at most; if he falls, his deputy leads on. `general ar
 `general now` ("zdaj") gives the signal at once, `general retreat` ("umik") calls everybody to the camp until you say "now", `general off` ends it. `/smart info <team>` shows phase and units.
 [How it works and limits](meritve/2026-12-25-M22.2-general.md).
 
+**Ships.** With MovingWorld and Davinci's Vessels a general crosses the sea. If the only way to the target means swimming more than 40 blocks he takes the ships by himself;
+`general ships on` ("z ladjami") always, `off` never, `auto` as before. He uses up to six ships with a helm within 160 blocks that are free or whose captain is an ally
+(a pirate's or an enemy's ship he does not touch). A good swimmer brings a ship lying offshore to the beach; everybody gets a place on deck, the horses too; the ships sail one beside the other,
+run up a beach near the target, all go over the side and the battle begins at once. The empty ships wait there; `general home` ("domov") brings the survivors and the horses back.
+Without a ship he says so and looks again every minute. [How it works and limits](meritve/2026-12-26-M22.3-ladje.md).
+
 **Cavalry.** `/smart <team> cavalry [on|off]` or the button "Horse" in the editor: each gets a horse of his own with saddle and armour by his skill. Without
 the order a smart NPC who has a saddle catches and tames a wild horse himself. He whistles for it when the way is longer than 40 blocks or a fight begins, rides over
 hills and through woods and rivers, and gets off before a house or a cave. In a fight he charges past the foe's shoulder, strikes at a gallop (a critical blow, and
@@ -1120,7 +1126,7 @@ Not proven, so not claimed:
 - Smart NPCs (`RwSmart`): they need NPC Baritone; the grappling hook is a way out when the way on foot fails or the goal is well above them, not
   part of route planning, so a long search comes first; they do not trade, enchant, brew or use machines of other mods; badly armed ones still die to creepers,
   skeletons and lava and start again from a wooden pickaxe; a team of ten that starts from nothing
-  needs six to ten hours of game time for the dragon and has killed it only with `keepInventory` so far (once in one go, without any change of the mod on the way). They do not steer ships, and horses do not come aboard; a general finds a target by name only while its land is loaded (else give him the place), his ordinary men cannot fight defenders of their own faction, and assassins do not open gates yet;
+  needs six to ten hours of game time for the dragon and has killed it only with `keepInventory` so far (once in one go, without any change of the mod on the way). A general needs ready-made ships with a helm in deep enough water, he builds none, and his men do not fire the ship's guns or fight at sea; a ship that is sunk on the way leaves its men swimming back to where they gathered; a general finds a target by name only while its land is loaded (else give him the place), his ordinary men cannot fight defenders of their own faction, and assassins do not open gates yet;
   a horse swims slowly (about 2 blocks a second) and does not go into houses or caves, there the rider walks. [Ships and cavalry](meritve/2026-12-25-M22.1-ladja-in-konjenica.md).
   [Evidence and limits](meritve/2026-12-25-M21-pametni-NPC.md).
 
