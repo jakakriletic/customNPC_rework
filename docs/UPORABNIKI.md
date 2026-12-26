@@ -1197,7 +1197,10 @@ Not proven, so not claimed:
   [Evidence and limits](meritve/2026-12-25-M21-pametni-NPC.md).
 
 - Slaves (`RwSlaves`): a plan is made for the ground as it is at that moment; what is built or dug there later is dug away or filled again. Chests and other containers in the
-  way are left, so the plan has a gap there. They clear the natural trees on and right beside a lot. A slave who finds no way for a while is lifted to his work.
+  way are left, so the plan has a gap there. They clear the natural trees on and right beside a lot. A plan has to be reachable from the open air: they do not tunnel to a drawing inside solid rock.
+  A slave who finds no way for a while (mostly in an attic he has just closed) is lifted to his work.
+  Keep the chests near the site: with long walks they are several times slower. Creepers can damage their work; the repair button (or `/slave build` again) mends it.
+  A kept town is built the same on similar ground; where the ground differs it is laid out anew from the same wish. When something cannot be placed, the message at the end says how many blocks.
   Tile entities of a `.schematic` (contents of chests, texts of signs) are not taken over. [Evidence](meritve/2026-12-26-M26-suznji.md).
 
 The full list of behaviour changes is in the [changelog](CHANGELOG.md) and in

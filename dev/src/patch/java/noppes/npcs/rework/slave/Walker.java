@@ -64,9 +64,9 @@ final class Walker {
     /** Asked for every tick; the same key goes on with the same way. */
     Go to(String want, Path.Goal g, boolean mayScaffold) {
         if (!want.equals(key)) {
-            key = want; goal = g; scaffolds = mayScaffold; tries = 0; go = Go.MOVING;
+            key = want; goal = g; scaffolds = mayScaffold; tries = parts = 0; go = Go.MOVING;
             begin();
-        } else if (go == Go.FAILED && npc.ticksExisted - failedAt > 60) { tries = 0; go = Go.MOVING; begin(); }
+        } else if (go == Go.FAILED && npc.ticksExisted - failedAt > 60) { tries = parts = 0; go = Go.MOVING; begin(); }
         if (go == Go.MOVING) { step(); }
         return go;
     }
@@ -116,7 +116,7 @@ final class Walker {
         }
         double left = pace();
         for (int guard = 0; guard < 4 && left > 1.0E-3; guard++) {
-            if (at >= way.size() && part) { begin(); return; }
+            if (at >= way.size() && part) { if (++parts > 6) { go = Go.FAILED; failedAt = npc.ticksExisted; stand(); } else { begin(); } return; }
             if (at >= way.size()) { go = Go.THERE; stand(); shut(true); return; }
             left = carry(way.get(at - 1), way.get(at), left);
             if (left < 0) { if (++tries > 8) { go = Go.FAILED; failedAt = npc.ticksExisted; } else { begin(); } return; }
@@ -131,6 +131,7 @@ final class Walker {
 
     /** Moves him towards the next cell; what is left of the step, or -1 when the way is no longer good. */
     private boolean part;
+    private int parts;
     private String why = "";
     private double bad(String s, BlockPos p) { why = s + " " + p.getX() + " " + p.getY() + " " + p.getZ() + " " + w().getBlockState(p).getBlock().getRegistryName().getResourcePath() + " over " + w().getBlockState(p.down()).getBlock().getRegistryName().getResourcePath(); return -1; }
     private double carry(Path.Node a, Path.Node b, double v) {

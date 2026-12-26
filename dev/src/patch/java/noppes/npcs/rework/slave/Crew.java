@@ -41,7 +41,7 @@ public final class Crew {
     final Set<Worker> workers = new LinkedHashSet<Worker>();
     final Map<UUID, Member> members = new LinkedHashMap<UUID, Member>();
     /** Scaffolds put up only to get somewhere, with the time they were last used. */
-    private final Map<Long, Long> trails = new HashMap<Long, Long>();
+    final Map<Long, Long> trails = new HashMap<Long, Long>();
     /** What the foreman wants to say to the owner, by its kind. */
     String trouble = "";
     /** For the log: blocks placed, trees' logs, slaves set down by hand, forbidden places. */
@@ -160,13 +160,21 @@ public final class Crew {
 
     private void done(Site s) {
         s.lot.done = true;
+        s.lot.left = s.left;
         s.plan.recount();
         s.plan.dirty = dirty = true;
         noppes.npcs.LogWriter.info("RWSLAVE done " + s.text() + " at " + s.lot.middle());
         if (s.plan.doneLots() < s.plan.lots.size()) { return; }
+        // What could not be done while the neighbours were at work gets one more turn at the end.
+        boolean more = false;
+        int left = 0;
+        for (Plan.Lot l : s.plan.lots) { if (l.left > 0 && !l.twice) { l.twice = true; l.done = false; more = true; } left += l.left; }
+        if (more) { s.plan.recount(); return; }
+        for (Plan.Lot l : s.plan.lots) { l.twice = false; }
+        Site.dam(world(), s.plan, 0, s.plan.what.length);
         s.plan.state = Plan.State.DONE;
         if (s.plan.service) { mine.built(); if (mine.told()) { Slaves.tell(owner, Slaves.t("Rudnik je urejen.", "The mine is ready.")); } }
-        else { Slaves.tell(owner, Slaves.t("Končano: ", "Finished: ") + s.plan.name + "!"); }
+        else { Slaves.tell(owner, Slaves.t("Končano: ", "Finished: ") + s.plan.name + (left == 0 ? "!" : Slaves.t(". Kock, ki jih niso mogli postaviti: ", ". Blocks they could not place: ") + left)); }
         Net.changed(this);
     }
 

@@ -93,7 +93,7 @@ final class Houses {
         for (int x = x0; x <= x1; x++) { for (int z = z0; z <= z1; z++) {
             boolean rim = x == x0 || x == x1 || z == z0 || z == z1;
             f.put(x, -1, z, rim ? s.base : floor);
-            if (rim) { f.footing(x, -2, z, 14, s.base); }
+            f.footing(x, -2, z, 14, rim ? s.base : st(Blocks.DIRT));
         } }
     }
 
@@ -269,7 +269,7 @@ final class Houses {
         living(f, s, r, 0, 0, 5, 7, 0, 2);
         f.bed(1, 0, 5, S);
         // The forge under a lean-to.
-        for (int x = 6; x <= 10; x++) { for (int z = 1; z <= 6; z++) { f.put(x, -1, z, st(Blocks.STONEBRICK)); if (x == 10 || z == 1 || z == 6) { f.footing(x, -2, z, 10, s.base); } } }
+        for (int x = 6; x <= 10; x++) { for (int z = 1; z <= 6; z++) { f.put(x, -1, z, st(Blocks.STONEBRICK)); f.footing(x, -2, z, 10, x == 10 || z == 1 || z == 6 ? s.base : st(Blocks.DIRT)); } }
         for (int z = 1; z <= 6; z += 5) { for (int y = 0; y <= 2; y++) { f.put(10, y, z, s.frame.log); } }
         for (int x = 6; x <= 11; x++) { for (int z = 0; z <= 7; z++) { if (f.empty(x, 3, z)) { f.put(x, 3, z, x == 11 || z == 0 || z == 7 ? slab(s.roofSlab, false) : s.roofFull); } } }
         for (int y = 0; y <= 2; y++) { for (int x = 7; x <= 9; x++) { f.put(x, y, 6, st(Blocks.BRICK_BLOCK)); } }
@@ -325,7 +325,7 @@ final class Houses {
         EnumDyeColor c = Style.one(r, EnumDyeColor.RED, EnumDyeColor.BLUE, EnumDyeColor.RED, EnumDyeColor.BLACK);
         for (int x = 0; x <= 8; x++) { for (int z = 0; z <= 8; z++) {
             double q = Math.sqrt((x - 4) * (x - 4) + (z - 4) * (z - 4));
-            if (q <= 4.4) { f.put(x, -1, z, st(Blocks.STONEBRICK)); if (q > 3.3) { f.footing(x, -2, z, 16, st(Blocks.COBBLESTONE)); } }
+            if (q <= 4.4) { f.put(x, -1, z, st(Blocks.STONEBRICK)); f.footing(x, -2, z, 16, st(q > 3.3 ? Blocks.COBBLESTONE : Blocks.DIRT)); }
             for (int y = 0; y <= h; y++) {
                 double out = y < 2 ? 4.4 : 3.5, in = y < 2 ? 3.2 : 2.4;
                 if (q <= out && q > in) { f.put(x, y, z, y < 2 ? st(Blocks.STONEBRICK) : Style.concrete((y - 2) / 3 % 2 == 0 ? EnumDyeColor.WHITE : c)); }
@@ -379,7 +379,7 @@ final class Houses {
             for (int x = i; x <= 8 - i; x++) { for (int z = i; z <= 8 - i; z++) {
                 boolean cut = (x == i || x == 8 - i) && (z == i || z == 8 - i), rim = x == i || x == 8 - i || z == i || z == 8 - i || (x == i + 1 || x == 7 - i) && (z == i + 1 || z == 7 - i);
                 if (cut) { continue; }
-                if (y == -1) { f.put(x, y, z, rim ? s.base : s.trim.planks); if (rim) { f.footing(x, -2, z, 14, s.base); } }
+                if (y == -1) { f.put(x, y, z, rim ? s.base : s.trim.planks); f.footing(x, -2, z, 14, rim ? s.base : st(Blocks.DIRT)); }
                 else if (rim) { f.put(x, y, z, b); }
                 else if (y == 3 || y == 7) { f.put(x, y, z, s.trim.planks); }
             } }

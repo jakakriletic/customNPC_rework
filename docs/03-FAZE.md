@@ -894,7 +894,7 @@ nadomeščajo iz vojašnice, hrane in opreme; meščani živijo po urniku; pravi
 
 ## M26 — Vloga Slave: posadka, ki zgradi mesto (zahteva lastnika 26. 12.)
 
-**STANJE_M26** Lastnik postavi okoli 20 sužnjev in nekaj skrinj, s piščalko opiše naselje, vidi bled predogled in ga potrdi; sužnji sami postavijo rudnik s kočo, kopljejo,
+**Sprejeto 26. 12.** Lastnik postavi okoli 20 sužnjev in nekaj skrinj, s piščalko opiše naselje, vidi bled predogled in ga potrdi; sužnji sami postavijo rudnik s kočo, kopljejo,
 podirajo drevesa in zgradijo celo mesto, odre za seboj pospravijo. Palica gradbenika lahko stavbo postavi samo kot predogled zanje.
 [Zgradba, preizkusi in meje](meritve/2026-12-26-M26-suznji.md).
 

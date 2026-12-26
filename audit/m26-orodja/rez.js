@@ -1,0 +1,13 @@
+// node rez.js <world folder> <x0> <x1> <z0> <z1> <y> [y ...]: slices of a saved world, one character per block:
+// . air  # full rock  = earth, grass  P planks, logs  S stairs  D door  s scaffold  w glass  ~ water  t torch  ? anything else
+const fs = require('fs'), z = require('zlib'), path = require('path'), [dir, X0, X1, Z0, Z1, ...ys] = process.argv.slice(2), [x0, x1, z0, z1] = [X0, X1, Z0, Z1].map(Number);
+function nbt(b) { let p = 0; const i32 = () => (p += 4, b.readInt32BE(p - 4)), str = () => { const n = b.readUInt16BE(p); p += 2 + n; return b.toString('utf8', p - n, p); };
+    const v = t => { switch (t) { case 1: return b[p++]; case 2: p += 2; return b.readInt16BE(p - 2); case 3: return i32(); case 4: p += 8; return 0; case 5: p += 4; return 0; case 6: p += 8; return 0; case 7: { const n = i32(); p += n; return b.subarray(p - n, p); } case 8: return str(); case 9: { const k = b[p++], n = i32(), a = []; for (let i = 0; i < n; i++) a.push(v(k)); return a; } case 10: { const o = {}; for (let k; (k = b[p++]);) { const s = str(); o[s] = v(k); } return o; } case 11: { const n = i32(); p += 4 * n; return 0; } case 12: { const n = i32(); p += 8 * n; return 0; } } throw t; };
+    p++; str(); return v(10); }
+const got = new Map();
+function chunk(cx, cz) { const k = cx + ' ' + cz; if (got.has(k)) return got.get(k); let c = null; const f = path.join(dir, 'region', 'r.' + (cx >> 5) + '.' + (cz >> 5) + '.mca');
+    if (fs.existsSync(f)) { const b = fs.readFileSync(f), o = b.readUInt32BE(((cz & 31) * 32 + (cx & 31)) * 4) >>> 8; if (o) { c = nbt(z.inflateSync(b.subarray(o * 4096 + 5, o * 4096 + 4 + b.readUInt32BE(o * 4096)))).Level; } }
+    got.set(k, c); return c; }
+function id(x, y, w) { const c = chunk(x >> 4, w >> 4); if (!c) return -1; const s = c.Sections.find(s => s.Y === y >> 4); if (!s) return 0; const i = (y & 15) << 8 | (w & 15) << 4 | x & 15; return s.Blocks[i] | (s.Add ? (s.Add[i >> 1] >> (i & 1 ? 4 : 0) & 15) << 8 : 0); }
+const name = i => i < 0 ? ' ' : i === 0 ? '.' : [1, 4, 98, 45, 159, 24, 155, 172].includes(i) ? '#' : [2, 3, 12, 13, 208].includes(i) ? '=' : [5, 17, 162].includes(i) ? 'P' : [53, 67, 108, 109, 114, 128, 134, 135, 136, 156, 163, 164].includes(i) ? 'S' : [64, 193, 194, 195, 196, 197, 71].includes(i) ? 'D' : [20, 102, 95, 160].includes(i) ? 'w' : [8, 9].includes(i) ? '~' : i === 50 ? 't' : i > 255 ? 's' : [18, 161, 31, 37, 38, 175, 106].includes(i) ? ',' : '?';
+for (const y of ys.map(Number)) { console.log('y ' + y + '  x ' + x0 + '..' + x1); for (let w = z0; w <= z1; w++) { let s = ''; for (let x = x0; x <= x1; x++) s += name(id(x, y, w)); console.log(String(w).padStart(5) + ' ' + s); } }

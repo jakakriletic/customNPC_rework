@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**26. 12. — M26 sprejet: vloga Slave, posadka, ki zgradi mesto.** 20 sužnjev si samih postavi rudnik s kočo, nabere material in po bledem predogledu zgradi celo vas, pristanišče ali utrdbo;
+odre pospravijo. Preverjena vsaka celica: vas 0 od 13.180, pristanišče 0 od 16.642, utrdba 0 od 18.317, shranjena vas na drugem terenu 0 od 13.781 narobe. Piščalka, skrinja, oder, `/slave`, stikalo `RwSlaves` (1). Vrnjena je tudi palica gradbenika (`RwBuilderWand`), ki je prej ni bilo v gitu,
+zato je izpadla iz zadnjih namestitev; stavbo lahko pusti sužnjem. Nameščeno na oba cilja, SHA-256 `9a3faa26…`; prejšnja JAR-a sta v `.overnight/m26-namestitev-2026-12-26`.
+[Zgradba, preizkusi in meje](meritve/2026-12-26-M26-suznji.md), ponovljivo z `audit/m26-orodja`.
+
 **26. 12. — Elzina vojska, druga predelava klonov (samo podatki, JAR enak).** 14 klonov v zavihku 11 klienta in strežnika: vloge, odpornosti, LOTR ledena pika brez
 svojega modela, pripravljeni za `RwArmy` (nastavljen ni). Stari so v `.overnight/elza-kloni-2026-12-26` (`klient-11`, `streznik-11`). Nova proti stari 140 na 140: 99 : 0.
 [Vloge, preizkus, meje](meritve/2026-12-26-elza-vojska-2.md).

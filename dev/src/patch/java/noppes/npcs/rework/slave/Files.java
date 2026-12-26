@@ -75,6 +75,15 @@ final class Files {
             for (Plan.Lot l : p.lots) { l.done = false; }
             int feet = p.lots.get(0).feet;
             p.move(at.getX() - (p.x0 + p.x1 >> 1), at.getY() - feet, at.getZ() - (p.z0 + p.z1 >> 1), 0);
+            if (p.wish != null && !Terrain.fits(w, p)) {
+                Town.Wish q = Town.Wish.read(p.wish);
+                Plan t = Town.make(w, at, q, out);
+                if (t != null) {
+                    t.wish = q.write(); t.name = p.name;
+                    out.add(Slaves.t("Tla so tu drugačna, zato je naselje na novo razporejeno po njih.", "The ground is different here, so the town was laid out anew to suit it."));
+                    return t;
+                }
+            }
             Terrain.settle(w, p);
             return p;
         }

@@ -71,6 +71,13 @@ final class Mine {
     Mine(Crew crew) { this.crew = crew; }
 
     BlockPos door() { return corner; }
+    /** How far x z is from the steps round the shaft's core. */
+    double off(int x, int z) {
+        BlockPos c = local(corner, turns, 2, 0, 2);
+        int a = Math.max(0, Math.abs(x - c.getX()) - 2), b = Math.max(0, Math.abs(z - c.getZ()) - 2);
+        return Math.sqrt(a * a + b * b);
+    }
+    boolean well(BlockPos p, int r) { BlockPos c = local(corner, turns, 2, 0, 2); return Math.abs(p.getX() - c.getX()) <= 2 + r && Math.abs(p.getZ() - c.getZ()) <= 2 + r; }
     boolean told() { boolean t = !told; told = true; return t; }
     void built() { built = true; }
     boolean exists() { return corner != null; }
@@ -78,6 +85,23 @@ final class Mine {
     // ---- where
 
     static BlockPos local(BlockPos corner, int turns, int x, int y, int z) { return corner.add(new BlockPos(x, y, z).rotate(Rotation.values()[turns & 3])); }
+
+    /** Fire from a pocket of lava or a creeper may take a piece of the shaft: the crew looks every five minutes and mends it. */
+    private void mend(World w) {
+        for (Plan p : crew.plans) {
+            if (p.id != plan || p.state != Plan.State.DONE) { continue; }
+            boolean any = false;
+            for (Plan.Lot l : p.lots) {
+                for (int i = l.from; i < l.to; i++) {
+                    BlockPos q = p.pos(i);
+                    if (p.state(i).getMaterial() == Material.AIR || !w.isBlockLoaded(q)) { continue; }
+                    Material have = w.getBlockState(q).getMaterial();
+                    if (have == Material.AIR || have == Material.FIRE || have == Material.LAVA) { l.done = false; l.twice = any = true; break; }
+                }
+            }
+            if (any) { Orders.state(crew, p, Plan.State.PAUSED); Orders.state(crew, p, Plan.State.BUILD); noppes.npcs.LogWriter.info("RWSLAVE mends the mine"); }
+        }
+    }
 
     void tick() {
         World w = crew.world();
@@ -90,7 +114,7 @@ final class Mine {
             place(w, p.getX(), p.getZ(), Floor.ground(w, p.getX(), p.getZ()), turnsTo(p, home));
             return;
         }
-        if (corner != null) { if (built && spent()) { LogWriter.info("RWSLAVE the mine at " + corner + " is worked out"); shut(); } return; }
+        if (corner != null) { if (built && w.getTotalWorldTime() % 6000 == 0) { mend(w); } if (built && spent()) { LogWriter.info("RWSLAVE the mine at " + corner + " is worked out"); shut(); } return; }
         if (tries == null) {
             if (crew.time() - again < 1200 && crew.time() >= again) { return; }
             boolean asked = false;
@@ -280,14 +304,17 @@ final class Mine {
         World w = crew.world();
         Level l = t.level;
         BlockPos stand = cell(t, t.at - 1, 0, 0);
-        if (m.leg(stand)) { return false; }
-        Walker.Go g = m.walker.near(stand, 0.5, true);
+        boolean late = m.npc.ticksExisted - m.held > Worker.PATIENCE;
+        if (late) { t.fails = 3; m.held = m.npc.ticksExisted; }
+        if (!late && m.leg(stand, true, 2)) { return false; }
+        Walker.Go g = late ? Walker.Go.FAILED : m.walker.near(stand, 0.5, true);
         if (g == Walker.Go.MOVING) { return false; }
         if (g == Walker.Go.FAILED) {
-            if (++t.fails > 2) { crew.rescued++; noppes.npcs.LogWriter.info("RWSLAVE rescue mine " + m.text()); t.fails = 0; if (!m.walker.rescue(stand, 3)) { finish(t, true); return true; } }
+            if (++t.fails > 2) { crew.rescued++; noppes.npcs.LogWriter.info("RWSLAVE rescue mine " + m.text()); t.fails = 0; if (!m.walker.rescue(stand, 3)) { finish(t, true); return true; } m.deep = true; }
             m.cool(20);
             return false;
         }
+        m.held = m.npc.ticksExisted;
         m.walker.stand();
         int wide = t.drift == 0 ? 1 : 0, high = t.drift == 0 ? 2 : 1;
         // Ores beside what was dug.

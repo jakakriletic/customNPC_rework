@@ -30,7 +30,11 @@ final class Canvas {
         if (y < 1 || y > 254) { return; }
         long k = new BlockPos(x, y, z).toLong();
         Draft d = owner.get(k);
-        if (d != null && d != now) { return; }
+        if (d != null && d != now) {
+            // Room that a street has asked for gives way to a wall, or a fountain at its side would have a gap in its rim.
+            if (!d.lot.kind.equals("street") || s.getBlock() == Blocks.AIR || d.cells.get(k).getBlock() != Blocks.AIR || now.lot.kind.equals("street") || now.lot.kind.equals("decor")) { return; }
+            d.cells.remove(k);
+        }
         owner.put(k, now);
         now.cells.put(k, s);
     }
@@ -66,10 +70,10 @@ final class Canvas {
         for (Draft d : drafts) { for (Map.Entry<Long, IBlockState> e : d.cells.entrySet()) {
             BlockPos p = BlockPos.fromLong(e.getKey());
             net.minecraft.block.Block b = e.getValue().getBlock();
-            if (b == Blocks.GRASS_PATH || b == Blocks.FARMLAND) { IBlockState up = get(p.up()); if (up != null && up.getMaterial().isSolid()) { e.setValue(Blocks.DIRT.getDefaultState()); } }
+            if (b == Blocks.GRASS_PATH || b == Blocks.FARMLAND) { IBlockState up = get(p.up()); if (up == null ? w != null && Terrain.firm(w, p.up()) && w.isBlockLoaded(p) : up.getMaterial().isSolid()) { e.setValue(Blocks.DIRT.getDefaultState()); } }
             else if (b instanceof net.minecraft.block.BlockFalling) {
                 IBlockState low = get(p.down());
-                if (low == null) { low = w != null && w.isBlockLoaded(p) ? w.getBlockState(p.down()) : Blocks.STONE.getDefaultState(); }
+                if (low == null) { low = w != null && w.isBlockLoaded(p) ? Terrain.firm(w, p.down()) ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState() : Blocks.STONE.getDefaultState(); }
                 if (!low.getMaterial().blocksMovement()) { e.setValue(b == Blocks.SAND ? Blocks.SANDSTONE.getDefaultState() : Blocks.COBBLESTONE.getDefaultState()); }
             }
         } }

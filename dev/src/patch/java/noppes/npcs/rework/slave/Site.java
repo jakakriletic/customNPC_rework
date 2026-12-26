@@ -221,12 +221,14 @@ final class Site {
     int open() { return size; }
 
     /** Water or lava that runs in from outside, where the bank was dug away, gets a new bank. */
-    private void dam() {
+    static void dam(World w, Plan plan, int from, int to) {
         Set<Long> mine = null;
-        for (int i = lot.from; i < lot.to; i++) {
+        List<BlockPos> wet = new ArrayList<BlockPos>();
+        for (int i = from; i < to; i++) {
             if (plan.state(i).getBlock() != Blocks.AIR) { continue; }
             BlockPos p = plan.pos(i);
-            if (!w.getBlockState(p).getMaterial().isLiquid()) { continue; }
+            if (!w.isBlockLoaded(p) || !w.getBlockState(p).getMaterial().isLiquid()) { continue; }
+            wet.add(p);
             if (mine == null) { mine = new HashSet<Long>(); for (int k = 0; k < plan.what.length; k++) { mine.add(plan.pos(k).toLong()); } }
             for (EnumFacing f : EnumFacing.VALUES) {
                 BlockPos q = p.offset(f);
@@ -234,6 +236,8 @@ final class Site {
                 w.setBlockState(q, (w.getBlockState(q.up()).getMaterial() == Material.AIR ? Blocks.GRASS : Blocks.DIRT).getDefaultState(), 3);
             }
         }
+        // What ran in before has no spring any more; if it has, it comes back by itself.
+        for (BlockPos p : wet) { w.setBlockState(p, Blocks.AIR.getDefaultState(), 3); }
     }
 
     /** Goes on to the next phase when nothing is left of this one. True while the lot is not done. */
@@ -241,11 +245,11 @@ final class Site {
         int guard = 0;
         while (phase != Phase.DONE && todo.isEmpty() && guard++ < 8) {
             switch (phase) {
-                case CLEAR: dam(); begin(Phase.BUILD); break;
+                case CLEAR: dam(w, plan, lot.from, lot.to); begin(Phase.BUILD); break;
                 case BUILD: begin(Phase.FIT); break;
                 case FIT: begin(Phase.STRIKE); break;
                 case STRIKE:
-                    dam();
+                    dam(w, plan, lot.from, lot.to);
                     begin(Phase.CLEAR);
                     if (todo.isEmpty() && left == 0 || round++ >= 3) { phase = Phase.DONE; todo.clear(); }
                     break;

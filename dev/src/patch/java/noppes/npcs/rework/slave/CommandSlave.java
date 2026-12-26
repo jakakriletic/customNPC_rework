@@ -98,7 +98,7 @@ public final class CommandSlave extends CommandBase {
                 for (String o : out) { tell(s, o); }
                 return;
             }
-            case "check": check(s, w, plan(c, a)); return;
+            case "check": check(s, w, c, plan(c, a)); return;
             default: throw new WrongUsageException(getUsage(s));
         }
     }
@@ -148,8 +148,8 @@ public final class CommandSlave extends CommandBase {
     }
 
     /** Compares the world with a plan, cell by cell. */
-    private static void check(ICommandSender s, World w, Plan p) {
-        int bad = 0, all = 0, poles = 0;
+    private static void check(ICommandSender s, World w, Crew c, Plan p) {
+        int bad = 0, all = 0, poles = 0, ways = 0;
         for (int i = 0; i < p.what.length; i++) {
             BlockPos q = p.pos(i);
             w.getChunkFromBlockCoords(q);
@@ -158,8 +158,8 @@ public final class CommandSlave extends CommandBase {
             for (Plan.Lot l : p.lots) { rock |= i >= l.from && i < l.to && l.kind.equals("shaft"); }
             if (!Site.same(w.getBlockState(q), p.state(i)) && !(rock && w.getBlockState(q).isFullCube() && p.state(i).getBlock() == net.minecraft.init.Blocks.COBBLESTONE)) { if (bad++ < 25) { tell(s, "  " + q.getX() + " " + q.getY() + " " + q.getZ() + " wants " + p.state(i) + " has " + w.getBlockState(q) + (p.state(i).getBlock() instanceof net.minecraft.block.BlockTorch ? " on " + w.getBlockState(q.offset(p.state(i).getValue(net.minecraft.block.BlockTorch.FACING).getOpposite())) : "")); } }
         }
-        for (int x = p.x0 - 3; x <= p.x1 + 3; x++) { for (int z = p.z0 - 3; z <= p.z1 + 3; z++) { for (int y = Math.max(1, p.y0 - 3); y <= Math.min(255, p.y1 + 6); y++) { if (w.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof BlockScaffold) { poles++; } } } }
-        tell(s, "check " + p.id + " " + p.name + ": " + bad + " of " + all + " cells wrong, " + poles + " scaffolds left, " + p.doneLots() + "/" + p.lots.size() + " lots");
+        for (int x = p.x0 - 3; x <= p.x1 + 3; x++) { for (int z = p.z0 - 3; z <= p.z1 + 3; z++) { for (int y = Math.max(1, p.y0 - 3); y <= Math.min(255, p.y1 + 6); y++) { if (w.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof BlockScaffold) { if (c.trails.containsKey(new BlockPos(x, y, z).toLong())) { ways++; } else { poles++; } } } } }
+        tell(s, "check " + p.id + " " + p.name + ": " + bad + " of " + all + " cells wrong, " + poles + " scaffolds left" + (ways > 0 ? " (and " + ways + " in use, gone in 20 s)" : "") + ", " + p.doneLots() + "/" + p.lots.size() + " lots");
     }
 
     @Override public List<String> getTabCompletions(MinecraftServer server, ICommandSender s, String[] a, @Nullable BlockPos at) {

@@ -39,6 +39,18 @@ public class SlaveTest {
         for (int i = 0; i < p.at.length; i++) { assertTrue(seen.add(p.at[i])); if (p.pos(i).equals(new BlockPos(-3, 63, 10))) { assertSame(Blocks.STONE, p.state(i).getBlock()); } }
     }
 
+    @Test public void aWallTakesTheRoomOfAStreetButNotItsStones() {
+        Canvas c = new Canvas();
+        BlockPos room = new BlockPos(0, 65, 0), stone = new BlockPos(0, 64, 0);
+        c.lot("Ulica", "street", 65); c.put(stone, Blocks.GRAVEL.getDefaultState()); c.put(room, Blocks.AIR.getDefaultState());
+        c.lot("Drevesa", "decor", 65); c.put(room, Blocks.LEAVES.getDefaultState());
+        assertSame(Blocks.AIR, c.get(room).getBlock());
+        c.lot("Fontana", "fountain", 65); c.put(room, Blocks.STONE.getDefaultState()); c.put(stone, Blocks.STONE.getDefaultState());
+        assertSame(Blocks.STONE, c.get(room).getBlock());
+        assertSame(Blocks.GRAVEL, c.get(stone).getBlock());
+        assertEquals(2, c.plan("Test").at.length);
+    }
+
     @Test public void aPlanComesBackFromItsFile() {
         Plan p = hut();
         p.id = 7; p.state = Plan.State.BUILD; p.lots.get(1).done = true; p.wish = new Town.Wish().write();

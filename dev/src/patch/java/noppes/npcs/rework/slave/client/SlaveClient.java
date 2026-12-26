@@ -205,7 +205,7 @@ public final class SlaveClient {
     @SubscribeEvent public void hud(RenderGameOverlayEvent.Post e) {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.getType() != RenderGameOverlayEvent.ElementType.ALL || mc.currentScreen != null || mc.gameSettings.showDebugInfo || !WhistleItem.held(mc.player) || !state.hasKey("Do")) { return; }
-        int y = 8;
+        int y = e.getResolution().getScaledHeight() * 35 / 100; // below the minimaps, which sit in the corner
         String who = state.getTagList("Slaves", 10).tagCount() + Slaves.t(" sužnjev · ", " slaves · ") + state.getInteger("Chests") + Slaves.t(" skrinj", " chests");
         mc.fontRenderer.drawStringWithShadow(who, 8, y, 0xffdb91);
         for (NBTBase b : state.getTagList("Plans", 10)) {

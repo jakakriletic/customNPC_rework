@@ -135,19 +135,21 @@ public final class BuilderClient {
         if (event.getType()!=RenderGameOverlayEvent.ElementType.ALL) { return; }
         Minecraft mc = Minecraft.getMinecraft();
         if (!active(mc)) { return; }
+        // Below the minimaps, which sit in the corner.
+        int y = event.getResolution().getScaledHeight()*35/100;
         String title = choice==null ? BuilderWand.NAME : choice.kind.name + " / " + choice.theme.name
                 + "   " + turns*90 + "°" + (smart ? "   Smart" : "") + (slaves ? "   Za sužnje" : "");
-        mc.fontRenderer.drawStringWithShadow(title,8,8,0xffdb91);
+        mc.fontRenderer.drawStringWithShadow(title,8,y,0xffdb91);
         String keys = "Desni klik · katalog";
         if (choice!=null) { keys += "    "+rotate.getDisplayName()+" · zasuk    "+place.getDisplayName()+" · postavi"; }
-        mc.fontRenderer.drawStringWithShadow(keys,8,20,0xffffff);
+        mc.fontRenderer.drawStringWithShadow(keys,8,y+12,0xffffff);
         if (choice==null) { return; }
         String hint = site==null ? "Nameri v tla" : site.error!=null && !slaves ? site.error
                 : "Y " + site.origin.getY() + (smart ? "    Temelji +" + site.fill + "    Izkop " + site.cut : "");
-        mc.fontRenderer.drawStringWithShadow(hint,8,32,site!=null && !fits() ? 0xff8880 : 0x7de2cb);
+        mc.fontRenderer.drawStringWithShadow(hint,8,y+24,site!=null && !fits() ? 0xff8880 : 0x7de2cb);
         if (site!=null) {
             mc.fontRenderer.drawStringWithShadow("Shift + desni klik · "+(pinned ? "odkleni" : "zakleni položaj"),
-                    8,44,pinned ? 0xffdb91 : 0xffffff);
+                    8,y+36,pinned ? 0xffdb91 : 0xffffff);
         }
     }
 

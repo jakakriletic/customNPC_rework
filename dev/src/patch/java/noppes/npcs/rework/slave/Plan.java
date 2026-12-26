@@ -27,6 +27,9 @@ public final class Plan {
         /** Bounds, inclusive, and the level of the feet at its door. */
         public int x0, y0, z0, x1, y1, z1, feet;
         public boolean done;
+        /** Cells that were still wrong when it was closed, and whether it has had its second turn. */
+        int left;
+        boolean twice;
         BlockPos middle() { return new BlockPos((x0 + x1) / 2, feet, (z0 + z1) / 2); }
         boolean near(int x, int z, int r) { return x >= x0 - r && x <= x1 + r && z >= z0 - r && z <= z1 + r; }
     }

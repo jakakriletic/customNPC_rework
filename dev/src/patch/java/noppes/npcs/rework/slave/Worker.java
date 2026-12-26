@@ -116,7 +116,7 @@ final class Worker {
         for (ItemStack g : goods) { if (ItemStack.areItemsEqual(g, d) && ItemStack.areItemStackTagsEqual(g, d)) { g.grow(d.getCount()); return; } }
         goods.add(d.copy());
     }
-    private void rescued() { crew.rescued++; noppes.npcs.LogWriter.info("RWSLAVE rescue " + text()); }
+    private void rescued() { deep = false; crew.rescued++; noppes.npcs.LogWriter.info("RWSLAVE rescue " + text()); }
     /** Adds the worth of what he carries. */
     void worth(int[] to) { for (ItemStack g : goods) { int[] v = Price.value(g); if (v != null) { to[v[0]] += v[1] * g.getCount(); } } }
     boolean full() { return goodsCount >= BAG; }
@@ -224,21 +224,73 @@ final class Worker {
     /** Stands on his feet, or falls onto them. */
     private void settle() { if (Floor.stands(npc.world, walker.cell()) && npc.posY - Floor.height(npc.world, walker.cell()) < 0.1) { walker.stand(); } }
 
+    // ---- through the shaft
+
     private long noLeg;
-    private boolean below(BlockPos p, BlockPos d) { return p.getY() < d.getY() - 10 && p.getY() < Floor.ground(npc.world, p.getX(), p.getZ()) - 6; }
-    /** Between the ground and the galleries the way goes by the shaft: first there, then on. True while he walks this first part. */
-    boolean leg(BlockPos to) {
-        final BlockPos d = crew.mine.door();
-        BlockPos c = walker.cell();
-        if (d == null || npc.ticksExisted < noLeg || Math.abs(c.getX() - d.getX()) <= 6 && Math.abs(c.getZ() - d.getZ()) <= 6 || below(c, d) == below(to, d)) { return false; }
-        Walker.Go g = below(to, d) ? walker.near(d, 1.9, true) : walker.to("leg", new Path.Goal() {
-            @Override public boolean at(BlockPos q) { return Math.abs(q.getX() - d.getX()) <= 5 && Math.abs(q.getZ() - d.getZ()) <= 5; }
-            @Override public double left(int x, int y, int z) { double a = Math.max(0, Math.abs(x - d.getX()) - 5), b = Math.max(0, Math.abs(z - d.getZ()) - 5); return Math.sqrt(a * a + b * b); }
-        }, true);
+    /** The part of the way through the shaft he is on; it is always walked to its end, or he would turn back at every border. */
+    private String part = "";
+    private Path.Goal partGoal;
+    private boolean partMine, led, noLegMine;
+    /** Whoever has not come to his work, or to the chest, for so long never will: nobody else may wait for him. */
+    static final int PATIENCE = 1600;
+    int held;
+    private int chestAt, chestSeen;
+
+    /** Whether he is down in the mine: he is once he has gone down the shaft, until he stands under the sky again. Rock overhead alone says nothing, there are overhangs and houses. */
+    Boolean deep;
+    private boolean under(BlockPos p) {
+        BlockPos d = crew.mine.door();
+        int ground = Floor.ground(npc.world, p.getX(), p.getZ());
+        if (p.getY() < d.getY() - 4 && crew.mine.well(p, 1)) { deep = true; }
+        else if (p.getY() >= ground - 1 || p.getY() >= d.getY() - 4 && crew.mine.well(p, 1)) { deep = false; }
+        else if (deep == null) { deep = p.getY() < d.getY() - 10 && p.getY() < ground - 6; }
+        return deep;
+    }
+    /** Between the ground and the galleries, and from one gallery to another, the way goes by the shaft, a few steps at a time. True while he walks this part.
+        mine: whether the place he wants to is one of the mine's; near: how far above or below it he may leave the shaft. */
+    boolean leg(BlockPos to, boolean mine, int near) {
+        if (crew.mine.door() == null || !mine && npc.posY > crew.mine.door().getY()) { part = ""; return false; }
+        if (npc.ticksExisted < noLeg && noLegMine == mine) { return false; }
+        if (part.isEmpty() || partMine != mine) { part = ""; if (!next(to, mine, near)) {
+            // Out of the shaft: from here on the ordinary way, and no turning back.
+            if (led) { led = false; noLeg = npc.ticksExisted + 300; noLegMine = mine; }
+            return false;
+        } }
+        Walker.Go g = walker.to(part, partGoal, true);
         if (g == Walker.Go.MOVING) { return true; }
-        // Whether he got there or not, now the way to the work itself.
-        noLeg = npc.ticksExisted + 400;
+        part = "";
+        if (g == Walker.Go.THERE) { led = true; return true; }
+        led = false;
+        noLeg = npc.ticksExisted + 300;
+        noLegMine = mine;
         return false;
+    }
+    private boolean next(BlockPos to, boolean mine, int near) {
+        final Mine m = crew.mine;
+        final BlockPos d = m.door(), c = walker.cell();
+        boolean in = m.well(c, 1), low = under(c);
+        if (!low && !mine) { return false; }
+        partMine = mine;
+        if (!in) {
+            if (!low) { part = "door"; partGoal = Walker.near(d, 1.9); return c.distanceSq(d) > 4; }
+            if (mine && Math.abs(c.getY() - to.getY()) <= Math.max(4, near)) { return false; }
+            part = "well";
+            partGoal = new Path.Goal() {
+                @Override public boolean at(BlockPos q) { return m.well(q, 0); }
+                @Override public double left(int x, int y, int z) { return m.off(x, z); }
+            };
+            return true;
+        }
+        int goal = mine ? to.getY() : d.getY(), rise = goal - c.getY();
+        if (Math.abs(rise) <= (mine ? near : 0)) { return false; }
+        final boolean up = rise > 0;
+        final int y = up ? Math.min(goal, c.getY() + 8) : Math.max(goal, c.getY() - 8);
+        part = (up ? "up" : "down") + y;
+        partGoal = new Path.Goal() {
+            @Override public boolean at(BlockPos q) { return m.well(q, 0) && (up ? q.getY() >= y : q.getY() <= y); }
+            @Override public double left(int x, int h, int z) { return m.off(x, z) + Math.max(0, up ? y - h : h - y); }
+        };
+        return true;
     }
 
     /** To the nearest chest: rubble in, material out. True when he has been there or there is none. */
@@ -246,8 +298,13 @@ final class Worker {
         BlockPos c = crew.store.nearest(walker.cell());
         if (c == null) { goods.clear(); goodsCount = 0; return true; }
         doing = Slaves.t("nese v skrinjo", "carries to the chest");
-        if (leg(c)) { return false; }
-        Walker.Go g = walker.near(c, 2.3, true);
+        int now = npc.ticksExisted;
+        if (now - chestSeen > 20) { chestAt = now; }
+        chestSeen = now;
+        boolean late = now - chestAt > PATIENCE;
+        if (late) { chestAt = now; noChest = 3; } else { held = now; }
+        if (!late && leg(c, false, 0)) { return false; }
+        Walker.Go g = late ? Walker.Go.FAILED : walker.near(c, 2.3, true);
         if (g == Walker.Go.MOVING) { return false; }
         if (g == Walker.Go.FAILED) {
             if (++noChest < 3) { cool(20); return false; }
@@ -275,6 +332,7 @@ final class Worker {
         if (site == null || site.phase == Site.Phase.DONE) { if (op != null) { op = null; } site = crew.site(this); if (site == null) { idle(); return; } }
         if (op == null) {
             op = site.take(this);
+            held = npc.ticksExisted;
             if (op == null) {
                 doing = site.lot.name;
                 if (++waits % 4 == 0) { site = null; }
@@ -292,13 +350,15 @@ final class Worker {
         }
         doing = site.lot.name;
         if (!site.reaches(op, walker.cell(), npc.posY) || walker.moving()) {
-            if (leg(op.p)) { op.until = npc.world.getTotalWorldTime() + 200; return; }
+            boolean late = npc.ticksExisted - held > PATIENCE;
+            if (late) { failures = 6; }
+            if (!late && leg(op.p, site.lot.kind.equals("shaft"), 9)) { op.until = npc.world.getTotalWorldTime() + 200; return; }
             // While he can reach something else from here, he need not walk to the end of the way.
-            Walker.Go g = walker.to("op" + op.p.toLong() + op.what + op.fails, site.goal(op), true);
+            Walker.Go g = late ? Walker.Go.FAILED : walker.to("op" + op.p.toLong() + op.what + op.fails, site.goal(op), true);
             if (g == Walker.Go.MOVING) { op.until = npc.world.getTotalWorldTime() + 200; if (site.reaches(op, walker.cell(), npc.posY) && Math.abs(npc.posY - Floor.height(npc.world, walker.cell())) < 0.05) { walker.halt(); } return; }
             if (g == Walker.Go.FAILED) {
                 site.failed(op);
-                if (++failures >= 6) { failures = 0; rescued(); BlockPos p = op.p; walker.rescue(new BlockPos(p.getX(), Math.min(p.getY(), site.lot.feet), p.getZ()), 6); }
+                if (++failures >= 6) { failures = 0; rescued(); BlockPos p = op.p; boolean open = Math.abs(Floor.ground(npc.world, p.getX(), p.getZ()) - p.getY()) <= 3; walker.rescue(new BlockPos(p.getX(), open ? p.getY() : Math.min(p.getY(), site.lot.feet), p.getZ()), 6); }
                 op = null;
                 cool(4);
                 return;
@@ -306,6 +366,7 @@ final class Worker {
         }
         walker.stand();
         failures = 0;
+        held = npc.ticksExisted;
         Site.What what = op.what;
         Site.Op was = op;
         if (site.work(this, op)) {
@@ -342,6 +403,7 @@ final class Worker {
         if (full()) { chest(); return; }
         if (task == null) {
             task = crew.mine.take(this);
+            held = npc.ticksExisted;
             if (task == null) { if (goodsCount > 0) { chest(); } else { idle(); } return; }
         }
         doing = Slaves.t("koplje v rudniku", "digs in the mine");
