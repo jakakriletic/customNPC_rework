@@ -35,4 +35,4 @@ Hitrost 3, frakcija 2, telo obleži, konj umre z jezdecem: kot prej. `RwArmy` v 
 
 - V klientu ni ogledano, ker je lastnik igral. Preizkusi so bili na ravnem.
 - V bitki vojsk mod nariše svojo piko z jeklenim vrhom, ne ledene teksture (meja M19).
-- Kloni na strežniku novadvantura so še stari; naročilo je bilo za klienta. Že postavljeni NPC-ji se ne spremenijo.
+- Isti kloni so od 26. 12. tudi na strežniku novadvantura (`world/customnpcs/clones/11`). Že postavljeni NPC-ji se ne spremenijo.

@@ -12,8 +12,8 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
-**26. 12. — Elzina vojska, druga predelava klonov (samo podatki, JAR enak).** 14 klonov v zavihku 11 lastnikovega klienta: vloge, odpornosti, LOTR ledena pika brez
-svojega modela, pripravljeni za `RwArmy` (nastavljen ni). Stari so v `.overnight/elza-kloni-2026-12-26/klient-11`; strežnik ima še stare. Nova proti stari 140 na 140: 99 : 0.
+**26. 12. — Elzina vojska, druga predelava klonov (samo podatki, JAR enak).** 14 klonov v zavihku 11 klienta in strežnika: vloge, odpornosti, LOTR ledena pika brez
+svojega modela, pripravljeni za `RwArmy` (nastavljen ni). Stari so v `.overnight/elza-kloni-2026-12-26` (`klient-11`, `streznik-11`). Nova proti stari 140 na 140: 99 : 0.
 [Vloge, preizkus, meje](meritve/2026-12-26-elza-vojska-2.md).
 
 **26. 12. — M22.3 sprejet: general pelje vojsko z ladjami v napad.** Vkrcanje (tudi konji), plovba ena ob drugi, izkrcanje na obalo in takoj boj; prazne ladje počakajo, `general home` pripelje preživele nazaj.
