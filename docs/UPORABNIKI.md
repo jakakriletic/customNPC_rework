@@ -23,7 +23,8 @@ script API and adds, behind settings:
 - Replace `CustomNPCs_1.12.2-(01Oct19).jar` in `mods/` with the rework jar. Do not keep both.
 - Put the **same jar on the server and on every client** where you can. Mixed pairs passed the client
   matrix with default settings: an original client on a rework server, and a rework client on an
-  original server (see §6). An original client cannot join a dedicated server with `RwArmies=1`.
+  original server (see §6). Those tests predate the builder wand. An original client cannot join
+  a dedicated server with `RwArmies=1` or `RwBuilderWand=1`.
 - **Back up the whole world folder and `config/` before the first start** (see §5).
 - On first start, missing `Rw…` keys are added to `config/CustomNpcs.cfg` with the defaults below.
   Keys already present keep their value.
@@ -726,6 +727,31 @@ The choice of attack is in each pack's `script.js`. NPCs placed before 22. 12. g
 keep their saved script, so spawn new ones for the new attacks. As with Behemoth, an older copy in
 `customnpcs/creatures` is not replaced by a new JAR.
 [Pictures and verification](meritve/2026-12-13-siegius.md).
+
+### Jaka's Builder Wand
+
+Install the same Rework version on both sides. Find the wand under Creative → Tools or use
+`/give @p customnpcs:jakas_builder_wand`. Building requires Creative and permission to use
+`/fill`. The item is enabled by default. Set `RwBuilderWand=0` on both sides to disable it.
+
+1. Hold the wand in your main hand and right-click. The catalogue contains 30 building types
+   in 12 fantasy and medieval themes. Search using Slovenian or English words in any order
+   (try `smreka stolp`, `oak cottage` or `carovniski`). **Tema** filters themes and **Vrsta**
+   filters categories. Click **+** to mark a favourite and **\*** to show favourites for this session.
+2. Select a row or use the arrow keys. Drag the miniature to inspect it. Check **Smart** for
+   uneven ground. **Predogled** or Enter starts the in-world preview. Escape leaves the old
+   selection active.
+3. Aim at the centre of the foundation within 64 blocks. **Shift + right-click** locks or
+   unlocks the position for inspection from other angles. **O** turns the building by 90°.
+   **N** places it immediately. Rebind both keys under Controls → Jaka's Builder Wand.
+   A red outline means the site is blocked. Switch items to hide the preview.
+
+With Smart off, the floor goes one block above the target. Smart uses the median terrain level
+under the footprint, limited to two blocks above or below the target. It can replace the surface,
+cut up to three layers of natural terrain and extend foundations down six blocks. Check the
+preview before building. Dirt, stone and other supported natural materials can also be player-placed.
+The server checks loaded chunks, living entities, protected blocks and the Forge placement event.
+The previews approximate block shapes with textured cubes. The wand has no undo command.
 
 ## 4. Java NPC scripts
 

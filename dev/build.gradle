@@ -286,6 +286,7 @@ task testOriginal(type: Test) {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = (sourceSets.test.output + sourceSets.test.compileClasspath) - sourceSets.main.output
     // Tests for brand-new rework classes cannot be loaded against the untouched binary.
+    exclude '**/rework/builder/**'
     exclude '**/rework/smart/**'
     exclude '**/rework/hook/**'
     exclude '**/rework/guns/**'
@@ -494,7 +495,8 @@ task buildPatchedMod(dependsOn: ['reobfJar', 'test', 'testOriginal']) {
             // M16: plus the built-in rigged models (new resource files under assets/customnpcs/rig and textures/rig).
             def replacements = patches.entries().findAll { !it.directory && (it.name.endsWith('.class')
                     || it.name.startsWith('assets/customnpcs/rig/') || it.name.startsWith('assets/rwrig/') || it.name.startsWith('assets/customnpcs/textures/rig/')
-                    || it.name.startsWith('assets/rwcommandstaff/') || it.name.startsWith('assets/rwbattle/') || it.name.startsWith('assets/rwhook/') || it.name.startsWith('assets/rwguns/')) }
+                    || it.name.startsWith('assets/rwcommandstaff/') || it.name.startsWith('assets/rwbattle/') || it.name.startsWith('assets/rwhook/')
+                    || it.name.startsWith('assets/rwguns/') || it.name.startsWith('assets/rwbuilder/')) }
             def names = replacements.collect { it.name } as Set
             // M19: a new resource folder that is not in the list above would be missing from the release without a word.
             def ours = file('src/patch/resources/assets'), root = ours.parentFile.toPath(), lost = []

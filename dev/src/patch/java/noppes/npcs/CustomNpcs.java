@@ -297,6 +297,8 @@ public class CustomNpcs {
     public static int RwArmies = 0;
     @ConfigProp(info="Enable the Command Staff for selecting NPCs, issuing formation moves and setting their orders. Match on client and server. Default 0")
     public static int RwCommandStaff = 0;
+    @ConfigProp(info="Jaka's Builder Wand in Creative Tools. Building requires /fill permission. Match client and server. Disable on dedicated servers for clients without the item. Default 1")
+    public static int RwBuilderWand = 1;
     @ConfigProp(info="Rework M21 (server): the role Smart NPC, an NPC who plays like a player (needs the mod NPC Baritone), and the command /smart. 0 = the role does nothing. Default 1")
     public static int RwSmart = 1;
     @ConfigProp(info="Rework M21 (server): at most this many smart NPCs with a task keep their land loaded when no player is near. Default 24")
@@ -527,10 +529,14 @@ public class CustomNpcs {
                 Class.forName("noppes.npcs.rework.mount.client.MountRender").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWMOUNT renderer", e); }
         }
+        noppes.npcs.rework.builder.BuilderWand.install();
         noppes.npcs.rework.smart.Smart.install();
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {
+            if (RwBuilderWand == 1) try {
+                Class.forName("noppes.npcs.rework.builder.BuilderClient").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) { LogWriter.error("Builder wand client", e); }
             try {
                 Class.forName("noppes.npcs.rework.army.ArmyStaffClient").getMethod("installModel").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWARMY staff model", e); }
