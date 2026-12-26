@@ -88,6 +88,7 @@ public final class Puppet {
         while (text.length() > 190) {
             int c = -1;
             for (int i = 60; i < 190; i++) { if (".!?".indexOf(text.charAt(i)) >= 0 && i + 1 < text.length() && text.charAt(i + 1) == ' ') { c = i + 1; } }
+            if (c < 0) { for (int i = 60; i < 190; i++) { if (",;:".indexOf(text.charAt(i)) >= 0 && i + 1 < text.length() && text.charAt(i + 1) == ' ') { c = i + 1; } } }
             if (c < 0) { c = text.lastIndexOf(' ', 190); }
             if (c < 40) { c = 190; }
             words.add(text.substring(0, c).trim());

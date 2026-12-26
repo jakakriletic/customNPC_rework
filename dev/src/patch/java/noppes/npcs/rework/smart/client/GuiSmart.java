@@ -112,7 +112,7 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
         addLabel(new GuiNpcLabel(11, t("Konj", "Horse"), f + 56, y + 6));
         addButton(new GuiNpcButton(11, f + 84, y, 44, 20, new String[] {"gui.no", "gui.yes"}, role.cavalry ? 1 : 0));
         addButton(new GuiNpcButton(8, f + 134, y, 56, 20, "§a" + t("Začni", "Start")));
-        addLabel(new GuiNpcLabel(14, t("AI značaj", "AI soul"), f + 198, y + 6));
+        addLabel(new GuiNpcLabel(14, t("AI um", "AI soul"), f + 198, y + 6));
         addTextField(new GuiNpcTextField(14, this, fontRenderer, f + 241, y + 1, 62, 18, role.soul));
         y += 27;
         int i = 0;

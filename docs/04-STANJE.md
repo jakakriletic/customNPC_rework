@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**26. 12. — M27 sprejet: značaji z umom, general na besedo.** Vloga »Služi (značaj z AI)« ali `/soul new gregor`; vsak značaj je stalna seja Claude na lastnikovi naročnini, samo z orodji igre.
+Na stavek (klepet ali tipka Y) naroči načrt, ki takoj stoji kot bled predogled, vpokliče sužnje, postavi skrinje, vodi delo do konca, zbira vojsko iz klonov, napada in postavlja straže. Stikalo `RwSoul` (1), `RwVoice` (2).
+Govor je preizkušen z nadomestki; whisper.cpp in Piper še nista nameščena (čaka dovoljenje za prenos). JAR brez M4.11.1, SHA-256 `3308cd06…`; prejšnja v `.overnight/m27-namestitev-2026-12-26`.
+[Zgradba, preizkusi in meje](meritve/2026-12-26-M27-um.md).
+
 **26. 12. — M26 sprejet: vloga Slave, posadka, ki zgradi mesto.** 20 sužnjev si samih postavi rudnik s kočo, nabere material in po bledem predogledu zgradi celo vas, pristanišče ali utrdbo;
 odre pospravijo. Preverjena vsaka celica: vas 0 od 13.180, pristanišče 0 od 16.642, utrdba 0 od 18.317, shranjena vas na drugem terenu 0 od 13.781 narobe. Piščalka, skrinja, oder, `/slave`, stikalo `RwSlaves` (1). Vrnjena je tudi palica gradbenika (`RwBuilderWand`), ki je prej ni bilo v gitu,
 zato je izpadla iz zadnjih namestitev; stavbo lahko pusti sužnjem. Nameščeno na oba cilja, SHA-256 `9a3faa26…`; prejšnja JAR-a sta v `.overnight/m26-namestitev-2026-12-26`.

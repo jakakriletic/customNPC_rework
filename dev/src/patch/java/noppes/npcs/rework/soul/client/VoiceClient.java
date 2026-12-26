@@ -43,7 +43,7 @@ public final class VoiceClient {
     private static final Map<Integer, Who> WHO = new LinkedHashMap<Integer, Who>();
     private static boolean understands;
     private static KeyBinding key;
-    private static boolean talking;
+    private static boolean talking, was;
     private static Who to;
     private static long began, waiting, noteUntil, hinted;
     private static String note = "";
@@ -126,7 +126,9 @@ public final class VoiceClient {
         if (e.phase != TickEvent.Phase.START) { Speech.tick(); return; }
         boolean down = key.isKeyDown() && mc.currentScreen == null;
         if (down && !WHO.isEmpty()) { ours(); }
-        if (down && !talking && !WHO.isEmpty() && key.isPressed()) { start(); }
+        // Of several keys on the same button the game tells only one that it was pressed; so the moment it goes down counts.
+        if (down && !was && !talking && !WHO.isEmpty()) { start(); }
+        was = down;
         while (key.isPressed()) { }
         if (talking) {
             for (byte[] a : MIC.pieces()) { ByteBuf b = Unpooled.buffer(a.length + 1); b.writeByte(Voice.PIECE); b.writeBytes(a); Voice.toServer(b); }

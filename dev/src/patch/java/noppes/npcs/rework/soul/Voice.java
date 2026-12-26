@@ -80,7 +80,7 @@ public final class Voice implements Souls.Mouth {
     public static void text(ByteBuf b, String s) { byte[] u = s.getBytes(StandardCharsets.UTF_8); b.writeShort(u.length); b.writeBytes(u); }
     public static String text(ByteBuf b) { byte[] u = new byte[Math.min(b.readUnsignedShort(), b.readableBytes())]; b.readBytes(u); return new String(u, StandardCharsets.UTF_8); }
 
-    @SubscribeEvent public void client(FMLNetworkEvent.ClientCustomPacketEvent e) { if (client != null) { client.hear(e.getPacket().payload().copy()); } }
+    @SubscribeEvent public void client(FMLNetworkEvent.ClientCustomPacketEvent e) { if (client != null) { client.hear(Unpooled.copiedBuffer(e.getPacket().payload())); } }
     @SubscribeEvent public void server(FMLNetworkEvent.ServerCustomPacketEvent e) {
         ByteBuf b = e.getPacket().payload();
         if (!(e.getHandler() instanceof NetHandlerPlayServer) || b.readableBytes() < 1 || b.readableBytes() > 20000) { return; }

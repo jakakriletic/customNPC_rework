@@ -1317,7 +1317,9 @@ IAnimals {
             if (MinecraftForge.EVENT_BUS.post((Event)event) || event.getComponent() == null) {
                 return;
             }
-            line.text = event.getComponent().getUnformattedText().replace("%%", "%");
+            String told = event.getComponent().getUnformattedText().replace("%%", "%");
+            // M27: other mods put the rank of a player before it ("<VIP Gregor> ..."); a smart NPC's own words stay as he said them.
+            line.text = this.roleInterface instanceof noppes.npcs.rework.smart.RoleSmart && told.endsWith(line.text) ? line.text : told;
         }
         List<EntityPlayer> inRange = this.world.getEntitiesWithinAABB(EntityPlayer.class, this.getEntityBoundingBox().grow(20.0, 20.0, 20.0));
         for (EntityPlayer player : inRange) {

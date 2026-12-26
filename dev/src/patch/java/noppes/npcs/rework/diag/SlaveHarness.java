@@ -48,7 +48,7 @@ public final class SlaveHarness {
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent e) throws Exception {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.phase != TickEvent.Phase.START) { return; }
-        if (mc.currentScreen instanceof GuiMainMenu && !opened) {
+        if (mc.currentScreen instanceof GuiMainMenu && !opened && !System.getProperty("rework.slaves.world", "").equals("server")) {
             opened = true;
             mc.gameSettings.pauseOnLostFocus = false;
             todo.addAll(Files.readAllLines(new File(FILE).toPath(), StandardCharsets.UTF_8));
@@ -56,6 +56,8 @@ public final class SlaveHarness {
             String old = System.getProperty("rework.slaves.world");
             if (old != null) { mc.launchIntegratedServer(old, "slaves", null); } else mc.launchIntegratedServer("slaves" + System.currentTimeMillis() / 1000, "slaves", w.enableCommands());
         }
+        // Started with --server: he joins somebody else's world and plays the script there.
+        if (!opened && mc.player != null && System.getProperty("rework.slaves.world", "").equals("server")) { opened = true; mc.gameSettings.pauseOnLostFocus = false; todo.addAll(Files.readAllLines(new File(FILE).toPath(), StandardCharsets.UTF_8)); }
         if (mc.player == null || shot != null) { return; }
         if (wait > 0 && until != null && new File(FILE + ".go").delete()) { wait = 0; until = null; }
         if (wait > 0) { wait--; return; }

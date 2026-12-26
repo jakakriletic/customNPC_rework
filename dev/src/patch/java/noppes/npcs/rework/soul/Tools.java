@@ -579,7 +579,7 @@ final class Tools {
         if (slaves >= 0 && n < slaves) { s.event((slaves - n) + " of your slaves " + (slaves - n == 1 ? "is" : "are") + " gone, dead or sent away; " + n + " are left.", work(f)); }
         slaves = n;
         // Trouble that lasts, once; it often passes while they fell the next tree.
-        String t = !work(f) ? "" : !f.trouble().isEmpty() ? f.trouble() : f.woodless() ? "the work needs much wood, but no trees grow within " + Foreman.WOODS + " blocks of where the woodcutters look; scout for woods and use fell_trees" : "";
+        String t = !work(f) ? "" : !f.trouble().isEmpty() ? f.trouble() : !f.free() && f.woodless() ? "the work needs much wood, but no trees grow within " + Foreman.WOODS + " blocks of where the woodcutters look; scout for woods and use fell_trees" : "";
         if (!t.equals(trouble)) { trouble = t; troubleSince = now; }
         if (!t.isEmpty() && now - troubleSince > 45000 && now - troubleTold > 600000) { troubleTold = now; s.event("Trouble at work that does not pass: " + t + ".", true); }
         MinecraftServer mc = Souls.mc();

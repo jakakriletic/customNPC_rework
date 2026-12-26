@@ -784,7 +784,7 @@ People of the world who really think: each one is a Claude session of its own th
 
 - **Who may do what.** Everybody can talk to him. Orders he takes only from his lord and from those his lord tells him to trust; soldiers and war only from the lord. The mod checks that, not the character.
 - **Your own characters:** a file in `customnpcs/characters`, e.g. `ana.json`, then `/soul reload`. Look at `gregor.json` there: name, title, skin, persona in plain words, model, voice.
-  Any smart NPC gets a mind too: field *AI character* in the editor of the role Smart NPC.
+  Any smart NPC gets a mind too: field *AI soul* in the editor of the role Smart NPC.
 - **Speech.** Two free programs in `customnpcs/voice` of the server, both run on that computer, no sound leaves it: `whisper-server` with a `ggml-*.bin` model (understands Slovenian) and
   `piper` with `<voice>.onnx` (speaks). `/soul voice` says what was found. Without them people type and read. The key can be changed in the controls.
   While somebody who listens is near, the key belongs to him, also when another mod uses the same one.
