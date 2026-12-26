@@ -12,6 +12,10 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**26. 12. — Elzina vojska, druga predelava klonov (samo podatki, JAR enak).** 14 klonov v zavihku 11 lastnikovega klienta: vloge, odpornosti, LOTR ledena pika brez
+svojega modela, pripravljeni za `RwArmy` (nastavljen ni). Stari so v `.overnight/elza-kloni-2026-12-26/klient-11`; strežnik ima še stare. Nova proti stari 140 na 140: 99 : 0.
+[Vloge, preizkus, meje](meritve/2026-12-26-elza-vojska-2.md).
+
 **26. 12. — M22.3 sprejet: general pelje vojsko z ladjami v napad.** Vkrcanje (tudi konji), plovba ena ob drugi, izkrcanje na obalo in takoj boj; prazne ladje počakajo, `general home` pripelje preživele nazaj.
 20 elitnih in 40 mož z dvema ladjama: 60 od 60 izkrcanih, zmaga 31 : 0, nihče čez krov, tick povprečno okoli 5 ms. Naš kavelj prime tudi plujočo ladjo. Testi 1096 v izdajnem drevesu, 0 neuspešnih.
 **Popravek M24:** puške in ladijski mod sta vsak tick znova ovijala miško, klient se je po približno 7 minutah sesul (`StackOverflowError`); zdaj se ovijeta enkrat, preverjeno v klientu z vsemi modi.
