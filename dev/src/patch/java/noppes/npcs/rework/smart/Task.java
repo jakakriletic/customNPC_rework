@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /** What a team was told to do, as one line of text: kind, then the target or thing, then a number. */
 public final class Task {
-    public enum Kind { FREE, BEAT, KILL, RAID, SETTLE, GATHER, FOLLOW, GUARD, GO, RECRUIT, FIGHT, STOP }
+    public enum Kind { FREE, BEAT, KILL, RAID, SETTLE, GATHER, FOLLOW, GUARD, GO, RECRUIT, FIGHT, STOP, SERVE }
 
     public final Kind kind;
     public final String arg;
@@ -44,6 +44,7 @@ public final class Task {
             case "fight": case "duel": case "dvoboj": case "spopad": return Kind.FIGHT;
             case "recruit": case "rekrutiraj": case "zberi": return Kind.RECRUIT;
             case "stop": case "stoj": case "nehaj": return Kind.STOP;
+            case "serve": case "služi": case "sluzi": return Kind.SERVE;
             default: return null;
         }
     }

@@ -2,6 +2,9 @@
 
 ## v2 development
 
+- M27: characters with a mind. A general who thinks with Claude: tell him by voice or chat to build a wall or a church, and he has it drawn as a preview, recruits slaves,
+  puts down chests and leads the work to the end; he calls soldiers, marches armies and mans towers. `/soul`, own characters as files (`RwSoul`, `RwVoice`).
+  [How it works, checks and limits](meritve/2026-12-26-M27-um.md).
 - M26: slaves, a new NPC role. A crew digs its own mine, fells trees and builds whole towns block by block from a pale preview that only the owner sees, with scaffolds it
   takes down again. Slave whistle, slave chest, scaffold and `/slave` (`RwSlaves`). [How it works, checks and limits](meritve/2026-12-26-M26-suznji.md).
 - Jaka's Builder Wand (`RwBuilderWand`): 360 buildings with a preview in the world, placed at once or left to the slaves.

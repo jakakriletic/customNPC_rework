@@ -66,7 +66,7 @@ final class Terrain {
         Canvas c = new Canvas();
         for (Plan.Lot l : p.lots) {
             c.lot(l.name, l.kind, l.feet);
-            for (int i = l.from; i < l.to; i++) { IBlockState s = p.state(i); if (s.getBlock() != Blocks.AIR) { c.put(p.pos(i), s); } }
+            for (int i = l.from; i < l.to; i++) { IBlockState s = p.state(i); if (p.drawn || s.getBlock() != Blocks.AIR) { c.put(p.pos(i), s); } }
         }
         // All footings come before all digging, so that nobody digs away what a neighbour stands on.
         List<Map<Long, Col>> all = new ArrayList<Map<Long, Col>>();
@@ -94,7 +94,7 @@ final class Terrain {
                 int x = (int) (e.getKey() >> 32), z = (int) (long) e.getKey();
                 Col a = e.getValue();
                 if (!a.stands || !w.isBlockLoaded(new BlockPos(x, 0, z))) { continue; }
-                int from = level(l) ? Math.min(l.feet, a.top + 1) : a.top + 1;
+                int from = !p.drawn && level(l) ? Math.min(l.feet, a.top + 1) : a.top + 1;
                 int to = Math.max(Math.max(a.high, from + 3), Math.min(Floor.ground(w, x, z), from + 8));
                 for (int y = from; y <= to; y++) { BlockPos q = new BlockPos(x, y, z); if (!w.isAirBlock(q)) { c.fill(q, Blocks.AIR.getDefaultState()); } }
             }
@@ -130,7 +130,7 @@ final class Terrain {
             Col a = e.getValue();
             a.top = a.low;
             while (own.contains(new BlockPos(x, a.top + 1, z).toLong())) { a.top++; }
-            if (level(l)) { a.stands = a.low <= l.feet; continue; }
+            if (!p.drawn && level(l)) { a.stands = a.low <= l.feet; continue; }
             // Whatever hangs high over its neighbours is a crown, a lamp or a walk on a wall.
             int low = a.low;
             for (int i = -2; i <= 2; i++) { for (int k = -2; k <= 2; k++) { Col b = cols.get(Site.col(x + i, z + k)); if (b != null) { low = Math.min(low, b.low); } } }

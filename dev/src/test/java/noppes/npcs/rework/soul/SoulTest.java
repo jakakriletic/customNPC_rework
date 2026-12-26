@@ -1,0 +1,133 @@
+package noppes.npcs.rework.soul;
+
+import static org.junit.Assert.*;
+
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Bootstrap;
+import net.minecraft.util.math.BlockPos;
+import noppes.npcs.rework.slave.Foreman;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+public class SoulTest {
+    @BeforeClass public static void start() { Bootstrap.register(); }
+
+    private static Board draw(String s) { Board b = new Board(new Land(40), false); String w = Script.run(b, s, 5); assertNull(w, w); return b; }
+    private static String wrong(String s) { String w = Script.run(new Board(new Land(40), false), s, 1); assertNotNull("allowed: " + s, w); return w; }
+
+    // ---- speech
+
+    @Test public void speechComesBackFromAQuarterOfItsSize() {
+        short[] s = new short[16000];
+        for (int i = 0; i < s.length; i++) { s[i] = (short) (9000 * Math.sin(i * 0.11) * Math.sin(i * 0.0007) + 2500 * Math.sin(i * 0.45)); }
+        double noise = 0, sound = 0;
+        for (int from = 0; from < s.length; from += 3201) {
+            int to = Math.min(s.length, from + 3201);
+            byte[] b = Adpcm.pack(s, from, to);
+            assertTrue(b.length <= (to - from) / 2 + 6);
+            short[] q = Adpcm.open(b);
+            assertEquals(to - from, q.length);
+            for (int i = 0; i < q.length; i++) { double d = q[i] - s[from + i]; noise += d * d; sound += (double) s[from + i] * s[from + i]; }
+        }
+        assertTrue("signal to noise " + 10 * Math.log10(sound / noise), 10 * Math.log10(sound / noise) > 22);
+    }
+    @Test public void brokenPiecesOfSpeechDoNoHarm() {
+        assertEquals(0, Adpcm.open(new byte[0]).length);
+        assertEquals(0, Adpcm.open(new byte[] {1, 2, 3}).length);
+        // It claims 65535 samples and brings four.
+        assertEquals(4, Adpcm.open(new byte[] {0, 0, (byte) 255, (byte) 255, (byte) 255, 7, 7}).length);
+    }
+    @Test public void aWavComesBackFromItsBytes() throws IOException {
+        short[] s = {1, -2, 300, -32768, 32767};
+        int[] rate = {0};
+        assertArrayEquals(s, Voice.unwav(Voice.wav(s, 22050), rate));
+        assertEquals(22050, rate[0]);
+        assertEquals(16000, Voice.rate(new short[44100], 44100, 16000).length);
+        try { Voice.unwav(new byte[60], rate); fail(); } catch (IOException right) { /* no wav */ }
+    }
+
+    // ---- the drawing board
+
+    @Test public void aDrawingBecomesPartsOfAPlan() {
+        Board b = draw("lot('Stolp', 'house'); walls(-3, 0, -3, 3, 5, 3, 'cobblestone'); fill(-3, 6, -3, 3, 6, 3, 'planks'); lot('Pot', 'street'); fill(-3, -1, 5, 3, -1, 6, 'gravel');");
+        int stone = 0, gravel = 0;
+        java.util.List<Foreman.Part> l = b.parts();
+        assertEquals(2, l.size());
+        for (Foreman.Part p : l) { for (Map.Entry<BlockPos, IBlockState> e : p.cells) { if (e.getValue().getBlock() == Blocks.COBBLESTONE) { stone++; assertTrue(e.getKey().getY() >= 64 && e.getKey().getY() <= 69); } if (e.getValue().getBlock() == Blocks.GRAVEL) { gravel++; assertEquals(63, e.getKey().getY()); } } }
+        assertEquals(24 * 6, stone);
+        assertEquals(14, gravel);
+    }
+    @Test public void aScriptHasOnlyTheBoard() {
+        for (String s : new String[] {
+                "Java.type('java.io.File')", "new java.io.File('x')", "Packages.java.lang.System.exit(1)", "load('http://127.0.0.1/')", "quit()", "exit(1)", "new JavaImporter()",
+                "set.getClass()", "(function () { return this; }).constructor('return Java')().type('java.lang.Runtime').getRuntime()", "readFully('a')", "$EXEC('dir')", "__op.op('set', 1, 1, 1, 'stone')", "importClass(java.lang.System)"}) { wrong(s); }
+    }
+    @Test public void anEndlessScriptIsStopped() { long t = System.nanoTime(); wrong("while (true) { }"); wrong("while (true) { set(0, 0, 0, 'stone'); }"); assertTrue(System.nanoTime() - t < 9000000000L); }
+    @Test public void everyWordTheArchitectIsToldExists() throws IOException {
+        String t = Souls.text("architect.md");
+        java.util.Set<String> l = new java.util.TreeSet<String>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<![\\w.])([a-z][A-Za-z]+)\\((?=[a-z\\[{'])").matcher(t);
+        while (m.find()) { l.add(m.group(1)); }
+        l.removeAll(java.util.Arrays.asList("function"));
+        assertTrue(l.toString(), l.contains("doorway") && l.contains("watchtower") && l.contains("gate") && l.size() > 30);
+        StringBuilder s = new StringBuilder();
+        for (String w : l) { s.append("if (typeof ").append(w).append(" !== 'function') { print('MISSING ").append(w).append("'); }\n"); }
+        Board b = draw(s.toString());
+        assertFalse(b.said.toString(), b.said.toString().contains("MISSING"));
+    }
+    @Test public void newerNamesOfBlocksAreUnderstood() { draw("slab(0, 0, 0, 'oak', true); set(1, 0, 0, 'spruce_slab[type=top]'); set(2, 0, 0, 'stone_brick_stairs[facing=north,half=top]'); set(3, 0, 0, 'white_wool'); doorway(4, 0, 4, 'south', 'oak');"); }
+    @Test public void aWrongBlockIsNamed() { assertTrue(wrong("set(0, 0, 0, 'unobtainium')").contains("unobtainium")); }
+
+    // ---- the tools
+
+    private static int post(String config, String auth, String body, StringBuilder out) throws IOException {
+        String url = new JsonParser().parse(config).getAsJsonObject().getAsJsonObject("mcpServers").getAsJsonObject("world").get("url").getAsString();
+        assertTrue(url.startsWith("http://127.0.0.1:"));
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setRequestMethod("POST"); c.setDoOutput(true);
+        if (auth != null) { c.setRequestProperty("Authorization", "Bearer " + auth); }
+        c.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+        int code = c.getResponseCode();
+        if (code == 200) { java.util.Scanner s = new java.util.Scanner(c.getInputStream(), "UTF-8").useDelimiter("\\A"); out.append(s.hasNext() ? s.next() : ""); }
+        return code;
+    }
+    @Test public void onlyWhoHasTheSecretGetsTheTools() throws IOException {
+        String key = Mcp.open(new Mcp.Kit() {
+            @Override public JsonArray tools() { return Tools.LIST; }
+            @Override public JsonArray call(String tool, JsonObject a) { if (tool.equals("no")) { throw new Mcp.Refused("not that"); } return Mcp.text(tool + " " + a.get("x").getAsInt()); }
+        });
+        try {
+            String conf = Mcp.config(key), call = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"NAME\",\"arguments\":{\"x\":5}}}";
+            StringBuilder b = new StringBuilder();
+            assertEquals(401, post(conf, null, call, b));
+            assertEquals(401, post(conf, "0123", call, b));
+            assertEquals(200, post(conf, key, call.replace("NAME", "yes"), b));
+            assertTrue(b.toString(), b.toString().contains("yes 5"));
+            b.setLength(0);
+            assertEquals(200, post(conf, key, call.replace("NAME", "no"), b));
+            assertTrue(b.toString(), b.toString().contains("not that") && b.toString().contains("\"isError\":true"));
+            Mcp.close(key);
+            assertEquals(401, post(conf, key, call, b));
+        } finally { Mcp.stop(); }
+    }
+    @Test public void everyToolHasAnHonestDescription() {
+        java.util.Set<String> seen = new java.util.HashSet<String>();
+        for (com.google.gson.JsonElement e : Tools.LIST) {
+            JsonObject t = e.getAsJsonObject();
+            assertTrue(seen.add(t.get("name").getAsString()));
+            assertTrue(t.get("description").getAsString().length() > 20);
+            assertEquals("object", t.getAsJsonObject("inputSchema").get("type").getAsString());
+        }
+        assertTrue(seen.containsAll(java.util.Arrays.asList("design", "plan", "recruit_slaves", "assign_slaves", "place_chests", "raise_army", "army_order", "garrison")));
+    }
+}

@@ -1,0 +1,333 @@
+package noppes.npcs.rework.soul;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextFormatting;
+import noppes.npcs.CustomNpcs;
+import noppes.npcs.LogWriter;
+import noppes.npcs.rework.slave.Foreman;
+import noppes.npcs.rework.slave.Plan;
+import noppes.npcs.rework.smart.Puppet;
+
+/** One mind: what he hears and what happens to him goes in, what he says and does comes out. Everything here belongs to the server thread. */
+final class Soul implements Mcp.Kit, Session.Ear {
+    /** How much somebody's word counts. */
+    static final int STRANGER = 0, TRUSTED = 1, LORD = 2;
+    private static final class Word { int power; String text; UUID by; }
+
+    final UUID id;
+    final Character who;
+    Puppet p;
+    private Session s;
+    private final ArrayDeque<Word> inbox = new ArrayDeque<Word>();
+    /** The power behind what he does now. */
+    volatile int power;
+    /** Whoever he talks with; what he says reaches them wherever they are. */
+    UUID speaker;
+    private String session = "";
+    final List<String> memory = new ArrayList<String>();
+    final Map<UUID, String> trusted = new HashMap<UUID, String>();
+    final List<long[]> alarms = new ArrayList<long[]>();
+    final List<String> alarmTexts = new ArrayList<String>();
+    private final Tools tools = new Tools(this);
+    private int seen, starting, failures;
+    private long pause, lastWord = System.currentTimeMillis(), hurtAt, moodAt;
+    private boolean spoke, dirty, told, thinking;
+    final ArrayDeque<String> log = new ArrayDeque<String>();
+
+    Soul(UUID id, Character who, Puppet p) { this.id = id; this.who = who; this.p = p; load(); }
+
+    // ---- his papers
+
+    private File file() { return new File(CustomNpcs.getWorldSaveDirectory("souls"), id + ".json"); }
+    private void load() {
+        File f = file();
+        if (!f.exists()) { return; }
+        try {
+            JsonObject o = new JsonParser().parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
+            // Another character in the same body starts anew.
+            if (!Mcp.str(o, "character", "").equals(who.id)) { return; }
+            session = Mcp.str(o, "session", "");
+            for (JsonElement e : o.getAsJsonArray("memory")) { memory.add(e.getAsString()); }
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("trusted").entrySet()) { trusted.put(UUID.fromString(e.getKey()), e.getValue().getAsString()); }
+            if (o.has("alarms")) { for (JsonElement e : o.getAsJsonArray("alarms")) { JsonObject a = e.getAsJsonObject(); alarms.add(new long[] {a.get("at").getAsLong()}); alarmTexts.add(a.get("text").getAsString()); } }
+        } catch (IOException | RuntimeException bad) { LogWriter.error("RWSOUL memory of " + who.id, bad); }
+    }
+    void save() {
+        if (!dirty) { return; }
+        dirty = false;
+        JsonObject o = new JsonObject(), t = new JsonObject();
+        JsonArray m = new JsonArray(), a = new JsonArray();
+        o.addProperty("character", who.id);
+        o.addProperty("session", session);
+        for (String x : memory) { m.add(x); }
+        for (Map.Entry<UUID, String> e : trusted.entrySet()) { t.addProperty(e.getKey().toString(), e.getValue()); }
+        for (int i = 0; i < alarms.size(); i++) { JsonObject q = new JsonObject(); q.addProperty("at", alarms.get(i)[0]); q.addProperty("text", alarmTexts.get(i)); a.add(q); }
+        o.add("memory", m); o.add("trusted", t); o.add("alarms", a);
+        try {
+            File f = file(), n = new File(f.getPath() + ".new");
+            Files.write(n.toPath(), new GsonBuilder().setPrettyPrinting().create().toJson(o).getBytes(StandardCharsets.UTF_8));
+            Files.move(n.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException bad) { LogWriter.error("RWSOUL memory of " + who.id, bad); }
+    }
+    void changed() { dirty = true; }
+
+    // ---- who may what
+
+    int rank(EntityPlayerMP q) {
+        if (q.getUniqueID().equals(p.lord()) || q.canUseCommand(2, "smart")) { return LORD; }
+        return trusted.containsKey(q.getUniqueID()) ? TRUSTED : STRANGER;
+    }
+    EntityPlayerMP lord() { return p.lord() == null ? null : Souls.mc().getPlayerList().getPlayerByUUID(p.lord()); }
+    /** The slaves he leads are those of his lord; without one he has his own. */
+    Foreman foreman() {
+        UUID o = p.lord() == null ? id : p.lord();
+        EntityPlayerMP l = lord();
+        return Foreman.of(o, l == null ? p.lord() == null ? p.name() : "" : l.getName());
+    }
+    UUID owner() { return p.lord() == null ? id : p.lord(); }
+
+    // ---- what reaches him
+
+    static String safe(String t) { return t.replaceAll("[\\p{Cntrl}\u00a7]", " ").replace('<', '(').replace('>', ')').trim(); }
+
+    /** False when he cannot think: then he goes by the plain words. */
+    boolean hear(Puppet p, EntityPlayerMP from, String text, boolean voice) {
+        this.p = p;
+        if (System.currentTimeMillis() < pause) { return false; }
+        if (p.lord() == null && from.canUseCommand(2, "smart")) { p.lord(from.getUniqueID()); }
+        Word w = new Word();
+        w.power = rank(from);
+        w.by = from.getUniqueID();
+        if (w.power == STRANGER && inbox.size() > 6) { return true; }
+        text = safe(text);
+        if (text.length() > 1500) { text = text.substring(0, 1500); }
+        w.text = "<said by=\"" + from.getName() + "\" rank=\"" + (from.getUniqueID().equals(p.lord()) ? "your lord" : w.power == LORD ? "operator" : w.power == TRUSTED ? "trusted" : "stranger") + "\" distance=\"" + (from.world == p.npc().world ? (int) from.getDistance(p.npc()) + "" : "another world") + "\"" + (voice ? " heard=\"by voice, words may be misheard\"" : "") + ">" + text + "</said>";
+        inbox.add(w);
+        note(from.getName() + ": " + text);
+        lastWord = System.currentTimeMillis();
+        if (from.world == p.npc().world) { p.attend(from, 30 * 20); }
+        flush();
+        return true;
+    }
+    /** The console speaks as his lord does; for tests. */
+    void console(String text, boolean stranger) {
+        Word w = new Word();
+        w.power = stranger ? STRANGER : LORD;
+        w.text = (stranger ? "<said by=\"Neznanec\" rank=\"stranger\" distance=\"3\">" : "<said by=\"your lord\" rank=\"your lord\" distance=\"3\">") + safe(text) + "</said>";
+        inbox.add(w);
+        note("console: " + text);
+        flush();
+    }
+    /** Somebody starts to speak to him: he turns and opens his mind already. */
+    void listen(Puppet p, EntityPlayerMP from) { this.p = p; p.attend(from, 15 * 20); if (s == null && starting == 0 && System.currentTimeMillis() > pause) { open("", 0); } }
+
+    /** Something he should know. Not urgent: it only comes along with the next thing that wakes him. */
+    void event(String text, boolean wake) {
+        Word w = new Word();
+        w.power = wake ? LORD : -1;
+        w.text = "<event>" + text.replace("</", "< /") + "</event>";
+        inbox.add(w);
+        while (inbox.size() > 40) { inbox.poll(); }
+        note("* " + text);
+        if (wake) { flush(); }
+    }
+    void hurt(Puppet p, Entity by, String how) {
+        long now = System.currentTimeMillis();
+        if (now - hurtAt < 90000 || by == null) { return; }
+        hurtAt = now;
+        event("You are being attacked by " + safe(by.getName()) + ". You defend yourself by yourself; your health is " + p.health() + " %.", true);
+    }
+    private void note(String t) { log.add(t); while (log.size() > 60) { log.poll(); } LogWriter.info("RWSOUL " + who.id + " <- " + t); }
+
+    /** Sends what waits, words of equal weight together. */
+    private void flush() {
+        if (inbox.isEmpty() || busy() || starting > 0) { return; }
+        Word first = null;
+        for (Word w : inbox) { if (w.power >= 0) { first = w; break; } }
+        if (first == null) { return; }
+        if (!Souls.spend()) { pause = System.currentTimeMillis() + 60000; tell(TextFormatting.GRAY + p.name() + (sl() ? ": preveč misli za to uro, razumem le preproste ukaze" : ": too many thoughts for this hour, plain orders only")); inbox.clear(); return; }
+        int k = first.power;
+        StringBuilder b = new StringBuilder(now());
+        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == k || w.power < 0) { b.append('\n').append(w.text); if (w.by != null) { speaker = w.by; } i.remove(); } }
+        power = k;
+        spoke = false;
+        send(b.toString());
+    }
+    /** More from the same people while he is at it comes with the answer of the next tool. */
+    String meanwhile() {
+        StringBuilder b = new StringBuilder();
+        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == power || w.power < 0) { b.append('\n').append(w.text); if (w.by != null) { speaker = w.by; } i.remove(); } }
+        return b.length() == 0 ? "" : "\n\nMEANWHILE:" + b;
+    }
+
+    private String now() {
+        BlockPos a = new BlockPos(p.npc());
+        long t = p.npc().world.getWorldTime();
+        EntityPlayerMP l = lord();
+        return "<now>day " + (t / 24000 + 1) + ", " + String.format("%02d:%02d", (t / 1000 + 6) % 24, t % 1000 * 60 / 1000) + "; you are at x " + a.getX() + " y " + a.getY() + " z " + a.getZ() + (p.npc().dimension == 0 ? "" : " in dimension " + p.npc().dimension) + ", " + p.how() + ", health " + p.health() + " %"
+                + (l == null ? p.lord() == null ? "; you have no lord" : "; your lord is not in the world" : "; your lord " + l.getName() + " is " + (l.world == p.npc().world ? "at x " + (int) l.posX + " z " + (int) l.posZ : "in another dimension")) + tools.brief() + "</now>";
+    }
+
+    private void send(String text) {
+        lastWord = System.currentTimeMillis();
+        if (s != null && !s.dead) { thinking = true; if (s.tell(text)) { return; } s = null; }
+        open(text, power);
+    }
+
+    private void open(final String first, int power) {
+        Souls.room();
+        starting++;
+        final String system;
+        try { system = system(); } catch (IOException bad) { starting--; LogWriter.error("RWSOUL", bad); return; }
+        final Soul me = this;
+        final String resume = session, model = who.model.isEmpty() ? CustomNpcs.RwSoulModel : who.model;
+        thinking = !first.isEmpty();
+        Thread t = new Thread("RwSoul start") {
+            @Override public void run() {
+                Session q = null;
+                String bad = "";
+                try { q = new Session(who.id, model, who.effort, system, resume, me, me); } catch (IOException e) { bad = e.getMessage(); }
+                final Session z = q;
+                final String why = bad;
+                Souls.later(new Runnable() { @Override public void run() {
+                    starting--;
+                    if (z == null) { failed("the program does not start: " + why); return; }
+                    if (Souls.mc() == null) { z.close(); return; }
+                    s = z;
+                    lastText = first;
+                    if (!first.isEmpty()) { z.tell(first); } else { flush(); }
+                } });
+            }
+        };
+        t.setDaemon(true);
+        t.start();
+    }
+    private String lastText = "";
+
+    private String system() throws IOException {
+        StringBuilder m = new StringBuilder();
+        for (String x : memory) { m.append("- ").append(x).append('\n'); }
+        return Souls.text("soul.md").replace("{name}", p.name()).replace("{title}", who.title).replace("{persona}", who.persona).replace("{language}", sl() ? "Slovenian (natural, spoken, with č š ž)" : "English").replace("{memory}", m.length() == 0 ? "(nothing yet)" : m.toString());
+    }
+    static boolean sl() { return !"en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage); }
+
+    // ---- what comes from him; these run on the thread of the session
+
+    @Override public void said(final String text) {
+        Souls.later(new Runnable() { @Override public void run() {
+            // Stage directions and signs of a letter are not spoken.
+            String t = text.replaceAll("\\*[^*\\n]{1,80}\\*", " ").replaceAll("[*_#`]", "").replaceAll("\\s+", " ").trim();
+            if (t.isEmpty() || t.matches("[.… ]+") || t.startsWith("<")) { return; }
+            say(t);
+        } });
+    }
+    void say(String t) {
+        spoke = true;
+        log.add(p.name() + ": " + t);
+        LogWriter.info("RWSOUL " + who.id + " -> " + t);
+        p.say(t);
+        if (Souls.mouth != null) { Souls.mouth.say(p.npc(), who, t); }
+        // Whoever he talks with hears him from afar too.
+        EntityPlayerMP q = speaker == null ? lord() : Souls.mc().getPlayerList().getPlayerByUUID(speaker);
+        if (q == null) { q = lord(); }
+        if (q != null && (q.world != p.npc().world || q.getDistanceSq(p.npc()) > 19 * 19)) { q.sendMessage(new TextComponentString(TextFormatting.GOLD + "[" + p.name() + "] " + TextFormatting.RESET + t)); }
+    }
+    private void tell(String t) { EntityPlayerMP q = speaker == null ? lord() : Souls.mc().getPlayerList().getPlayerByUUID(speaker); if (q != null) { q.sendMessage(new TextComponentString(t)); } }
+
+    @Override public void rest(final boolean bad, final String why) {
+        Souls.later(new Runnable() { @Override public void run() {
+            thinking = false;
+            lastWord = System.currentTimeMillis();
+            if (s != null && !s.id.isEmpty() && !s.id.equals(session) && !bad) { session = s.id; dirty = true; }
+            if (bad) { failed(why); return; }
+            failures = 0;
+            lastText = "";
+            save();
+            flush();
+        } });
+    }
+    @Override public void gone(final String why) {
+        Souls.later(new Runnable() { @Override public void run() {
+            if (s != null && !s.dead) { return; }
+            boolean mid = thinking;
+            s = null;
+            thinking = false;
+            if (mid) { failed(why); }
+        } });
+    }
+    private void failed(String why) {
+        LogWriter.info("RWSOUL " + who.id + " cannot think: " + why);
+        thinking = false;
+        if (s != null) { s.close(); s = null; }
+        // An old session that is no longer there is no reason to be silent: once more without it.
+        if (!session.isEmpty() && why.toLowerCase(Locale.ROOT).contains("no conversation found")) { session = ""; dirty = true; if (!lastText.isEmpty()) { open(lastText, power); } return; }
+        failures++;
+        pause = System.currentTimeMillis() + (failures > 2 ? 600000 : 20000);
+        inbox.clear();
+        tell(TextFormatting.GRAY + p.name() + (sl() ? " se ne more zbrati (Claude: " : " cannot gather his thoughts (Claude: ") + Board.clean(why.isEmpty() ? "no answer" : why, 160) + ")");
+    }
+
+    // ---- his hands
+
+    @Override public JsonArray tools() { return Tools.LIST; }
+    @Override public JsonArray call(final String tool, final JsonObject a) throws Exception {
+        return Souls.sync(new java.util.concurrent.Callable<JsonArray>() { @Override public JsonArray call() {
+            note("  " + tool + " " + Board.clean(a.toString(), 200));
+            JsonArray r = tools.call(tool, a, power);
+            String more = meanwhile();
+            if (!more.isEmpty()) { r.add(Mcp.word(more)); }
+            return r;
+        } });
+    }
+
+    // ---- time
+
+    /** Twice a second while he is awake. */
+    void tick(Puppet p) {
+        this.p = p;
+        seen = Souls.mc().getTickCounter();
+        long now = System.currentTimeMillis();
+        for (int i = alarms.size() - 1; i >= 0; i--) { if (alarms.get(i)[0] <= now) { String t = alarmTexts.remove(i); alarms.remove(i); dirty = true; event("You wanted to think of this now: " + t, true); } }
+        tools.watch(now);
+        if (busy() && !spoke && speaker != null && now - moodAt > 700) {
+            moodAt = now;
+            EntityPlayerMP q = Souls.mc().getPlayerList().getPlayerByUUID(speaker);
+            if (q != null) { q.sendStatusMessage(new TextComponentString(TextFormatting.GRAY + p.name() + (sl() ? " razmišlja" : " is thinking") + "...".substring(0, 1 + (int) (now / 700 % 3))), true); }
+        }
+        flush();
+        if (s != null && !busy() && now - lastWord > 600000 && inbox.isEmpty()) { close(); }
+        if (dirty && seen % 600 < 10) { save(); }
+    }
+    boolean gone(int tick) { return seen != 0 && tick - seen > 1200; }
+    boolean busy() { return thinking || s != null && s.busy; }
+    boolean open() { return s != null; }
+    long lastWord() { return lastWord; }
+    String state() { return (s == null ? "asleep" : busy() ? "thinking" : "awake") + (s == null ? "" : ", " + s.turns + " turns, " + String.format("%.2f", s.dollars) + " $ worth") + (session.isEmpty() ? "" : ", session " + session) + (System.currentTimeMillis() < pause ? ", PAUSED" : ""); }
+    void close() { if (s != null) { Session q = s; s = null; thinking = false; q.close(); } }
+    void end() { close(); tools.cancel(); }
+    void forget() { session = ""; memory.clear(); dirty = true; close(); save(); }
+}

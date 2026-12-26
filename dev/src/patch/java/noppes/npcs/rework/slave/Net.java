@@ -72,7 +72,21 @@ public final class Net {
 
     static void changed(Crew c) { for (Seen s : SEEN.values()) { s.stale = true; } }
 
-    private static boolean shows(EntityPlayerMP p) { return WhistleItem.held(p) || noppes.npcs.rework.builder.BuilderWand.held(p); }
+    /** M27: a preview somebody else shows him, with nothing in his hand: whose plans, and until when by the clock of the server. */
+    private static final class Shown { int until; UUID owner; }
+    private static final Map<UUID, Shown> SHOWN = new HashMap<UUID, Shown>();
+    static void show(EntityPlayerMP p, UUID owner, int seconds) {
+        Shown w = SHOWN.get(p.getUniqueID());
+        if (w == null) { SHOWN.put(p.getUniqueID(), w = new Shown()); }
+        w.until = p.getServer().getTickCounter() + seconds * 20;
+        w.owner = owner;
+        Seen v = SEEN.get(p.getUniqueID());
+        if (v != null) { v.stale = true; }
+    }
+    private static int shown(EntityPlayerMP p) { Shown w = SHOWN.get(p.getUniqueID()); return w == null ? 0 : Math.max(0, w.until - p.getServer().getTickCounter()); }
+
+    private static boolean holds(EntityPlayerMP p) { return WhistleItem.held(p) || noppes.npcs.rework.builder.BuilderWand.held(p); }
+    private static boolean shows(EntityPlayerMP p) { return holds(p) || shown(p) > 0; }
 
     static void tick(MinecraftServer s) {
         if (s.getTickCounter() % 10 != 0) { return; }
@@ -82,7 +96,7 @@ public final class Net {
             if (!shows(p)) { continue; }
             Seen v = SEEN.get(p.getUniqueID());
             if (v == null) { SEEN.put(p.getUniqueID(), v = new Seen()); }
-            if (v.stale || s.getTickCounter() % 40 == 0) { send(p, Crews.of(p.getUniqueID()), v); }
+            if (v.stale || s.getTickCounter() % 40 == 0) { send(p, Crews.of(holds(p) ? p.getUniqueID() : SHOWN.get(p.getUniqueID()).owner), v); }
         }
         SEEN.keySet().retainAll(here);
     }
@@ -117,6 +131,7 @@ public final class Net {
         NBTTagCompound n = new NBTTagCompound();
         n.setString("Do", "state");
         n.setString("Name", c.name); n.setInteger("Dim", c.dim); n.setInteger("Chests", c.chests.size());
+        n.setInteger("Show", shown(p));
         n.setBoolean("Free", c.free); n.setBoolean("May", may(p));
         n.setIntArray("Stock", c.store.stock()); n.setIntArray("Missing", c.missing());
         n.setString("Trouble", c.trouble); n.setBoolean("Mine", c.mine.exists());
@@ -155,5 +170,5 @@ public final class Net {
     /** Whoever may have things for nothing: operators, and players in creative mode. */
     static boolean may(EntityPlayerMP p) { return p.isCreative() || p.canUseCommand(2, "slave"); }
 
-    static void forget() { SEEN.clear(); }
+    static void forget() { SEEN.clear(); SHOWN.clear(); }
 }

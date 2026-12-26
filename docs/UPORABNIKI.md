@@ -762,6 +762,45 @@ A crew that digs its own mine, fells trees and builds whole towns from a preview
 
 [Checks and limits](meritve/2026-12-26-M26-suznji.md).
 
+### Characters with a mind (M27, `RwSoul`)
+
+People of the world who really think: each one is a Claude session of its own that remembers you, speaks, leads slaves and armies, and has whatever you describe drawn and built.
+
+**You need** Claude Code installed and signed in on the computer of the server (the sessions run on that subscription) and `RwSmartClaude` 1 or 2.
+
+1. `/soul new gregor` (op) puts the general beside you; you are his lord. `/soul list` shows the others: `marija`, a master builder, and `senca`, an assassin.
+2. Talk to him in the chat (within 12 blocks, or by name), or hold **Y** and speak. As his lord you reach him from anywhere.
+   *"Gregor, build a wooden wall around this village and put up watchtowers."*
+3. He looks at the land, sends the order to his architect, calls slaves, puts down chests and shows you the preview, which appears pale in the world and gets better while it is drawn.
+   *"Make the gate wider."* *"Build it."* From then on he watches the work, moves people to where they are missing and reports.
+
+| You say something about | He can |
+|---|---|
+| building | anything you can describe: walls, towers, churches, bridges, statues; also whole ready-made settlements; change, move, pause, remove |
+| slaves | recruit, divide among building, mine and wood, put down chests, choose the mine, find a wood far away |
+| soldiers | call any NPC clone saved on the server into an army, march, attack, hold, formation; guards on towers and walls, also on those you have built yourself; send them home |
+| war | a whole campaign of his own with companions and ships (see Smart NPCs) |
+| himself | follow, guard, walk the rounds, remember, remind you, trust another player |
+
+- **Who may do what.** Everybody can talk to him. Orders he takes only from his lord and from those his lord tells him to trust; soldiers and war only from the lord. The mod checks that, not the character.
+- **Your own characters:** a file in `customnpcs/characters`, e.g. `ana.json`, then `/soul reload`. Look at `gregor.json` there: name, title, skin, persona in plain words, model, voice.
+  Any smart NPC gets a mind too: field *AI character* in the editor of the role Smart NPC.
+- **Speech.** Two free programs in `customnpcs/voice` of the server, both run on that computer, no sound leaves it: `whisper-server` with a `ggml-*.bin` model (understands Slovenian) and
+  `piper` with `<voice>.onnx` (speaks). `/soul voice` says what was found. Without them people type and read. The key can be changed in the controls.
+  While somebody who listens is near, the key belongs to him, also when another mod uses the same one.
+- `/soul` (op): `new`, `list`, `reload`, `lord <name> <player>`, `say <name> <words>`, `memory`, `log`, `forget`, `free`, `voice`, `picture <name> <plan> [world]`, `check <name> <plan>`.
+
+| Key | Default | What it does |
+|---|---|---|
+| `RwSoul` | 1 | 0 = no characters |
+| `RwSoulModel`, `RwSoulArchitect` | `claude-sonnet-5-6`, `claude-opus-5-6` | who thinks, who draws |
+| `RwSoulPerHour` | 240 | thoughts an hour for all together |
+| `RwSoulLive` | 3 | minds awake at once |
+| `RwSoulSoldiers` | 150 | soldiers one character may have called at once |
+| `RwVoice` | 2 | 2 = listens and speaks, 1 = only listens, 0 = no speech and no key |
+
+[Checks and limits](meritve/2026-12-26-M27-um.md).
+
 ### Jaka's Builder Wand
 
 Install the same Rework version on both sides. Find the wand under Creative → Tools or use

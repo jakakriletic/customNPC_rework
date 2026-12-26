@@ -47,6 +47,7 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
             case FIGHT: return t("Napadi takoj", "Attack at once");
             case RECRUIT: return t("Zberi svojo četo", "Gather your own company");
             case STOP: return t("Stoj", "Stand still");
+            case SERVE: return t("Služi (značaj z AI)", "Serve (AI character)");
             default: return t("Prosto življenje", "Free life");
         }
     }
@@ -111,6 +112,8 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
         addLabel(new GuiNpcLabel(11, t("Konj", "Horse"), f + 56, y + 6));
         addButton(new GuiNpcButton(11, f + 84, y, 44, 20, new String[] {"gui.no", "gui.yes"}, role.cavalry ? 1 : 0));
         addButton(new GuiNpcButton(8, f + 134, y, 56, 20, "§a" + t("Začni", "Start")));
+        addLabel(new GuiNpcLabel(14, t("AI značaj", "AI soul"), f + 198, y + 6));
+        addTextField(new GuiNpcTextField(14, this, fontRenderer, f + 241, y + 1, 62, 18, role.soul));
         y += 27;
         int i = 0;
         for (String s : role.status) { if (i >= 5) { break; } addLabel(new GuiNpcLabel(20 + i, fontRenderer.trimStringToWidth(s, 400), x, y + i * 11, i == 0 ? 0x205080 : 0x404040)); i++; }
@@ -121,6 +124,7 @@ public final class GuiSmart extends GuiNPCInterface2 implements IGuiData {
         if (getTextField(2) != null) { arg = getTextField(2).getText().trim(); }
         if (getTextField(3) != null) { n = getTextField(3).getText().replaceAll("\\D", ""); }
         if (getTextField(13) != null) { role.army = getTextField(13).getText().trim().replaceAll("[^A-Za-z0-9_-]", ""); }
+        if (getTextField(14) != null) { role.soul = getTextField(14).getText().trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_-]", ""); }
         if (getTextField(6) != null) { role.team = getTextField(6).getText().trim().replaceAll("[^\\p{L}\\p{N}_-]", ""); }
         role.goal = new Task(kind, kind == Task.Kind.BEAT || kind == Task.Kind.SETTLE || kind == Task.Kind.FREE || kind == Task.Kind.STOP ? "" : arg, n.isEmpty() || count(kind).isEmpty() ? 0 : Math.min(999, Integer.parseInt(n.length() > 4 ? "999" : n))).toString();
     }

@@ -44,7 +44,7 @@ final class Mine {
     /** A piece of a gallery (drift 0) or a drift: its number is where it leaves the gallery, negative on the other side. */
     static final class Task {
         Level level;
-        int drift, at, end, fails;
+        int drift, at, end, fails, saved;
         Worker by;
         final List<BlockPos> vein = new ArrayList<BlockPos>();
         int taken;
@@ -310,11 +310,12 @@ final class Mine {
         Walker.Go g = late ? Walker.Go.FAILED : m.walker.near(stand, 0.5, true);
         if (g == Walker.Go.MOVING) { return false; }
         if (g == Walker.Go.FAILED) {
-            if (++t.fails > 2) { crew.rescued++; noppes.npcs.LogWriter.info("RWSLAVE rescue mine " + m.text()); t.fails = 0; if (!m.walker.rescue(stand, 3)) { finish(t, true); return true; } m.deep = true; }
+            if (++t.fails > 2) { crew.rescued++; noppes.npcs.LogWriter.info("RWSLAVE rescue mine " + m.text()); t.fails = 0; if (++t.saved > 2 || !m.walker.rescue(stand, 3)) { finish(t, true); return true; } m.deep = true; }
             m.cool(20);
             return false;
         }
         m.held = m.npc.ticksExisted;
+        t.saved = 0;
         m.walker.stand();
         int wide = t.drift == 0 ? 1 : 0, high = t.drift == 0 ? 2 : 1;
         // Ores beside what was dug.

@@ -892,6 +892,12 @@ Vrstni red: M22.3 → M23 → M22.5 → M25.
 Kraljestvo, ki ga vodi AI, proti kraljestvu igralcev. Osnutek, pred začetkom ga lastnik potrdi: kralj sam izbira, koga, kdaj in s koliko generali (do 5) napade, tudi z več strani in po morju; vojaki se
 nadomeščajo iz vojašnice, hrane in opreme; meščani živijo po urniku; pravila za pošten boj (napad samo ob navzočih igralcih, opozorilo, premori, kaj se sme uničiti); obleganje obzidja in vrat.
 
+## M27 — AI um: general, ki ga vodiš z besedo (zahteva lastnika 26. 12.)
+
+Lastnik pridrži tipko in pove, kaj hoče; general si ogleda teren, da načrt risarju (Claude), pokaže predogled, rekrutira in razporedi sužnje, postavi skrinje, vodi delo do konca, kliče vojake,
+pelje vojsko in zasede stolpe. Značaji so datoteke; lastnik bo povedal, katere še doda.
+[Zgradba, preizkusi in meje](meritve/2026-12-26-M27-um.md).
+
 ## M26 — Vloga Slave: posadka, ki zgradi mesto (zahteva lastnika 26. 12.)
 
 **Sprejeto 26. 12.** Lastnik postavi okoli 20 sužnjev in nekaj skrinj, s piščalko opiše naselje, vidi bled predogled in ga potrdi; sužnji sami postavijo rudnik s kočo, kopljejo,

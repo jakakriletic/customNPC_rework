@@ -83,7 +83,7 @@ final class Talk {
 
     /** Once a second. */
     void idle() {
-        if (hush() || m.fight.busy() || m.npc.ticksExisted < quietUntil || m.npc.getRNG().nextDouble() > 0.0025 * m.persona().chatty || !audience()) { return; }
+        if (!m.role().soul.isEmpty() || hush() || m.fight.busy() || m.npc.ticksExisted < quietUntil || m.npc.getRNG().nextDouble() > 0.0025 * m.persona().chatty || !audience()) { return; }
         say(pick(m.persona().name(), "", m.npc.getRNG()));
     }
 
@@ -93,7 +93,8 @@ final class Talk {
 
     void greet(EntityPlayer p) {
         m.hands.look(p.posX, p.posY + 1.5, p.posZ);
-        say(pick("hello", p.getName(), m.npc.getRNG()) + (may(p) ? " [" + m.status() + "]" : ""));
+        if (!m.role().soul.isEmpty()) { m.puppet().attend(p, 100); }
+        say(pick("hello", p.getName(), m.npc.getRNG()) + (may(p) && m.role().soul.isEmpty() ? " [" + m.status() + "]" : ""));
     }
 
     static void reply(EntityNPCInterface n, boolean yes, String arg) { n.saySurrounding(new Line(pick(yes ? "yes" : "no", arg, n.getRNG()))); }
@@ -117,13 +118,18 @@ final class Talk {
         double best = 14 * 14;
         for (Team t : Teams.all()) {
             for (Mind m : t.live) {
-                if (m.npc.world != p.world || !m.npc.isEntityAlive()) { continue; }
+                if (!m.npc.isEntityAlive()) { continue; }
+                // His own general hears a lord who calls him by name, wherever they are.
+                if (!m.role().soul.isEmpty() && t.giver != null && t.giver.equals(p.getUniqueID()) && low.startsWith(" " + fold(m.npc.getName()) + " ")) { to = m; named = true; best = -1; continue; }
+                if (m.npc.world != p.world) { continue; }
                 double d = m.npc.getDistanceSq(p);
                 boolean n = low.contains(" " + fold(m.npc.getName()) + " ") && d < 48 * 48;
-                if (n && !named) { named = true; best = Double.MAX_VALUE; }
+                if (n && !named && best >= 0) { named = true; best = Double.MAX_VALUE; }
                 if ((n || !named) && d < best && (n || Assassin.looksAt(p, m.npc))) { best = d; to = m; }
             }
         }
+        // Whoever is in the middle of a talk with him need not say his name again.
+        if (to == null) { for (Team t : Teams.all()) { for (Mind m : t.live) { if (m.puppet != null && m.puppet.attend == p && !m.role().soul.isEmpty() && m.npc.world == p.world && m.npc.getDistanceSq(p) < 12 * 12) { to = m; } } } }
         if (to == null || to.talk.hush()) { return; }
         String said = text;
         if (named && fold(said.trim()).startsWith(fold(to.npc.getName()))) { said = said.trim().substring(to.npc.getName().length()).replaceFirst("^[\\s,:!]+", ""); }
@@ -132,6 +138,11 @@ final class Talk {
 
     private void answer(EntityPlayerMP p, String text) {
         m.hands.look(p.posX, p.posY + 1.5, p.posZ);
+        if (!m.role().soul.isEmpty() && Puppet.souls != null && Puppet.souls.heard(m.puppet(), p, text)) { return; }
+        plainly(p, text);
+    }
+    /** The words every smart NPC knows. */
+    void plainly(EntityPlayerMP p, String text) {
         String c = company(text);
         if (c != null) { if (!may(p)) { say(pick("deny", "", m.npc.getRNG())); return; } if (company(m, c, p)) { say(pick("order", "", m.npc.getRNG())); return; } }
         String g = War.words(text);

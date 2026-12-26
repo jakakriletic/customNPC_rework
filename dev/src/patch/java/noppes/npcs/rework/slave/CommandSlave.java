@@ -148,7 +148,7 @@ public final class CommandSlave extends CommandBase {
     }
 
     /** Compares the world with a plan, cell by cell. */
-    private static void check(ICommandSender s, World w, Crew c, Plan p) {
+    static void check(ICommandSender s, World w, Crew c, Plan p) {
         int bad = 0, all = 0, poles = 0, ways = 0;
         for (int i = 0; i < p.what.length; i++) {
             BlockPos q = p.pos(i);

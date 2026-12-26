@@ -325,6 +325,20 @@ public class CustomNpcs {
     public static int RwSmartClaudePerHour = 60;
     @ConfigProp(info="Rework M21: the language of smart NPCs, sl or en. Default sl")
     public static String RwSmartLanguage = "sl";
+    @ConfigProp(info="Rework M27 (server): smart NPCs with a character from customnpcs/characters think with a Claude session of their own, lead armies and slaves and have anything drawn and built; the command /soul. Works only with RwSmartClaude=1: what players say to them is sent to Claude. 0 = plain smart NPCs. Default 1")
+    public static int RwSoul = 1;
+    @ConfigProp(info="Rework M27 (server): the model a character thinks with, unless its file names another. Default claude-sonnet-5-6")
+    public static String RwSoulModel = "claude-sonnet-5-6";
+    @ConfigProp(info="Rework M27 (server): the model of the architect who draws the buildings. Default claude-opus-5-6")
+    public static String RwSoulArchitect = "claude-opus-5-6";
+    @ConfigProp(info="Rework M27 (server): at most this many thoughts (turns) of all characters together in an hour. Default 240")
+    public static int RwSoulPerHour = 240;
+    @ConfigProp(info="Rework M27 (server): at most this many characters keep their mind open at the same time; each is a program of about 200 MB. Default 3")
+    public static int RwSoulLive = 3;
+    @ConfigProp(info="Rework M27: how many soldiers (NPC clones saved on the server) one character may call to arms at once on the word of his lord. 0 = none. Default 150")
+    public static int RwSoulSoldiers = 150;
+    @ConfigProp(info="Rework M27: speech with characters. Players hold a key (Y) and speak; the server writes it down with whisper.cpp and lets characters speak with Piper, two free programs in customnpcs/voice that run on the server itself; no sound leaves it. Match on client and server. 2 = both, 1 = only listening, 0 = no channel and no key. Default 2")
+    public static int RwVoice = 2;
     @ConfigProp(info="Rework M10.4 (server): keep only the newest N combat tracker entries per NPC to bound memory use in ongoing fights. Older hits no longer count for the best attacker and death message. 0 = original unbounded hit history during combat. Default 64")
     public static int RwCombatEntryCap = 64;
     @ConfigProp(info="Rework M11.2: with RwArmies=1, members of one army this close (blocks, horizontally, 1-512) are one cluster, the point of the army on a map. Read at startup. Default 48")
@@ -539,12 +553,16 @@ public class CustomNpcs {
         noppes.npcs.rework.builder.BuilderWand.install();
         noppes.npcs.rework.smart.Smart.install();
         noppes.npcs.rework.slave.Slaves.install();
+        noppes.npcs.rework.soul.Souls.install();
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {
             if (RwBuilderWand == 1) try {
                 Class.forName("noppes.npcs.rework.builder.BuilderClient").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("Builder wand client", e); }
+            if (RwSoul > 0 && RwVoice > 0) try {
+                Class.forName("noppes.npcs.rework.soul.client.VoiceClient").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) { LogWriter.error("RWSOUL voice client", e); }
             if (RwSlaves == 1) try {
                 Class.forName("noppes.npcs.rework.slave.client.SlaveClient").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWSLAVE client", e); }
@@ -690,6 +708,7 @@ public class CustomNpcs {
         DiagChunkLoader.disable();
         // M11.6: army tickets likewise, before the last save.
         ArmyMarches.releaseTickets();
+        noppes.npcs.rework.soul.Souls.stopping();
         noppes.npcs.rework.smart.Smart.stopping();
         noppes.npcs.rework.slave.Slaves.stopping();
         noppes.npcs.rework.battle.Battles.clear();
@@ -704,6 +723,7 @@ public class CustomNpcs {
         DiagChunkLoader.disable();
         ArmyMarches.clear();
         noppes.npcs.rework.smart.Smart.stopped();
+        noppes.npcs.rework.soul.Souls.stopped();
         noppes.npcs.rework.slave.Slaves.stopped();
         noppes.npcs.rework.linked.LinkedUpdates.clear();
         noppes.npcs.rework.diag.LinkedProbeDiagnostics.stop();
@@ -727,6 +747,7 @@ public class CustomNpcs {
         // drugacnimi parametri; -Drwdiag=on jo vklopi ze pred prvim tickom.
         event.registerServerCommand((ICommand)new CommandRwDiag());
         event.registerServerCommand((ICommand)new noppes.npcs.rework.smart.CommandSmart());
+        event.registerServerCommand((ICommand)new noppes.npcs.rework.soul.CommandSoul());
         if (RwSlaves == 1) { event.registerServerCommand((ICommand)new noppes.npcs.rework.slave.CommandSlave()); }
         DiagEventCollector.enableIfRequestedByProperty();
         // M3.3: nacin krmiljenja nosilca iz configa; /rwmount ga med tekom preklopi.

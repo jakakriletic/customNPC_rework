@@ -46,6 +46,9 @@ public final class SlaveClient {
     /** The plan chosen in the menu. */
     static int chosen;
     private static World world;
+    /** Until when a general shows him what he has in mind, by the time of the world. */
+    private static long shown;
+    private static boolean shows(Minecraft mc) { return WhistleItem.held(mc.player) || BuilderWand.held(mc.player) || mc.world.getTotalWorldTime() < shown; }
 
     private SlaveClient() { }
 
@@ -80,6 +83,7 @@ public final class SlaveClient {
         }
         if (!c.getString("Do").equals("state")) { return; }
         state = c;
+        shown = mc.world.getTotalWorldTime() + c.getInteger("Show");
         Set<Integer> live = new HashSet<Integer>();
         for (NBTBase t : c.getTagList("Plans", 10)) { NBTTagCompound p = (NBTTagCompound) t; if (!p.getString("State").equals("DONE")) { live.add(p.getInteger("Id")); } }
         for (Iterator<Map.Entry<Integer, Ghost>> i = ghosts.entrySet().iterator(); i.hasNext(); ) { Map.Entry<Integer, Ghost> g = i.next(); if (!live.contains(g.getKey())) { g.getValue().clear(); i.remove(); } }
@@ -92,6 +96,7 @@ public final class SlaveClient {
         for (Ghost g : ghosts.values()) { g.clear(); }
         ghosts.clear();
         state = new NBTTagCompound();
+        shown = 0;
     }
 
     static NBTTagCompound plan(int id) { for (NBTBase t : state.getTagList("Plans", 10)) { if (((NBTTagCompound) t).getInteger("Id") == id) { return (NBTTagCompound) t; } } return null; }
@@ -101,7 +106,7 @@ public final class SlaveClient {
         Entity cam = mc.getRenderViewEntity();
         if (mc.world == null || mc.player == null || cam == null) { return; }
         look(mc.world);
-        if (ghosts.isEmpty() || !WhistleItem.held(mc.player) && !BuilderWand.held(mc.player)) { return; }
+        if (ghosts.isEmpty() || !shows(mc)) { return; }
         float t = e.getPartialTicks();
         double x = cam.lastTickPosX + (cam.posX - cam.lastTickPosX) * t, y = cam.lastTickPosY + (cam.posY - cam.lastTickPosY) * t, z = cam.lastTickPosZ + (cam.posZ - cam.lastTickPosZ) * t;
         Frustum eye = new Frustum(ClippingHelperImpl.getInstance());

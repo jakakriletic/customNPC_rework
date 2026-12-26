@@ -65,6 +65,9 @@ public final class Mind {
     /** The ship he is on, if any. */
     Deck deck;
     final Saddle saddle;
+    /** M27: the strings by which a soul moves him. */
+    Puppet puppet;
+    Puppet puppet() { if (puppet == null) { puppet = new Puppet(this); } return puppet; }
 
     Mind(EntityNPCInterface npc, RoleSmart role) {
         this.npc = npc;
@@ -136,7 +139,8 @@ public final class Mind {
         team.war.tick(this);
         // Up the side of a ship he is led.
         if (npc.rwLed) { hands.guard(false); settle(); return; }
-        hunger.tick(this);
+        // Whoever has a soul is fed by his lord.
+        if (role.soul.isEmpty()) { hunger.tick(this); } else { puppet().tick(); if (hunger.food < 20) { hunger.fresh(); } if (npc.ticksExisted % 40 == 0 && !fight.busy() && npc.getHealth() < npc.getMaxHealth()) { npc.heal(1); } }
         if (sayWhat != null && npc.ticksExisted >= sayAt) { talk.words(sayWhat); sayWhat = null; }
         if (reflex()) { settle(); return; }
         if (team.order != knownOrder) { knownOrder = team.order; if (act != null) { act.stop(this); } act = Goals.of(this, team.task); }
@@ -507,12 +511,14 @@ public final class Mind {
         lastBlow = source.damageType + (e == null ? "" : " " + e.getName());
         lastDoing = status() + " " + (body == null ? "" : body.state());
         if (e instanceof EntityLivingBase && e != npc) { fight.hitBy((EntityLivingBase) e); }
+        if (puppet != null && Puppet.souls != null && !role.soul.isEmpty()) { Puppet.souls.hurt(puppet, e, lastBlow); }
     }
 
     /** Falls where he falls: what he carried lies there, unless the world keeps inventories. */
     void died() {
         saddle.died();
         deaths++;
+        if (puppet != null && Puppet.souls != null && !role.soul.isEmpty()) { Puppet.souls.died(puppet, lastBlow); }
         if (team != null) { team.war.fell(this); }
         LogWriter.info("RWSMART " + npc.getName() + " fell by " + lastBlow + " while " + lastDoing);
         if (team != null) { team.report(npc.getName(), "umrl sem (" + lastBlow + " at " + new BlockPos(npc) + ")"); }

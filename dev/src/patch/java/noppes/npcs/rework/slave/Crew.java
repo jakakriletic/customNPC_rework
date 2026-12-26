@@ -53,6 +53,8 @@ public final class Crew {
 
     WorldServer world() { return DimensionManager.getWorld(dim); }
     long time() { World w = world(); return w == null ? 0 : w.getTotalWorldTime(); }
+    /** M27: a wood further off where they are sent to fell, or null for whatever grows round their chests. */
+    BlockPos grove;
     boolean treeless() { return woods.none && woods.count() == 0; }
     BlockPos home() {
         if (!chests.isEmpty()) { return chests.iterator().next(); }
@@ -224,7 +226,8 @@ public final class Crew {
                 case AUTO: hands.add(m); break;
                 case BUILD: m.give(Worker.Job.BUILD); fixed[1]++; break;
                 case MINE: m.give(Worker.Job.MINE); fixed[2]++; break;
-                case WOOD: m.give(Worker.Job.WOOD); fixed[3]++; break;
+                // Where nothing grows a woodcutter does whatever there is to do.
+                case WOOD: if (treeless()) { hands.add(m); break; } m.give(Worker.Job.WOOD); fixed[3]++; break;
                 case REST: m.give(Worker.Job.REST); break;
                 default:
             }
@@ -319,6 +322,7 @@ public final class Crew {
             for (Plan.Lot l : p.lots) { if (l.done) { continue; } if (k++ > 5) { break; } for (int x = (l.x0 >> 4) - 1; x <= (l.x1 >> 4) + 1; x++) { for (int z = (l.z0 >> 4) - 1; z <= (l.z1 >> 4) + 1; z++) { s.add(ChunkPos.asLong(x, z)); } } }
         }
         if (mine.door() != null) { area(s, mine.door(), 2); }
+        if (grove != null) { area(s, grove, 3); }
     }
     private static void area(Set<Long> s, BlockPos p, int r) { for (int x = -r; x <= r; x++) { for (int z = -r; z <= r; z++) { s.add(ChunkPos.asLong((p.getX() >> 4) + x, (p.getZ() >> 4) + z)); } } }
 
@@ -341,6 +345,7 @@ public final class Crew {
         for (int i = 0; i < ids.length; i++) { ids[i] = plans.get(i).id; }
         c.setIntArray("Plans", ids);
         c.setTag("Mine", mine.write());
+        if (grove != null) { c.setLong("Grove", grove.toLong()); }
         return c;
     }
 
@@ -353,6 +358,7 @@ public final class Crew {
         for (net.minecraft.nbt.NBTBase x : c.getTagList("Members", 10)) { NBTTagCompound t = (NBTTagCompound) x; Member m = new Member(); m.id = t.getUniqueId("Id"); m.name = t.getString("Name"); m.dim = t.getInteger("Dim"); m.x = t.getDouble("X"); m.y = t.getDouble("Y"); m.z = t.getDouble("Z"); k.members.put(m.id, m); }
         for (net.minecraft.nbt.NBTBase t : c.getTagList("Trails", 4)) { k.trails.put(((net.minecraft.nbt.NBTTagLong) t).getLong(), 0L); }
         k.mine.read(c.getCompoundTag("Mine"));
+        if (c.hasKey("Grove")) { k.grove = BlockPos.fromLong(c.getLong("Grove")); }
         return k;
     }
 }

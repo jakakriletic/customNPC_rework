@@ -53,11 +53,16 @@ public final class SlaveHarness {
             mc.gameSettings.pauseOnLostFocus = false;
             todo.addAll(Files.readAllLines(new File(FILE).toPath(), StandardCharsets.UTF_8));
             WorldSettings w = new WorldSettings(System.getProperty("rework.slaves.seed", "rework26").hashCode(), GameType.CREATIVE, true, false, WorldType.DEFAULT);
-            mc.launchIntegratedServer("slaves" + System.currentTimeMillis() / 1000, "slaves", w.enableCommands());
+            String old = System.getProperty("rework.slaves.world");
+            if (old != null) { mc.launchIntegratedServer(old, "slaves", null); } else mc.launchIntegratedServer("slaves" + System.currentTimeMillis() / 1000, "slaves", w.enableCommands());
         }
         if (mc.player == null || shot != null) { return; }
+        if (wait > 0 && until != null && new File(FILE + ".go").delete()) { wait = 0; until = null; }
         if (wait > 0) { wait--; return; }
         if (until != null) { say("not seen: " + until); until = null; }
+        // More lines while it runs: put them into <file>.more.
+        File more = new File(FILE + ".more");
+        if (mc.player.ticksExisted % 20 == 0 && more.isFile()) { todo.addAll(Files.readAllLines(more.toPath(), StandardCharsets.UTF_8)); more.delete(); }
         while (!todo.isEmpty() && wait == 0 && shot == null) {
             String[] s = todo.poll().trim().split(" ", 2);
             String a = s.length > 1 ? s[1] : "";
@@ -66,6 +71,17 @@ public final class SlaveHarness {
                 case "wait": wait = Integer.parseInt(a); break;
                 case "until": wait = Integer.parseInt(v[0]); until = a.substring(v[0].length() + 1); break;
                 case "cmd": mc.player.sendChatMessage("/" + a); break;
+                case "voice": say(noppes.npcs.rework.soul.client.VoiceClient.state()); break;
+                case "chat": mc.player.sendChatMessage(a); break;
+                case "hold": KeyBinding.setKeyBindState(org.lwjgl.input.Keyboard.getKeyIndex(v[0]), v[1].equals("on")); if (v[1].equals("on")) { KeyBinding.onTick(org.lwjgl.input.Keyboard.getKeyIndex(v[0])); } break;
+                case "face": {
+                    net.minecraft.entity.Entity best = null;
+                    for (net.minecraft.entity.Entity o : mc.world.loadedEntityList) { if (o != mc.player && o.getName().equals(a) && (best == null || o.getDistanceSq(mc.player) < best.getDistanceSq(mc.player))) { best = o; } }
+                    if (best == null) { say("nobody called " + a); break; }
+                    double dx = best.posX - mc.player.posX, dz = best.posZ - mc.player.posZ, dy = best.posY + best.getEyeHeight() - mc.player.posY - mc.player.getEyeHeight();
+                    mc.player.rotationYaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); mc.player.rotationPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+                    break;
+                }
                 case "option":
                     if (v[0].equals("distance")) { mc.gameSettings.renderDistanceChunks = Integer.parseInt(v[1]); } else if (v[0].equals("gui")) { mc.gameSettings.hideGUI = v[1].equals("off"); } else if (v[0].equals("scale")) { mc.gameSettings.guiScale = Integer.parseInt(v[1]); mc.resize(mc.displayWidth, mc.displayHeight); }
                     break;

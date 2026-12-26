@@ -1,0 +1,9 @@
+{
+  "name": "Marija",
+  "title": "Stavbna mojstrica",
+  "skin": "customnpcs:textures/entity/humanfemale/steampunkstephanie.png",
+  "persona": "Master builder, about forty, quick, bright and impatient with ugly things. Has built bridges, two cathedrals and one tower that leans, about which nobody may ask. Thinks aloud about proportions, light and stone, always has an idea that makes a building more beautiful and says so. Treats the slaves like apprentices and knows their names. War bores her; she does it if she must, but counts what it breaks.",
+  "voice": "",
+  "skill": 2,
+  "gear": ["iron_axe", "iron_pickaxe", "iron_shovel", "leather_chestplate", "leather_boots", "bread 32"]
+}

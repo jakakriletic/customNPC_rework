@@ -1,0 +1,389 @@
+package noppes.npcs.rework.soul;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
+
+import com.google.gson.JsonParser;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.network.FMLEventChannel;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
+import net.minecraftforge.fml.common.network.NetworkRegistry;
+import net.minecraftforge.fml.common.network.internal.FMLProxyPacket;
+import noppes.npcs.CustomNpcs;
+import noppes.npcs.LogWriter;
+import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.rework.smart.Puppet;
+
+/**
+ * Speech both ways, all of it on the computer of the server: what a player says into his microphone is written down by whisper.cpp, what a soul says is
+ * spoken by Piper. Both are free programs in customnpcs/voice; without them people type and read. No sound leaves this computer.
+ */
+public final class Voice implements Souls.Mouth {
+    public static final String CHANNEL = "rwvoice";
+    /** From the player: he presses the key, a piece of sound, he lets go, he thinks better of it. To him: who can be spoken to, a piece of a voice, what was understood. */
+    public static final byte START = 1, PIECE = 2, END = 3, DROP = 4, WHO = 5, SOUND = 6, HEARD = 7;
+    public static final int RATE = 16000, MOST = RATE * 40;
+    public interface Ear { void hear(ByteBuf b); }
+    public static Ear client;
+    private static FMLEventChannel channel;
+    private static final Voice ONE = new Voice();
+
+    private static final class Speech { UUID to; final List<short[]> pieces = new ArrayList<short[]>(); int n; long since; }
+    private static final Map<UUID, Speech> SPEECHES = new HashMap<UUID, Speech>();
+    private static final Map<UUID, String> TOLD = new HashMap<UUID, String>();
+    private static final ExecutorService EARS = one("RwSoul ears"), MOUTH = one("RwSoul mouth");
+    private static ExecutorService one(final String n) { return Executors.newSingleThreadExecutor(new ThreadFactory() { @Override public Thread newThread(Runnable r) { Thread t = new Thread(r, n); t.setDaemon(true); return t; } }); }
+
+    private Voice() { }
+
+    static void install() {
+        if (channel != null || CustomNpcs.RwVoice < 1) { return; }
+        channel = NetworkRegistry.INSTANCE.newEventDrivenChannel(CHANNEL);
+        channel.register(ONE);
+        Souls.mouth = ONE;
+    }
+
+    // ---- the wire
+
+    public static void toServer(ByteBuf b) { channel.sendToServer(new FMLProxyPacket(new PacketBuffer(b), CHANNEL)); }
+    private static void send(EntityPlayerMP p, ByteBuf b) { channel.sendTo(new FMLProxyPacket(new PacketBuffer(b), CHANNEL), p); }
+    public static void text(ByteBuf b, String s) { byte[] u = s.getBytes(StandardCharsets.UTF_8); b.writeShort(u.length); b.writeBytes(u); }
+    public static String text(ByteBuf b) { byte[] u = new byte[Math.min(b.readUnsignedShort(), b.readableBytes())]; b.readBytes(u); return new String(u, StandardCharsets.UTF_8); }
+
+    @SubscribeEvent public void client(FMLNetworkEvent.ClientCustomPacketEvent e) { if (client != null) { client.hear(e.getPacket().payload().copy()); } }
+    @SubscribeEvent public void server(FMLNetworkEvent.ServerCustomPacketEvent e) {
+        ByteBuf b = e.getPacket().payload();
+        if (!(e.getHandler() instanceof NetHandlerPlayServer) || b.readableBytes() < 1 || b.readableBytes() > 20000) { return; }
+        final EntityPlayerMP p = ((NetHandlerPlayServer) e.getHandler()).player;
+        final byte what = b.readByte();
+        final byte[] rest = new byte[b.readableBytes()];
+        b.readBytes(rest);
+        p.getServerWorld().addScheduledTask(new Runnable() { @Override public void run() { from(p, what, rest); } });
+    }
+
+    private static void from(final EntityPlayerMP p, byte what, byte[] b) {
+        Speech s = SPEECHES.get(p.getUniqueID());
+        switch (what) {
+            case START: {
+                Puppet to = null;
+                if (b.length == 4) { int id = Unpooled.wrappedBuffer(b).readInt(); for (Puppet q : Puppet.all()) { if (q.npc().getEntityId() == id && reaches(p, q)) { to = q; } } }
+                if (to == null) { return; }
+                s = new Speech();
+                s.to = to.npc().getUniqueID();
+                s.since = System.currentTimeMillis();
+                SPEECHES.put(p.getUniqueID(), s);
+                Soul q = Souls.on() ? Souls.of(to) : null;
+                if (q != null) { q.listen(to, p); }
+                ears(true);
+                return;
+            }
+            case PIECE: if (s != null && s.n < MOST) { short[] q = Adpcm.open(b); s.pieces.add(q); s.n += q.length; } return;
+            case DROP: SPEECHES.remove(p.getUniqueID()); return;
+            case END: {
+                SPEECHES.remove(p.getUniqueID());
+                if (s == null || s.n < RATE * 3 / 10) { return; }
+                final short[] all = new short[s.n];
+                int k = 0;
+                for (short[] q : s.pieces) { System.arraycopy(q, 0, all, k, q.length); k += q.length; }
+                final UUID to = s.to;
+                hear(all, new Then() { @Override public void on(String text, String wrong) { understood(p, to, text, wrong); } });
+                return;
+            }
+            default:
+        }
+    }
+    /** Near by, or his own general anywhere: a lord has a horn that carries over the whole land. */
+    private static boolean reaches(EntityPlayerMP p, Puppet q) { return q.npc().isEntityAlive() && (p.world == q.npc().world && p.getDistanceSq(q.npc()) < 48 * 48 || p.getUniqueID().equals(q.lord())); }
+
+    private static void understood(EntityPlayerMP p, UUID to, String text, String wrong) {
+        ByteBuf b = Unpooled.buffer();
+        b.writeByte(HEARD);
+        text(b, text);
+        text(b, wrong);
+        send(p, b);
+        if (text.isEmpty()) { return; }
+        Puppet q = null;
+        String low = " " + text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ") + " ";
+        for (Puppet x : Puppet.all()) { if (x.npc().getUniqueID().equals(to)) { q = x; } }
+        // Called by name, somebody else may be meant.
+        for (Puppet x : Puppet.all()) { String n = x.name().toLowerCase(Locale.ROOT); if (reaches(p, x) && low.startsWith(" " + n + " ")) { q = x; } }
+        if (q == null) { return; }
+        p.sendMessage(new TextComponentString(TextFormatting.GRAY + "» " + q.name() + ": " + TextFormatting.WHITE + text));
+        if (!Souls.heard(q, p, text, true)) { q.plain(p, text); }
+    }
+
+    /** Twice a second: tells every player who listens to him, when that has changed. */
+    static void tick(int ticks) {
+        if (channel == null || ticks % 20 != 0) { return; }
+        List<Puppet> all = Puppet.all();
+        for (EntityPlayerMP p : Souls.mc().getPlayerList().getPlayers()) {
+            StringBuilder key = new StringBuilder();
+            ByteBuf b = Unpooled.buffer();
+            b.writeByte(WHO);
+            b.writeBoolean(whisper() != null);
+            int at = b.writerIndex(), n = 0;
+            b.writeByte(0);
+            for (Puppet q : all) {
+                if (n >= 32 || !reaches(p, q)) { continue; }
+                n++;
+                boolean lord = p.getUniqueID().equals(q.lord());
+                b.writeInt(q.npc().getEntityId()); b.writeBoolean(lord); text(b, q.name());
+                key.append(q.npc().getEntityId()).append(lord).append(q.name()).append(';');
+            }
+            b.setByte(at, n);
+            key.append(whisper() != null);
+            String old = TOLD.put(p.getUniqueID(), key.toString());
+            if (n == 0 && old == null || key.toString().equals(old)) { continue; }
+            LogWriter.info("RWSOUL " + p.getName() + " may speak to " + key);
+            send(p, b);
+        }
+        if (ticks % 200 == 0) {
+            for (Iterator<UUID> i = TOLD.keySet().iterator(); i.hasNext(); ) { if (Souls.mc().getPlayerList().getPlayerByUUID(i.next()) == null) { i.remove(); } }
+            if (ears != null && System.currentTimeMillis() - used > 1800000) { deaf(); }
+        }
+    }
+
+    // ---- ears: whisper.cpp
+
+    interface Then { void on(String text, String wrong); }
+    static File dir() { File f = new File(CustomNpcs.Dir, "voice"); f.mkdirs(); return f; }
+    private static Process ears;
+    private static int port;
+    private static volatile long used;
+    private static File program;
+    private static long looked;
+
+    /** The program, wherever in the folder it lies. */
+    private static synchronized File whisper() {
+        if (Integer.getInteger("rwsoul.ears") != null) { return dir(); }
+        long now = System.currentTimeMillis();
+        if (now - looked > 15000) { looked = now; program = find(dir(), 3, "whisper-server.exe", "whisper-server"); if (program != null && model() == null) { program = null; } }
+        return program;
+    }
+    private static File find(File d, int deep, String... names) {
+        File[] l = d.listFiles();
+        if (l == null) { return null; }
+        for (File f : l) { if (f.isFile() && Arrays.asList(names).contains(f.getName().toLowerCase(Locale.ROOT))) { return f; } }
+        if (deep > 0) { for (File f : l) { if (f.isDirectory()) { File r = find(f, deep - 1, names); if (r != null) { return r; } } } }
+        return null;
+    }
+    private static File model() {
+        File best = null;
+        for (File d : new File[] {dir(), new File(dir(), "models")}) { File[] l = d.listFiles(); if (l != null) { for (File f : l) { if (f.getName().startsWith("ggml-") && f.getName().endsWith(".bin") && (best == null || f.length() > best.length())) { best = f; } } } }
+        return best;
+    }
+
+    /** Starts it when it does not run; a model needs some seconds to load, so this begins with the first word. */
+    private static synchronized boolean ears(boolean start) {
+        used = System.currentTimeMillis();
+        // A server for speech that somebody else runs; also for tests.
+        if (Integer.getInteger("rwsoul.ears") != null) { port = Integer.getInteger("rwsoul.ears"); return true; }
+        if (ears != null && ears.isAlive()) { return true; }
+        File w = whisper(), m = model();
+        if (!start || w == null || m == null) { return false; }
+        try {
+            try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) { port = s.getLocalPort(); }
+            List<String> c = new ArrayList<String>(Arrays.asList(w.getAbsolutePath(), "-m", m.getAbsolutePath(), "--host", "127.0.0.1", "--port", "" + port, "-l", language(), "-t", "4"));
+            ProcessBuilder b = new ProcessBuilder(c);
+            b.directory(w.getParentFile());
+            b.redirectErrorStream(true);
+            b.redirectOutput(ProcessBuilder.Redirect.to(new File(dir(), "whisper.log")));
+            ears = b.start();
+            LogWriter.info("RWSOUL ears open: " + m.getName() + " on port " + port);
+            return true;
+        } catch (IOException bad) { LogWriter.info("RWSOUL no ears: " + bad.getMessage()); return false; }
+    }
+    private static synchronized void deaf() { if (ears != null) { ears.destroy(); ears = null; } }
+    private static String language() { return "en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage) ? "en" : "sl"; }
+
+    static void hear(final short[] s, final Then then) {
+        if (!ears(true)) { then.on("", Soul.sl() ? "Na strežniku ni programa za prepoznavo govora (mapa customnpcs/voice)." : "The server has no program that understands speech (folder customnpcs/voice)."); return; }
+        final StringBuilder names = new StringBuilder();
+        for (Puppet p : Puppet.all()) { names.append(p.name()).append(", "); }
+        EARS.execute(new Runnable() { @Override public void run() {
+            String t = "", w = "";
+            long t0 = System.nanoTime();
+            try { t = ask(s, names.toString()); } catch (IOException bad) { w = Soul.sl() ? "Nisem razumel (" + bad.getMessage() + ")." : "Not understood (" + bad.getMessage() + ")."; }
+            t = t.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)", " ").replaceAll("\\s+", " ").trim();
+            // What it invents when there is only noise.
+            if (t.matches("(?i)[\\s.…-]*|.*(podnapis|titlovi|subtitles|hvala za ogled|thanks for watching).*")) { t = ""; if (w.isEmpty()) { w = Soul.sl() ? "Nič nisem slišal." : "Nothing was heard."; } }
+            LogWriter.info("RWSOUL heard " + String.format("%.1f", s.length / (double) RATE) + " s of speech in " + (System.nanoTime() - t0) / 1000000 + " ms: " + t + w);
+            final String a = t, b = w;
+            Souls.later(new Runnable() { @Override public void run() { then.on(a, b); } });
+        } });
+    }
+
+    private static String ask(short[] s, String names) throws IOException {
+        loud(s);
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        String cut = "rwvoice" + Long.toHexString(System.nanoTime());
+        field(o, cut, "language", language());
+        field(o, cut, "response_format", "json");
+        field(o, cut, "temperature", "0.0");
+        field(o, cut, "prompt", Soul.sl() ? names + "gospodar, general, vojska, sužnji, lesen zid okoli vasi, stražni stolp, watchtower, cerkev, grad, obzidje, vrata, skrinja, gozd, rudnik, načrt, predogled, napadi, sledi mi." : names + "my lord, general, army, slaves, wooden wall around the village, watchtower, church, castle, gate, chest, mine, preview, attack, follow me.");
+        o.write(("--" + cut + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        o.write(wav(s, RATE));
+        o.write(("\r\n--" + cut + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        IOException last = null;
+        // Right after the start the model is still being read.
+        for (int i = 0; i < 60; i++) {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/inference").openConnection();
+                c.setConnectTimeout(1000); c.setReadTimeout(60000); c.setDoOutput(true); c.setRequestMethod("POST");
+                c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + cut);
+                c.setFixedLengthStreamingMode(o.size());
+                try (OutputStream q = c.getOutputStream()) { o.writeTo(q); }
+                if (c.getResponseCode() != 200) { throw new IOException("answer " + c.getResponseCode()); }
+                try (InputStream q = c.getInputStream()) { return new JsonParser().parse(new InputStreamReader(q, StandardCharsets.UTF_8)).getAsJsonObject().get("text").getAsString(); }
+            } catch (java.net.ConnectException early) { last = early; if (!ears(false)) { throw new IOException("the program for speech ended; see customnpcs/voice/whisper.log"); } try { Thread.sleep(500); } catch (InterruptedException stop) { throw early; } }
+            catch (RuntimeException odd) { throw new IOException("odd answer"); }
+        }
+        throw last;
+    }
+    private static void field(ByteArrayOutputStream o, String cut, String n, String v) throws IOException { o.write(("--" + cut + "\r\nContent-Disposition: form-data; name=\"" + n + "\"\r\n\r\n" + v + "\r\n").getBytes(StandardCharsets.UTF_8)); }
+
+    /** A quiet microphone is made louder. */
+    private static void loud(short[] s) { int m = 1; for (short v : s) { m = Math.max(m, Math.abs((int) v)); } double k = Math.min(12, 26000.0 / m); if (k > 1.2) { for (int i = 0; i < s.length; i++) { s[i] = (short) (s[i] * k); } } }
+    static byte[] wav(short[] s, int rate) {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(44 + s.length * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + s.length * 2).put("WAVEfmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16).putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes(StandardCharsets.US_ASCII)).putInt(s.length * 2);
+        for (short v : s) { b.putShort(v); }
+        return b.array();
+    }
+    /** Mono sound out of a wav file; its rate goes to rate[0]. */
+    public static short[] unwav(byte[] f, int[] rate) throws IOException {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(f).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        if (f.length < 44 || b.getInt(0) != 0x46464952) { throw new IOException("no wav"); }
+        int at = 12, ch = 1;
+        while (at + 8 <= f.length) {
+            int id = b.getInt(at), n = b.getInt(at + 4);
+            if (id == 0x20746D66) { ch = b.getShort(at + 10); rate[0] = b.getInt(at + 12); if (b.getShort(at + 22) != 16) { throw new IOException("16 bit only"); } }
+            if (id == 0x61746164) { if (n < 0 || n > f.length - at - 8) { n = f.length - at - 8; } short[] s = new short[n / 2 / ch]; for (int i = 0; i < s.length; i++) { s[i] = b.getShort(at + 8 + i * 2 * ch); } return s; }
+            at += 8 + n + (n & 1);
+        }
+        throw new IOException("no sound in it");
+    }
+    public static short[] rate(short[] s, int from, int to) {
+        if (from == to) { return s; }
+        short[] o = new short[(int) ((long) s.length * to / from)];
+        for (int i = 0; i < o.length; i++) { double x = (double) i * from / to; int k = (int) x; double d = x - k; o[i] = (short) (s[Math.min(k, s.length - 1)] * (1 - d) + s[Math.min(k + 1, s.length - 1)] * d); }
+        return o;
+    }
+
+    // ---- a mouth: Piper
+
+    /** One running program for every voice and pace. */
+    private static final class Speaker { Process p; OutputStream in; BufferedReader out; long used; }
+    private static final Map<String, Speaker> SPEAKERS = new HashMap<String, Speaker>();
+    private static int turn;
+
+    @Override public void say(final EntityNPCInterface who, final Character c, final String text) {
+        if (c.voice.isEmpty() || CustomNpcs.RwVoice < 2) { return; }
+        final int id = who.getEntityId(), t = ++turn;
+        final UUID me = who.getUniqueID();
+        MOUTH.execute(new Runnable() { @Override public void run() {
+            // Sentence by sentence, so the first one is heard while the others are still being made.
+            for (final String s : text.split("(?<=[.!?…])\\s+")) {
+                if (s.trim().isEmpty()) { continue; }
+                try {
+                    long t0 = System.nanoTime();
+                    final int[] rate = {22050};
+                    final short[] w = speak(c, s, rate);
+                    if (w == null) { return; }
+                    LogWriter.info("RWSOUL spoke " + String.format("%.1f", w.length / (double) rate[0]) + " s in " + (System.nanoTime() - t0) / 1000000 + " ms");
+                    Souls.later(new Runnable() { @Override public void run() { spread(me, id, t, w, rate[0], (float) c.pitch); } });
+                } catch (IOException bad) { LogWriter.info("RWSOUL no voice: " + bad.getMessage()); return; }
+            }
+        } });
+    }
+
+    static short[] speak(Character c, String s, int[] rate) throws IOException {
+        // For tests: a recording instead of the program.
+        if (System.getProperty("rwsoul.mouth") != null) { return unwav(Files.readAllBytes(new File(System.getProperty("rwsoul.mouth")).toPath()), rate); }
+        File exe = find(dir(), 3, "piper.exe", "piper"), v = find(dir(), 3, c.voice.toLowerCase(Locale.ROOT) + ".onnx");
+        if (exe == null || v == null) { return null; }
+        // A deeper voice is played slower, so it has to be spoken faster.
+        String pace = String.format(Locale.ROOT, "%.2f", c.pitch / c.pace), key = v.getName() + pace;
+        Speaker p = SPEAKERS.get(key);
+        if (p == null || !p.p.isAlive()) {
+            File tmp = new File(System.getProperty("java.io.tmpdir"), "rwsoul");
+            tmp.mkdirs();
+            ProcessBuilder b = new ProcessBuilder(exe.getAbsolutePath(), "--model", v.getAbsolutePath(), "--output_dir", tmp.getAbsolutePath(), "--length_scale", pace, "--sentence_silence", "0.1", "--quiet");
+            b.directory(exe.getParentFile());
+            b.redirectError(ProcessBuilder.Redirect.to(new File(dir(), "piper.log")));
+            p = new Speaker();
+            p.p = b.start();
+            p.in = p.p.getOutputStream();
+            p.out = new BufferedReader(new InputStreamReader(p.p.getInputStream(), StandardCharsets.UTF_8));
+            SPEAKERS.put(key, p);
+        }
+        p.used = System.currentTimeMillis();
+        p.in.write((s.replaceAll("\\s+", " ") + "\n").getBytes(StandardCharsets.UTF_8));
+        p.in.flush();
+        String f = p.out.readLine();
+        if (f == null) { SPEAKERS.remove(key); throw new IOException("the program for the voice ended; see customnpcs/voice/piper.log"); }
+        File w = new File(f.trim());
+        byte[] b = Files.readAllBytes(w.toPath());
+        w.delete();
+        return unwav(b, rate);
+    }
+
+    /** To everybody near, and to his lord wherever he is. */
+    private static void spread(UUID me, int id, int t, short[] w, int rate, float pitch) {
+        Puppet q = null;
+        for (Puppet x : Puppet.all()) { if (x.npc().getUniqueID().equals(me)) { q = x; } }
+        if (q == null) { return; }
+        List<EntityPlayerMP> near = new ArrayList<EntityPlayerMP>();
+        for (EntityPlayerMP p : Souls.mc().getPlayerList().getPlayers()) { if (p.world == q.npc().world && p.getDistanceSq(q.npc()) < 40 * 40 || p.getUniqueID().equals(q.lord())) { near.add(p); } }
+        if (near.isEmpty()) { return; }
+        // Pieces no larger than a chunk of land.
+        for (int i = 0; i < w.length; i += 40000) {
+            byte[] a = Adpcm.pack(w, i, Math.min(w.length, i + 40000));
+            for (EntityPlayerMP p : near) {
+                ByteBuf b = Unpooled.buffer(a.length + 64);
+                b.writeByte(SOUND); b.writeInt(id); b.writeInt(t); b.writeInt(rate); b.writeFloat(pitch); b.writeBoolean(p.world != q.npc().world || p.getDistanceSq(q.npc()) > 40 * 40);
+                b.writeDouble(q.npc().posX); b.writeDouble(q.npc().posY + q.npc().getEyeHeight()); b.writeDouble(q.npc().posZ);
+                b.writeBytes(a);
+                send(p, b);
+            }
+        }
+    }
+
+    static String state() { return "ears: " + (whisper() == null ? "none" : (model() == null ? "elsewhere" : model().getName()) + (ears(false) ? ", awake" : ", asleep")) + "; voice: " + (find(dir(), 3, "piper.exe", "piper") == null ? "none" : "Piper"); }
+
+    static void stop() {
+        deaf();
+        SPEECHES.clear(); TOLD.clear();
+        MOUTH.execute(new Runnable() { @Override public void run() { for (Speaker s : SPEAKERS.values()) { s.p.destroy(); } SPEAKERS.clear(); } });
+    }
+}

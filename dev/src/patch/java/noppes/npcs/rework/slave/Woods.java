@@ -40,6 +40,8 @@ final class Woods {
     /** The last sweep found nothing. */
     boolean none;
     private int found;
+    /** Columns of this sweep that were not loaded; what nobody saw is not bare land. */
+    private int dark;
 
     Woods(Crew crew) { this.crew = crew; }
 
@@ -109,17 +111,17 @@ final class Woods {
     /** Looks at some more columns, from the middle outwards, again and again. */
     void tick() {
         World w = crew.world();
-        BlockPos home = crew.home();
+        BlockPos home = crew.home() == null || crew.grove == null ? crew.home() : crew.grove;
         long t = crew.time();
         if (w == null || home == null) { return; }
         if (middle == null) {
             if (t - sweptAt < (trees.isEmpty() ? 600 : 2400) && t >= sweptAt) { return; }
-            middle = home; ring = 0; x = z = 0; found = 0;
+            middle = home; ring = 0; x = z = 0; found = 0; dark = 0;
         }
         for (int i = 0; i < 160 && middle != null; i++) {
             look(w, middle.getX() + x, middle.getZ() + z);
             // Around the ring of this radius.
-            if (x == ring && z == ring || ring == 0) { ring += 1; if (ring > RADIUS) { middle = null; sweptAt = t; none = trees.isEmpty(); return; } x = -ring; z = -ring; }
+            if (x == ring && z == ring || ring == 0) { ring += 1; if (ring > RADIUS) { middle = null; sweptAt = t; none = trees.isEmpty() && dark < 9000; return; } x = -ring; z = -ring; }
             else if (z == -ring || z == ring) { if (x < ring) { x++; } else { x = -ring; z++; } }
             else if (x == -ring) { x = ring; } else { x = -ring; z++; }
         }
@@ -128,7 +130,7 @@ final class Woods {
 
     private void look(World w, int cx, int cz) {
         BlockPos p = new BlockPos(cx, 0, cz);
-        if (!w.isBlockLoaded(p)) { return; }
+        if (!w.isBlockLoaded(p)) { dark++; return; }
         int top = w.getHeight(cx, cz);
         IBlockState s = Blocks.AIR.getDefaultState();
         for (int y = top; y > top - 26 && y > 2; y--) {
@@ -146,11 +148,14 @@ final class Woods {
         }
     }
 
+    /** Looks again from the start, somewhere else. */
+    void afresh() { trees.clear(); known.clear(); middle = null; none = false; sweptAt = -100000; }
+    boolean looking() { return middle != null || sweptAt < 0; }
     int count() { return trees.size(); }
 
     Tree take(Worker m) {
         long now = crew.time();
-        BlockPos home = crew.home();
+        BlockPos home = crew.grove == null ? crew.home() : crew.grove;
         Tree best = null;
         double low = Double.MAX_VALUE;
         for (Tree t : trees) {

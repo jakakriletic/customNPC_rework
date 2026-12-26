@@ -40,6 +40,8 @@ public final class Plan {
     public State state = State.DRAFT;
     /** The crew's own hut and mine: free of charge and not part of any town. */
     public boolean service;
+    /** M27: drawn on this very ground, with its own floors and with room cut out on purpose. */
+    public boolean drawn;
     /** What was asked for, when it is a town. */
     public NBTTagCompound wish;
     public final List<Lot> lots = new ArrayList<Lot>();
@@ -107,6 +109,7 @@ public final class Plan {
         c.setString("Name", name); c.setString("State", state.name()); c.setBoolean("Service", service);
         if (owner != null) { c.setUniqueId("Owner", owner); }
         c.setBoolean("Town", wish != null);
+        if (drawn) { c.setBoolean("Drawn", true); }
         if (cells && wish != null) { c.setTag("Wish", wish); }
         NBTTagList ls = new NBTTagList();
         for (Lot l : lots) {
@@ -133,7 +136,7 @@ public final class Plan {
     public static Plan read(NBTTagCompound c) {
         Plan p = new Plan();
         p.id = c.getInteger("Id"); p.dim = c.getInteger("Dim"); p.version = c.getInteger("Version");
-        p.name = c.getString("Name"); p.service = c.getBoolean("Service");
+        p.name = c.getString("Name"); p.service = c.getBoolean("Service"); p.drawn = c.getBoolean("Drawn");
         try { p.state = State.valueOf(c.getString("State")); } catch (IllegalArgumentException old) { p.state = State.DRAFT; }
         p.wish = c.hasKey("Wish", 10) ? c.getCompoundTag("Wish") : null;
         p.owner = c.hasUniqueId("Owner") ? c.getUniqueId("Owner") : null;

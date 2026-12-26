@@ -31,6 +31,7 @@ final class Goals {
             case GO: { int[] p = t.place(); return p == null ? new Acts.Wait(200, "čakam") : new Arrive(new BlockPos(p[0], p[1] < 0 ? 64 : p[1], p[2]), p[1] < 0); }
             case FIGHT: return new Duel(t.arg);
             case RECRUIT: return new Company.Gather(t.n);
+            case SERVE: return !m.role().soul.isEmpty() ? new Serve(m.puppet()) : m.team.leader() != null && m.team.leader() != m ? new Acts.Guard(m.team.leader().feet()) : new Acts.Guard(m.feet());
             case STOP: return new Acts.Wait(200, "stojim");
             default: return new Free();
         }

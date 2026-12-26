@@ -21,6 +21,8 @@ public final class RoleSmart extends RoleInterface {
     /** How many men he gathers around himself, and how well he fights: 1 clumsy, 2 good, 3 a master. */
     public int company, skill = 2;
     public boolean claude;
+    /** M27: the character whose soul lives in him, "" for none. */
+    public String soul = "";
     /** M22.1: a man of the cavalry has a horse of his own, given to him; anybody else has to catch one. */
     public boolean cavalry;
     /** M22.2: with Start he becomes the general of the team, over this army if one is named. */
@@ -45,6 +47,7 @@ public final class RoleSmart extends RoleInterface {
         c.setInteger("RwSmartCompany", company);
         c.setInteger("RwSmartSkill", skill);
         c.setBoolean("RwSmartClaude", claude);
+        if (!soul.isEmpty()) { c.setString("RwSmartSoul", soul); }
         c.setBoolean("RwSmartCavalry", cavalry);
         c.setBoolean("RwSmartGeneral", general);
         c.setString("RwSmartArmy", army);
@@ -70,6 +73,7 @@ public final class RoleSmart extends RoleInterface {
         company = Math.max(0, Math.min(Company.MAX, c.getInteger("RwSmartCompany")));
         skill = c.hasKey("RwSmartSkill") ? Math.max(1, Math.min(3, c.getInteger("RwSmartSkill"))) : 2;
         claude = c.getBoolean("RwSmartClaude");
+        soul = c.getString("RwSmartSoul");
         cavalry = c.getBoolean("RwSmartCavalry");
         general = c.getBoolean("RwSmartGeneral");
         army = c.getString("RwSmartArmy");
