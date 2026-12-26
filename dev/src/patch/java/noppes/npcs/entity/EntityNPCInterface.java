@@ -965,6 +965,7 @@ IAnimals {
     }
 
     public void attackEntityWithRangedAttack(EntityLivingBase entity, float f) {
+        if (noppes.npcs.rework.guns.GunNpc.attack(this, entity)) { return; }
         ItemStack proj = ItemStackWrapper.MCItem(this.inventory.getProjectile());
         if (proj == null) {
             this.updateAI = true;

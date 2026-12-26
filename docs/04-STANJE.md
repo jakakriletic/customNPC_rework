@@ -12,6 +12,12 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**26. 12. — M24 sprejet: puške v Varied Commodities, za igralce in NPC-je.** 20 modernih in 9 iz moda Pixel Gun, enchant High Caliber I–V, merjenje, polnjenje, lastni zvoki.
+Držo v prvi osebi presoja lastnik po slikah iz igre: blizu telesa, neraztegnjeno, brez nagiba; roka ima pravo dolžino. Preverjeno v kopiji njegovega klienta in na strežniku z vsemi modi.
+Testi 1091 v izdajnem drevesu, 0 neuspešnih. Nameščeno 26. 12. na oba cilja, SHA-256 `9b0af39b6c867e4ff906139236bc3828307d57b9e6c7c6e9b53d09e95ad28267`
+(brez M4.11.1 in brez nedokončanega M22.3), prejšnja JAR-a v `.overnight/m23-deploy-2026-12-26`. [Zgradba, preizkusi in meje](meritve/2026-12-26-M24-orozje.md).
+Pri izdaji: `integrations/lotr-gear/build/libs/rework-lotr-gear.jar` je star (14. 12.) in brez popravka `ec686ef`; popravljeni je v `.overnight/m23-oprema`.
+
 **25. 12. — M22.2 sprejet: general vodi 19 elitnih in 40 navadnih NPC-jev v napad.** `/smart <ekipa> general [ime]`: zbor, pohod v tabor, ogled branilcev in terena, pehota spredaj,
 konjenica z boka, asasini od zadaj, znak z rogom, umik in nov poskus, namestnik ob smrti generala; `general army <vojska>` da pod poveljstvo obstoječo vojsko. 51 branilcev premaganih z 2 izgubama.
 Testi 1085 v izdajnem drevesu, 0 neuspešnih. Nameščeno 26. 12. na oba cilja, SHA-256 `2a9a93f4c397dbd287f4f9249537aa60424d87289c9a1d1202a0f88b5669277d`

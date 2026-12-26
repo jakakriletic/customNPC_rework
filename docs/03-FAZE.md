@@ -874,6 +874,11 @@ Kaj ladijski mod že ima (pregledano 25. 12., samo branje; `davincis-vessels/src
 
 Vrstni red: M22.4 → M22.4b → M22.0 → M22.1 → M22.2 → M22.3 → M22.5.
 
+## M24 — Orožje v Varied Commodities (zahteva lastnika 26. 12.)
+
+**Sprejeto in nameščeno 26. 12.** 20 modernih pušk in 9 iz moda Pixel Gun, enchant za škodo, prva oseba s pravimi rokami, NPC-ji s puškami.
+[Zgradba, preizkusi in meje](meritve/2026-12-26-M24-orozje.md).
+
 ## M18 — Hitrejši tick strežnika (zahteva lastnika 23. 12.)
 
 **Sprejeto 24. 12. (D-114).** Hoja po poti, gneča, podatki bitij in bloki z enakim izidom: boj 1000 NPC-jev 13,75 → 7,90 ms na tick.

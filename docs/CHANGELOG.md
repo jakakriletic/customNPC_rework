@@ -2,6 +2,9 @@
 
 ## v2 development
 
+- M24: guns in the bundled Varied Commodities, for players and NPCs: twenty modern ones and nine of the Pixel Gun mod, with aiming, scopes, reloading,
+  recoil and sounds of their own, and the enchantment High Caliber. [How it works, checks and limits](meritve/2026-12-26-M24-orozje.md).
+
 - M22.2: a general for a smart team. `/smart <team> general [name]` (or "you are the general", or the button in the editor): he takes the army he is given or
   recruits one, looks at the defenders and the ground, sends foot to the front, cavalry to the flank and assassins to the rear, waits for all and gives the signal with a
   horn; he retreats and tries again from another side, and a deputy takes over when he falls. [How it works, checks and limits](meritve/2026-12-25-M22.2-general.md).

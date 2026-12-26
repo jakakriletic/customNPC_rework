@@ -18,10 +18,12 @@ public final class CorpseModelHook {
     public static void limbs(ModelBiped model, Entity entity) {
         noppes.npcs.rework.battle.client.BattlePose.limbs(model, entity);
         if (!(entity instanceof EntityNPCInterface)) {
+            noppes.npcs.rework.guns.client.GunThird.limbs(model, entity);
             return;
         }
         CorpseLook look = ((EntityNPCInterface) entity).rwCorpseLook;
         if (look == null) {
+            noppes.npcs.rework.guns.client.GunThird.limbs(model, entity);
             noppes.npcs.rework.climb.client.ClimbPose.limbs(model, (EntityNPCInterface) entity);
             return;
         }

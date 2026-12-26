@@ -1,0 +1,32 @@
+{
+"about": "First person. view: the camera for gun and hands stands back so many blocks and enlarges as many times, so that what is near does not look drawn out. Positions in blocks as the eye sees them (x right, y up, z back), angles in degrees (pitch muzzle up, yaw muzzle left, roll top to the left). hip and run: where the grip is held; aim: how far from the eye the sight is held; scale: blocks for one model pixel; low: how much of the reload movement a heavy gun makes. arm: an arm is the player's own, 4 x 12 pixels, never drawn out (a hand far away gets up to four more pixels of sleeve below the picture); scale: blocks for its pixel; reach: a fist gets no further than this from its shoulder, so for loading the gun has to come to the hand; right and left: where the shoulders are; hold: how far the middle of the fist is from the point it holds, in half fists (x is away from the gun on that hand's side). guns: what differs for one gun; those of Pixel Gun lie as in that mod, a third larger and a little higher so that the hands are seen.",
+"view": {"back": 0.6, "zoom": 1.85},
+"types": {
+"pistol":   {"scale": 0.0245, "hip": [0.195, -0.295, -0.44, 0.5, 1.5, 0],   "aim": 0.991, "run": [0.21, -0.4, -0.34, -32, 14, 6],  "sway": 0.8, "third": "pistol"},
+"smg":      {"scale": 0.0235, "hip": [0.27, -0.37, -0.07, 1, 2.5, 0], "aim": 0.51, "run": [0.19, -0.35, -0.32, -14, 46, 12], "sway": 0.9, "third": "rifle"},
+"rifle":    {"scale": 0.0235, "hip": [0.27, -0.37, -0.06, 1, 2.5, 0], "aim": 0.51, "run": [0.19, -0.35, -0.32, -14, 46, 12], "sway": 1,   "third": "rifle"},
+"shotgun":  {"scale": 0.0235, "hip": [0.27, -0.32, -0.06, 1, 2.5, 0], "aim": 0.547, "run": [0.19, -0.35, -0.32, -14, 46, 12], "sway": 1,   "third": "rifle"},
+"sniper":   {"scale": 0.0225, "hip": [0.27, -0.375, -0.06, 1, 2.5, 0], "aim": 0.362, "run": [0.19, -0.36, -0.3, -12, 46, 12], "sway": 1.15,"third": "rifle"},
+"lmg":      {"scale": 0.0235, "hip": [0.28, -0.38, -0.06, 1, 3, 0],   "aim": 0.547, "run": [0.2, -0.37, -0.32, -12, 40, 10], "sway": 1.3, "third": "rifle"},
+"heavy":    {"scale": 0.0235, "hip": [0.28, -0.45, -0.3, 1, 1.5, 0],   "aim": 1.158, "run": [0.28, -0.5, -0.3, -10, 24, 6],  "sway": 1.5, "third": "heavy", "low": 0.6},
+"launcher": {"scale": 0.0235, "hip": [0.28, -0.35, -0.1, 1, 3, 0],   "aim": 0.695, "run": [0.21, -0.36, -0.32, 20, 24, 8],   "sway": 1.3, "third": "rifle"},
+"energy":   {"scale": 0.0175, "hip": [0.27, -0.36, -0.08, 1, 3, 0],   "aim": 0.751, "run": [0.19, -0.36, -0.32, -14, 40, 12], "sway": 1.1, "third": "rifle"}
+},
+"guns": {
+"prototype": {"scale": 0.0153, "aim": 0.418, "hip": [0.265, -0.4926, -0.2306, 0, 0, 0], "run": [0.265, -0.4926, -0.2406, -8, 16, 5]},
+"laser_cannon": {"scale": 0.0133, "aim": 0.418, "hip": [0.265, -0.3829, -0.1613, 0, 0, 0], "run": [0.265, -0.4329, -0.2213, -8, 16, 5]},
+"antihero_rifle": {"scale": 0.0153, "aim": 0.418, "hip": [0.265, -0.4579, 0.0178, 0, 0, 0], "run": [0.265, -0.5079, -0.0422, -8, 16, 5]},
+"freeze_ray_rifle": {"scale": 0.0133, "aim": 0.418, "hip": [0.265, -0.4625, -0.1812, 0, 0, 0], "run": [0.265, -0.5125, -0.2412, -8, 16, 5]},
+"predator": {"scale": 0.0133, "aim": 0.418, "hip": [0.265, -0.363, -0.1414, 0, 0, 0], "run": [0.265, -0.413, -0.2014, -8, 16, 5]},
+"automatic_peacemaker": {"scale": 0.0154, "aim": 0.418, "hip": [0.265, -0.1973, 0.1932, 0, 0, 0], "run": [0.265, -0.2473, 0.1332, -8, 16, 5]},
+"laser_minigun": {"scale": 0.0154, "aim": 0.418, "hip": [0.265, -0.4444, -0.0385, 0, 0, 0], "run": [0.265, -0.4944, -0.0985, -8, 16, 5]},
+"dragon_breath": {"scale": 0.0133, "aim": 0.418, "hip": [0.265, -0.4891, -0.095, 0, 0, 0], "run": [0.265, -0.5391, -0.155, -8, 16, 5]},
+"head_hunter_rifle": {"scale": 0.0153, "aim": 0.418, "hip": [0.265, -0.4273, -0.028, 0, 0, 0], "run": [0.265, -0.4773, -0.088, -8, 16, 5]},
+"p90":                  {"hip": [0.27, -0.38, -0.2, 1, 2.5, 0]},
+"aug":                  {"hip": [0.27, -0.37, -0.24, 1, 2.5, 0]},
+"m870":                 {"fist": [0.05, -0.85, -0.15]},
+"rpg7":                 {"hip": [0.285, -0.36, -0.24, 1, 3, 0]}
+},
+"arm": {"scale": 0.0385, "reach": 1.28, "right": [0.21, -0.40, 0.15], "left": [-0.40, -0.52, -0.12],
+ "hold": {"support": [0, -0.7, 0], "grip": [0.05, -0.35, -0.15], "mag": [0, -0.45, 0], "bolt": [0.9, -0.9, 0], "pump": [0, -0.7, 0], "cover": [0, 0.5, 0], "belt": [0.5, -0.4, 0], "cyl": [0.7, -0.9, 0], "rocket": [0, -0.6, 0]}}
+}

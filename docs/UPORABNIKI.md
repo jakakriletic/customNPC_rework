@@ -384,6 +384,25 @@ where no player is near they bring their own monsters and blaze spawner to life;
 at the base (his things stay where he fell, unless `keepInventory`); who is stuck in one place for minutes is lifted to the surface.
 A member lost in a crash of the server comes back after a minute as he was at the last save.
 
+### Guns (M24)
+
+Part of the bundled **Varied Commodities** (creative tab "Varied Commodities: Guns"); a dedicated server has them only together with it. All have recipes (see JEI).
+
+- **Twenty modern guns:** Glock 17, Desert Eagle, R8; MP5, P90, Vector; AK-47, M4A1, SCAR-H, AUG; Remington 870, SPAS-12, AA-12; M249, M134; Dragunov, AWP, Barrett; RPG-7, MGL.
+- **Nine of the Pixel Gun mod**, with their own look: Prototype, Laser Cannon, Anti-Hero Rifle, Freeze Ray Rifle, Predator, Automatic Peacemaker, Laser Minigun, Dragon Breath,
+  Head Hunter Rifle. Once the old `PixelGun` JAR is taken out of `mods`, its items turn into these.
+- **Damage:** fast guns 2 to 7, sniper rifles 13 to 25, rockets and grenades 50 in the middle; less far away, more in the head. Explosions break no blocks.
+- **Enchantment High Caliber I to V** (`customnpcs:high_caliber`): 15 % more damage a level.
+
+| Key | What it does |
+|---|---|
+| left click | fires; hold it for an automatic gun |
+| right click | aims, a sniper rifle through its scope |
+| R | reloads (can be changed in the controls) |
+
+Ammunition is bullets, shells, rockets, grenades and energy cells; in creative mode none is needed. **NPCs:** put a gun in the right hand of an NPC, he then shoots with it
+by the ranged strength, accuracy, range and delays of his own stats, and needs no ammunition. [Checks and limits](meritve/2026-12-26-M24-orozje.md).
+
 ### Army Command Staff (M11.8a)
 
 Set `RwArmies=1` on both sides. A dedicated server has the staff only with `RwArmies=1`, and an original

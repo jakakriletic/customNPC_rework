@@ -1,0 +1,31 @@
+# Model attribution
+
+The weapon models shipped in `src/main/resources/assets/pixelgun/models/gun/` are
+converted from models licensed under the
+[Creative Commons Attribution 4.0 International licence](https://creativecommons.org/licenses/by/4.0/).
+
+CC BY 4.0 requires that credit travels with the work, including in a built jar.
+Do not remove this file or `assets/pixelgun/MODEL_CREDITS.txt`.
+
+| In this mod | Original model | Author |
+|---|---|---|
+| `prototype` | [(pixel gun) Prototype](https://sketchfab.com/3d-models/pixel-gun-prototype-97f0ca3e566a4be1a4b40dc83154c6d4) | Jinsen |
+| `laser_cannon` | [Laser Cannon Model Pixel Gun 3D](https://sketchfab.com/3d-models/laser-cannon-model-pixel-gun-3d-1e32b8569dea4dd095c5866395419bc1) | FREAXZGaming |
+| `laser_minigun` | [Laser Minigun Model Pixel Gun 3D](https://sketchfab.com/3d-models/laser-minigun-model-pixel-gun-3d-8de342d966db4061ac00c79aa85e45fe) | FREAXZGaming |
+| `antihero_rifle` | [Antihero Rifle Model Pixel Gun 3D](https://sketchfab.com/3d-models/antihero-rifle-model-pixel-gun-3d-fd5f3dc6148a45c9a39c5c8d37bb6da5) | FREAXZGaming |
+| `freeze_ray_rifle` | [Freeze Ray Rifle Model Pixel Gun 3D](https://sketchfab.com/3d-models/freeze-ray-rifle-model-pixel-gun-3d-da2afb2056394899bb81734c3f7e3292) | FREAXZGaming |
+| `predator` | [Predator Shotgun Model Pixel Gun 3D](https://sketchfab.com/3d-models/predator-shotgun-model-pixel-gun-3d-8c33e7fd7ca749f4a300452a23f0f588) | FREAXZGaming |
+| `automatic_peacemaker` | [Automatic Peacemaker Model Pixel Gun 3D](https://sketchfab.com/3d-models/automatic-peacemaker-model-pixel-gun-3d-6e7781afa7fd493d82e648a25ebad1b5) | FREAXZGaming |
+| `dragon_breath` | [Dragon Breath Model Pixel Gun 3D](https://sketchfab.com/3d-models/dragon-breath-model-pixel-gun-3d-f9fad7bef9fb4c948722f2d2066b65c5) | FREAXZGaming |
+
+The meshes were converted from glTF to OBJ, re-oriented and split into named
+parts by `tools/convert_model.py`; the textures are the ones supplied with the
+models. Both count as adaptations under CC BY 4.0, which is permitted with
+credit.
+
+Pixel Gun 3D is a trademark of its publisher. This is an unofficial fan project
+and is not affiliated with or endorsed by them.
+
+In CustomNPCs Rework the same shapes and textures are used, written as `assets/rwguns/meshes/*.mesh` with
+magazines and barrels as parts of their own (`tools/orozje/pixel.mjs`); animations, sounds and behaviour are new.
+`head_hunter_rifle` came with the same mod without a named author.

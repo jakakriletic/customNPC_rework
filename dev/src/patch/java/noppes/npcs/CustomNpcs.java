@@ -501,6 +501,14 @@ public class CustomNpcs {
                 Class.forName("noppes.npcs.rework.diag.HookHarness").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWHOOK client", e); }
         }
+        // M24: guns, part of Varied Commodities.
+        noppes.npcs.rework.guns.Guns.install();
+        if (ev.getSide().isClient()) {
+            try {
+                Class.forName("noppes.npcs.rework.guns.client.GunClient").getMethod("install").invoke(null);
+                Class.forName("noppes.npcs.rework.diag.GunHarness").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) { LogWriter.error("RWGUNS client", e); }
+        }
         // M11.8a/Q435: staff on every client, on a dedicated server only with the switch; no channel or action at 0.
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.army.ArmyStaff.Registration());
         // Dead body: the corpse entity on both sides, its renderer on the client.
