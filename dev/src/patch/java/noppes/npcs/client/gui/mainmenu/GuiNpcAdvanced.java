@@ -57,7 +57,7 @@ implements IGuiData {
         super.initGui();
         int y = this.guiTop + 8;
         this.addButton(new GuiNpcButton(3, this.guiLeft + 85 + 160, y, 52, 20, "selectServer.edit"));
-        this.addButton(new GuiButtonBiDirectional(8, this.guiLeft + 85, y, 155, 20, new String[]{"role.none", "role.trader", "role.follower", "role.bank", "role.transporter", "role.mailman", NoppesStringUtils.translate("role.companion", "(WIP)"), "dialog.dialog", "en".equalsIgnoreCase(noppes.npcs.CustomNpcs.RwSmartLanguage) ? "Smart NPC" : "Pametni NPC"}, this.npc.advanced.role));
+        this.addButton(new GuiButtonBiDirectional(8, this.guiLeft + 85, y, 155, 20, new String[]{"role.none", "role.trader", "role.follower", "role.bank", "role.transporter", "role.mailman", NoppesStringUtils.translate("role.companion", "(WIP)"), "dialog.dialog", "en".equalsIgnoreCase(noppes.npcs.CustomNpcs.RwSmartLanguage) ? "Smart NPC" : "Pametni NPC", "en".equalsIgnoreCase(noppes.npcs.CustomNpcs.RwSmartLanguage) ? "Slave" : "Suženj"}, this.npc.advanced.role));
         this.getButton(3).setEnabled(this.npc.advanced.role != 0 && this.npc.advanced.role != 5);
         this.addButton(new GuiNpcButton(4, this.guiLeft + 85 + 160, y += 22, 52, 20, "selectServer.edit"));
         this.addButton(new GuiButtonBiDirectional(5, this.guiLeft + 85, y, 155, 20, new String[]{"job.none", "job.bard", "job.healer", "job.guard", "job.itemgiver", "role.follower", "job.spawner", "job.conversation", "job.chunkloader", "job.puppet", "job.builder", "job.farmer"}, this.npc.advanced.job));
@@ -147,6 +147,8 @@ implements IGuiData {
                 NoppesUtil.openGUI((EntityPlayer)this.player, new GuiRoleDialog(this.npc));
             } else if (this.npc.advanced.role == noppes.npcs.rework.smart.RoleSmart.ID) {
                 NoppesUtil.openGUI((EntityPlayer)this.player, new noppes.npcs.rework.smart.client.GuiSmart(this.npc));
+            } else if (this.npc.advanced.role == noppes.npcs.rework.slave.RoleSlave.ID) {
+                NoppesUtil.openGUI((EntityPlayer)this.player, new noppes.npcs.rework.slave.client.GuiSlaveRole(this.npc));
             }
         } else if (compound.hasKey("JobData")) {
             if (this.npc.jobInterface != null) {

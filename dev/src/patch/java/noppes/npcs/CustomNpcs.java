@@ -299,6 +299,12 @@ public class CustomNpcs {
     public static int RwCommandStaff = 0;
     @ConfigProp(info="Jaka's Builder Wand in Creative Tools. Building requires /fill permission. Match client and server. Disable on dedicated servers for clients without the item. Default 1")
     public static int RwBuilderWand = 1;
+    @ConfigProp(info="Rework M26: the role Slave NPC, the slave whistle, the slave chest, the scaffold and the command /slave: crews that dig a mine, fell trees and build whole towns from previews. Registers one item and two blocks, so match client and server. Read at startup. 0 = none of it. Default 1")
+    public static int RwSlaves = 1;
+    @ConfigProp(info="Rework M26 (server): how fast slaves work, in percent of their normal pace (25-400). Default 100")
+    public static int RwSlavePace = 100;
+    @ConfigProp(info="Rework M26 (server): 1 = the building sites, the mine and the paths of a crew at work stay loaded when no player is near. Default 1")
+    public static int RwSlaveLoad = 1;
     @ConfigProp(info="Rework M21 (server): the role Smart NPC, an NPC who plays like a player (needs the mod NPC Baritone), and the command /smart. 0 = the role does nothing. Default 1")
     public static int RwSmart = 1;
     @ConfigProp(info="Rework M21 (server): at most this many smart NPCs with a task keep their land loaded when no player is near. Default 24")
@@ -511,6 +517,7 @@ public class CustomNpcs {
             try {
                 Class.forName("noppes.npcs.rework.guns.client.GunClient").getMethod("install").invoke(null);
                 Class.forName("noppes.npcs.rework.diag.GunHarness").getMethod("install").invoke(null);
+                Class.forName("noppes.npcs.rework.diag.SlaveHarness").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWGUNS client", e); }
         }
         // M11.8a/Q435: staff on every client, on a dedicated server only with the switch; no channel or action at 0.
@@ -531,12 +538,16 @@ public class CustomNpcs {
         }
         noppes.npcs.rework.builder.BuilderWand.install();
         noppes.npcs.rework.smart.Smart.install();
+        noppes.npcs.rework.slave.Slaves.install();
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {
             if (RwBuilderWand == 1) try {
                 Class.forName("noppes.npcs.rework.builder.BuilderClient").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("Builder wand client", e); }
+            if (RwSlaves == 1) try {
+                Class.forName("noppes.npcs.rework.slave.client.SlaveClient").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) { LogWriter.error("RWSLAVE client", e); }
             try {
                 Class.forName("noppes.npcs.rework.army.ArmyStaffClient").getMethod("installModel").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWARMY staff model", e); }
@@ -680,6 +691,7 @@ public class CustomNpcs {
         // M11.6: army tickets likewise, before the last save.
         ArmyMarches.releaseTickets();
         noppes.npcs.rework.smart.Smart.stopping();
+        noppes.npcs.rework.slave.Slaves.stopping();
         noppes.npcs.rework.battle.Battles.clear();
         noppes.npcs.rework.climb.Climbs.clear();
     }
@@ -692,6 +704,7 @@ public class CustomNpcs {
         DiagChunkLoader.disable();
         ArmyMarches.clear();
         noppes.npcs.rework.smart.Smart.stopped();
+        noppes.npcs.rework.slave.Slaves.stopped();
         noppes.npcs.rework.linked.LinkedUpdates.clear();
         noppes.npcs.rework.diag.LinkedProbeDiagnostics.stop();
         SquadManager.clear();
@@ -714,6 +727,7 @@ public class CustomNpcs {
         // drugacnimi parametri; -Drwdiag=on jo vklopi ze pred prvim tickom.
         event.registerServerCommand((ICommand)new CommandRwDiag());
         event.registerServerCommand((ICommand)new noppes.npcs.rework.smart.CommandSmart());
+        if (RwSlaves == 1) { event.registerServerCommand((ICommand)new noppes.npcs.rework.slave.CommandSlave()); }
         DiagEventCollector.enableIfRequestedByProperty();
         // M3.3: nacin krmiljenja nosilca iz configa; /rwmount ga med tekom preklopi.
         event.registerServerCommand((ICommand)new CommandRwMount());

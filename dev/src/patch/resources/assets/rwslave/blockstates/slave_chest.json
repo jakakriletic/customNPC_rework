@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "rwslave:slave_chest"
+  },
+  "facing=south": {
+   "model": "rwslave:slave_chest",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "rwslave:slave_chest",
+   "y": 270
+  },
+  "facing=east": {
+   "model": "rwslave:slave_chest",
+   "y": 90
+  }
+ }
+}

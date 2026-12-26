@@ -1,0 +1,350 @@
+package noppes.npcs.rework.slave;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.world.BlockEvent;
+
+/** All slaves of one owner with their chests, their mine and their plans, and the foreman who gives out the work. */
+public final class Crew {
+    /** One of them, also while he is not loaded. */
+    static final class Member { UUID id; String name = ""; int dim; double x, y, z; }
+
+    final UUID owner;
+    String name = "";
+    int dim;
+    boolean free, dirty;
+    final Set<BlockPos> chests = new LinkedHashSet<BlockPos>();
+    final Store store = new Store(this);
+    final Woods woods = new Woods(this);
+    final Mine mine = new Mine(this);
+    final List<Plan> plans = new ArrayList<Plan>();
+    final List<Site> sites = new ArrayList<Site>();
+    final Set<Worker> workers = new LinkedHashSet<Worker>();
+    final Map<UUID, Member> members = new LinkedHashMap<UUID, Member>();
+    /** Scaffolds put up only to get somewhere, with the time they were last used. */
+    private final Map<Long, Long> trails = new HashMap<Long, Long>();
+    /** What the foreman wants to say to the owner, by its kind. */
+    String trouble = "";
+    /** For the log: blocks placed, trees' logs, slaves set down by hand, forbidden places. */
+    int placed, logs, rescued, forbidden;
+    private long planned = -100;
+    private FakePlayer ghost;
+
+    Crew(UUID owner) { this.owner = owner; }
+
+    WorldServer world() { return DimensionManager.getWorld(dim); }
+    long time() { World w = world(); return w == null ? 0 : w.getTotalWorldTime(); }
+    boolean treeless() { return woods.none && woods.count() == 0; }
+    BlockPos home() {
+        if (!chests.isEmpty()) { return chests.iterator().next(); }
+        for (Worker m : workers) { return Walker.cell(m.npc); }
+        return null;
+    }
+    boolean covers(int x, int z, int r) { for (Plan p : plans) { if (p.dim == dim && p.state != Plan.State.DONE && p.covers(x, z, r)) { return true; } } return false; }
+
+    // ---- who belongs to it
+
+    void chest(World w, BlockPos p) {
+        int d = w.provider.getDimension();
+        if (d != dim && !chests.isEmpty()) { return; }
+        if (d != dim) { dim = d; dirty = true; }
+        if (chests.add(p.toImmutable())) { dirty = true; store.changed(); }
+    }
+    void gone(BlockPos p) { if (chests.remove(p)) { dirty = true; store.changed(); } }
+
+    void join(Worker m) {
+        for (Iterator<Worker> i = workers.iterator(); i.hasNext(); ) { Worker o = i.next(); if (o.npc == m.npc || o.npc.getUniqueID().equals(m.npc.getUniqueID())) { o.drop(); i.remove(); } }
+        workers.add(m);
+        if (chests.isEmpty() && workers.size() == 1) { dim = m.npc.dimension; }
+        note(m.npc);
+        dirty = true;
+    }
+    void note(noppes.npcs.entity.EntityNPCInterface n) {
+        Member v = members.get(n.getUniqueID());
+        if (v == null) { members.put(n.getUniqueID(), v = new Member()); v.id = n.getUniqueID(); dirty = true; }
+        v.name = n.getName(); v.dim = n.dimension; v.x = n.posX; v.y = n.posY; v.z = n.posZ;
+    }
+    void left(UUID id) { if (members.remove(id) != null) { dirty = true; } }
+
+    /** Asks the claims of other mods, in the owner's name. */
+    boolean may(BlockPos p, IBlockState s) {
+        FakePlayer g = ghost();
+        if (g == null) { return true; }
+        boolean no = MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world(), p, s, g));
+        if (no) { forbidden++; }
+        return !no;
+    }
+    private FakePlayer ghost() {
+        WorldServer w = world();
+        if (w == null) { return null; }
+        if (ghost == null || ghost.world != w) { ghost = new FakePlayer(w, new com.mojang.authlib.GameProfile(owner, name.isEmpty() ? "[Slaves]" : name)); }
+        return ghost;
+    }
+
+    // ---- scaffolds to get somewhere
+
+    boolean trail(World w, BlockPos p) {
+        if (!Floor.gives(w, p, w.getBlockState(p)) || w.getBlockState(p).getMaterial().isLiquid()) { return w.getBlockState(p).getBlock() instanceof BlockScaffold; }
+        w.setBlockState(p, Slaves.scaffold.getDefaultState(), 2);
+        trails.put(p.toLong(), w.getTotalWorldTime());
+        return true;
+    }
+    boolean scaffold(BlockPos p) {
+        if (trails.containsKey(p.toLong())) { return true; }
+        for (Site s : sites) { if (s.holds(p)) { return true; } }
+        return false;
+    }
+    private void sweep(World w) {
+        long t = w.getTotalWorldTime();
+        for (Worker m : workers) { for (BlockPos p : m.walker.cells()) { for (int y = -1; y <= 1; y++) { Long k = p.up(y).toLong(); if (trails.containsKey(k)) { trails.put(k, t); } } } BlockPos c = Walker.cell(m.npc); for (int y = -3; y <= 1; y++) { Long k = c.up(y).toLong(); if (trails.containsKey(k)) { trails.put(k, t); } } }
+        List<BlockPos> old = new ArrayList<BlockPos>();
+        for (Map.Entry<Long, Long> e : trails.entrySet()) { if (t - e.getValue() > 400 || t < e.getValue()) { old.add(BlockPos.fromLong(e.getKey())); } }
+        for (BlockPos p : old) {
+            if (!w.isBlockLoaded(p)) { continue; }
+            trails.remove(p.toLong());
+            if (w.getBlockState(p).getBlock() instanceof BlockScaffold) { w.playEvent(2001, p, net.minecraft.block.Block.getStateId(w.getBlockState(p))); w.setBlockState(p, Blocks.AIR.getDefaultState(), 2); }
+        }
+    }
+
+    // ---- the foreman
+
+    List<Plan> building() { List<Plan> l = new ArrayList<Plan>(); for (Plan p : plans) { if (p.state == Plan.State.BUILD && p.dim == dim) { if (p.service) { l.add(0, p); } else { l.add(p); } } } return l; }
+
+    /** Points still to be had for everything that is to be built, less what is there. */
+    int[] missing() {
+        int[] need = new int[4], have = store.stock().clone();
+        for (Worker m : workers) { m.worth(have); }
+        for (Plan p : building()) { int[] b = p.bill(); for (int i = 0; i < 4; i++) { need[i] += b[i]; } }
+        for (int i = 0; i < 4; i++) { need[i] = Math.max(0, need[i] - have[i]); }
+        return need;
+    }
+
+    void tick() {
+        WorldServer w = world();
+        if (w == null) { return; }
+        for (Iterator<Worker> i = workers.iterator(); i.hasNext(); ) { Worker m = i.next(); if (m.npc.isDead || m.npc.world != w && m.npc.dimension != dim || !w.isBlockLoaded(new BlockPos(m.npc))) { m.drop(); i.remove(); m.role.worker = null; } }
+        if (workers.isEmpty()) { return; }
+        long t = w.getTotalWorldTime();
+        if (t % 40 == 0) { sweep(w); for (Worker m : workers) { note(m.npc); } }
+        woods.tick();
+        mine.tick();
+        for (Iterator<Site> i = sites.iterator(); i.hasNext(); ) {
+            Site s = i.next();
+            if (s.plan.state != Plan.State.BUILD || !plans.contains(s.plan)) { s.lot.done = false; i.remove(); leave(s); continue; }
+            if (!s.loaded()) { continue; }
+            if (!s.tick()) { i.remove(); leave(s); done(s); }
+        }
+        if (Math.abs(t - planned) >= 40) { planned = t; assign(); }
+    }
+
+    private void leave(Site s) { for (Worker m : workers) { if (m.site == s) { m.op = null; m.site = null; m.walker.halt(); } } }
+
+    private void done(Site s) {
+        s.lot.done = true;
+        s.plan.recount();
+        s.plan.dirty = dirty = true;
+        noppes.npcs.LogWriter.info("RWSLAVE done " + s.text() + " at " + s.lot.middle());
+        if (s.plan.doneLots() < s.plan.lots.size()) { return; }
+        s.plan.state = Plan.State.DONE;
+        if (s.plan.service) { mine.built(); if (mine.told()) { Slaves.tell(owner, Slaves.t("Rudnik je urejen.", "The mine is ready.")); } }
+        else { Slaves.tell(owner, Slaves.t("Končano: ", "Finished: ") + s.plan.name + "!"); }
+        Net.changed(this);
+    }
+
+    /** Opens the next lots when there are hands for them. */
+    private void open(int builders) {
+        int most = Math.max(1, (builders + 3) / 4);
+        for (Plan p : building()) {
+            boolean shaft = false;
+            for (Plan.Lot l : p.lots) {
+                if (sites.size() >= most + (p.service ? 1 : 0)) { return; }
+                if (l.done) { continue; }
+                boolean active = false;
+                for (Site s : sites) { active |= s.lot == l; }
+                boolean deep = l.kind.equals("shaft");
+                if (active) { shaft |= deep; continue; }
+                if (deep && shaft) { continue; }
+                shaft |= deep;
+                Site s = null;
+                World w = world();
+                if (w.isAreaLoaded(new BlockPos(l.x0 - 2, l.feet, l.z0 - 2), new BlockPos(l.x1 + 2, l.feet, l.z1 + 2))) { s = new Site(this, p, l); sites.add(s); }
+            }
+        }
+    }
+
+    /** The site for a man without one: where hands are most wanted, near rather than far. */
+    Site site(Worker m) {
+        Site best = null;
+        double low = Double.MAX_VALUE;
+        for (Site s : sites) {
+            if (s.open() == 0 || !s.ready || !s.loaded()) { continue; }
+            int room = room(s);
+            s.workers = 0;
+            for (Worker o : workers) { if (o != m && o.site == s) { s.workers++; } }
+            BlockPos c = s.lot.middle();
+            double d = Math.sqrt(Math.pow(c.getX() - m.npc.posX, 2) + Math.pow(c.getZ() - m.npc.posZ, 2)) * 0.5 + Math.abs(s.lot.feet - m.npc.posY) * (s.lot.kind.equals("shaft") || m.npc.posY < s.lot.feet - 8 ? 2 : 0.5) + 30.0 * s.workers / room + (s.workers >= room ? 200 : 0);
+            if (d < low) { low = d; best = s; }
+        }
+        return best;
+    }
+    private static int room(Site s) { return Math.max(1, Math.min(s.phase == Site.Phase.STRIKE ? 3 : s.lot.kind.equals("shaft") ? 4 : 8, s.open() / 6 + 1)); }
+
+    private void assign() {
+        List<Worker> hands = new ArrayList<Worker>();
+        int[] fixed = new int[4];
+        for (Worker m : workers) {
+            switch (m.role.order) {
+                case AUTO: hands.add(m); break;
+                case BUILD: m.give(Worker.Job.BUILD); fixed[1]++; break;
+                case MINE: m.give(Worker.Job.MINE); fixed[2]++; break;
+                case WOOD: m.give(Worker.Job.WOOD); fixed[3]++; break;
+                case REST: m.give(Worker.Job.REST); break;
+                default:
+            }
+        }
+        for (Site s : sites) { s.workers = 0; }
+        for (Worker m : workers) { if (m.site != null) { m.site.workers++; } }
+        int n = hands.size();
+        boolean plans = !building().isEmpty(), service = false, payable = free;
+        for (Plan p : building()) { service |= p.service; }
+        open(Math.max(n / 2, 1) + fixed[1]);
+        int room = 0, serve = 0;
+        boolean broke = false;
+        for (Site s : sites) {
+            if (!s.loaded()) { continue; }
+            s.ready = s.payable();
+            if (s.plan.service) { serve += room(s); continue; }
+            if (!s.ready) { if (s.open() > 0) { broke = true; } continue; }
+            room += room(s);
+        }
+        int[] miss = missing(), have = store.stock();
+        boolean want = !chests.isEmpty() && !free;
+        // The reserve: gathered when there is nothing better to do.
+        double wood = 0, stone = 0;
+        if (want) {
+            wood = miss[Price.WOOD] / 7.0;
+            stone = (miss[Price.STONE] + miss[Price.EARTH] + miss[Price.ORE] * 4) / 4.0 * 1.2;
+            if (plans && wood == 0 && have[Price.WOOD] < 512) { wood = 40; }
+            if (plans && stone == 0 && have[Price.STONE] < 512) { stone = 60; }
+            if (!plans || room + serve == 0) {
+                if (have[Price.WOOD] < 2048) { wood = Math.max(wood, (2048 - have[Price.WOOD]) / 7.0); }
+                if (have[Price.STONE] < 4096 || have[Price.ORE] < 1024) { stone = Math.max(stone, (Math.max(0, 4096 - have[Price.STONE]) + Math.max(0, 1024 - have[Price.ORE]) * 4) / 4.0); }
+            }
+            if (store.freeSlots() < 2 && !broke) { stone = Math.min(stone, 1); }
+        }
+        if (woods.count() == 0) { if (treeless()) { stone += wood * 2; } wood = 0; }
+        boolean pit = mine.open();
+        if (!pit) { stone = 0; }
+        int build = Math.min(n, serve > 0 ? Math.min(serve, Math.max(1, room > 0 || wood > 0 ? n / 2 : n)) : 0);
+        int rest = n - build;
+        if (room > 0) {
+            boolean lack = wood + stone > 0.5 && want;
+            int most = lack ? Math.max(1, rest - Math.max(1, (int) Math.round(rest * (broke ? 0.7 : miss[0] + miss[1] + miss[2] + miss[3] > 0 ? 0.4 : 0.15)))) : rest;
+            if (rest == 1) { most = broke ? 0 : 1; }
+            int more = Math.max(0, Math.min(Math.min(most, room), rest));
+            build += more;
+            rest -= more;
+        }
+        int wo = 0, st = 0;
+        if (rest > 0 && wood + stone > 0) {
+            wo = (int) Math.round(rest * wood / (wood + stone));
+            if (wood > 0 && wo == 0 && rest > 1) { wo = 1; }
+            if (stone > 0 && wo == rest && rest > 1) { wo--; }
+            wo = Math.min(wo, woods.count() * 2);
+            st = stone > 0 ? Math.min(rest - wo, mine.room()) : 0;
+        }
+        rest -= wo + st;
+        // More hands for the sites instead of standing about.
+        if (rest > 0 && room > 0 && !broke) { build += rest; rest = 0; }
+        int[] quota = {rest, build, st, wo};
+        List<Worker> over = new ArrayList<Worker>();
+        for (Worker m : hands) { int j = m.job == null ? 0 : m.job.ordinal(); if (m.job != null && quota[j] > 0) { quota[j]--; } else { over.add(m); } }
+        for (int j : new int[] {1, 2, 3, 0}) {
+            while (quota[j] > 0 && !over.isEmpty()) {
+                Worker best = over.get(0);
+                BlockPos to = j == 1 && !sites.isEmpty() ? sites.get(0).lot.middle() : j == 2 && mine.door() != null ? mine.door() : null;
+                if (to != null) { for (Worker m : over) { if (m.npc.getDistanceSq(to) < best.npc.getDistanceSq(to)) { best = m; } } }
+                over.remove(best);
+                best.give(Worker.Job.values()[j]);
+                quota[j]--;
+            }
+        }
+        for (Worker m : over) { m.give(Worker.Job.REST); }
+        trouble = plans && chests.isEmpty() && !free ? Slaves.t("Ni skrinje za sužnje.", "There is no slave chest.") : broke && wood + stone <= 0 ? Slaves.t("Zmanjkalo je materiala.", "Out of material.") : "";
+    }
+
+    // ---- chunks
+
+    boolean busy() { return !workers.isEmpty() || !members.isEmpty(); }
+
+    void chunks(Map<Integer, LinkedHashSet<Long>> want) {
+        if (members.isEmpty()) { return; }
+        boolean work = !building().isEmpty();
+        if (!work) { for (Worker m : workers) { work |= m.job != null && m.job != Worker.Job.REST; } }
+        if (!work) { return; }
+        LinkedHashSet<Long> s = want.get(dim);
+        if (s == null) { want.put(dim, s = new LinkedHashSet<Long>()); }
+        if (!chests.isEmpty()) { area(s, chests.iterator().next(), 4); }
+        for (BlockPos p : chests) { area(s, p, 0); }
+        for (Member m : members.values()) { if (m.dim == dim) { area(s, new BlockPos(m.x, m.y, m.z), 1); } }
+        for (Plan p : building()) {
+            int k = 0;
+            for (Plan.Lot l : p.lots) { if (l.done) { continue; } if (k++ > 5) { break; } for (int x = (l.x0 >> 4) - 1; x <= (l.x1 >> 4) + 1; x++) { for (int z = (l.z0 >> 4) - 1; z <= (l.z1 >> 4) + 1; z++) { s.add(ChunkPos.asLong(x, z)); } } }
+        }
+        if (mine.door() != null) { area(s, mine.door(), 2); }
+    }
+    private static void area(Set<Long> s, BlockPos p, int r) { for (int x = -r; x <= r; x++) { for (int z = -r; z <= r; z++) { s.add(ChunkPos.asLong((p.getX() >> 4) + x, (p.getZ() >> 4) + z)); } } }
+
+    // ---- the disk
+
+    NBTTagCompound write() {
+        NBTTagCompound c = new NBTTagCompound();
+        c.setUniqueId("Owner", owner); c.setString("Name", name); c.setInteger("Dim", dim); c.setBoolean("Free", free);
+        c.setIntArray("Purse", store.purse);
+        NBTTagList l = new NBTTagList();
+        for (BlockPos p : chests) { l.appendTag(new net.minecraft.nbt.NBTTagLong(p.toLong())); }
+        c.setTag("Chests", l);
+        l = new NBTTagList();
+        for (Member m : members.values()) { NBTTagCompound t = new NBTTagCompound(); t.setUniqueId("Id", m.id); t.setString("Name", m.name); t.setInteger("Dim", m.dim); t.setDouble("X", m.x); t.setDouble("Y", m.y); t.setDouble("Z", m.z); l.appendTag(t); }
+        c.setTag("Members", l);
+        l = new NBTTagList();
+        for (long p : trails.keySet()) { l.appendTag(new net.minecraft.nbt.NBTTagLong(p)); }
+        c.setTag("Trails", l);
+        int[] ids = new int[plans.size()];
+        for (int i = 0; i < ids.length; i++) { ids[i] = plans.get(i).id; }
+        c.setIntArray("Plans", ids);
+        c.setTag("Mine", mine.write());
+        return c;
+    }
+
+    static Crew read(NBTTagCompound c) {
+        Crew k = new Crew(c.getUniqueId("Owner"));
+        k.name = c.getString("Name"); k.dim = c.getInteger("Dim"); k.free = c.getBoolean("Free");
+        int[] p = c.getIntArray("Purse");
+        System.arraycopy(p, 0, k.store.purse, 0, Math.min(4, p.length));
+        for (net.minecraft.nbt.NBTBase t : c.getTagList("Chests", 4)) { k.chests.add(BlockPos.fromLong(((net.minecraft.nbt.NBTTagLong) t).getLong())); }
+        for (net.minecraft.nbt.NBTBase x : c.getTagList("Members", 10)) { NBTTagCompound t = (NBTTagCompound) x; Member m = new Member(); m.id = t.getUniqueId("Id"); m.name = t.getString("Name"); m.dim = t.getInteger("Dim"); m.x = t.getDouble("X"); m.y = t.getDouble("Y"); m.z = t.getDouble("Z"); k.members.put(m.id, m); }
+        for (net.minecraft.nbt.NBTBase t : c.getTagList("Trails", 4)) { k.trails.put(((net.minecraft.nbt.NBTTagLong) t).getLong(), 0L); }
+        k.mine.read(c.getCompoundTag("Mine"));
+        return k;
+    }
+}

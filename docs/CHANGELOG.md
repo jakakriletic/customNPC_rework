@@ -2,6 +2,9 @@
 
 ## v2 development
 
+- M26: slaves, a new NPC role. A crew digs its own mine, fells trees and builds whole towns block by block from a pale preview that only the owner sees, with scaffolds it
+  takes down again. Slave whistle, slave chest, scaffold and `/slave` (`RwSlaves`). [How it works, checks and limits](meritve/2026-12-26-M26-suznji.md).
+- Jaka's Builder Wand (`RwBuilderWand`): 360 buildings with a preview in the world, placed at once or left to the slaves.
 - M23: a war of kingdoms costs less. A battle of 1,760 NPCs: 35.8 → 27.9 ms a tick, the hitch at every save 157 → 109 ms, 30 % less garbage, with the same results
   (searches for foes by class, boxes of full blocks, saved blocks, snapshots for smart NPCs). New: `/rwquiet` lets chosen citizens whom nobody sees compute five times more rarely
   (`RwQuietDistance`). [Measurements, search threads and limits](meritve/2026-12-26-M23-spopad-kraljestev.md).

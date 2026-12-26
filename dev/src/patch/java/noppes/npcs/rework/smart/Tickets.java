@@ -46,6 +46,9 @@ public final class Tickets {
         };
     }
 
+    /** M26: slaves at work keep their chunks too, also when there are no smart NPCs to do it for them. */
+    public static void forSlaves(MinecraftServer server) { if (CustomNpcs.RwSmart < 1) { tick(server); } }
+
     static void tick(MinecraftServer server) {
         if (server.getTickCounter() % 20 == 0) { plan(); }
         // New land is made a few chunks a tick, the nearest first, so that a walk into the unknown is no hitch.
@@ -91,6 +94,7 @@ public final class Tickets {
             if (s == null) { continue; }
             for (int k = 0; k <= 6; k++) { for (int x = -k; x <= k; x++) { for (int z = -k; z <= k; z++) { if (Math.max(Math.abs(x), Math.abs(z)) == k) { s.add(ChunkPos.asLong((g.getX() >> 4) + x, (g.getZ() >> 4) + z)); } } } }
         }
+        noppes.npcs.rework.slave.Crews.chunks(want);
         for (int dim : want.keySet()) { if (DimensionManager.getWorld(dim) == null) { DimensionManager.initDimension(dim); } }
         for (Iterator<Map.Entry<Integer, Hold>> it = HOLDS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Hold> e = it.next();

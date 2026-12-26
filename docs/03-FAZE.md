@@ -892,6 +892,12 @@ Vrstni red: M22.3 → M23 → M22.5 → M25.
 Kraljestvo, ki ga vodi AI, proti kraljestvu igralcev. Osnutek, pred začetkom ga lastnik potrdi: kralj sam izbira, koga, kdaj in s koliko generali (do 5) napade, tudi z več strani in po morju; vojaki se
 nadomeščajo iz vojašnice, hrane in opreme; meščani živijo po urniku; pravila za pošten boj (napad samo ob navzočih igralcih, opozorilo, premori, kaj se sme uničiti); obleganje obzidja in vrat.
 
+## M26 — Vloga Slave: posadka, ki zgradi mesto (zahteva lastnika 26. 12.)
+
+**STANJE_M26** Lastnik postavi okoli 20 sužnjev in nekaj skrinj, s piščalko opiše naselje, vidi bled predogled in ga potrdi; sužnji sami postavijo rudnik s kočo, kopljejo,
+podirajo drevesa in zgradijo celo mesto, odre za seboj pospravijo. Palica gradbenika lahko stavbo postavi samo kot predogled zanje.
+[Zgradba, preizkusi in meje](meritve/2026-12-26-M26-suznji.md).
+
 ## M24 — Orožje v Varied Commodities (zahteva lastnika 26. 12.)
 
 **Sprejeto in nameščeno 26. 12.** 20 modernih pušk in 9 iz moda Pixel Gun, enchant za škodo, prva oseba s pravimi rokami, NPC-ji s puškami.

@@ -28,8 +28,13 @@ import noppes.npcs.LogWriter;
  * whatever it answers is read as one small JSON form: a sentence to say and an order out of the known kinds. A player's words can
  * therefore never do more than that player may order himself.
  */
-final class Claude {
+public final class Claude {
     private Claude() { }
+
+    /** M26: any other form filled in by him, on the server thread. False when he is off, busy or spent. */
+    public static boolean form(String prompt, final java.util.function.Consumer<JsonObject> then) { return ask("form", CustomNpcs.RwSmartClaudeTalk, prompt, new Then() { @Override public void on(JsonObject a) { then.accept(a); } }); }
+    /** Where no smart NPCs are ticked, somebody else has to fetch his answers. */
+    public static void look() { if (CustomNpcs.RwSmart < 1) { tick(); } }
 
     private interface Then { void on(JsonObject answer); }
     private static final class Job { String model, prompt, what; Then then; }

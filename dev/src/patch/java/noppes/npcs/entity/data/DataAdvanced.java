@@ -278,6 +278,14 @@ implements INPCAdvanced {
             }
             return;
         }
+        // M26: role 9 is the slave.
+        if (i == noppes.npcs.rework.slave.RoleSlave.ID) {
+            this.role = i;
+            if (!(this.npc.roleInterface instanceof noppes.npcs.rework.slave.RoleSlave)) {
+                this.npc.roleInterface = new noppes.npcs.rework.slave.RoleSlave(this.npc);
+            }
+            return;
+        }
         if (8 <= i) {
             i -= 2;
         }

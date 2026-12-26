@@ -56,6 +56,8 @@ public final class BuilderWand extends Item {
         channel.register(events);
     }
 
+    public static boolean held(EntityPlayer p) { return holding(p); }
+
     static boolean holding(EntityPlayer p) {
         return p!=null && item!=null && p.getHeldItemMainhand().getItem()==item;
     }
@@ -98,7 +100,7 @@ public final class BuilderWand extends Item {
             int id = in.readUnsignedShort(), flags = in.readUnsignedByte(), dimension = in.readInt();
             BlockPos hit = BlockPos.fromLong(in.readLong());
             int floor = in.readUnsignedByte();
-            if (flags>7 || id>=Catalogue.ALL.size()) { return; }
+            if (flags>15 || id>=Catalogue.ALL.size()) { return; }
             EntityPlayerMP player = ((NetHandlerPlayServer)event.getHandler()).player;
             if (player.getServer()!=null) {
                 player.getServer().addScheduledTask(() -> {
@@ -122,6 +124,16 @@ public final class BuilderWand extends Item {
     }
 
     private static String place(EntityPlayerMP p, Catalogue.Entry entry, int flags, BlockPos hit, int floor) {
+        if ((flags & 8)!=0) {
+            if (p.getDistanceSq(hit)>(RANGE+3)*(RANGE+3) || floor<2) { return "Predaleč"; }
+            Blueprint plan = new Blueprint(entry);
+            Rotation turn = Rotation.values()[flags & 3];
+            List<Map.Entry<BlockPos,IBlockState>> cells = new ArrayList<>();
+            BlockPos origin = new BlockPos(hit.getX(),floor,hit.getZ());
+            plan.blocks.forEach((q,s) -> cells.add(new java.util.AbstractMap.SimpleEntry<>(
+                    origin.add(q.rotate(turn)),s.withRotation(turn))));
+            return noppes.npcs.rework.slave.Slaves.gift(p,entry.kind.name+" / "+entry.theme.name,cells,floor);
+        }
         if (!p.isCreative() || !p.canUseCommand(2,"fill")) { return "Potrebuješ Creative in dovoljenje za /fill"; }
         if (p.getDistanceSq(hit)>(RANGE+3)*(RANGE+3)) { return "Predaleč"; }
         World world = p.world;

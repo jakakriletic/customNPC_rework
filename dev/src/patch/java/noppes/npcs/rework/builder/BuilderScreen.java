@@ -137,13 +137,16 @@ final class BuilderScreen extends GuiScreen {
             text("Počisti filtre ali iskanje.",split+10,start+26,MUTED,end-split-22);
         }
         button("Počisti filtre",left+6,bottom-25,split-left-11,19,false);
-        int smartWidth=(end-split-9)*44/100;
+        int smartWidth=(end-split-9)*30/100;
+        button("Za sužnje",split+smartWidth+3,bottom-25,smartWidth,19,client.slaves);
         button(adapt ? "[x] Smart" : "[ ] Smart",split,bottom-25,smartWidth,19,adapt);
-        button("Predogled >",split+smartWidth+3,bottom-25,end-split-smartWidth-9,19,index>=0);
+        button("Predogled >",split+2*smartWidth+6,bottom-25,end-split-2*smartWidth-12,19,index>=0);
 
         if (dropdown!=0) { menu(false); }
         else if (inside(split,bottom-25,smartWidth,19)) {
             drawHoveringText("Izravnaj tla in dodaj temelje",mx,my);
+        } else if (inside(split+smartWidth+3,bottom-25,smartWidth,19)) {
+            drawHoveringText("Postavi samo načrt, ki ga zgradijo sužnji",mx,my);
         } else if (inside(end-25,top+27,19,20)) {
             drawHoveringText("Samo priljubljene",mx,my);
         } else if (inside(split-30,start,20,track)) {
@@ -199,7 +202,9 @@ final class BuilderScreen extends GuiScreen {
             client.starred=false;
             clearSearch();
         } else if (inside(split,bottom-25,end-split-6,19)) {
-            if (x<split+(end-split-9)*44/100) { adapt=!adapt; }
+            int third=(end-split-9)*30/100;
+            if (x<split+third) { adapt=!adapt; }
+            else if (x<split+2*third+4) { client.slaves=!client.slaves; }
             else { confirm(); }
         }
     }

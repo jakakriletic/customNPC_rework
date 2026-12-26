@@ -713,6 +713,8 @@ IAnimals {
             RwNavBackend.beforeTick(this);
             // M21: the smart role thinks before the NPC moves.
             if (noppes.npcs.rework.smart.RoleSmart.on(this)) { ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).tick(); }
+            // M26: so does a slave.
+            if (noppes.npcs.rework.slave.RoleSlave.on(this)) { ((noppes.npcs.rework.slave.RoleSlave)this.roleInterface).tick(); }
         }
         MountGuard mountGuard = this.world.isRemote ? null : MountGuard.beforeRiderTick(this);
         super.onLivingUpdate();
@@ -1038,8 +1040,8 @@ IAnimals {
             RwNavBackend.afterTasks(this);
             return;
         }
-        // M21: a smart NPC decides for himself; only the navigator is made new.
-        if (noppes.npcs.rework.smart.RoleSmart.on(this)) {
+        // M21: a smart NPC decides for himself; only the navigator is made new. M26: a slave has legs of his own.
+        if (noppes.npcs.rework.smart.RoleSmart.on(this) || noppes.npcs.rework.slave.RoleSlave.on(this)) {
             net.minecraft.world.RwWorldAccess.pathListener(this.world).onEntityRemoved((Entity)this);
             this.moveHelper = new EntityMoveHelper((EntityLiving)this);
             this.navigator = new noppes.npcs.rework.nav.RwPathNavigateGround((EntityLiving)this, this.world);
@@ -2106,6 +2108,7 @@ IAnimals {
     }
 
     public void applyEntityCollision(Entity entityIn) {
+        if (noppes.npcs.rework.slave.RoleSlave.passes(this, entityIn)) { return; }
         if (noppes.npcs.rework.smart.RoleSmart.passes(this, entityIn)) { return; }
         // Tudi originalni NPC gre v RwHitbox, ce ima nasprotnik nacin (5. 10., scenarij H1):
         // sicer bi trk, ki ga sprozi on, solid NPC-ja vseeno odrinil.
@@ -2117,6 +2120,7 @@ IAnimals {
     }
 
     protected void collideWithEntity(Entity entityIn) {
+        if (noppes.npcs.rework.slave.RoleSlave.passes(this, entityIn)) { return; }
         if (noppes.npcs.rework.smart.RoleSmart.passes(this, entityIn)) { return; }
         if (this.getRwHitboxEffective() == HitboxWeights.ORIGINAL) {
             super.collideWithEntity(entityIn);

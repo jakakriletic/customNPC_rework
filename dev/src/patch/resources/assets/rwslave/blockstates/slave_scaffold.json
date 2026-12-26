@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "deck=false": {
+   "model": "rwslave:slave_scaffold"
+  },
+  "deck=true": {
+   "model": "rwslave:slave_scaffold_deck"
+  }
+ }
+}

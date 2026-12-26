@@ -24,7 +24,7 @@ script API and adds, behind settings:
 - Put the **same jar on the server and on every client** where you can. Mixed pairs passed the client
   matrix with default settings: an original client on a rework server, and a rework client on an
   original server (see §6). Those tests predate the builder wand. An original client cannot join
-  a dedicated server with `RwArmies=1` or `RwBuilderWand=1`.
+  a dedicated server with `RwArmies=1`, `RwBuilderWand=1` or `RwSlaves=1`.
 - **Back up the whole world folder and `config/` before the first start** (see §5).
 - On first start, missing `Rw…` keys are added to `config/CustomNpcs.cfg` with the defaults below.
   Keys already present keep their value.
@@ -68,6 +68,9 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 | Key | Default | Side | Change |
 |---|---|---|---|
 | `RwSmart` | 1 | both | the NPC role "Smart NPC" (see [Smart NPCs](#smart-npcs-m21-rwsmart)); no cost without such an NPC |
+| `RwSlaves` | 1 | both | the NPC role "Slave", the slave whistle, slave chest and scaffold, and `/slave` (see [Slaves](#slaves-m26-rwslaves)); one item and two blocks, so match client and server; no cost without slaves |
+| `RwSlavePace` | 100 | server | how fast slaves work, in percent (25 to 400) |
+| `RwSlaveLoad` | 1 | server | building sites, mine and paths of a working crew stay loaded when no player is near |
 | `RwPathNegCache` | 1 | server | an NPC with no path to its target waits 20 ticks before searching again (reacts up to 20 ticks later) |
 | `RwHeadwearSkip` | 1 | client | 3D headwear skips fully transparent quads; single edge pixels may differ |
 | `RwRenderBox` | 1 | client | culling box covers the whole model; NPCs without a hitbox are visible as far as NPCs with one |
@@ -728,6 +731,37 @@ keep their saved script, so spawn new ones for the new attacks. As with Behemoth
 `customnpcs/creatures` is not replaced by a new JAR.
 [Pictures and verification](meritve/2026-12-13-siegius.md).
 
+### Slaves (M26, `RwSlaves`)
+
+A crew that digs its own mine, fells trees and builds whole towns from a preview. The quick start:
+
+1. Take the **slave whistle** (creative tab Tools, or `/slave whistle`) and put down one or two **slave chests**.
+2. Right-click with the whistle, tab *Slaves*, **+20** (operators and creative). Any NPC can become a slave too: role *Slave* in the editor, then **Take over**.
+   They look for a place 16 to 64 blocks away, build a miners' hut and a shaft with galleries and start to bring stone, ore and wood into the chests.
+3. Tab *New settlement*: say what you want, e.g. "a harbour town with little houses, a lighthouse and a market", or choose kind, style and size.
+   With `RwSmartClaude=2` Claude reads the text; otherwise its words are matched (Slovenian and English).
+4. The town stands around you as a **pale preview**. Only you see it, and only with the whistle or the builder wand in your hand; nothing is in the world yet.
+   *Another one* lays it out anew, *Bring here* and the arrows move it, ♥ keeps it as a file for later.
+5. **Build it!** The slaves do streets, houses, lamps, gardens and trees one after another and take their scaffolds down again.
+
+| In the hand | What it does |
+|---|---|
+| whistle, right click | the menu: plans, slaves and their orders, new settlement, kept plans |
+| whistle, sneak and click the ground | the next mine goes there |
+| whistle, right click on a slave without a master | he is yours |
+| builder wand, *Za sužnje* on | the chosen building becomes a preview for the slaves instead of being placed |
+
+- **Orders**, for one or for all: decides himself (default), builds, mines, fells trees, follows, stays, rests.
+- **Material:** blocks are paid for from all slave chests together, with the thing itself or with raw goods (wood, stone, ore, earth). *Free* switches that off (operators and creative).
+- **Kinds:** village, harbour (needs a shore with open water nearby, otherwise a village is laid out), fort with walls, hamlet. **Styles:** rural, coast, north, south, desert.
+- **Your own drawings:** put `.schematic`, `.nbt`, `.plan` or `.json` into `<world>/customnpcs/slaves/files`; they appear in the tab *Kept*. The `.json` is either a wish
+  (`{"kind":"HARBOUR","theme":"SOUTH","size":2,"houses":14,"lighthouse":true}`) or a drawing
+  (`{"parts":[{"name":"Pier","boxes":[{"block":"minecraft:planks","meta":1,"from":[0,0,0],"to":[4,0,20]}]}]}`, y 0 is the first layer above the ground).
+- `/slave` (op) does all of this from the console too: `new`, `chest`, `whistle`, `town`, `plans`, `build`, `pause`, `remove`, `move`, `order`, `mine`, `file`, `files`, `keep`, `free`,
+  `recruit`, `info`, `check <plan>` (compares every block) and `picture <plan> [world]` (a PNG). `/slave as <player> …` acts for a player.
+
+[Checks and limits](meritve/2026-12-26-M26-suznji.md).
+
 ### Jaka's Builder Wand
 
 Install the same Rework version on both sides. Find the wand under Creative → Tools or use
@@ -1161,6 +1195,10 @@ Not proven, so not claimed:
   needs six to ten hours of game time for the dragon and has killed it only with `keepInventory` so far (once in one go, without any change of the mod on the way). A general needs ready-made ships with a helm in deep enough water, he builds none, and his men do not fire the ship's guns or fight at sea; a ship that is sunk on the way leaves its men swimming back to where they gathered; a general finds a target by name only while its land is loaded (else give him the place), his ordinary men cannot fight defenders of their own faction, and assassins do not open gates yet;
   a horse swims slowly (about 2 blocks a second) and does not go into houses or caves, there the rider walks. [Ships and cavalry](meritve/2026-12-25-M22.1-ladja-in-konjenica.md).
   [Evidence and limits](meritve/2026-12-25-M21-pametni-NPC.md).
+
+- Slaves (`RwSlaves`): a plan is made for the ground as it is at that moment; what is built or dug there later is dug away or filled again. Chests and other containers in the
+  way are left, so the plan has a gap there. They clear the natural trees on and right beside a lot. A slave who finds no way for a while is lifted to his work.
+  Tile entities of a `.schematic` (contents of chests, texts of signs) are not taken over. [Evidence](meritve/2026-12-26-M26-suznji.md).
 
 The full list of behaviour changes is in the [changelog](CHANGELOG.md) and in
 [04-REGISTRI.md](04-REGISTRI.md#sprejete-spremembe-obnašanja).

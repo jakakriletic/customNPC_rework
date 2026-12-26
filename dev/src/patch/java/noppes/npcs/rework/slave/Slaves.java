@@ -1,0 +1,158 @@
+package noppes.npcs.rework.slave;
+
+import java.util.Random;
+import java.util.UUID;
+
+import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.item.crafting.ShapedRecipes;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.world.World;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.registry.GameRegistry;
+import noppes.npcs.CustomNpcs;
+import noppes.npcs.LogWriter;
+import noppes.npcs.entity.EntityCustomNpc;
+
+/** M26: slaves. One gives them chests and previews, they do the rest: a mine, wood, and towns down to the last lamp. */
+public final class Slaves {
+    static BlockSlaveChest chest;
+    static BlockScaffold scaffold;
+    private static boolean installed;
+
+    private Slaves() { }
+
+    /** Before the registries are filled. */
+    public static void install() {
+        if (installed) { return; }
+        installed = true;
+        MinecraftForge.EVENT_BUS.register(new Slaves());
+        if (CustomNpcs.RwSlaves == 1) { Net.install(); }
+    }
+
+    static boolean en() { return "en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage); }
+    public static String t(String sl, String en) { return en() ? en : sl; }
+    static void tell(EntityPlayer p, String s) { p.sendMessage(new TextComponentString("§6" + s)); }
+    static void tell(UUID who, String s) {
+        net.minecraft.server.MinecraftServer m = FMLCommonHandler.instance().getMinecraftServerInstance();
+        EntityPlayerMP p = m == null ? null : m.getPlayerList().getPlayerByUUID(who);
+        LogWriter.info("RWSLAVE to " + (p == null ? "nobody" : p.getName()) + ": " + s);
+        if (p != null) { tell(p, s); }
+    }
+
+    // ---- registries
+
+    @SubscribeEvent public void blocks(RegistryEvent.Register<Block> e) {
+        if (CustomNpcs.RwSlaves != 1) { return; }
+        e.getRegistry().register(chest = new BlockSlaveChest());
+        e.getRegistry().register(scaffold = new BlockScaffold());
+        GameRegistry.registerTileEntity(TileSlaveChest.class, new ResourceLocation("customnpcs", "slave_chest"));
+    }
+    @SubscribeEvent public void items(RegistryEvent.Register<Item> e) {
+        if (CustomNpcs.RwSlaves != 1) { return; }
+        e.getRegistry().register(new ItemBlock(chest) { @Override public String getItemStackDisplayName(ItemStack s) { return t("Skrinja sužnjev", "Slave Chest"); } }.setRegistryName(chest.getRegistryName()));
+        e.getRegistry().register(new ItemBlock(scaffold) { @Override public String getItemStackDisplayName(ItemStack s) { return t("Gradbeni oder", "Scaffold"); } }.setRegistryName(scaffold.getRegistryName()));
+        e.getRegistry().register(WhistleItem.item = new WhistleItem());
+    }
+    @SubscribeEvent public void recipes(RegistryEvent.Register<IRecipe> e) {
+        if (CustomNpcs.RwSlaves != 1) { return; }
+        Ingredient o = Ingredient.EMPTY, i = Ingredient.fromItem(Items.IRON_INGOT), g = Ingredient.fromItem(Items.GOLD_INGOT), s = Ingredient.fromItem(Items.STRING), c = Ingredient.fromItem(Item.getItemFromBlock(Blocks.CHEST));
+        recipe(e, "slave_whistle", 3, new ItemStack(WhistleItem.item), o, s, o, g, i, i, o, i, o);
+        recipe(e, "slave_chest", 3, new ItemStack(chest), i, i, i, i, c, i, i, i, i);
+    }
+    private static void recipe(RegistryEvent.Register<IRecipe> e, String name, int w, ItemStack out, Ingredient... in) {
+        ShapedRecipes r = new ShapedRecipes("", w, in.length / w, NonNullList.from(Ingredient.EMPTY, in), out);
+        r.setRegistryName("customnpcs", name);
+        e.getRegistry().register(r);
+    }
+
+    @SubscribeEvent public void missing(RegistryEvent.MissingMappings<Block> e) { for (RegistryEvent.MissingMappings.Mapping<Block> m : e.getAllMappings()) { if (ours(m.key)) { m.ignore(); } } }
+    @SubscribeEvent public void missingItem(RegistryEvent.MissingMappings<Item> e) { for (RegistryEvent.MissingMappings.Mapping<Item> m : e.getAllMappings()) { if (ours(m.key)) { m.ignore(); } } }
+    private static boolean ours(ResourceLocation k) { return k.getResourceDomain().equals("customnpcs") && k.getResourcePath().startsWith("slave_"); }
+
+    // ---- the day
+
+    @SubscribeEvent public void tick(TickEvent.ServerTickEvent e) {
+        if (e.phase != TickEvent.Phase.START || CustomNpcs.RwSlaves != 1) { return; }
+        net.minecraft.server.MinecraftServer s = FMLCommonHandler.instance().getMinecraftServerInstance();
+        Crews.load();
+        Crews.tick();
+        Net.tick(s);
+        noppes.npcs.rework.smart.Tickets.forSlaves(s);
+        noppes.npcs.rework.smart.Claude.look();
+    }
+    @SubscribeEvent public void save(WorldEvent.Save e) { if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) { Crews.save(); } }
+    public static void stopping() { Crews.save(); }
+    public static void stopped() { Crews.forget(); Net.forget(); }
+
+    /** A single building for the slaves, from the builder wand. */
+    public static String gift(EntityPlayerMP p, String name, java.util.List<java.util.Map.Entry<BlockPos, net.minecraft.block.state.IBlockState>> cells, int floor) {
+        if (CustomNpcs.RwSlaves != 1) { return t("Sužnji so izklopljeni", "Slaves are switched off"); }
+        Crew c = Crews.of(p.getUniqueID());
+        if (c.members.isEmpty() && !Net.may(p)) { return t("Nimaš še sužnjev.", "You have no slaves yet."); }
+        c.name = p.getName();
+        // The first layer of these is a floor laid on the ground.
+        Plan q = Terrain.of(p.world, name, cells, floor + 1);
+        Orders.take(c, p.world, q);
+        return t("Načrt za sužnje · potrdi ga s piščalko", "A plan for the slaves · confirm it with the whistle");
+    }
+
+    // ---- new ones
+
+    private static final String[] NAMES = {"Amar", "Bako", "Chidi", "Dabo", "Ekon", "Faro", "Gamba", "Hasan", "Idris", "Jabari", "Kofi", "Lamin", "Musa", "Nuru", "Omari", "Paki", "Rashid", "Sefu", "Tano", "Uzo", "Wekesa", "Yaro", "Zuberi", "Kwame", "Abena", "Imani", "Zola", "Amara", "Nia", "Safiya", "Eshe", "Halima", "Kesi", "Lulu", "Marjani", "Subira"};
+
+    static EntityCustomNpc spawn(World w, double x, double y, double z, UUID owner) {
+        Random r = w.rand;
+        EntityCustomNpc npc = new EntityCustomNpc(w);
+        int n = r.nextInt(NAMES.length);
+        boolean woman = n >= 24;
+        npc.display.setName(NAMES[n]);
+        npc.display.setSkinTexture("rwslave:textures/entity/slave/" + (woman ? "woman_" + two(r.nextInt(16)) : "skin_" + two(r.nextInt(32))) + ".png");
+        if (woman) { npc.modelData.setEntityName("noppes.npcs.entity.EntityNpcAlex"); }
+        npc.setLocationAndAngles(x, y, z, r.nextFloat() * 360, 0);
+        npc.ais.setStartPos(new BlockPos(x, y, z));
+        npc.advanced.setRole(RoleSlave.ID);
+        RoleSlave role = (RoleSlave) npc.roleInterface;
+        role.setUp();
+        role.own(owner);
+        npc.setHealth(npc.getMaxHealth());
+        npc.updateHitbox();
+        w.spawnEntity(npc);
+        // Known from the first moment: his chunk is kept, and a server without players does not put him to sleep.
+        Crews.of(owner).note(npc);
+        npc.updateClient = true;
+        return npc;
+    }
+    private static String two(int i) { return i < 10 ? "0" + i : "" + i; }
+
+    /** n new ones around a place. */
+    static int spawn(Crew c, World w, BlockPos at, int n) {
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            double a = i * 2.4, r = 1.5 + i * 0.3;
+            BlockPos p = Floor.near(w, new BlockPos(at.getX() + Math.cos(a) * r, at.getY(), at.getZ() + Math.sin(a) * r), 3);
+            if (p == null) { p = new BlockPos(at.getX(), Floor.ground(w, at.getX(), at.getZ()), at.getZ()); }
+            if (c.chests.isEmpty() && c.workers.isEmpty()) { c.dim = w.provider.getDimension(); }
+            spawn(w, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, c.owner);
+            k++;
+        }
+        Net.changed(c);
+        return k;
+    }
+}

@@ -1,0 +1,101 @@
+package noppes.npcs.rework.diag;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayDeque;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.world.GameType;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+/** Plays the script -Drework.slaves=<file> in a new world of the seed -Drework.slaves.seed: commands, clicks in the menu, pictures. Off without it. */
+public final class SlaveHarness {
+    private static final String FILE = System.getProperty("rework.slaves", "");
+    private final ArrayDeque<String> todo = new ArrayDeque<String>();
+    private int wait, turned;
+    private boolean opened;
+    private String shot, until;
+    private PrintStream out;
+
+    public static void install() { if (!FILE.isEmpty()) { MinecraftForge.EVENT_BUS.register(new SlaveHarness()); } }
+
+    private void say(String s) { try { if (out == null) { out = new PrintStream(new FileOutputStream(FILE + ".out"), true, "UTF-8"); } } catch (IOException e) { throw new IllegalStateException(e); } out.println(s); }
+
+    @SubscribeEvent public void chat(ClientChatReceivedEvent e) { String s = e.getMessage().getUnformattedText(); say("chat " + s); if (until != null && s.contains(until)) { until = null; wait = 0; } }
+
+    @SubscribeEvent public void frame(TickEvent.RenderTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || shot == null || --turned > 0) { return; }
+        Minecraft mc = Minecraft.getMinecraft();
+        mc.ingameGUI.getChatGUI().clearChatMessages(true);
+        net.minecraft.util.ScreenShotHelper.saveScreenshot(mc.mcDataDir, "slaves-" + shot + ".png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+        say("shot " + shot + " fps " + Minecraft.getDebugFPS() + " at " + (int) mc.player.posX + " " + (int) mc.player.posY + " " + (int) mc.player.posZ);
+        shot = null;
+    }
+
+    @SubscribeEvent public void tick(TickEvent.ClientTickEvent e) throws Exception {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (e.phase != TickEvent.Phase.START) { return; }
+        if (mc.currentScreen instanceof GuiMainMenu && !opened) {
+            opened = true;
+            mc.gameSettings.pauseOnLostFocus = false;
+            todo.addAll(Files.readAllLines(new File(FILE).toPath(), StandardCharsets.UTF_8));
+            WorldSettings w = new WorldSettings(System.getProperty("rework.slaves.seed", "rework26").hashCode(), GameType.CREATIVE, true, false, WorldType.DEFAULT);
+            mc.launchIntegratedServer("slaves" + System.currentTimeMillis() / 1000, "slaves", w.enableCommands());
+        }
+        if (mc.player == null || shot != null) { return; }
+        if (wait > 0) { wait--; return; }
+        if (until != null) { say("not seen: " + until); until = null; }
+        while (!todo.isEmpty() && wait == 0 && shot == null) {
+            String[] s = todo.poll().trim().split(" ", 2);
+            String a = s.length > 1 ? s[1] : "";
+            String[] v = a.split(" ");
+            switch (s[0]) {
+                case "wait": wait = Integer.parseInt(a); break;
+                case "until": wait = Integer.parseInt(v[0]); until = a.substring(v[0].length() + 1); break;
+                case "cmd": mc.player.sendChatMessage("/" + a); break;
+                case "option":
+                    if (v[0].equals("distance")) { mc.gameSettings.renderDistanceChunks = Integer.parseInt(v[1]); } else if (v[0].equals("gui")) { mc.gameSettings.hideGUI = v[1].equals("off"); } else if (v[0].equals("scale")) { mc.gameSettings.guiScale = Integer.parseInt(v[1]); mc.resize(mc.displayWidth, mc.displayHeight); }
+                    break;
+                case "fly": mc.player.capabilities.isFlying = true; mc.player.sendPlayerAbilities(); break;
+                case "slot": mc.player.inventory.currentItem = Integer.parseInt(a); break;
+                case "use": KeyBinding.onTick(mc.gameSettings.keyBindUseItem.getKeyCode()); break;
+                case "key": KeyBinding.onTick(org.lwjgl.input.Keyboard.getKeyIndex(a)); break;
+                case "close": mc.displayGuiScreen(null); break;
+                case "click": case "type":
+                    if (mc.currentScreen == null) { say("no screen for " + a); break; }
+                    GuiScreen g = mc.currentScreen;
+                    if (s[0].equals("click")) {
+                        // Shares of the screen in thousandths, so that the script fits any size of the window.
+                        int x = mc.currentScreen.width * Integer.parseInt(v[0]) / 1000, y = mc.currentScreen.height * Integer.parseInt(v[1]) / 1000;
+                        call(g, "mouseClicked", "func_73864_a", new Class<?>[] {int.class, int.class, int.class}, x, y, 0);
+                        if (mc.currentScreen == g) { call(g, "mouseReleased", "func_146286_b", new Class<?>[] {int.class, int.class, int.class}, x, y, 0); }
+                    } else { for (char c : a.toCharArray()) { call(g, "keyTyped", "func_73869_a", new Class<?>[] {char.class, int.class}, c, 0); } }
+                    break;
+                case "shot": shot = a; turned = 4; break;
+                case "say": say("== " + a); break;
+                case "quit": mc.shutdown(); return;
+                default: if (!s[0].isEmpty() && !s[0].startsWith("#")) { say("? " + s[0]); }
+            }
+        }
+    }
+
+    /** The screen's own method, wherever in its family it is written. */
+    private static void call(GuiScreen g, String name, String srg, Class<?>[] types, Object... args) throws Exception {
+        for (Class<?> c = g.getClass(); c != null; c = c.getSuperclass()) {
+            for (String n : new String[] {name, srg}) { try { java.lang.reflect.Method m = c.getDeclaredMethod(n, types); m.setAccessible(true); m.invoke(g, args); return; } catch (NoSuchMethodException next) { /* further up */ } }
+        }
+    }
+}

@@ -1,0 +1,12 @@
+{
+ "parent": "block/cube",
+ "textures": {
+  "north": "rwslave:blocks/slave_chest_front",
+  "south": "rwslave:blocks/slave_chest_side",
+  "east": "rwslave:blocks/slave_chest_side",
+  "west": "rwslave:blocks/slave_chest_side",
+  "up": "rwslave:blocks/slave_chest_top",
+  "down": "rwslave:blocks/slave_chest_top",
+  "particle": "rwslave:blocks/slave_chest_side"
+ }
+}

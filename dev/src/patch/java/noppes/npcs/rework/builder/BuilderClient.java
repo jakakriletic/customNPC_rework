@@ -41,7 +41,7 @@ public final class BuilderClient {
     Catalogue.Entry choice;
     Blueprint plan;
     int turns;
-    boolean smart;
+    boolean smart, slaves;
     String query = "";
     int theme = -1, group = -1;
     boolean starred;
@@ -88,6 +88,7 @@ public final class BuilderClient {
     }
 
     private int flags() { return turns | (smart ? 4 : 0); }
+    private boolean fits() { return site!=null && site.origin!=null && (slaves || site.error==null); }
 
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent e) {
         if (e.phase!=TickEvent.Phase.END) { return; }
@@ -107,10 +108,10 @@ public final class BuilderClient {
         }
         if (spin) { turns = (turns+1)&3; site = null; }
         // Only submit a previously displayed site. Never silently retarget on the confirmation tick.
-        if (build && site!=null && site.error==null && mc.inGameHasFocus
+        if (build && fits() && mc.inGameHasFocus
                 && !mc.player.getCooldownTracker().hasCooldown(BuilderWand.item)) {
             PacketBuffer out = new PacketBuffer(Unpooled.buffer(16));
-            out.writeShort(choice.id).writeByte(flags()).writeInt(mc.player.dimension)
+            out.writeShort(choice.id).writeByte(flags() | (slaves ? 8 : 0)).writeInt(mc.player.dimension)
                     .writeLong(target.toLong()).writeByte(site.origin.getY());
             BuilderWand.channel.sendToServer(new FMLProxyPacket(out,BuilderWand.CHANNEL));
             site = null;
@@ -135,15 +136,15 @@ public final class BuilderClient {
         Minecraft mc = Minecraft.getMinecraft();
         if (!active(mc)) { return; }
         String title = choice==null ? BuilderWand.NAME : choice.kind.name + " / " + choice.theme.name
-                + "   " + turns*90 + "°" + (smart ? "   Smart" : "");
+                + "   " + turns*90 + "°" + (smart ? "   Smart" : "") + (slaves ? "   Za sužnje" : "");
         mc.fontRenderer.drawStringWithShadow(title,8,8,0xffdb91);
         String keys = "Desni klik · katalog";
         if (choice!=null) { keys += "    "+rotate.getDisplayName()+" · zasuk    "+place.getDisplayName()+" · postavi"; }
         mc.fontRenderer.drawStringWithShadow(keys,8,20,0xffffff);
         if (choice==null) { return; }
-        String hint = site==null ? "Nameri v tla" : site.error!=null ? site.error
+        String hint = site==null ? "Nameri v tla" : site.error!=null && !slaves ? site.error
                 : "Y " + site.origin.getY() + (smart ? "    Temelji +" + site.fill + "    Izkop " + site.cut : "");
-        mc.fontRenderer.drawStringWithShadow(hint,8,32,site!=null && site.error!=null ? 0xff8880 : 0x7de2cb);
+        mc.fontRenderer.drawStringWithShadow(hint,8,32,site!=null && !fits() ? 0xff8880 : 0x7de2cb);
         if (site!=null) {
             mc.fontRenderer.drawStringWithShadow("Shift + desni klik · "+(pinned ? "odkleni" : "zakleni položaj"),
                     8,44,pinned ? 0xffdb91 : 0xffffff);
@@ -159,7 +160,7 @@ public final class BuilderClient {
         double x = camera.lastTickPosX+(camera.posX-camera.lastTickPosX)*t;
         double y = camera.lastTickPosY+(camera.posY-camera.lastTickPosY)*t;
         double z = camera.lastTickPosZ+(camera.posZ-camera.lastTickPosZ)*t;
-        boolean ok = site.error==null;
+        boolean ok = fits();
         GlStateManager.pushMatrix();
         GlStateManager.translate(site.origin.getX()-x+.5,site.origin.getY()-y,site.origin.getZ()-z+.5);
         GlStateManager.rotate(-90*turns,0,1,0);
@@ -172,7 +173,7 @@ public final class BuilderClient {
         RenderGlobal.drawSelectionBoundingBox(new AxisAlignedBB(plan.x0,0,plan.z0,plan.x1+1,plan.height,plan.z1+1),
                 ok?.25f:1f,ok?.94f:.23f,ok?.8f:.19f,.8f);
         GlStateManager.popMatrix();
-        if (smart && ok && !site.footing.isEmpty()) {
+        if (smart && site.error==null && !site.footing.isEmpty()) {
             GlStateManager.enableDepth();
             GlStateManager.pushMatrix();
             GlStateManager.translate(-x,-y,-z);

@@ -113,7 +113,7 @@ public final class Quiet extends WorldSavedData {
     /** Nobody whose work or orders need every tick. */
     private static boolean lazy(EntityNPCInterface npc) {
         return npc.ticksExisted > 100 && npc.getRwArmy().isEmpty() && npc.rwFighter == null && npc.rwVassal == null && npc.rwStaffOrder == null
-                && !npc.rwMarching && !npc.rwLed && npc.rwClimb == null && npc.rwSiege == null && !noppes.npcs.rework.smart.RoleSmart.on(npc)
+                && !npc.rwMarching && !npc.rwLed && npc.rwClimb == null && npc.rwSiege == null && !noppes.npcs.rework.smart.RoleSmart.on(npc) && !noppes.npcs.rework.slave.RoleSlave.on(npc)
                 && !npc.isFollower() && !npc.isInteracting() && npc.advanced.scenes.scenes.isEmpty() && !npc.script.isEnabled() && npc.timers.isEmpty()
                 && npc.getActivePotionEffects().isEmpty() && !npc.getLeashed();
     }
