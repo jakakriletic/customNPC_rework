@@ -307,6 +307,8 @@ final class Worker {
         Walker.Go g = late ? Walker.Go.FAILED : walker.near(c, 2.3, true);
         if (g == Walker.Go.MOVING) { return false; }
         if (g == Walker.Go.FAILED) {
+            // Nothing to bring and nothing to pay with: not worth being carried over.
+            if (crew.free && goodsCount == 0) { noChest = 0; return true; }
             if (++noChest < 3) { cool(20); return false; }
             noChest = 0;
             rescued();
@@ -327,10 +329,44 @@ final class Worker {
         return true;
     }
 
+    /** Nobody asks what it costs, and the chest is a long way off: then nobody walks there. */
+    private boolean gratis() {
+        if (site.plan.service || crew.chests.isEmpty()) { return true; }
+        BlockPos c = crew.free ? crew.store.nearest(walker.cell()) : null;
+        return c != null && c.distanceSq(walker.cell()) > 32 * 32;
+    }
+    private int noCome;
+    private BlockPos comes;
+    /** With his hands full to the building site. Only there does he choose a cell: one kept for a man who is still far away would hold up all the others. */
+    private boolean come() {
+        if (site.lot.kind.equals("shaft") || npc.ticksExisted < noCome) { return false; }
+        BlockPos mid = site.lot.middle();
+        if (!mid.equals(comes)) { comes = mid; held = npc.ticksExisted; }
+        boolean late = npc.ticksExisted - held > PATIENCE;
+        if (!late && load <= 0 && site.phase != Site.Phase.CLEAR && site.phase != Site.Phase.STRIKE) {
+            doing = site.lot.name;
+            if (gratis()) { load = LOAD; } else { if (chest()) { load = LOAD; } return true; }
+        }
+        if (site.away(walker.cell()) <= 16) { comes = null; return false; }
+        doing = site.lot.name;
+        if (!late && leg(mid, false, 9)) { return true; }
+        final Site s = site;
+        if (!late && walker.to("site" + mid.toLong(), new Path.Goal() {
+            @Override public boolean at(BlockPos q) { return s.away(q) <= 8; }
+            @Override public double left(int x, int y, int z) { return Math.max(0, s.away(x, z) - 8); }
+        }, true) == Walker.Go.MOVING) { return true; }
+        // No way there: he tries it the old way, straight to a cell, and is carried over in the end.
+        comes = null;
+        noCome = npc.ticksExisted + 400;
+        return false;
+    }
+
     private void build() {
+        if (full() && crew.free && site != null && gratis()) { goods.clear(); goodsCount = 0; }
         if (full()) { chest(); return; }
         if (site == null || site.phase == Site.Phase.DONE) { if (op != null) { op = null; } site = crew.site(this); if (site == null) { idle(); return; } }
         if (op == null) {
+            if (come()) { return; }
             op = site.take(this);
             held = npc.ticksExisted;
             if (op == null) {
@@ -345,7 +381,7 @@ final class Worker {
         }
         waits = 0;
         if (op.what == Site.What.PUT && load <= 0) {
-            if (site.plan.service || crew.chests.isEmpty()) { load = LOAD; }
+            if (gratis()) { load = LOAD; }
             else { if (!chest()) { op.until = npc.world.getTotalWorldTime() + 300; return; } load = LOAD; if (cool > 0) { return; } }
         }
         doing = site.lot.name;

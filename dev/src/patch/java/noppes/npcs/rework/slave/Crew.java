@@ -129,7 +129,13 @@ public final class Crew {
 
     // ---- the foreman
 
-    List<Plan> building() { List<Plan> l = new ArrayList<Plan>(); for (Plan p : plans) { if (p.state == Plan.State.BUILD && p.dim == dim) { if (p.service) { l.add(0, p); } else { l.add(p); } } } return l; }
+    /** With free materials nobody needs a mine, unless somebody is told to dig there and there is nothing to build. */
+    private boolean forFree() {
+        for (Plan p : plans) { if (!p.service && p.state == Plan.State.BUILD && p.dim == dim) { return true; } }
+        for (Worker m : workers) { if (m.role.order == RoleSlave.Order.MINE) { return false; } }
+        return true;
+    }
+    List<Plan> building() { List<Plan> l = new ArrayList<Plan>(); for (Plan p : plans) { if (p.state == Plan.State.BUILD && p.dim == dim && !(p.service && free && forFree())) { if (p.service) { l.add(0, p); } else { l.add(p); } } } return l; }
 
     /** Points still to be had for everything that is to be built, less what is there. */
     int[] missing() {
@@ -151,11 +157,26 @@ public final class Crew {
         mine.tick();
         for (Iterator<Site> i = sites.iterator(); i.hasNext(); ) {
             Site s = i.next();
-            if (s.plan.state != Plan.State.BUILD || !plans.contains(s.plan)) { s.lot.done = false; i.remove(); leave(s); continue; }
+            if (s.plan.state != Plan.State.BUILD || !plans.contains(s.plan) || s.plan.service && free && forFree()) { s.lot.done = false; i.remove(); leave(s); continue; }
             if (!s.loaded()) { continue; }
             if (!s.tick()) { i.remove(); leave(s); done(s); }
         }
         if (Math.abs(t - planned) >= 40) { planned = t; assign(); }
+    }
+
+    /** A plan is gone, perhaps in the middle of the work: its scaffolds go with it, for nobody else would take them down. */
+    void strike(Plan p) {
+        if (p.state == Plan.State.DRAFT || p.state == Plan.State.DONE) { return; }
+        for (Iterator<Site> i = sites.iterator(); i.hasNext(); ) { Site s = i.next(); if (s.plan == p) { i.remove(); leave(s); } }
+        World w = world();
+        if (w == null || p.dim != dim) { return; }
+        for (Plan.Lot l : p.lots) { for (int x = l.x0 - 1; x <= l.x1 + 1; x++) { for (int z = l.z0 - 1; z <= l.z1 + 1; z++) {
+            if (!w.isBlockLoaded(new BlockPos(x, l.feet, z))) { continue; }
+            for (int y = Math.min(255, l.y1 + 6); y >= l.feet - 24 && y > 0; y--) {
+                BlockPos q = new BlockPos(x, y, z);
+                if (w.getBlockState(q).getBlock() instanceof BlockScaffold && !scaffold(q)) { w.setBlockState(q, Blocks.AIR.getDefaultState(), 2); }
+            }
+        } } }
     }
 
     private void leave(Site s) { for (Worker m : workers) { if (m.site == s) { m.op = null; m.site = null; m.walker.halt(); } } }

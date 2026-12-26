@@ -52,6 +52,62 @@ final class Land {
         high = -1; ready = true;
     }
 
+    /** For tests: these blocks stand in it. */
+    void stand(List<java.util.Map.Entry<BlockPos, IBlockState>> cells) {
+        for (java.util.Map.Entry<BlockPos, IBlockState> e : cells) {
+            int x = e.getKey().getX() - cx, k = e.getKey().getY() - y0, z = e.getKey().getZ() - cz, i = (x + r) * w + z + r;
+            IBlockState[] c = java.util.Arrays.copyOf(cols[i], Math.max(cols[i].length, k + 1));
+            for (int j = cols[i].length; j < c.length; j++) { if (c[j] == null) { c[j] = Blocks.AIR.getDefaultState(); } }
+            c[k] = e.getValue();
+            cols[i] = c;
+            built[x + r][z + r] |= manmade(e.getValue());
+        }
+    }
+
+    /** Blocks of an earlier drawing that stand in the world already, by their own coordinates x y z: they are no obstacle to its new version. */
+    final List<int[]> ours = new ArrayList<int[]>();
+    /** The land as it would be without what was built after that drawing. */
+    void without(List<java.util.Map.Entry<BlockPos, IBlockState>> cells) {
+        java.util.Set<Long> gone = new java.util.HashSet<Long>();
+        java.util.Set<Integer> touched = new java.util.HashSet<Integer>();
+        for (java.util.Map.Entry<BlockPos, IBlockState> e : cells) {
+            int x = e.getKey().getX() - cx, y = e.getKey().getY() - cy, z = e.getKey().getZ() - cz;
+            Block b = e.getValue().getBlock();
+            // Earth and sand of a footing are ground to him.
+            if (!in(x, z) || b == Blocks.AIR || e.getValue().getMaterial() == Material.GROUND || e.getValue().getMaterial() == Material.GRASS || e.getValue().getMaterial() == Material.SAND || at(x, y, z).getBlock() != b) { continue; }
+            int i = (x + r) * w + z + r, k = y + cy - y0;
+            if (k < 0 || k >= cols[i].length) { continue; }
+            if (!touched.contains(i)) { cols[i] = cols[i].clone(); touched.add(i); }
+            cols[i][k] = Blocks.AIR.getDefaultState();
+            ours.add(new int[] {x, y, z});
+            gone.add(e.getKey().toLong());
+        }
+        // Where it stood in the water, there is water.
+        ArrayDeque<int[]> q = new ArrayDeque<int[]>(ours);
+        while (!q.isEmpty()) {
+            int[] p = q.poll();
+            if (at(p[0], p[1], p[2]).getMaterial() != Material.AIR || !gone.contains(new BlockPos(p[0] + cx, p[1] + cy, p[2] + cz).toLong())) { continue; }
+            boolean wet = false;
+            for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}}) { wet |= in(p[0] + d[0], p[2] + d[2]) && at(p[0] + d[0], p[1] + d[1], p[2] + d[2]).getMaterial() == Material.WATER; }
+            if (!wet) { continue; }
+            cols[(p[0] + r) * w + p[2] + r][p[1] + cy - y0] = Blocks.WATER.getDefaultState();
+            for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}}) { q.add(new int[] {p[0] + d[0], p[1] + d[1], p[2] + d[2]}); }
+        }
+        for (int i : touched) {
+            int a = i / w, b = i % w, x = a - r, z = b - r, y = g[a][b];
+            while (y + cy > y0 && (at(x, y - 1, z).getMaterial() == Material.AIR || at(x, y - 1, z).getMaterial() == Material.PLANTS)) { y--; }
+            for (int k = y; at(x, k, z).getMaterial().isLiquid(); k++) { y = k + 1; }
+            g[a][b] = y;
+            wet[a][b] = at(x, y - 1, z).getMaterial().isLiquid();
+            boolean made = false, wood = false;
+            for (int k = y - 1; k + cy - y0 < cols[i].length; k++) { IBlockState s = at(x, k, z); made |= manmade(s); wood |= s.getBlock() instanceof net.minecraft.block.BlockLog || s.getMaterial() == Material.LEAVES; }
+            built[a][b] = made;
+            if (!wood) { tree[a][b] = 0; }
+        }
+        houses.clear();
+        houses();
+    }
+
     /** Copies the next chunk. True when all is there. */
     boolean take(WorldServer world) {
         int[] k = todo.poll();

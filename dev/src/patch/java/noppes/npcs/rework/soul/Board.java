@@ -185,6 +185,15 @@ final class Board {
             grow(l.box, x, y, z);
         }
         List<Foreman.Part> out = new ArrayList<Foreman.Part>();
+        // What stands from the version before and has no place in this one goes first.
+        Foreman.Part away = null;
+        int[] from = null;
+        for (int[] o : land.ours) {
+            IBlockState s = drawn(o[0], o[1], o[2]);
+            if (s != null && s.getBlock() != Blocks.AIR) { continue; }
+            if (away == null || away.cells.size() > 400 || Math.abs(o[0] - from[0]) > 14 || Math.abs(o[2] - from[2]) > 14) { from = o; out.add(away = new Foreman.Part(Soul.sl() ? "Podiranje" : "Taking down", "decor")); }
+            away.cells.add(new java.util.AbstractMap.SimpleEntry<BlockPos, IBlockState>(new BlockPos(o[0] + land.cx, o[1] + land.cy, o[2] + land.cz), Blocks.AIR.getDefaultState()));
+        }
         for (Map<Long, Foreman.Part> m : tiles.values()) { out.addAll(m.values()); }
         return out;
     }

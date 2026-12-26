@@ -19,7 +19,7 @@ final class Blocks12 {
     private Blocks12() { }
 
     private static final Map<String, IBlockState> KNOWN = new HashMap<String, IBlockState>();
-    private static final Map<String, String> ALIAS = new HashMap<String, String>();
+    static final Map<String, String> ALIAS = new HashMap<String, String>();
     private static final Pattern WOOD = Pattern.compile("(oak|spruce|birch|jungle|acacia|dark_oak)_(planks|log|wood|leaves|sapling|slab|stairs|fence|fence_gate|door|trapdoor|pressure_plate|button|sign)");
     private static final Pattern DYE = Pattern.compile("(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|silver|cyan|purple|blue|brown|green|red|black)_(wool|carpet|concrete|concrete_powder|terracotta|stained_hardened_clay|stained_clay|stained_glass|stained_glass_pane|glazed_terracotta|bed)");
 
@@ -38,7 +38,7 @@ final class Blocks12 {
         a("grass", "grass_block"); a("grass_path", "dirt_path", "path"); a("dirt[variant=coarse_dirt]", "coarse_dirt"); a("dirt[variant=podzol]", "podzol"); a("hay_block", "hay_bale", "hay"); a("web", "cobweb"); a("snow", "snow_block"); a("snow_layer", "snow_layer");
         a("glowstone", "lantern", "light", "lamp"); a("lit_pumpkin", "jack_o_lantern"); a("torch", "wall_torch"); a("waterlily", "lily_pad"); a("melon_block", "melon"); a("deadbush", "dead_bush"); a("brown_mushroom_block", "mushroom_block");
         a("red_flower", "poppy"); a("yellow_flower", "dandelion"); a("red_flower[type=blue_orchid]", "blue_orchid"); a("red_flower[type=allium]", "allium"); a("red_flower[type=houstonia]", "azure_bluet"); a("red_flower[type=red_tulip]", "red_tulip"); a("red_flower[type=orange_tulip]", "orange_tulip"); a("red_flower[type=white_tulip]", "white_tulip"); a("red_flower[type=oxeye_daisy]", "oxeye_daisy");
-        a("tallgrass[type=tall_grass]", "tall_grass", "short_grass"); a("tallgrass[type=fern]", "fern"); a("noteblock", "note_block"); a("stained_glass", "stained_glass"); a("end_bricks", "end_stone_bricks"); a("prismarine[variant=prismarine_bricks]", "prismarine_bricks"); a("prismarine[variant=dark_prismarine]", "dark_prismarine"); a("golden_rail", "powered_rail"); a("oak_fence", "fence"); a("oak_fence_gate", "fence_gate"); a("wooden_door", "door"); a("planks", "planks"); a("water", "flowing_water"); a("lava", "flowing_lava"); a("chest", "barrel");
+        a("tallgrass[type=tall_grass]", "tall_grass", "short_grass"); a("tallgrass[type=fern]", "fern"); a("noteblock", "note_block"); a("stained_glass", "stained_glass"); a("end_bricks", "end_stone_bricks"); a("prismarine[variant=prismarine_bricks]", "prismarine_bricks"); a("prismarine[variant=dark_prismarine]", "dark_prismarine"); a("golden_rail", "powered_rail"); a("fence", "oak_fence"); a("fence_gate", "oak_fence_gate"); a("wooden_door", "door"); a("planks", "planks"); a("water", "flowing_water"); a("lava", "flowing_lava"); a("chest", "barrel");
     }
 
     static final class Unknown extends RuntimeException { Unknown(String s) { super(s); } }
@@ -110,6 +110,7 @@ final class Blocks12 {
                 case "trapdoor": return "trapdoor";
                 case "pressure_plate": return "wooden_pressure_plate";
                 case "button": return "wooden_button";
+                case "sign": return "standing_sign";
                 default: return w + "_" + t;
             }
         }

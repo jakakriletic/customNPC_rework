@@ -56,6 +56,41 @@ public class SoulTest {
         try { Voice.unwav(new byte[60], rate); fail(); } catch (IOException right) { /* no wav */ }
     }
 
+    @Test public void noiseIsNotTakenForSpeech() {
+        java.util.Random r = new java.util.Random(5);
+        short[] still = new short[32000], noise = new short[32000], hum = new short[32000], talk = new short[32000];
+        for (int i = 0; i < 32000; i++) {
+            noise[i] = (short) (r.nextGaussian() * 2000);
+            hum[i] = (short) (4000 * Math.sin(i * 0.0196));
+            talk[i] = (short) (r.nextGaussian() * 200 + 8000 * Math.sin(i * 0.08) * Math.max(0, Math.sin(i * 0.0015)));
+        }
+        assertTrue(Voice.nobodySpeaks(still)); assertTrue(Voice.nobodySpeaks(noise)); assertTrue(Voice.nobodySpeaks(hum));
+        assertFalse(Voice.nobodySpeaks(talk));
+    }
+
+    @Test public void aNewVersionKeepsWhatFitsAndTakesDownTheRest() {
+        // A wall of ten logs stands, three high; in the new version it has a gate in the middle.
+        Land l = new Land(20);
+        java.util.List<Map.Entry<BlockPos, IBlockState>> wall = new java.util.ArrayList<Map.Entry<BlockPos, IBlockState>>();
+        for (int x = 0; x < 10; x++) { for (int y = 0; y < 3; y++) { wall.add(new java.util.AbstractMap.SimpleEntry<BlockPos, IBlockState>(new BlockPos(x, 64 + y, 5), Blocks.PLANKS.getDefaultState())); } }
+        l.stand(wall);
+        assertTrue(l.built(3, 5));
+        Board hindered = new Board(l, false);
+        assertNull(Script.run(hindered, "fill(0,0,5,9,2,5,'stone')", 5));
+        assertTrue("somebody's wall is not touched", hindered.parts().isEmpty());
+        l.without(wall);
+        assertEquals(30, l.ours.size());
+        assertFalse(l.built(3, 5));
+        assertEquals(0, l.g(3, 5));
+        assertEquals(Blocks.AIR, l.at(3, 1, 5).getBlock());
+        Board b = new Board(l, false);
+        assertNull(Script.run(b, "fill(0,0,5,3,2,5,'planks'); fill(6,0,5,9,2,5,'planks')", 5));
+        int away = 0, set = 0;
+        for (Foreman.Part p : b.parts()) { for (Map.Entry<BlockPos, IBlockState> e : p.cells) { if (e.getValue().getBlock() == Blocks.AIR) { away++; assertTrue(e.getKey().getX() == 4 || e.getKey().getX() == 5); } else { set++; } } }
+        assertEquals(6, away);
+        assertEquals(24, set);
+    }
+
     // ---- the drawing board
 
     @Test public void aDrawingBecomesPartsOfAPlan() {
@@ -86,6 +121,16 @@ public class SoulTest {
         assertFalse(b.said.toString(), b.said.toString().contains("MISSING"));
     }
     @Test public void newerNamesOfBlocksAreUnderstood() { draw("slab(0, 0, 0, 'oak', true); set(1, 0, 0, 'spruce_slab[type=top]'); set(2, 0, 0, 'stone_brick_stairs[facing=north,half=top]'); set(3, 0, 0, 'white_wool'); doorway(4, 0, 4, 'south', 'oak');"); }
+    @Test public void everyNameTheArchitectMayUseIsABlock() {
+        java.util.List<String> all = new java.util.ArrayList<String>(Blocks12.ALIAS.keySet());
+        StringBuilder bad = new StringBuilder();
+        for (String w : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak"}) { for (String t : new String[] {"planks", "log", "wood", "leaves", "sapling", "slab", "stairs", "fence", "fence_gate", "door", "trapdoor", "pressure_plate", "button"}) { all.add(w + "_" + t); } }
+        all.remove("flowing_lava"); // refused on purpose, as are signs
+        for (String n : all) { try { Blocks12.of(n); } catch (Blocks12.Unknown u) { bad.append(u.getMessage()).append("; "); } }
+        assertEquals("", bad.toString());
+        assertEquals(Blocks.OAK_FENCE, Blocks12.of("fence").getBlock());
+        assertEquals(Blocks.OAK_FENCE_GATE, Blocks12.of("oak_fence_gate[facing=east]").getBlock());
+    }
     @Test public void aWrongBlockIsNamed() { assertTrue(wrong("set(0, 0, 0, 'unobtainium')").contains("unobtainium")); }
 
     // ---- the tools

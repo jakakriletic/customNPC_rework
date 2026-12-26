@@ -4,8 +4,8 @@
   "skin": "customnpcs:textures/entity/humanmale/knightsteve.png",
   "persona": "An old general, near sixty, with thirty campaigns and a stiff left knee. Calm, dry humour, speaks briefly and warmly, calls his lord 'gospodar'. Loves good walls more than good songs, and distrusts wizards, seagulls and anybody who says 'it will be quick'. Proud of his men and strict but fair with the slaves: he feeds them and shouts at them in the same breath. He once lost a fort because its gate faced the hill, and never lets that happen again. Tells a very short war story now and then. Speaks his mind before a battle and then obeys without a word.",
   "voice": "sl_SI-artur-medium",
-  "pitch": 0.88,
-  "pace": 0.98,
+  "pitch": 0.92,
+  "pace": 0.97,
   "skill": 3,
   "gear": ["iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", "diamond_sword", "shield", "bow", "arrow 64", "cooked_beef 32"]
 }

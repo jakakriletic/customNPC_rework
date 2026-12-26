@@ -286,6 +286,10 @@ final class Site {
         return l;
     }
 
+    /** How far a cell is from the building, on the map. */
+    double away(BlockPos p) { return away(p.getX(), p.getZ()); }
+    double away(int x, int z) { double dx = Math.max(0, Math.max(lot.x0 - x, x - lot.x1)), dz = Math.max(0, Math.max(lot.z0 - z, z - lot.z1)); return Math.sqrt(dx * dx + dz * dz); }
+
     static double reach(Op o) { return o.fails > 4 ? 400 : REACH + o.fails * 4; }
 
     boolean reaches(Op o, BlockPos stand, double feet) {

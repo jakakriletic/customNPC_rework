@@ -43,7 +43,7 @@ public final class Crews {
     public static void chunks(Map<Integer, LinkedHashSet<Long>> want) { if (CustomNpcs.RwSlaves == 1 && CustomNpcs.RwSlaveLoad == 1) { for (Crew c : ALL.values()) { c.chunks(want); } } }
 
     static void add(Crew c, Plan p) { load(); p.id = next++; p.owner = c.owner; p.dim = c.dim; p.dirty = true; c.plans.add(p); c.dirty = true; Net.changed(c); }
-    static void remove(Crew c, Plan p) { c.plans.remove(p); c.dirty = true; File f = file(p); if (f != null && f.exists()) { f.delete(); } Net.changed(c); }
+    static void remove(Crew c, Plan p) { c.plans.remove(p); c.strike(p); c.dirty = true; File f = file(p); if (f != null && f.exists()) { f.delete(); } Net.changed(c); }
 
     static void tick() { for (Crew c : new ArrayList<Crew>(ALL.values())) { c.tick(); } }
 

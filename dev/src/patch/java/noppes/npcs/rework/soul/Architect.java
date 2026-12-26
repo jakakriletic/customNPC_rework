@@ -59,9 +59,20 @@ final class Architect implements Mcp.Kit, Session.Ear {
             for (int i = 0; i < 4 && !land.take(w); i++) { }
             return true;
         }
-        if (!started) { started = true; start(); }
+        if (!started) {
+            started = true;
+            Plan p = from > 0 ? Foreman.of(owner, "").plan(from) : null;
+            if (p != null && p.state != Plan.State.DRAFT) { land.without(cells(p)); }
+            start();
+        }
         if (System.currentTimeMillis() - since > MINUTES * 60000L) { LogWriter.info("RWSOUL the architect took too long"); end(plan, plan > 0 ? "time ran out; the last drawing stands" : "it took too long"); }
         return !over;
+    }
+
+    private static List<Map.Entry<BlockPos, IBlockState>> cells(Plan p) {
+        List<Map.Entry<BlockPos, IBlockState>> l = new java.util.ArrayList<Map.Entry<BlockPos, IBlockState>>();
+        for (int i = 0; i < p.at.length; i++) { l.add(new java.util.AbstractMap.SimpleEntry<BlockPos, IBlockState>(p.pos(i), p.state(i))); }
+        return l;
     }
 
     private void start() {
@@ -73,7 +84,7 @@ final class Architect implements Mcp.Kit, Session.Ear {
         b.append("\nTHE SITE\n").append(land.about());
         if (from > 0) {
             Plan p = Foreman.of(owner, "").plan(from);
-            if (p != null) { board.load(p); b.append("\nThere is an EARLIER DRAWING of this (plan ").append(from).append("), already on your board. Change it with draw and keep=true, or start anew with keep=false.\n").append(board.report()); if (p.state == Plan.State.DRAFT) { plan = from; } }
+            if (p != null) { board.load(p); b.append("\nThere is an EARLIER DRAWING of this (plan ").append(from).append("), already on your board. THE ORDER IS A CHANGE OF IT: change with draw and keep=true exactly what the order asks (erase or clear what has to go, then draw the new) and leave all the rest as it is. One drawing and one or two close looks are enough for a small wish; start anew with keep=false only when the order wants something entirely different.\n").append(board.report()); if (p.state == Plan.State.DRAFT) { plan = from; } }
         }
         int step = land.r > 40 ? 2 : 1;
         b.append("\nMAP\n").append(land.map(-land.r, -land.r, land.r, land.r, step));
@@ -182,6 +193,9 @@ final class Architect implements Mcp.Kit, Session.Ear {
         Foreman f = Foreman.of(owner, "");
         Plan p = f.plan(w, name, parts, plan);
         if (p == null) { return plan; }
+        // The new version takes the place of the one that was being built or stood already.
+        Plan old = from > 0 && from != p.id ? f.plan(from) : null;
+        if (old != null) { f.remove(old); }
         EntityPlayerMP v = viewer == null ? null : w.getMinecraftServer().getPlayerList().getPlayerByUUID(viewer);
         if (v != null) { f.show(v, 300); }
         then.step(plan == 0 ? "first" : "again");

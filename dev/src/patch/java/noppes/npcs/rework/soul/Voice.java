@@ -177,7 +177,8 @@ public final class Voice implements Souls.Mouth {
 
     interface Then { void on(String text, String wrong); }
     static File dir() { File f = new File(CustomNpcs.Dir, "voice"); f.mkdirs(); return f; }
-    private static Process ears;
+    private static volatile Process ears;
+    private static boolean hooked;
     private static int port;
     private static volatile long used;
     private static File program;
@@ -214,20 +215,25 @@ public final class Voice implements Souls.Mouth {
         try {
             try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) { port = s.getLocalPort(); }
             List<String> c = new ArrayList<String>(Arrays.asList(w.getAbsolutePath(), "-m", m.getAbsolutePath(), "--host", "127.0.0.1", "--port", "" + port, "-l", language(), "-t", "4"));
+            // On a graphics card there is time to weigh several readings; on the processor one sentence takes long enough as it is.
+            if (card(w.getParentFile())) { c.addAll(Arrays.asList("-bs", "5", "-bo", "5")); }
             ProcessBuilder b = new ProcessBuilder(c);
             b.directory(w.getParentFile());
             b.redirectErrorStream(true);
             b.redirectOutput(ProcessBuilder.Redirect.to(new File(dir(), "whisper.log")));
             ears = b.start();
+            if (!hooked) { hooked = true; Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() { @Override public void run() { Process p = ears; if (p != null) { p.destroy(); } } })); }
             LogWriter.info("RWSOUL ears open: " + m.getName() + " on port " + port);
             return true;
         } catch (IOException bad) { LogWriter.info("RWSOUL no ears: " + bad.getMessage()); return false; }
     }
+    private static boolean card(File d) { String[] l = d.list(); if (l != null) { for (String n : l) { if (n.matches("(lib)?(ggml-(cuda|vulkan).*|cublas(?!Lt).*)")) { return true; } } } return false; }
     private static synchronized void deaf() { if (ears != null) { ears.destroy(); ears = null; } }
     private static String language() { return "en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage) ? "en" : "sl"; }
 
     static void hear(final short[] s, final Then then) {
         if (!ears(true)) { then.on("", Soul.sl() ? "Na strežniku ni programa za prepoznavo govora (mapa customnpcs/voice)." : "The server has no program that understands speech (folder customnpcs/voice)."); return; }
+        if (nobodySpeaks(s)) { LogWriter.info("RWSOUL heard " + String.format("%.1f", s.length / (double) RATE) + " s without a voice"); then.on("", Soul.sl() ? "Nič nisem slišal. Je mikrofon vklopljen?" : "Nothing was heard. Is the microphone on?"); return; }
         final StringBuilder names = new StringBuilder();
         for (Puppet p : Puppet.all()) { names.append(p.name()).append(", "); }
         EARS.execute(new Runnable() { @Override public void run() {
@@ -236,7 +242,7 @@ public final class Voice implements Souls.Mouth {
             try { t = ask(s, names.toString()); } catch (IOException bad) { w = Soul.sl() ? "Nisem razumel (" + bad.getMessage() + ")." : "Not understood (" + bad.getMessage() + ")."; }
             t = t.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)", " ").replaceAll("\\s+", " ").trim();
             // What it invents when there is only noise.
-            if (t.matches("(?i)[\\s.…-]*|.*(podnapis|titlovi|subtitles|hvala za ogled|thanks for watching).*")) { t = ""; if (w.isEmpty()) { w = Soul.sl() ? "Nič nisem slišal." : "Nothing was heard."; } }
+            if (t.matches("(?i)[\\s.…-]*|.*(podnapis|titlovi|subtitles|hvala za ogled|hvala što pratite|hvala na svi|ďakujem za|thanks for watching).*")) { t = ""; if (w.isEmpty()) { w = Soul.sl() ? "Nič nisem slišal." : "Nothing was heard."; } }
             LogWriter.info("RWSOUL heard " + String.format("%.1f", s.length / (double) RATE) + " s of speech in " + (System.nanoTime() - t0) / 1000000 + " ms: " + t + w);
             final String a = t, b = w;
             Souls.later(new Runnable() { @Override public void run() { then.on(a, b); } });
@@ -250,7 +256,8 @@ public final class Voice implements Souls.Mouth {
         field(o, cut, "language", language());
         field(o, cut, "response_format", "json");
         field(o, cut, "temperature", "0.0");
-        field(o, cut, "prompt", Soul.sl() ? names + "gospodar, general, vojska, sužnji, lesen zid okoli vasi, stražni stolp, watchtower, cerkev, grad, obzidje, vrata, skrinja, gozd, rudnik, načrt, predogled, napadi, sledi mi." : names + "my lord, general, army, slaves, wooden wall around the village, watchtower, church, castle, gate, chest, mine, preview, attack, follow me.");
+        // Whole sentences, one of them as people really speak, help it more than a list of words (18 % wrong words instead of 21 %).
+        field(o, cut, "prompt", names + (Soul.sl() ? "Gregor, zgradi obzidje okoli gradu. Dej mi nared en stražni stolp, pa postav še watchtowerje. Koliko sužnjev dela v rudniku? Vitezi in lokostrelci naj napadejo. Kje je skrinja? Pokaži mi načrt in začni graditi." : "Gregor, build a wall around the castle. Put up watchtowers and a gate. How many slaves work in the mine? Let the knights and archers attack. Where is the chest? Show me the plan and start building."));
         o.write(("--" + cut + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(StandardCharsets.UTF_8));
         o.write(wav(s, RATE));
         o.write(("\r\n--" + cut + "--\r\n").getBytes(StandardCharsets.UTF_8));
@@ -259,7 +266,7 @@ public final class Voice implements Souls.Mouth {
         for (int i = 0; i < 60; i++) {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/inference").openConnection();
-                c.setConnectTimeout(1000); c.setReadTimeout(60000); c.setDoOutput(true); c.setRequestMethod("POST");
+                c.setConnectTimeout(1000); c.setReadTimeout(150000); c.setDoOutput(true); c.setRequestMethod("POST");
                 c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + cut);
                 c.setFixedLengthStreamingMode(o.size());
                 try (OutputStream q = c.getOutputStream()) { o.writeTo(q); }
@@ -271,6 +278,17 @@ public final class Voice implements Souls.Mouth {
         throw last;
     }
     private static void field(ByteArrayOutputStream o, String cut, String n, String v) throws IOException { o.write(("--" + cut + "\r\nContent-Disposition: form-data; name=\"" + n + "\"\r\n\r\n" + v + "\r\n").getBytes(StandardCharsets.UTF_8)); }
+
+    /** Noise and hum stay equally loud all the time, speech goes up and down: measured 1.0 to 1.7 against 7 and more. In silence whisper would invent words. */
+    static boolean nobodySpeaks(short[] s) {
+        int w = RATE / 50, n = s.length / w;
+        if (n < 5) { return true; }
+        double[] e = new double[n];
+        for (int i = 0; i < n; i++) { double q = 0; for (int k = 0; k < w; k++) { q += (double) s[i * w + k] * s[i * w + k]; } e[i] = Math.sqrt(q / w); }
+        Arrays.sort(e);
+        double high = e[(int) ((n - 1) * 0.9)], low = e[(int) ((n - 1) * 0.15)];
+        return high < 40 || high / (low + 1) < 2.5;
+    }
 
     /** A quiet microphone is made louder. */
     private static void loud(short[] s) { int m = 1; for (short v : s) { m = Math.max(m, Math.abs((int) v)); } double k = Math.min(12, 26000.0 / m); if (k > 1.2) { for (int i = 0; i < s.length; i++) { s[i] = (short) (s[i] * k); } } }

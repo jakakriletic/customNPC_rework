@@ -772,7 +772,7 @@ People of the world who really think: each one is a Claude session of its own th
 2. Talk to him in the chat (within 12 blocks, or by name), or hold **Y** and speak. As his lord you reach him from anywhere.
    *"Gregor, build a wooden wall around this village and put up watchtowers."*
 3. He looks at the land, sends the order to his architect, calls slaves, puts down chests and shows you the preview, which appears pale in the world and gets better while it is drawn.
-   *"Make the gate wider."* *"Build it."* From then on he watches the work, moves people to where they are missing and reports.
+   *"Make the gate wider."* works before, during and after the building: the new version takes the place of the old one, what fits stays, the rest is taken down. *"Build it."* From then on he watches the work, moves people to where they are missing and reports.
 
 | You say something about | He can |
 |---|---|
@@ -786,7 +786,7 @@ People of the world who really think: each one is a Claude session of its own th
 - **Your own characters:** a file in `customnpcs/characters`, e.g. `ana.json`, then `/soul reload`. Look at `gregor.json` there: name, title, skin, persona in plain words, model, voice.
   Any smart NPC gets a mind too: field *AI soul* in the editor of the role Smart NPC.
 - **Speech.** Two free programs in `customnpcs/voice` of the server, both run on that computer, no sound leaves it: `whisper-server` with a `ggml-*.bin` model (understands Slovenian) and
-  `piper` with `<voice>.onnx` (speaks). `/soul voice` says what was found. Without them people type and read. The key can be changed in the controls.
+  `piper` with `<voice>.onnx` (speaks). `/soul voice` says what was found. Without them people type and read. On a graphics card a sentence takes a tenth of a second, on the processor about 17 s; `whisper.log` there says which it uses (the CUDA 11.8 package of whisper.cpp lacks the cuBLAS libraries). The key can be changed in the controls.
   While somebody who listens is near, the key belongs to him, also when another mod uses the same one.
 - `/soul` (op): `new`, `list`, `reload`, `lord <name> <player>`, `say <name> <words>`, `memory`, `log`, `forget`, `free`, `voice`, `picture <name> <plan> [world]`, `check <name> <plan>`.
 

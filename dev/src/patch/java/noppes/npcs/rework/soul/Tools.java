@@ -327,26 +327,34 @@ final class Tools {
         if (from > 0) {
             Plan p = f.plan(from);
             if (p == null) { throw no("there is no plan " + from); }
-            if (p.state == Plan.State.BUILD || p.state == Plan.State.DONE) { from = p.state == Plan.State.DONE ? 0 : from; }
-            if (!a.has("x") || !a.has("z")) { x = (p.x0 + p.x1) / 2; z = (p.z0 + p.z1) / 2; r = Math.max(r, Math.max(p.x1 - p.x0, p.z1 - p.z0) / 2 + 10); }
+            x = (p.x0 + p.x1) / 2; z = (p.z0 + p.z1) / 2; r = Math.min(110, Math.max(r, Math.max(p.x1 - p.x0, p.z1 - p.z0) / 2 + 10));
         }
         if (Math.abs(x - me().getX()) > 400 || Math.abs(z - me().getZ()) > 400) { throw no("that is too far from here; go there first"); }
         final int old = from;
+        // Nobody goes on with what is about to look different.
+        final boolean stopped = old > 0 && f.plan(old).state == Plan.State.BUILD;
+        final Plan.State was = old > 0 ? f.plan(old).state : Plan.State.DRAFT;
+        if (stopped) { f.pause(f.plan(old)); plans.put(old, Plan.State.PAUSED); }
         s.p.hold(new ItemStack(Items.PAPER));
         architect = new Architect(w(), new BlockPos(x, 64, z), r, name, what.length() > 6000 ? what.substring(0, 6000) : what, Mcp.str(a, "style", ""), old, Mcp.yes(a, "may_remove", false), s.owner(), new Architect.Then() {
             @Override public void on(int plan, String words) {
                 architect = null;
                 s.p.hold(ItemStack.EMPTY);
                 Plan p = plan == 0 ? null : f.plan(plan);
-                if (p == null) { s.event("Your architect could not finish \"" + name + "\": " + words, true); return; }
+                if (p == null || p.id == old && was != Plan.State.DRAFT) {
+                    if (stopped && f.plan(old) != null) { f.build(f.plan(old)); plans.put(old, Plan.State.BUILD); }
+                    s.event("Your architect could not finish \"" + name + "\": " + words + (old > 0 ? " Plan " + old + " stays as it was." : ""), true);
+                    return;
+                }
+                if (old > 0 && old != plan) { plans.remove(old); }
                 show(f);
-                s.event("Your architect has finished. " + f.about(p) + ". His words: " + words + " The pale preview stands in the world and your lord sees it now.", true);
+                s.event("Your architect has finished. " + f.about(p) + ". His words: " + words + " The pale preview stands in the world and your lord sees it now." + (old > 0 && was != Plan.State.DRAFT ? " It has taken the place of plan " + old + ", which is gone" + (stopped ? "; work rests until you order plan " + plan + " built" : "") + ". What already stands and fits is kept, what does not fit is taken down." : ""), true);
             }
             @Override public void step(String what) { if (what.equals("first")) { s.p.npc().swingArm(net.minecraft.util.EnumHand.MAIN_HAND); s.event("The first sketch of \"" + name + "\" already stands pale in the world; the architect improves it further.", false); } }
         });
         architect.viewer = q != null && s.rank(q) >= Soul.TRUSTED ? q.getUniqueID() : s.p.lord();
         Souls.ARCHITECTS.add(architect);
-        return "The architect is at work on it. It takes some minutes; you are told when the drawing is ready. Meanwhile you can recruit slaves and place chests, so that everything is ready.";
+        return (stopped ? "Work on plan " + old + " rests meanwhile. " : "") + "The architect is at work on it. It takes some minutes; you are told when the drawing is ready. Meanwhile you can recruit slaves and place chests, so that everything is ready.";
     }
 
     private String plan(JsonObject a, Foreman f) {
