@@ -303,6 +303,8 @@ public class CustomNpcs {
     public static int RwSmartMax = 24;
     @ConfigProp(info="Rework M21 (server): 1 = smart NPCs may also break what looks built by people. Default 0 = natural blocks and their own only")
     public static int RwSmartGrief = 0;
+    @ConfigProp(info="Rework M23.2 (server): NPCs chosen with /rwquiet (citizens) compute five times more rarely while no player is within so many blocks and nobody fights near. 0 = never. Default 64")
+    public static int RwQuietDistance = 64;
     @ConfigProp(info="Rework M21 (server): 1 = smart NPCs with the switch on in the editor talk through the Claude program logged in on this computer; 2 = all of them. What players say to them in chat is sent to Claude. Default 0 = off")
     public static int RwSmartClaude = 0;
     @ConfigProp(info="Rework M21 (server): the Claude program. Default claude")
@@ -726,6 +728,8 @@ public class CustomNpcs {
         DataShadow.setMode(RwDataShadow);
         // M18: podatki bitij po stevilki, skatle v gneci in bloki; /rwfast jih med tekom preklopi.
         event.registerServerCommand((ICommand)new noppes.npcs.rework.core.CommandRwFast());
+        event.registerServerCommand((ICommand)new noppes.npcs.rework.quiet.CommandRwQuiet());
+        noppes.npcs.rework.quiet.Quiet.load(event.getServer());
         noppes.npcs.rework.core.EntityTable.setMode(RwEntityTable);
         noppes.npcs.rework.core.Crowd.setMode(RwCrowdIndex);
         noppes.npcs.rework.core.ChunkMap.setMode(RwBlockReads);

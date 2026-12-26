@@ -145,6 +145,24 @@ public final class SectionBoxes {
         }
     }
 
+    /** The loop of {@code Chunk.getEntitiesOfTypeWithinAABB} over one section; the list by class keeps the order of this one. */
+    void typed(List<?> values, Class<? extends Entity> type, AxisAlignedBB box, List<Entity> out, Predicate<? super Entity> filter) {
+        if (this.dirty) {
+            this.rebuild(values);
+        }
+        double[] a = this.boxes;
+        Entity[] es = this.entities;
+        double x0 = box.minX, x1 = box.maxX, y0 = box.minY, y1 = box.maxY, z0 = box.minZ, z1 = box.maxZ;
+        for (int i = 0, o = 0, n = this.count; i < n; ++i, o += STRIDE) {
+            if (a[o] < x1 && a[o + 1] > x0 && a[o + 2] < z1 && a[o + 3] > z0 && a[o + 4] < y1 && a[o + 5] > y0) {
+                Entity e = es[i];
+                if (type.isInstance(e) && e.getEntityBoundingBox().intersects(box) && (filter == null || filter.apply(e))) {
+                    out.add(e);
+                }
+            }
+        }
+    }
+
     /** One entity of the original loop. */
     static void one(Entity entity, Entity exclude, AxisAlignedBB box, List<Entity> out, Predicate<? super Entity> filter) {
         if (entity != null && entity != exclude && entity.getEntityBoundingBox().intersects(box)) {

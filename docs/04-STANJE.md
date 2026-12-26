@@ -16,11 +16,16 @@ odprta vprašanja in odprti pojavi.
 svojega modela, pripravljeni za `RwArmy` (nastavljen ni). Stari so v `.overnight/elza-kloni-2026-12-26` (`klient-11`, `streznik-11`). Nova proti stari 140 na 140: 99 : 0.
 [Vloge, preizkus, meje](meritve/2026-12-26-elza-vojska-2.md).
 
+**26. 12. — M23 sprejet: spopad kraljestev je cenejši.** Bitka 1.760 NPC-jev 35,8 → 27,9 ms na tick, zatik ob shranjevanju 157 → 109 ms, 30 % manj smeti, 71 milijonov primerjav brez neujemanja.
+Iskanje poti pametnih na 8 nitih (nastavitev `npcbaritone.cfg`): ob ukazu 200 pametnim ni več zavrnjenih iskanj. Novo `/rwquiet`: izbrani meščani, ki jih nihče ne vidi, računajo petkrat redkeje.
+Nameščeno 26. 12. na oba cilja, SHA-256 `907557cfb6d2b4be93afc58d3aef42463402c3f86e3c7df8c5a6d609fc4aeb78` (brez M4.11.1), prejšnja JAR-a v `.overnight/m23-namestitev-2026-12-26`; `npcbaritone.cfg` na obeh: 8 niti, vrsta 256. Testi 1147, 0 neuspešnih.
+[Meritve in meje](meritve/2026-12-26-M23-spopad-kraljestev.md), ponovljivo z `audit/m23-orodja`. **Naslednje: M22.5**, nato M25 (AI-kraljestvo, prej potrdi lastnik).
+
 **26. 12. — M22.3 sprejet: general pelje vojsko z ladjami v napad.** Vkrcanje (tudi konji), plovba ena ob drugi, izkrcanje na obalo in takoj boj; prazne ladje počakajo, `general home` pripelje preživele nazaj.
 20 elitnih in 40 mož z dvema ladjama: 60 od 60 izkrcanih, zmaga 31 : 0, nihče čez krov, tick povprečno okoli 5 ms. Naš kavelj prime tudi plujočo ladjo. Testi 1096 v izdajnem drevesu, 0 neuspešnih.
 **Popravek M24:** puške in ladijski mod sta vsak tick znova ovijala miško, klient se je po približno 7 minutah sesul (`StackOverflowError`); zdaj se ovijeta enkrat, preverjeno v klientu z vsemi modi.
 Nameščeno 26. 12. na oba cilja (M22.3 in puške), SHA-256 `a497c8fbc3f8dfebd6e773d1a2dd85f97fc8b74f0f05ea75c394973f1b398b19` (brez M4.11.1), prejšnja JAR-a v `.overnight/m22-3-deploy-2026-12-26`.
-[Zgradba, preizkusi in meje](meritve/2026-12-26-M22.3-ladje.md), ponovljivo z `audit/m22-orodja/ladje.js`. **Naslednje: M23** (NPC-ji na več jedrih, najprej meritev), nato M22.5 in M25 (AI-kraljestvo).
+[Zgradba, preizkusi in meje](meritve/2026-12-26-M22.3-ladje.md), ponovljivo z `audit/m22-orodja/ladje.js`.
 
 **26. 12. — M24 sprejet: puške v Varied Commodities, za igralce in NPC-je.** 20 modernih in 9 iz moda Pixel Gun, enchant High Caliber I–V, merjenje, polnjenje, lastni zvoki.
 Držo v prvi osebi presoja lastnik po slikah iz igre: blizu telesa, neraztegnjeno, brez nagiba; roka ima pravo dolžino. Preverjeno v kopiji njegovega klienta in na strežniku z vsemi modi.

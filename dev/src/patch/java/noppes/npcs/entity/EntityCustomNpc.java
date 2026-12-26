@@ -65,6 +65,7 @@ extends EntityNPCFlying {
 
     @Override
     public void onUpdate() {
+        if (!this.world.isRemote && noppes.npcs.rework.quiet.Quiet.skips(this)) { return; }
         super.onUpdate();
         if (this.isRemote()) {
             EntityLivingBase entity;

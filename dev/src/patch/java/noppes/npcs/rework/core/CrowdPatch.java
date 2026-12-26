@@ -225,10 +225,25 @@ public final class CrowdPatch {
         return null;
     }
 
+    private static final String TYPED_ARGS = "Ljava/lang/Class;" + BOX_DESC + "Ljava/util/List;Lcom/google/common/base/Predicate;)";
+
     private static String chunk(ClassNode c) {
+        String why = search(c, QUERY_ARGS, "query");
+        if (why != null) {
+            return why;
+        }
+        // M23. On its own: without it only the search by class stays original.
+        why = search(c, TYPED_ARGS, "typed");
+        if (why != null) {
+            LOG.error(RwCoreMod.MARKER + " " + c.name + ": the search by class stays original (" + why + ")");
+        }
+        return null;
+    }
+
+    private static String search(ClassNode c, String args, String to) {
         MethodNode search = null;
         for (MethodNode m : c.methods) {
-            if (m.desc.equals("(" + QUERY_ARGS + "V")) {
+            if (m.desc.equals("(" + args + "V")) {
                 if (search != null) {
                     return "two searches";
                 }
@@ -254,7 +269,7 @@ public final class CrowdPatch {
         for (int v = 1; v <= 4; ++v) {
             l.add(new VarInsnNode(Opcodes.ALOAD, v));
         }
-        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CORE + "Crowd", "query", "(" + LISTS_DESC + QUERY_ARGS + "Z", false));
+        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CORE + "Crowd", to, "(" + LISTS_DESC + args + "Z", false));
         l.add(new JumpInsnNode(Opcodes.IFEQ, original));
         l.add(new InsnNode(Opcodes.RETURN));
         l.add(original);

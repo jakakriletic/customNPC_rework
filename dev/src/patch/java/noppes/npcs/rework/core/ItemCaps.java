@@ -7,6 +7,9 @@ import java.lang.reflect.Field;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.INBTSerializable;
+import noppes.npcs.api.wrapper.ItemArmorWrapper;
+import noppes.npcs.api.wrapper.ItemBlockWrapper;
+import noppes.npcs.api.wrapper.ItemBookWrapper;
 import noppes.npcs.api.wrapper.ItemStackWrapper;
 
 /**
@@ -53,13 +56,19 @@ public final class ItemCaps {
         for (int i = 0; i < n; i++) {
             if (a[i] == b[i]) { continue; }
             NBTBase x, y;
-            if (STORED != null && a[i].getClass() == ItemStackWrapper.class && b[i].getClass() == ItemStackWrapper.class) {
+            if (STORED != null && plain(a[i]) && plain(b[i])) {
                 try { x = (NBTTagCompound) STORED.invokeExact((Object) a[i]); y = (NBTTagCompound) STORED.invokeExact((Object) b[i]); } catch (Throwable t) { return -1; }
             } else { x = a[i].serializeNBT(); y = b[i].serializeNBT(); }
             if (x == null || y == null) { return -1; }
             if (x != y && !(x.hasNoTags() && y.hasNoTags() && x.getId() == 10 && y.getId() == 10) && !x.equals(y)) { return 0; }
         }
         return 1;
+    }
+
+    /** Wrappers of armour, blocks and books write what every other one writes; only the scripted item adds its own. */
+    private static boolean plain(Object o) {
+        Class<?> c = o.getClass();
+        return c == ItemStackWrapper.class || c == ItemArmorWrapper.class || c == ItemBlockWrapper.class || c == ItemBookWrapper.class;
     }
 
     private static NBTTagCompound written(String[] names, INBTSerializable<?>[] all) {

@@ -117,6 +117,7 @@ existing installation, set `RwNpcScene=1`, `RwNpcInstancing=1` and `RwLodStart=3
 | `RwLinkedGroups` | 0 | Linked NPCs: per-group transfer categories (scripts off by default), undo of the last change, `/rwlinked`, the boxes in *Global → Linked NPCs* and multiple selection in the wand list (read at startup); 0 = original (see §6) |
 | `RwLinkedBudget` | 50 | with `RwLinkedGroups=1`: group transfers per server tick; a member over the budget waits 20 ticks. Transfers when a chunk loads are not limited. 0 = no limit |
 | `RwSmartClaude` | 0 | smart NPCs speak through the Claude program logged in on the computer of the server: 1 = those with the switch in the editor, 2 = all; what players say to them is sent to Anthropic (see [Smart NPCs](#smart-npcs-m21-rwsmart)) |
+| `RwQuietDistance` | 64 | server: no player so near = citizens chosen with `/rwquiet` compute more rarely; 0 = never |
 | `RwSmartGrief` | 0 | smart NPCs may also break what looks built by people |
 | `RwJavaClasspath` | empty | enables Java scripts (see §4); `auto` = classpath built from the running server |
 
@@ -143,6 +144,10 @@ the stored flight mode; Hover applies only while flying. A new NPC defaults to O
 `/rwnav`, `/rwhitbox`, `/rwsquad` (formations), `/rwfar`, `/rwimpostor`, and diagnostics
 `/rwcollide`, `/rwdata`, `/rwmove`, `/rwblink`, `/rwfast`, `/rwcore`. Runtime changes made by a command
 are not written to the config.
+
+`/rwquiet faction <id> on|off`, `/rwquiet npc <selector> on|off` (M23.2): chosen citizens compute only every fifth tick while no player is within
+`RwQuietDistance` (64) blocks and nobody fights near; a blow wakes them at once, a player within five ticks. Of a faction only those who do not attack other factions.
+Smart NPCs, soldiers of armies, followers, riders and NPCs with scripts, timers or scenes never slow down, nor does anybody who walks. `/rwquiet` alone tells how many are slow now.
 
 `/smart` gives orders to smart NPCs (see [Smart NPCs](#smart-npcs-m21-rwsmart)).
 
@@ -354,6 +359,7 @@ bow with lead and arc. Skill 1–3 changes his timing. He runs from a hissing cr
 |---|---|---|
 | `RwSmart` | 1 | the role; 0 = they stand still |
 | `RwSmartMax` | 24 | most smart NPCs with a task whose land stays loaded without a player, and most in one `/smart new` |
+| `threads`, `queueLimit` in `npcbaritone.cfg` | 2, 64 | path searches on other cores; with more than about 50 smart NPCs use 8 and 256 (6 cores), or part of them stand still when all get an order at once ([measured](meritve/2026-12-26-M23-spopad-kraljestev.md)) |
 | `RwSmartGrief` | 0 | 0 = they break only natural blocks and their own; 1 = anything |
 | `RwSmartClaude` | 0 | 1 = NPCs with "talk with Claude" in the editor, 2 = all of them, speak through the Claude program on the computer of the server |
 | `RwSmartClaudeCommand`, `…Talk`, `…Plan`, `…PerHour` | `claude`, Haiku, Sonnet, 60 | program, models for talk and council, most calls in an hour |

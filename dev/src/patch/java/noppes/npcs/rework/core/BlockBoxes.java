@@ -100,6 +100,12 @@ public final class BlockBoxes {
                                 continue;
                             }
                         }
+                        if (Cubes.is(state, world, pos)) {
+                            if (box.minX < x + 1 && box.maxX > x && box.minY < y + 1 && box.maxY > y && box.minZ < z + 1 && box.maxZ > z) {
+                                out.add(new AxisAlignedBB(x, y, z, x + 1, y + 1, z + 1));
+                            }
+                            continue;
+                        }
                         state.addCollisionBoxToList(world, pos, box, out, entity, false);
                     }
                 }

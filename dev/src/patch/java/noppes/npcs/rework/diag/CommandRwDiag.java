@@ -39,6 +39,10 @@ public class CommandRwDiag extends CommandBase {
                 + "|vd [razdalja]|track [bloki|0]|spawnnbt>";
     }
 
+    private static int parseIntOr(String s, int other) {
+        try { return Integer.parseInt(s); } catch (NumberFormatException e) { return other; }
+    }
+
     @Override
     public int getRequiredPermissionLevel() {
         return 2;
@@ -60,6 +64,14 @@ public class CommandRwDiag extends CommandBase {
         if (action.equals("reset")) {
             Diag.reset();
             reply(sender, "RWDIAG stevci pocisceni");
+            return;
+        }
+        if (action.equals("searchthreads") && args.length == 3) {
+            reply(sender, Viewers.threads(parseIntOr(args[1], 2), parseIntOr(args[2], 64)));
+            return;
+        }
+        if (action.equals("viewers")) {
+            reply(sender, args.length < 4 ? Viewers.status() : Viewers.set(server, parseIntOr(args[1], 0), parseIntOr(args[2], 0), parseIntOr(args[3], 0), args.length > 4 ? parseIntOr(args[4], 40) : 40));
             return;
         }
         if (action.equals("status")) {

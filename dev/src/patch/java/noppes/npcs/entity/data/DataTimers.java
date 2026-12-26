@@ -30,6 +30,9 @@ implements ITimers {
         this.parent = parent;
     }
 
+    /** M23.2: nothing is being timed. */
+    public boolean isEmpty() { return this.timers.isEmpty(); }
+
     @Override
     public void start(int id, int ticks, boolean repeat) {
         if (this.timers.containsKey(id)) {

@@ -81,6 +81,7 @@ final class Body {
                 if (nav != null) { nav.setSpeedMode(SpeedMode.PLAYER); nav.setDoorMode(DoorMode.WOODEN); }
                 key = "";
             }
+            WorkView.on(npc, m.pack);
             centre = at;
             return true;
         } catch (RuntimeException e) {

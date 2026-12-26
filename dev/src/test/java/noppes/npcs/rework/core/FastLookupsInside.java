@@ -173,7 +173,7 @@ public final class FastLookupsInside {
         final Predicate<Entity> filter = new Predicate<Entity>() {
             @Override public boolean apply(Entity e) { return (System.identityHashCode(e) & 3) != 0; }
         };
-        int found = 0;
+        int found = 0, typed = 0;
         for (int seed = 0; seed < 60; ++seed) {
             Random r = new Random(seed);
             Chunk chunk = shell(Chunk.class);
@@ -232,8 +232,20 @@ public final class FastLookupsInside {
                 assertEquals("seed " + seed + " step " + step, expected, fast);
                 assertEquals(expected, verified);
                 found += expected.size();
+                Class<? extends Entity> type = r.nextInt(3) == 0 ? Odd.class : r.nextBoolean() ? Thing.class : Entity.class;
+                List<Entity> byClass = new ArrayList<Entity>(), quick = new ArrayList<Entity>(), checked = new ArrayList<Entity>();
+                Crowd.setMode(Crowd.ORIGINAL);
+                chunk.getEntitiesOfTypeWithinAABB(type, search, byClass, use);
+                Crowd.setMode(Crowd.ON);
+                chunk.getEntitiesOfTypeWithinAABB(type, search, quick, use);
+                Crowd.setMode(Crowd.VERIFY);
+                chunk.getEntitiesOfTypeWithinAABB(type, search, checked, use);
+                assertEquals("by class, seed " + seed + " step " + step, byClass, quick);
+                assertEquals(byClass, checked);
+                typed += byClass.size();
             }
         }
+        assertTrue("typed " + typed, typed > 5000);
         assertTrue("found " + found, found > 10000);
         assertEquals(0, Crowd.mismatches());
         assertTrue(Crowd.compared() > 1000);
@@ -265,6 +277,37 @@ public final class FastLookupsInside {
 
     /** The real World and ChunkProviderServer over real chunks. */
     @SuppressWarnings("unchecked")
+    /** The bytes of a save: sections of few and many kinds of blocks, also with numbers past 4095, in every mode. */
+    private static void saving(List<Chunk> chunks, Random r) {
+        List<net.minecraft.world.chunk.BlockStateContainer> all = new ArrayList<net.minecraft.world.chunk.BlockStateContainer>();
+        for (Chunk c : chunks) { for (net.minecraft.world.chunk.storage.ExtendedBlockStorage s : c.getBlockStorageArray()) { if (s != null) { all.add(s.getData()); } } }
+        List<net.minecraft.block.state.IBlockState> states = new ArrayList<net.minecraft.block.state.IBlockState>();
+        for (net.minecraft.block.state.IBlockState s : net.minecraft.block.Block.BLOCK_STATE_IDS) { states.add(s); }
+        for (int kinds : new int[] { 1, 2, 15, 16, 17, 31, 40, 70, 130, 250, 256, 257, 600 }) {
+            net.minecraft.world.chunk.BlockStateContainer c = new net.minecraft.world.chunk.BlockStateContainer();
+            for (int i = 0; i < 4096; ++i) { c.set(i & 15, i >> 8, i >> 4 & 15, states.get((r.nextInt(kinds) * 31 + kinds) % states.size())); }
+            all.add(c);
+        }
+        int high = 0, quick = 0;
+        for (net.minecraft.world.chunk.BlockStateContainer c : all) {
+            byte[][] blocks = new byte[3][4096];
+            net.minecraft.world.chunk.NibbleArray[] low = new net.minecraft.world.chunk.NibbleArray[3], add = new net.minecraft.world.chunk.NibbleArray[3];
+            for (int mode = 0; mode < 3; ++mode) {
+                ChunkMap.setMode(mode);
+                low[mode] = new net.minecraft.world.chunk.NibbleArray();
+                java.util.Arrays.fill(low[mode].getData(), (byte) 0x5A);
+                add[mode] = c.getDataForNBT(blocks[mode], low[mode]);
+                org.junit.Assert.assertArrayEquals(blocks[0], blocks[mode]);
+                org.junit.Assert.assertArrayEquals(low[0].getData(), low[mode].getData());
+                assertEquals(add[0] == null, add[mode] == null);
+                if (add[0] != null) { ++high; org.junit.Assert.assertArrayEquals(add[0].getData(), add[mode].getData()); }
+            }
+            ++quick;
+        }
+        assertTrue("sections " + quick, quick > 60);
+        assertEquals(0, ChunkMap.mismatches());
+    }
+
     public static void blocks() throws Exception {
         net.minecraft.init.Bootstrap.register();
         Random r = new Random(5);
@@ -345,6 +388,7 @@ public final class FastLookupsInside {
             }
         }
         assertTrue("found " + found, found > 10000);
+        saving(chunks, r);
         assertTrue(ChunkMap.compared() > 5000);
         assertEquals(0, ChunkMap.mismatches());
         // Every written block and every chunk that comes or goes is counted, on the watched thread only.

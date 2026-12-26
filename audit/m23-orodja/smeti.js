@@ -1,0 +1,8 @@
+// node smeti.js <recording.jfr> [frames = 3] [thread = Server thread]: who allocates: weight of the TLAB events by class and by the first frames of the stack.
+const cp=require('child_process'),path=require('path'),R=path.join(__dirname,'..','..');const [,,f,k='3',thread='Server thread']=process.argv;
+const p=cp.spawn(R+'/.tools/jdk8/bin/jfr.exe',['-J-Duser.language=en','print','--stack-depth','12','--events','jdk.ObjectAllocationInNewTLAB,jdk.ObjectAllocationOutsideTLAB',f]);let rest='',c=null,all=0;const by={},cl={},th={};
+const size=s=>{const m=/([\d.]+) *(\w+)/.exec(s);return +m[1]*({bytes:1,kB:1024,MB:1048576}[m[2]]||1);};
+p.stdout.on('data',d=>{rest+=d;const l=rest.split('\n');rest=l.pop();for(let x of l){x=x.trim();let m;if(x.startsWith('jdk.Object'))c={s:[],w:0,o:0};else if(x==='}'&&c){const w=c.w||c.o;th[c.t]=(th[c.t]||0)+w;if(c.t===thread){all+=w;cl[c.c]=(cl[c.c]||0)+w;const q=c.s.slice(0,+k).join(' < ');by[q]=(by[q]||0)+w;}c=null;}else if(c){
+ if((m=/^eventThread = "([^"]*)"/.exec(x)))c.t=m[1];else if((m=/^objectClass = (\S+)/.exec(x)))c.c=m[1];else if((m=/^tlabSize = (.*)/.exec(x)))c.w=size(m[1]);else if((m=/^allocationSize = (.*)/.exec(x)))c.o=size(m[1]);else if((m=/^([\w.$]+)\(.*line:/.exec(x)))c.s.push(m[1].split('.').slice(-2).join('.'));}}});
+const show=(t,o,n)=>{const s=Object.values(o).reduce((a,b)=>a+b,0);console.log('\n'+t);for(const [a,b] of Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,n))console.log((b/s*100).toFixed(1).padStart(5)+' '+a.slice(0,190));};
+p.on('close',()=>{show('threads ('+(Object.values(th).reduce((a,b)=>a+b,0)/1048576|0)+' MB)',th,8);show('classes',cl,14);show('places',by,34);});

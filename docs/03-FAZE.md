@@ -880,10 +880,10 @@ Končni cilj lastnika: strežnik advantura s kraljestvi z meščani in vojaki in
 
 | Paket | Vsebina | Sprejeto, ko |
 |---|---|---|
-| M23.0 | **Meritev spopada kraljestev:** nekaj sto meščanov z vlogami in urniki, posadka, 5 generalov s 60 možmi hkrati (kopno, morje), igralci zraven; profil glavne niti po delih in promet do klienta | znano je, kateri del žre tick in koliko ga je sploh mogoče preseliti |
-| M23.1 | Največji preseljivi del na 2–4 delovne niti (kandidati: iskanje poti NPC Baritone in CNPC, izbira tarč, načrt generala, morska pot): posnetek stanja, omejena vrsta, zastarel izid se zavrže | enako vedenje v obstoječih prizorih, nižji povprečni in najdaljši tick, brez napak v daljšem teku |
-| M23.2 | Meščani daleč od igralcev in bojev računajo redkeje (samo z izbiro za posameznega NPC-ja ali kraljestvo, nikoli za vse) | v bližini ni razlike, ob prihodu igralca takoj polno vedenje |
-| M23.3 | Naslednji deli po vrsti iz meritve, dokler se splača | številke pred in po |
+| ~~M23.0~~ | **Sprejet 26. 12.** ([zapis](meritve/2026-12-26-M23-spopad-kraljestev.md)). **Meritev spopada kraljestev:** nekaj sto meščanov z vlogami in urniki, posadka, 5 generalov s 60 možmi hkrati (kopno, morje), igralci zraven; profil glavne niti po delih in promet do klienta | znano je, kateri del žre tick in koliko ga je sploh mogoče preseliti |
+| ~~M23.1~~ | **Sprejet 26. 12.:** iskanje poti na 8 nitih, drugega velikega kosa za selitev ni, zato je odstranjeno odvečno delo (bitka 1.760 NPC-jev 35,8 → 27,9 ms). Največji preseljivi del na 2–4 delovne niti (kandidati: iskanje poti NPC Baritone in CNPC, izbira tarč, načrt generala, morska pot): posnetek stanja, omejena vrsta, zastarel izid se zavrže | enako vedenje v obstoječih prizorih, nižji povprečni in najdaljši tick, brez napak v daljšem teku |
+| ~~M23.2~~ | **Sprejet 26. 12.:** `/rwquiet`. Meščani daleč od igralcev in bojev računajo redkeje (samo z izbiro za posameznega NPC-ja ali kraljestvo, nikoli za vse) | v bližini ni razlike, ob prihodu igralca takoj polno vedenje |
+| M23.3 | **Po potrebi**, profil je zdaj raven. Naslednji deli po vrsti iz meritve, dokler se splača | številke pred in po |
 
 Vrstni red: M22.3 → M23 → M22.5 → M25.
 

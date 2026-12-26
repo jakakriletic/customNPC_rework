@@ -2,6 +2,9 @@
 
 ## v2 development
 
+- M23: a war of kingdoms costs less. A battle of 1,760 NPCs: 35.8 → 27.9 ms a tick, the hitch at every save 157 → 109 ms, 30 % less garbage, with the same results
+  (searches for foes by class, boxes of full blocks, saved blocks, snapshots for smart NPCs). New: `/rwquiet` lets chosen citizens whom nobody sees compute five times more rarely
+  (`RwQuietDistance`). [Measurements, search threads and limits](meritve/2026-12-26-M23-spopad-kraljestev.md).
 - M22.3: ships. With MovingWorld and Davinci's Vessels a general whose target lies across the sea takes his whole army there by ship: everybody finds a place on
   deck, the horses too, the ships sail side by side, run up a beach near the target and all go over the side into battle; the empty ships wait and bring the survivors home
   (`general ships on|off|auto`, `general home`, "z ladjami", "domov"). The grappling hook now grips a sailing ship and pulls you up on her deck. Without the ship mods nothing changes.

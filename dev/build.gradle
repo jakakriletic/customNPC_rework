@@ -32,6 +32,8 @@ dependencies {
     compile files('libs/customnpcs-mapped-01Oct19.jar')
     // M7: compile against the sibling library's API only; the mod is optional at runtime.
     compileOnly files("${npcBaritoneModDir}/build/libs/npcbaritone-0.0.1-m0-api.jar")
+    // M23: only smart/WorkView looks behind the API, and falls back when it cannot.
+    compileOnly files("${npcBaritoneModDir}/build/libs/npcbaritone-0.0.1-m0.jar")
     testCompile files("${npcBaritoneModDir}/build/libs/npcbaritone-0.0.1-m0-api.jar")
     testCompile files('libs/junit-4.13.2.jar', 'libs/hamcrest-core-1.3.jar')
 }

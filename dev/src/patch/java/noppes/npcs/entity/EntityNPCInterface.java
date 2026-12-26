@@ -304,6 +304,11 @@ IAnimals {
     public Object rwFighter;
     /** M22.3: led block by block up the side of a ship or down again; his own legs and the pull of the earth rest. Server only, never saved. */
     public boolean rwLed;
+    /** M23.2 ({@link noppes.npcs.rework.quiet.Quiet}): chosen to live slower when nobody is near; saved only when set. */
+    public boolean rwQuiet;
+    /** M23.2, server, never saved: he lives slower now, and so many ticks he still sits out. */
+    public boolean rwCalm;
+    public int rwSkip;
     private NBTTagCompound pendingCloneHorse;
     /** M7: per-NPC opt-in, persisted only when enabled to preserve old NBT by default. */
     private int rwNavBackend;
@@ -1355,6 +1360,8 @@ IAnimals {
         this.rwFlightMode = FlightMode.read(compound).id();
         this.rwHitboxMode = HitboxWeights.sanitize(compound.getInteger("RwHitboxMode"));
         this.rwArmy = ArmyRegistry.readNpc(compound);
+        this.rwQuiet = compound.getBoolean("RwQuiet");
+        this.rwSkip = 0;
         this.rwRig = noppes.npcs.rework.rig.RigData.read(compound);
         this.script.readFromNBT(compound);
         this.timers.readFromNBT(compound);
@@ -1402,6 +1409,8 @@ IAnimals {
             compound.removeTag("RwHitboxMode");
         }
         ArmyRegistry.writeNpc(compound, this.rwArmy);
+        if (this.rwQuiet) { compound.setBoolean("RwQuiet", true); }
+        else { compound.removeTag("RwQuiet"); }
         this.rwRig.write(compound);
         this.script.writeToNBT(compound);
         this.timers.writeToNBT(compound);

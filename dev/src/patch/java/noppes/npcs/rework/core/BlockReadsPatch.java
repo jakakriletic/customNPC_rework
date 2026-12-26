@@ -8,6 +8,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
@@ -103,6 +104,52 @@ public final class BlockReadsPatch {
             return "no method that writes a block";
         }
         set.instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, CORE + "BlockChanges", "changed", "()V", false));
+        String why = saving(c);
+        if (why != null) {
+            LOG.error(RwCoreMod.MARKER + " " + c.name + ": saving stays original (" + why + ")");
+        }
+        return null;
+    }
+
+    private static final String NIBBLES = "Lnet/minecraft/world/chunk/NibbleArray;";
+
+    /** M23: {@link BlockWriter}. On its own; without it only saving stays original. */
+    private static String saving(ClassNode c) {
+        FieldNode storage = null, palette = null;
+        for (FieldNode f : c.fields) {
+            if ((f.access & Opcodes.ACC_STATIC) == 0 && f.desc.equals("Lnet/minecraft/util/BitArray;")) {
+                if (storage != null) { return "two storages"; }
+                storage = f;
+            } else if ((f.access & Opcodes.ACC_STATIC) == 0 && f.desc.equals("Lnet/minecraft/world/chunk/IBlockStatePalette;")) {
+                if (palette != null) { return "two palettes"; }
+                palette = f;
+            }
+        }
+        MethodNode write = null;
+        for (MethodNode m : c.methods) {
+            if (m.desc.equals("([B" + NIBBLES + ")" + NIBBLES)) {
+                if (write != null) { return "two methods"; }
+                write = m;
+            }
+        }
+        if (storage == null || palette == null || write == null) { return "not found"; }
+        InsnList l = new InsnList();
+        LabelNode go = new LabelNode();
+        l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        l.add(new FieldInsnNode(Opcodes.GETFIELD, c.name, storage.name, storage.desc));
+        l.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        l.add(new FieldInsnNode(Opcodes.GETFIELD, c.name, palette.name, palette.desc));
+        l.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        l.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CORE + "BlockWriter", "write", "(" + storage.desc + palette.desc + "[B" + NIBBLES + ")" + NIBBLES, false));
+        l.add(new InsnNode(Opcodes.DUP));
+        l.add(new FieldInsnNode(Opcodes.GETSTATIC, CORE + "BlockWriter", "ORIGINAL", NIBBLES));
+        l.add(new JumpInsnNode(Opcodes.IF_ACMPEQ, go));
+        l.add(new InsnNode(Opcodes.ARETURN));
+        l.add(go);
+        l.add(new FrameNode(Opcodes.F_SAME1, 0, null, 1, new Object[] { "net/minecraft/world/chunk/NibbleArray" }));
+        l.add(new InsnNode(Opcodes.POP));
+        write.instructions.insert(l);
         return null;
     }
 
