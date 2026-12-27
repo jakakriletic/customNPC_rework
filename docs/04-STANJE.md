@@ -12,6 +12,11 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**27. 12. — M28 sprejet: ledeni zmaj, vojaki v zraku, nova konjenica, človeški sužnji, pregled vsega.** Mrazgaur (`/zmaj new` ali klon **Ice Dragon Mrazgaur**) leti, bruha led, grabi ljudi in vodi svojo vojsko z zvijačo;
+wingsuit, krila in jezdeci na wyvernih (5 novih klonov v zavihku 11). Konjenica stoji 4–8 % časa namesto 21–59 %. Sužnji so »human« ali »robot«. Med pregledom odpravljenih več napak, med njimi sesutje klienta ob strelu in uhajanje pomnilnika v boju.
+JAR brez M4.11.1, SHA-256 `6541c4c6…`, na obeh ciljih; prejšnja (`6927a316…`) v `.overnight/m28-namestitev-2026-12-27`.
+[Zgradba, preizkusi, napake in meje](meritve/2026-12-27-M28-zmaj-zrak-konjenica.md).
+
 **26. 12. — M27 sprejet: značaji z umom, general na besedo.** Vloga »Služi (značaj z AI)« ali `/soul new gregor`; vsak značaj je stalna seja Claude na lastnikovi naročnini, samo z orodji igre.
 Na stavek (klepet ali tipka Y) naroči načrt, ki takoj stoji kot bled predogled, vpokliče sužnje, postavi skrinje, vodi delo do konca, zbira vojsko iz klonov, napada in postavlja straže. Stikalo `RwSoul` (1), `RwVoice` (2).
 Govor teče na strežniku (`customnpcs/voice`): whisper.cpp na grafični kartici, približno 0,1 s na stavek, in Piper; preizkušen v igri z umetnim glasom, s človeškim še ne.

@@ -667,13 +667,11 @@ public final class DragonMind {
             case NONE:
                 if (fighting * 3 > own.size() || marching() || d > 110) { return; }
                 struck = false; warAt = now;
-                if (foes.size() > own.size() * 1.15 && d > 26) {
-                    // Too many: they shall come after his men, and lose their order on the way.
-                    Vec3d back = ownAt.subtract(foesAt).normalize();
-                    if (move(server, ownAt.x + back.x * 36, ownAt.z + back.z * 36, "PASSIVE", foesAt)) { war = War.LURE; luredFrom = d; say("lures"); }
-                } else { war = War.HOLD; say("holds"); }
+                if (!lure(server, d)) { war = War.HOLD; say("holds"); }
                 break;
             case HOLD:
+                // From the ground he saw only the first of them; from above he counts again.
+                if (!struck && fighting == 0 && now - warAt < 300 && lure(server, d)) { warAt = now; return; }
                 if (struck || now - warAt > 500 || fighting > 0) { charge(server); }
                 break;
             case LURE:
@@ -682,6 +680,14 @@ public final class DragonMind {
             default:
                 if (fighting == 0 && d > 20 && now - warAt > 300) { charge(server); }
         }
+    }
+    /** Too many: they shall come after his men, and lose their order on the way. */
+    private boolean lure(MinecraftServer server, double d) {
+        if (foes.size() <= own.size() * 1.15 || d <= 26) { return false; }
+        Vec3d back = ownAt.subtract(foesAt).normalize();
+        if (!move(server, ownAt.x + back.x * 36, ownAt.z + back.z * 36, "PASSIVE", foesAt)) { return false; }
+        war = War.LURE; luredFrom = d; say("lures");
+        return true;
     }
     private void charge(MinecraftServer server) {
         warAt = now; charges++;
