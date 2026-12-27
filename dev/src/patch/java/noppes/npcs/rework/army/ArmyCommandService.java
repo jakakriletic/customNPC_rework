@@ -53,6 +53,8 @@ public final class ArmyCommandService {
         /** Frozen v1 bridge result; the text is diagnostic, never a machine-readable status code. */
         public boolean isAccepted() { return ok; }
         public String getMessage() { return message; }
+        /** M29: the same words without the mark for the log. */
+        public String words() { return message.substring(7); }
     }
 
     /** Copy of CustomNpcs.RwArmies, set at server start, so this class never initializes CustomNpcs. */
@@ -222,19 +224,11 @@ public final class ArmyCommandService {
         if (picked.size() == live.size()) {
             return submitMove(server, actor, a.name(), dimension, x, y, z, shape, speed, stance, yaw, front, append);
         }
-        String split = splitName(reg, a.name());
-        if (split == null) { return new Reply(false, "no free name to split " + a.name()); }
-        Army part = new Army(split, a.ownerType(), a.owner(), a.ownerName(), server.getWorld(0).getTotalWorldTime());
-        ArmyRegistry.Result made = reg.create(part);
-        if (made != ArmyRegistry.Result.CREATED) { return new Reply(false, "split of " + a.name() + " refused: " + made); }
-        reg.grants().copySelected(a.key(), part.key());
         List<EntityNPCInterface> moved = new ArrayList<EntityNPCInterface>();
-        for (int i : picked) {
-            EntityNPCInterface npc = live.get(i);
-            ArmyMarches.detach(npc); // the rest of the source army walks on
-            npc.setRwArmy(split);
-            moved.add(npc);
-        }
+        for (int i : picked) { moved.add(live.get(i)); }
+        Reply cut = split(server, actor, a.name(), moved);
+        if (!cut.ok) { return cut; }
+        String split = cut.words();
         Reply reply = submitMove(server, actor, split, dimension, x, y, z, shape, speed, stance, yaw, front, false);
         if (!reply.ok) {
             // A refused move never leaves a split behind.
@@ -246,6 +240,49 @@ public final class ArmyCommandService {
         dirty(server);
         noppes.npcs.LogWriter.info("RWARMY split " + a.name() + " -> " + split + " members=" + moved.size());
         return new Reply(true, "split " + a.name() + " -> " + split + " members=" + moved.size() + "; " + reply.message);
+    }
+
+    /** M29: these members of the army become an army of their own (same owner, same rights); the message is its name. */
+    public static Reply split(MinecraftServer server, ArmyActor actor, String name, List<EntityNPCInterface> men) {
+        if (!enabled()) { return off(); }
+        ArmyRegistry reg = registry(server);
+        Army a = reg == null ? null : reg.get(name);
+        if (a == null || !reg.access(a, actor).canView()) { return unknown(name); }
+        if (!reg.access(a, actor).canCommand()) { return new Reply(false, "no command permission for " + a.name()); }
+        String split = splitName(reg, a.name());
+        if (split == null) { return new Reply(false, "no free name to split " + a.name()); }
+        Army part = new Army(split, a.ownerType(), a.owner(), a.ownerName(), server.getWorld(0).getTotalWorldTime());
+        ArmyRegistry.Result made = reg.create(part);
+        if (made != ArmyRegistry.Result.CREATED) { return new Reply(false, "split of " + a.name() + " refused: " + made); }
+        reg.grants().copySelected(a.key(), part.key());
+        for (EntityNPCInterface npc : men) {
+            ArmyMarches.detach(npc); // the rest of the source army walks on
+            npc.setRwArmy(split);
+        }
+        dirty(server);
+        return new Reply(true, split);
+    }
+
+    /**
+     * M29: parts of armies (name-2, name-3 ...) nobody belongs to any more leave the register. Only when the land where they
+     * were last seen is loaded: men in unloaded chunks keep their army.
+     */
+    public static int sweep(MinecraftServer server, ArmyActor actor) {
+        ArmyRegistry reg = enabled() ? registry(server) : null;
+        if (reg == null) { return 0; }
+        java.util.Set<String> used = new java.util.HashSet<String>();
+        for (WorldServer world : server.worlds) { for (Entity e : world.loadedEntityList) { if (e instanceof EntityNPCInterface) { used.add(Army.key(((EntityNPCInterface) e).getRwArmy())); } } }
+        int n = 0;
+        for (Army a : new ArrayList<Army>(list(server, actor))) {
+            if (!a.name().matches(".+-\\d+") || used.contains(a.key()) || !reg.access(a, actor).canCommand() || a.lastSeen() < 0) { continue; }
+            WorldServer w = net.minecraftforge.common.DimensionManager.getWorld(a.lastDimension());
+            if (w == null || !w.isAreaLoaded(new net.minecraft.util.math.BlockPos(a.lastX(), 64, a.lastZ()), 48)) { continue; }
+            ArmyMarches.cancel(a.name());
+            reg.remove(a.name());
+            n++;
+        }
+        if (n > 0) { dirty(server); }
+        return n;
     }
 
     /** {@code name-2}, {@code name-3}, ... shortened to fit the 32 character limit; null when all 98 are taken. */
@@ -479,7 +516,7 @@ public final class ArmyCommandService {
     }
 
     /**
-     * 24. 12. 2026: yaw at the goal (NaN = the way the army comes), front in blocks (0 = automatic), append = one more
+     * 24. 12. 2026: yaw at the goal (NaN = the way the army comes), front in blocks (0 = automatic, M29: below 0 = so many files), append = one more
      * point for the present march. An army on the move takes the new order without stopping (ArmyMarches.adopt).
      */
     public static Reply submitMove(MinecraftServer server, ArmyActor actor, String name, int dimension,
@@ -519,7 +556,7 @@ public final class ArmyCommandService {
         if (able == 0 && !live.isEmpty()) {
             return new Reply(false, "move needs living ground members in target dimension");
         }
-        int files = ArmyFreePlan.files(form, front);
+        int files = front < 0 ? (int) Math.min(ArmyOrder.MAX_FILES, -front) : ArmyFreePlan.files(form, front);
         ArmyOrder next;
         if (append && previous != null && previous.active() && previous.dimension == dimension) {
             if (previous.via.size() >= ArmyOrder.MAX_VIA) {
@@ -581,6 +618,12 @@ public final class ArmyCommandService {
         ArmyOrder order = reg.order(name);
         if (order != null) { reg.order(name, order.withState(ArmyOrder.State.CANCELLED)); dirty(server); }
         return new Reply(true, "cancelled " + a.name());
+    }
+
+    /** M29: the present order of an army or null. */
+    public static ArmyOrder order(MinecraftServer server, String name) {
+        ArmyRegistry reg = enabled() ? registry(server) : null;
+        return reg == null ? null : reg.order(name);
     }
 
     public static Reply orderStatus(MinecraftServer server, ArmyActor actor, String name) {

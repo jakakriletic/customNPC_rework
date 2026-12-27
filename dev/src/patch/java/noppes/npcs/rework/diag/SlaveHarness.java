@@ -93,6 +93,7 @@ public final class SlaveHarness {
                 case "with": near = v.length < 4 ? null : v[0].replace('_', ' '); if (near != null) { far = Double.parseDouble(v[1]); side = Double.parseDouble(v[2]); high = Double.parseDouble(v[3]); } break;
                 case "film": film = v[0]; every = Integer.parseInt(v[1]); left = Integer.parseInt(v[2]); films = 0; break;
                 case "option":
+                    if (v[0].equals("size")) { org.lwjgl.opengl.Display.setDisplayMode(new org.lwjgl.opengl.DisplayMode(Integer.parseInt(v[1]), Integer.parseInt(v[2]))); mc.resize(Integer.parseInt(v[1]), Integer.parseInt(v[2])); }
                     if (v[0].equals("distance")) { mc.gameSettings.renderDistanceChunks = Integer.parseInt(v[1]); } else if (v[0].equals("gui")) { mc.gameSettings.hideGUI = v[1].equals("off"); } else if (v[0].equals("scale")) { mc.gameSettings.guiScale = Integer.parseInt(v[1]); mc.resize(mc.displayWidth, mc.displayHeight); }
                     break;
                 case "swing": mc.player.swingArm(net.minecraft.util.EnumHand.MAIN_HAND); break;
@@ -112,6 +113,16 @@ public final class SlaveHarness {
                         if (mc.currentScreen == g) { call(g, "mouseReleased", "func_146286_b", new Class<?>[] {int.class, int.class, int.class}, x, y, 0); }
                     } else { for (char c : a.toCharArray()) { call(g, "keyTyped", "func_73869_a", new Class<?>[] {char.class, int.class}, c, 0); } }
                     break;
+                case "press": if (mc.currentScreen != null) { for (String key : v) { call(mc.currentScreen, "keyTyped", "func_73869_a", new Class<?>[] {char.class, int.class}, ' ', org.lwjgl.input.Keyboard.getKeyIndex(key)); } } break;
+                case "drag": { // button x y x y: pressed, drawn over the screen and let go
+                    GuiScreen d = mc.currentScreen;
+                    if (d == null) { say("no screen for a drag"); break; }
+                    int b = Integer.parseInt(v[0]), x0 = d.width * Integer.parseInt(v[1]) / 1000, y0 = d.height * Integer.parseInt(v[2]) / 1000, x1 = d.width * Integer.parseInt(v[3]) / 1000, y1 = d.height * Integer.parseInt(v[4]) / 1000;
+                    call(d, "mouseClicked", "func_73864_a", new Class<?>[] {int.class, int.class, int.class}, x0, y0, b);
+                    for (int i = 1; i <= 8 && mc.currentScreen == d; i++) { call(d, "mouseClickMove", "func_146273_a", new Class<?>[] {int.class, int.class, int.class, long.class}, x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, b, 50L * i); }
+                    if (mc.currentScreen == d) { call(d, "mouseReleased", "func_146286_b", new Class<?>[] {int.class, int.class, int.class}, x1, y1, b); }
+                    break;
+                }
                 case "shot": shot = a; turned = 4; break;
                 case "say": say("== " + a); break;
                 case "quit": mc.shutdown(); return;

@@ -74,6 +74,7 @@ public final class ArmyMarches {
     }
 
     public static void clear() {
+        noppes.npcs.rework.general.GeneralServer.clear();
         if (installed != null) {
             for (Run r : installed.runs.values()) { r.cancel(); }
             installed.runs.clear();

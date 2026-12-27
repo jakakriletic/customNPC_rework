@@ -122,6 +122,58 @@ public final class FormationShape {
         return slots;
     }
 
+    // ---- M29: the shapes of the general staff
+
+    public static final double TIGHT_SPACING = 1.25, LOOSE_SPACING = 3.4, WEDGE_SPACING = 1.8;
+
+    /** Shield at shield. */
+    public static Slot[] tight(int n, int width) { return block(n, width, TIGHT_SPACING, 1.4, 0, 0); }
+
+    /** Open order: wide gaps, every second rank stands in the gaps of the one before. */
+    public static Slot[] loose(int n, int width) {
+        Slot[] slots = block(n, width, LOOSE_SPACING, LOOSE_SPACING * 0.85, 0, 0);
+        int w = Math.max(1, Math.min(width, n));
+        for (int i = 0; i < slots.length; i++) { slots[i] = new Slot(slots[i].side + (i / w % 2 == 0 ? -1 : 1) * LOOSE_SPACING / 4, slots[i].back); }
+        return slots;
+    }
+
+    /** The point ahead: one man, three, five ... */
+    public static Slot[] wedge(int n) {
+        Slot[] slots = new Slot[n];
+        for (int k = 0, r = 0; k < n; r++) {
+            int in = Math.min(2 * r + 1, n - k);
+            for (int c = 0; c < in; c++) { slots[k++] = new Slot((c - (in - 1) / 2.0) * WEDGE_SPACING, r * WEDGE_SPACING); }
+        }
+        return centerBack(slots);
+    }
+
+    /** Two ranks round an empty middle, everybody looks out; a few men make one rank. */
+    public static Slot[] square(int n) {
+        double step = 1.6;
+        int outer = Math.max(4, n <= 24 ? n : (int) Math.ceil((n + 8) / 2.0));
+        List<Slot> out = new ArrayList<Slot>();
+        for (int left = n, ring = 0; left > 0; ring++) {
+            int here = Math.min(left, ring == 0 ? outer : left);
+            double h = Math.max(1.2, outer * step / 8 - ring * step);
+            for (int i = 0; i < here; i++) {
+                double t = (i + 0.5) / here * 4, u = (t - Math.floor(t)) * 2 - 1;
+                int edge = (int) t;
+                out.add(new Slot(edge == 0 ? u * h : edge == 1 ? h : edge == 2 ? -u * h : -h, edge == 0 ? -h : edge == 1 ? u * h : edge == 2 ? h : -u * h, true));
+            }
+            left -= here;
+        }
+        return out.toArray(new Slot[out.size()]);
+    }
+
+    /** A line whose wings reach forward round the enemy. */
+    public static Slot[] horns(int n, int width) {
+        Slot[] slots = block(n, width, 1.9, 1.9, 0, 0);
+        double half = 1;
+        for (Slot s : slots) { half = Math.max(half, Math.abs(s.side)); }
+        for (int i = 0; i < slots.length; i++) { double q = slots[i].side / half; slots[i] = new Slot(slots[i].side, slots[i].back - q * q * half * 0.75); }
+        return centerBack(slots);
+    }
+
     /** Sredinji samo po globini; bocno so oblike simetricne ze po konstrukciji. */
     private static Slot[] centerBack(Slot[] slots) {
         double sum = 0;

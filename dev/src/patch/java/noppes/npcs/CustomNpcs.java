@@ -540,6 +540,9 @@ public class CustomNpcs {
         }
         // M11.8a/Q435: staff on every client, on a dedicated server only with the switch; no channel or action at 0.
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.army.ArmyStaff.Registration());
+        // M29: the general staff, a view from the air to lead the armies.
+        MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.general.GeneralStaff.Registration());
+        if (ev.getSide().isClient()) { try { Class.forName("noppes.npcs.rework.general.client.GeneralClient").getMethod("install").invoke(null); } catch (ReflectiveOperationException e) { LogWriter.error("RWGENERAL client", e); } }
         // Dead body: the corpse entity on both sides, its renderer on the client.
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.corpse.Corpses.Registration());
         if (ev.getSide().isClient()) {
@@ -582,6 +585,7 @@ public class CustomNpcs {
         // M11.2 (Q299): the rwarmy channel exists only with the switch.
         if (RwArmies >= 1) {
             ArmyNet.init();
+            noppes.npcs.rework.general.GeneralNet.init();
             if (ev.getSide().isClient()) {
                 try {
                     Class.forName("noppes.npcs.rework.army.ArmyClient").getMethod("install").invoke(null);

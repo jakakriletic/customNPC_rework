@@ -90,8 +90,31 @@ public final class Battles {
     /** This NPC of an army carries a pike (what the clients draw instead of the item). */
     public static boolean pikeman(EntityNPCInterface npc) { return CustomNpcs.RwBattle == 1 && !npc.getRwArmy().isEmpty() && Arms.pike(Field.name(npc.getHeldItemMainhand())); }
 
+    /** M29: kinds of soldiers as the general sees them. */
+    public static final int SWORD = 0, SHIELD = 1, PIKE = 2, BOW = 3, HORSE = 4, AIR = 5, BEAST = 6, KINDS = 7;
+    public static int kind(EntityNPCInterface npc) {
+        if (npc.width > 2.2) { return BEAST; }
+        if (npc.rwAir() != 0) { return AIR; }
+        if (npc.isRiding()) { return HORSE; }
+        Arms a = Arms.of(Field.name(npc.getHeldItemMainhand()), Field.name(npc.getHeldItemOffhand()), npc.inventory.getProjectile() != null);
+        return a == Arms.BOW ? BOW : a == Arms.PIKE || a == Arms.SPEAR ? PIKE : a == Arms.SHIELD ? SHIELD : SWORD;
+    }
+    /** M29: his place in a formation ({@link noppes.npcs.rework.army.ArmyFreePlan#FOOT} and the others). */
+    public static int place(EntityNPCInterface npc) {
+        int k = kind(npc);
+        return k == HORSE ? noppes.npcs.rework.army.ArmyFreePlan.HORSE : k == BOW ? noppes.npcs.rework.army.ArmyFreePlan.BOW : noppes.npcs.rework.army.ArmyFreePlan.FOOT;
+    }
+
     /** This NPC fights in a battle right now. */
     public static boolean fights(EntityNPCInterface npc) { return npc.rwFighter != null; }
+
+    /** M29: he has his enemy before him, or within shot; not only a battle somewhere on the field. */
+    public static boolean close(EntityNPCInterface npc) {
+        Ref r = (Ref) npc.rwFighter;
+        if (r != null && r.fighter.foe != null) { return r.fighter.distance(r.fighter.foe) < (npc.inventory.getProjectile() != null ? 30 : 6); }
+        EntityLivingBase t = npc.getAttackTarget();
+        return t != null && t.isEntityAlive() && npc.getDistance(t) < (npc.inventory.getProjectile() != null ? npc.stats.ranged.getRange() : 6);
+    }
 
     /** What he is about, for diagnostics. */
     public static String describe(EntityNPCInterface npc) {

@@ -658,6 +658,8 @@ public final class DragonMind {
 
     /** What he sees from above becomes an order for his men, unless a person leads them. */
     private void lead() {
+        // M29: a person leads the army himself.
+        if (noppes.npcs.rework.general.GeneralServer.led(me.getRwArmy(), me.world.getMinecraftServer().getWorld(0).getTotalWorldTime())) { war = War.NONE; return; }
         if (me.lesser() || !leads || me.getRwArmy().isEmpty() || !ArmyCommandService.enabled() || foes.isEmpty() || ownAt == null || own.size() < 6) { if (war != War.NONE && now - lastFoe > 400) { if (war == War.CHARGE) { say("won"); } war = War.NONE; struck = false; } return; }
         double d = Math.hypot(ownAt.x - foesAt.x, ownAt.z - foesAt.z);
         int fighting = 0;
@@ -726,6 +728,14 @@ public final class DragonMind {
         else if (o != Order.NONE && me.aloft() && does != Do.FEIGN) { begin(Do.CIRCLE); if (at != null) { a = at; } }
         if (does == Do.SLEEP && o != Order.SLEEP) { me.mode(EntityIceDragon.STANDS); begin(Do.REST); }
         return "ok";
+    }
+
+    /** M29: an order of the general, who had the right to give it: guard this place, or go for the enemies there. */
+    public void command(boolean attack, Vec3d at, EntityPlayer by) {
+        if (does == Do.RIDDEN) { return; }
+        if (attack && order == Order.ATTACK && place != null && place.distanceTo(at) < 24) { place = at; return; }
+        if (by != null) { lord = by.getUniqueID(); }
+        order(attack ? Order.ATTACK : Order.GUARD, at, null, "");
     }
 
     boolean mounts(EntityPlayer p) {

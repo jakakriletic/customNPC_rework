@@ -892,6 +892,17 @@ Vrstni red: M22.3 → M23 → M22.5 → M25.
 Kraljestvo, ki ga vodi AI, proti kraljestvu igralcev. Osnutek, pred začetkom ga lastnik potrdi: kralj sam izbira, koga, kdaj in s koliko generali (do 5) napade, tudi z več strani in po morju; vojaki se
 nadomeščajo iz vojašnice, hrane in opreme; meščani živijo po urniku; pravila za pošten boj (napad samo ob navzočih igralcih, opozorilo, premori, kaj se sme uničiti); obleganje obzidja in vrat.
 
+## M29 — General Staff: vojsko vodiš iz zraka (zahteva lastnika 27. 12.)
+
+»gre tko v zrak pa jih managira … general staff … 3rd person pa maš cel GUI« (po videu Civitas Roma). Paket `rework/general`, viri `assets/rwgeneral`, slike dela `audit/m29-orodja/slike.js`.
+
+| Paket | Vsebina |
+|---|---|
+| M29.1 | Kamera orla (`Eye`), telo ostane na tleh; projekcija in izbira z miško (`View`); oznake na tleh (`Marks`) |
+| M29.2 | Vmesnik (`GuiGeneral`, `War`, `Plan`, `MapPane`): karte čet, prapori, formacije, mali zemljevid, obvestila |
+| M29.3 | Kanal `rwgeneral`, ukazi z obstoječimi pravicami vojsk (`GeneralServer`), zasledovanje sovražnika, vidnost NPC-jev do 160 blokov |
+| M29.4 | Nove oblike: klin, zid ščitov, razmaknjena, kvadrat, rogovi; loki zadaj in konji na krilih v vsaki formaciji |
+
 ## M28 — Pregled celega moda, zmaj, vojaki v zraku, konjenica (zahteva lastnika 27. 12.)
 
 | Paket | Vsebina |

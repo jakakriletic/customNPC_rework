@@ -16,7 +16,9 @@ public final class SquadOrder {
         /** Ozka kolona, parameter = stevilo vrst (stolpcev). */
         KOLONA,
         /** Ohrani trenutne medsebojne odmike (march v skripti). */
-        MARCH;
+        MARCH,
+        /** M29: wedge, wall of shields (close order), open order, hollow square (all face outward), horns bent towards the enemy. */
+        WEDGE, TIGHT, LOOSE, SQUARE, HORNS;
 
         public static Shape parse(String s) {
             String k = s.toLowerCase(Locale.ROOT);
@@ -31,6 +33,9 @@ public final class SquadOrder {
             }
             if (k.equals("march") || k.equals("pohod")) {
                 return MARCH;
+            }
+            for (Shape shape : new Shape[] {WEDGE, TIGHT, LOOSE, SQUARE, HORNS}) {
+                if (k.equals(shape.name().toLowerCase(Locale.ROOT))) { return shape; }
             }
             return null;
         }

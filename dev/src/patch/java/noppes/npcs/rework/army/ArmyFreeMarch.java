@@ -259,7 +259,9 @@ public final class ArmyFreeMarch {
         double[] xs = new double[n], zs = new double[n];
         for (int i = 0; i < n; i++) { xs[i] = members.get(i).npc.posX; zs[i] = members.get(i).npc.posZ; }
         noppes.npcs.rework.formation.Slot[] chosen = new noppes.npcs.rework.formation.Slot[n];
-        double[][] dest = ArmyFreePlan.destinations(xs, zs, goalX, goalZ, yaw,
+        int[] kinds = new int[n];
+        for (int i = 0; i < n; i++) { kinds[i] = noppes.npcs.rework.battle.Battles.place(members.get(i).npc); }
+        double[][] dest = ArmyFreePlan.destinations(xs, zs, kinds, goalX, goalZ, yaw,
                 ArmyFreePlan.slots(order.shape, n, order.files), chosen);
         layoutN = n;
         radius = 0;

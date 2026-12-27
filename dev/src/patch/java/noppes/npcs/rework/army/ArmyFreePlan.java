@@ -35,6 +35,11 @@ public final class ArmyFreePlan {
         switch (shape) {
             case OBRAMBA: return FormationShape.ring(n, 3);
             case KOLONA: return FormationShape.column(n, w);
+            case WEDGE: return FormationShape.wedge(n);
+            case SQUARE: return FormationShape.square(n);
+            case TIGHT: return FormationShape.tight(n, w);
+            case LOOSE: return FormationShape.loose(n, w);
+            case HORNS: return FormationShape.horns(n, w);
             default: return FormationShape.legion(n, w);
         }
     }
@@ -83,7 +88,9 @@ public final class ArmyFreePlan {
 
     /** Files of a front this many blocks wide, for a block formation (0 = automatic, also for a ring). */
     public static int files(SquadOrder.Shape shape, double front) {
-        if (!(front > 0) || shape == SquadOrder.Shape.OBRAMBA) { return 0; }
+        if (!(front > 0) || shape == SquadOrder.Shape.OBRAMBA || shape == SquadOrder.Shape.WEDGE || shape == SquadOrder.Shape.SQUARE) { return 0; }
+        double step = shape == SquadOrder.Shape.TIGHT ? FormationShape.TIGHT_SPACING : shape == SquadOrder.Shape.LOOSE ? FormationShape.LOOSE_SPACING : shape == SquadOrder.Shape.HORNS ? 1.9 : 0;
+        if (step > 0) { return 1 + (int) Math.min(ArmyOrder.MAX_FILES - 1, Math.round(front / step)); }
         if (shape == SquadOrder.Shape.KOLONA) { return 1 + (int) Math.min(ArmyOrder.MAX_FILES, Math.round(front / FormationShape.COLUMN_SIDE_SPACING)); }
         int w = 1;
         while (w < ArmyOrder.MAX_FILES && FormationShape.LEGION_SPACING * w + w / FormationShape.LEGION_GROUP * FormationShape.LEGION_GROUP_GAP <= front + 0.5) { w++; }
@@ -93,7 +100,43 @@ public final class ArmyFreePlan {
     /** Files of a block formation of n members (legion, column). */
     public static int width(SquadOrder.Shape shape, int n) {
         return shape == SquadOrder.Shape.KOLONA ? Math.max(2, (int) Math.round(Math.sqrt(n) / 2))
+                : shape == SquadOrder.Shape.TIGHT ? Math.max(2, (int) Math.ceil(Math.sqrt(n)))
+                : shape == SquadOrder.Shape.HORNS ? Math.max(5, (int) Math.ceil(n / 2.5))
                 : Math.max(4, (int) Math.round(Math.sqrt(2.0 * n)));
+    }
+
+    /** M29: what a man does in a formation: he stands in front, shoots from behind, or rides on a wing. */
+    public static final int FOOT = 0, BOW = 1, HORSE = 2;
+
+    /**
+     * M29: as {@link #destinations(double[], double[], double, double, double, Slot[], Slot[])}, but every kind among its own:
+     * horses take the places farthest out, bows the rearmost of the rest. With one kind only, or in a ring, exactly the same as there.
+     */
+    public static double[][] destinations(double[] xs, double[] zs, int[] kinds, double goalX, double goalZ, double yaw, Slot[] slots, Slot[] chosen) {
+        int n = xs.length;
+        int[] count = new int[3];
+        for (int k : kinds) { count[k]++; }
+        if (n == 0 || count[kinds[0]] == n || slots[0].faceOutward) { return destinations(xs, zs, goalX, goalZ, yaw, slots, chosen); }
+        java.util.List<Slot> free = new java.util.ArrayList<Slot>(java.util.Arrays.asList(slots));
+        java.util.Map<Integer, java.util.List<Slot>> of = new java.util.HashMap<Integer, java.util.List<Slot>>();
+        java.util.Collections.sort(free, (a, b) -> Double.compare(Math.abs(b.side), Math.abs(a.side)));
+        of.put(HORSE, new java.util.ArrayList<Slot>(free.subList(0, count[HORSE])));
+        free.subList(0, count[HORSE]).clear();
+        java.util.Collections.sort(free, (a, b) -> Double.compare(a.back, b.back));
+        of.put(FOOT, free.subList(0, count[FOOT]));
+        of.put(BOW, free.subList(count[FOOT], free.size()));
+        double[][] out = new double[n][];
+        for (int kind = 0; kind < 3; kind++) {
+            int m = count[kind], j = 0;
+            if (m == 0) { continue; }
+            double[] x = new double[m], z = new double[m];
+            int[] who = new int[m];
+            for (int i = 0; i < n; i++) { if (kinds[i] == kind) { x[j] = xs[i]; z[j] = zs[i]; who[j++] = i; } }
+            Slot[] got = new Slot[m];
+            double[][] d = destinations(x, z, goalX, goalZ, yaw, of.get(kind).toArray(new Slot[m]), got);
+            for (int i = 0; i < m; i++) { out[who[i]] = d[i]; if (chosen != null) { chosen[who[i]] = got[i]; } }
+        }
+        return out;
     }
 
     /**

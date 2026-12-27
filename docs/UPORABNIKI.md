@@ -454,6 +454,34 @@ select the next action, rather than showing current grants. Changes are checked 
 server at every click. Multiple armies are processed in order; denial or timeout stops
 the remaining changes and keeps those already confirmed. Closing the GUI stops the queue.
 
+### General Staff (M29, `RwArmies=1`)
+
+The standard with the golden eagle. **Right-click and the eagle flies up; you see the field from above and lead your army with the mouse.** Your body
+stays where it is (others see it, and it can be hit). `X` or `Esc` brings you back. Creative tab Tools, `/give @p customnpcs:general_staff`, or craft it:
+feather, gold block, feather / red wool, stick, red wool / stick below.
+
+| You want | You do |
+|---|---|
+| Look round | `W A S D` or arrows, the edge of the screen (full screen), a click on the small map; wheel nearer and farther; `Q` `E` turn; middle button turns and tilts |
+| Choose men | Left click on a standard, a card or a man; draw a box; double-click = all units of that kind; `Shift` adds; `Tab` next unit; `Ctrl+A` everybody |
+| Keep a group | `Ctrl+1`…`9` keeps it, `1`…`9` calls it, twice = go there |
+| Send them | Right-click a place: white dots show where every man will stand. ✓ or `Enter` sends them, ✗ or `Esc` does not, `R` turns the plan. A second right-click also sends them |
+| Draw a line of battle | Hold the right button and draw from left to right: that is the width, and they look away from you |
+| Attack | Right-click an enemy or his standard |
+| One place after another | `Shift` while you send them |
+| March without a fight | `Ctrl` while you send them, or the boot (`V`) |
+| Change the formation | A picture in the bar below: line, deep line, block, shield wall, open order, wedge, horns, square, ring, column of two, column of four |
+| Charge / hold / fall back | `C` (after the enemy until none is left) / `H` / `B` |
+| Units | `G` makes one unit of the chosen, `N` makes the chosen men a unit of their own, `U` takes NPCs without an army into a new one (op) |
+| Undo | `Z`: back to where they stood |
+| Orders without a plan | `P`: a right-click sends them at once |
+
+- A unit is an army of `/rwarmy`: the same names, rights, saving and map. An order to a part of a unit makes a unit of that part (`Garda-2`).
+- Several units together form one line of battle: foot soldiers in front, archers behind them, riders on the wings, dragons at the back. In a mixed unit too.
+- Whoever may command several sides (an operator) picks his army with the flag next to the title.
+- While you lead an army, a dragon in it takes your orders and does not lead it himself (for 5 minutes after your last order).
+- The view reaches as far as your render distance, at most 144 blocks from your body.
+
 ### Command Staff (individual NPC orders)
 
 Set `RwCommandStaff=1` on both sides. Find **Command Staff** in Creative Tools
