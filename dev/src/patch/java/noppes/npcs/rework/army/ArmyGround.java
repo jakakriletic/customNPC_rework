@@ -52,6 +52,29 @@ public final class ArmyGround {
         return terrain.step(px, at, pz, nx, nz, down, wide) != MarchTerrain.NONE;
     }
 
+    /**
+     * How far one can go straight on from here, up to {@code most} blocks: step by step over the ground, one up or so many down at a time.
+     * Squeezed in where he could not stand (pushed against a wall) the first block does not count.
+     */
+    public double clear(double x, double y, double z, double dx, double dz, double most, int down, boolean wide) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z), by = (int) Math.floor(y + 0.05), at = MarchTerrain.NONE;
+        for (int d : LEVELS) { if (terrain.node(bx, by + d, bz, wide) != 0) { at = by + d; break; } }
+        for (double t = 0.4; t <= most; t += 0.4) {
+            int nx = (int) Math.floor(x + dx * t), nz = (int) Math.floor(z + dz * t);
+            if (nx == bx && nz == bz) { continue; }
+            if (at == MarchTerrain.NONE) {
+                for (int d : LEVELS) { if (terrain.node(nx, by + d, nz, wide) != 0) { at = by + d; break; } }
+                if (at == MarchTerrain.NONE && t > 1.3) { return 0; }
+            } else {
+                at = terrain.step(bx, at, bz, nx, nz, down, wide);
+                if (at == MarchTerrain.NONE) { return t - 0.4; }
+            }
+            bx = nx; bz = nz;
+        }
+        return at == MarchTerrain.NONE ? 0 : most;
+    }
+    private static final int[] LEVELS = {0, 1, -1, -2};
+
     /** A man can stand here, within two blocks of this height: that height, else NaN. */
     public double stand(double x, double y, double z) {
         int at = terrain.near((int) Math.floor(x), (int) Math.floor(y + 0.05), (int) Math.floor(z), 2, false);

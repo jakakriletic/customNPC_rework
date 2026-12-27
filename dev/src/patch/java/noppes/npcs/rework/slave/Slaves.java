@@ -34,6 +34,7 @@ import noppes.npcs.entity.EntityCustomNpc;
 public final class Slaves {
     static BlockSlaveChest chest;
     static BlockScaffold scaffold;
+    static BlockCampfire campfire;
     private static boolean installed;
 
     private Slaves() { }
@@ -62,12 +63,14 @@ public final class Slaves {
         if (CustomNpcs.RwSlaves != 1) { return; }
         e.getRegistry().register(chest = new BlockSlaveChest());
         e.getRegistry().register(scaffold = new BlockScaffold());
+        e.getRegistry().register(campfire = new BlockCampfire());
         GameRegistry.registerTileEntity(TileSlaveChest.class, new ResourceLocation("customnpcs", "slave_chest"));
     }
     @SubscribeEvent public void items(RegistryEvent.Register<Item> e) {
         if (CustomNpcs.RwSlaves != 1) { return; }
         e.getRegistry().register(new ItemBlock(chest) { @Override public String getItemStackDisplayName(ItemStack s) { return t("Skrinja sužnjev", "Slave Chest"); } }.setRegistryName(chest.getRegistryName()));
         e.getRegistry().register(new ItemBlock(scaffold) { @Override public String getItemStackDisplayName(ItemStack s) { return t("Gradbeni oder", "Scaffold"); } }.setRegistryName(scaffold.getRegistryName()));
+        e.getRegistry().register(new ItemBlock(campfire) { @Override public String getItemStackDisplayName(ItemStack s) { return t("Ogenj sužnjev", "Slaves' Fire"); } }.setRegistryName(campfire.getRegistryName()));
         e.getRegistry().register(WhistleItem.item = new WhistleItem());
     }
     @SubscribeEvent public void recipes(RegistryEvent.Register<IRecipe> e) {
@@ -97,6 +100,22 @@ public final class Slaves {
         noppes.npcs.rework.smart.Tickets.forSlaves(s);
         noppes.npcs.rework.smart.Claude.look();
     }
+    /** M28: with the whistle in his hand the master only drives them on; a blow is felt by those who are people. */
+    @SubscribeEvent public void struck(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+        if (e.getEntity().world.isRemote || !(e.getEntity() instanceof noppes.npcs.entity.EntityNPCInterface) || !RoleSlave.on((noppes.npcs.entity.EntityNPCInterface) e.getEntity())) { return; }
+        net.minecraft.entity.Entity by = e.getSource().getTrueSource();
+        Worker m = Worker.of(e.getEntity());
+        if (m == null || by == null) { return; }
+        if (by instanceof EntityPlayer && WhistleItem.is(((EntityPlayer) by).getHeldItemMainhand()) && by.getUniqueID().equals(m.crew.owner)) {
+            e.setCanceled(true);
+            e.getEntity().world.playSound(null, by.posX, by.posY, by.posZ, net.minecraft.init.SoundEvents.BLOCK_NOTE_FLUTE, net.minecraft.util.SoundCategory.PLAYERS, 1.2F, 2F);
+            for (Worker o : m.crew.workers) { if (o.life() != null && o.npc.getDistanceSq(m.npc) < 64) { o.life().hurry(o == m ? 400 : 240); } }
+            if (m.life() != null) { m.life().say("whip_fear", 0.8F); }
+            return;
+        }
+        if (m.life() != null && e.getEntityLiving().hurtResistantTime <= 10) { m.life().struck(by); }
+    }
+
     @SubscribeEvent public void save(WorldEvent.Save e) { if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) { Crews.save(); } }
     public static void stopping() { Crews.save(); }
     public static void stopped() { Crews.forget(); Net.forget(); }
@@ -131,6 +150,7 @@ public final class Slaves {
         RoleSlave role = (RoleSlave) npc.roleInterface;
         role.setUp();
         role.own(owner);
+        role.human = Crews.of(owner).human;
         npc.setHealth(npc.getMaxHealth());
         npc.updateHitbox();
         w.spawnEntity(npc);

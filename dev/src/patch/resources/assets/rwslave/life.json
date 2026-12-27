@@ -1,0 +1,869 @@
+{
+ "pools": {
+  "ack_good": [
+   {
+    "en": "Right away!",
+    "sl": "Takoj!"
+   },
+   {
+    "en": "On it, boss.",
+    "sl": "Že grem, šef."
+   },
+   {
+    "en": "Consider it done.",
+    "sl": "Kot da je že narejeno."
+   },
+   {
+    "en": "Aye aye!",
+    "sl": "Aj aj!"
+   },
+   {
+    "en": "With pleasure.",
+    "sl": "Z veseljem."
+   },
+   {
+    "en": "Leave it to me.",
+    "sl": "Prepusti meni."
+   }
+  ],
+  "ack_ok": [
+   {
+    "en": "Alright.",
+    "sl": "Prav."
+   },
+   {
+    "en": "Going.",
+    "sl": "Grem."
+   },
+   {
+    "en": "Yes, yes.",
+    "sl": "Ja, ja."
+   },
+   {
+    "en": "Fine by me.",
+    "sl": "Meni je prav."
+   },
+   {
+    "en": "As you say.",
+    "sl": "Kakor praviš."
+   },
+   {
+    "en": "Mhm.",
+    "sl": "Mhm."
+   }
+  ],
+  "ack_bad": [
+   {
+    "en": "Me again?",
+    "sl": "Spet jaz?"
+   },
+   {
+    "en": "...if I must.",
+    "sl": "... če moram."
+   },
+   {
+    "en": "My back says no. I say yes.",
+    "sl": "Hrbet pravi ne. Jaz pravim ja."
+   },
+   {
+    "en": "Sigh. Going.",
+    "sl": "Ah. Grem."
+   },
+   {
+    "en": "Was hoping for a break...",
+    "sl": "Upal sem na odmor ...",
+    "sl_f": "Upala sem na odmor ..."
+   },
+   {
+    "en": "Fine. Fine!",
+    "sl": "Prav. Prav!"
+   }
+  ],
+  "tired": [
+   {
+    "en": "I need to sit for a moment.",
+    "sl": "Moram se malo usesti."
+   },
+   {
+    "en": "Phew... my arms are jelly.",
+    "sl": "Uf ... roke imam kot žele."
+   },
+   {
+    "en": "Just a short breather.",
+    "sl": "Samo malo zraka zajamem."
+   },
+   {
+    "en": "Back's killing me.",
+    "sl": "Hrbet me ubija."
+   },
+   {
+    "en": "Two minutes. Just two.",
+    "sl": "Dve minuti. Samo dve."
+   },
+   {
+    "en": "Wake me if a creeper comes.",
+    "sl": "Zbudi me, če pride creeper."
+   }
+  ],
+  "back": [
+   {
+    "en": "Right, back to it.",
+    "sl": "Dobro, gremo naprej."
+   },
+   {
+    "en": "That's better.",
+    "sl": "Tako, bolje je."
+   },
+   {
+    "en": "Off we go again.",
+    "sl": "Pa spet."
+   },
+   {
+    "en": "Rested enough. Probably.",
+    "sl": "Dovolj spočit. Mogoče.",
+    "sl_f": "Dovolj spočita. Mogoče."
+   }
+  ],
+  "greet": [
+   {
+    "en": "Ah, you're back!",
+    "sl": "O, nazaj si!"
+   },
+   {
+    "en": "Good to see you, boss.",
+    "sl": "Lepo te je videti, šef."
+   },
+   {
+    "en": "Hey! Everything's fine here.",
+    "sl": "Hej! Tu je vse v redu."
+   },
+   {
+    "en": "Welcome back, captain.",
+    "sl": "Dobrodošel nazaj, kapitan."
+   },
+   {
+    "en": "There you are.",
+    "sl": "Tu si."
+   },
+   {
+    "en": "Oh! You startled me.",
+    "sl": "Oh! Prestrašil si me."
+   }
+  ],
+  "danger": [
+   {
+    "en": "Monster!",
+    "sl": "Pošast!"
+   },
+   {
+    "en": "Watch out!",
+    "sl": "Pazi!"
+   },
+   {
+    "en": "Something's coming!",
+    "sl": "Nekaj prihaja!"
+   },
+   {
+    "en": "Over there! Look!",
+    "sl": "Tam! Poglej!"
+   }
+  ],
+  "whipped": [
+   {
+    "en": "Ow! I'm going, I'm going!",
+    "sl": "Au! Saj grem, saj grem!"
+   },
+   {
+    "en": "Not the whip, please! I'll be faster!",
+    "sl": "Ne z bičem, prosim! Hitrejši bom!",
+    "sl_f": "Ne z bičem, prosim! Hitrejša bom!"
+   },
+   {
+    "en": "Oh, my back...",
+    "sl": "Ajoj, moj hrbet ..."
+   },
+   {
+    "en": "I'm working, master, I'm working!",
+    "sl": "Že delam, gospodar, že delam!"
+   },
+   {
+    "en": "All right, all right! Just no more!",
+    "sl": "Prav, prav! Samo ne več!"
+   },
+   {
+    "en": "That'll leave a scar...",
+    "sl": "To bo pustilo brazgotino ..."
+   },
+   {
+    "en": "Sorry, master! I won't dawdle again!",
+    "sl": "Oprostite, gospodar! Ne bom več postopal!",
+    "sl_f": "Oprostite, gospodar! Ne bom več postopala!"
+   },
+   {
+    "en": "Hurrying, hurrying!",
+    "sl": "Hitim, hitim!"
+   }
+  ],
+  "work_chop": [
+   {
+    "en": "Timber!",
+    "sl": "Pazi, drevo!"
+   },
+   {
+    "en": "This one's a stubborn trunk.",
+    "sl": "To deblo je trmasto."
+   },
+   {
+    "en": "Smells like fresh wood.",
+    "sl": "Diši po svežem lesu."
+   },
+   {
+    "en": "One more tree and I'll have earned supper.",
+    "sl": "Še eno drevo, pa sem si zaslužil večerjo.",
+    "sl_f": "Še eno drevo, pa sem si zaslužila večerjo."
+   }
+  ],
+  "work_mine": [
+   {
+    "en": "Dark down here...",
+    "sl": "Tema je tu spodaj ..."
+   },
+   {
+    "en": "Rock, rock, more rock.",
+    "sl": "Kamen, kamen, še več kamna."
+   },
+   {
+    "en": "Was that a hiss? No? Good.",
+    "sl": "Je to sikalo? Ne? Dobro."
+   },
+   {
+    "en": "If I find diamonds, can I keep one?",
+    "sl": "Če najdem diamant, ga lahko obdržim?"
+   }
+  ],
+  "work_build": [
+   {
+    "en": "Is this wall straight? It's straight.",
+    "sl": "Je ta zid raven? Je raven."
+   },
+   {
+    "en": "Measure twice, place once.",
+    "sl": "Dvakrat izmeri, enkrat postavi."
+   },
+   {
+    "en": "This'll stand for a hundred years.",
+    "sl": "To bo stalo sto let."
+   },
+   {
+    "en": "Who designed this? ...Oh. It's lovely.",
+    "sl": "Kdo je to narisal? ... Aja. Prav lepo je."
+   },
+   {
+    "en": "This house will stand when we are gone.",
+    "sl": "Ta hiša bo še stala, ko nas ne bo več."
+   },
+   {
+    "en": "Hand me that stone. ... Got it already.",
+    "sl": "Podaj mi tisti kamen. ... Ga imam že."
+   },
+   {
+    "en": "One day I will sleep in here.",
+    "sl": "Nekoč bom tu notri spal.",
+    "sl_f": "Nekoč bom tu notri spala."
+   }
+  ],
+  "idle": [
+   {
+    "en": "Nice weather for standing around.",
+    "sl": "Lepo vreme za postajanje."
+   },
+   {
+    "en": "So... anything for me to do?",
+    "sl": "No ... imaš kaj zame?"
+   },
+   {
+    "en": "*hums a sea shanty*",
+    "sl": "*momlja mornarsko pesem*"
+   },
+   {
+    "en": "I could get used to this.",
+    "sl": "Na to bi se lahko navadil.",
+    "sl_f": "Na to bi se lahko navadila."
+   },
+   {
+    "en": "Counting clouds. Seven.",
+    "sl": "Štejem oblake. Sedem."
+   },
+   {
+    "en": "My feet thank you.",
+    "sl": "Moje noge se ti zahvaljujejo."
+   }
+  ],
+  "night": [
+   {
+    "en": "Getting dark. I don't like the dark.",
+    "sl": "Mrači se. Ne maram teme."
+   },
+   {
+    "en": "Stars are out.",
+    "sl": "Zvezde so zunaj."
+   },
+   {
+    "en": "Time for bed, surely?",
+    "sl": "Čas za spanje, kajne?"
+   },
+   {
+    "en": "Did you hear that groan?",
+    "sl": "Si slišal tisto stokanje?"
+   },
+   {
+    "en": "A fine fire.",
+    "sl": "Lep ogenj."
+   },
+   {
+    "en": "Come closer, it is warm here.",
+    "sl": "Pridi bližje, tu je toplo."
+   },
+   {
+    "en": "Play another one!",
+    "sl": "Zaigraj še eno!"
+   }
+  ],
+  "rain": [
+   {
+    "en": "Soaked to the bone.",
+    "sl": "Premočen do kosti.",
+    "sl_f": "Premočena do kosti."
+   },
+   {
+    "en": "Great. Rain.",
+    "sl": "Super. Dež."
+   },
+   {
+    "en": "At least the crops are happy.",
+    "sl": "Vsaj polje je veselo."
+   }
+  ],
+  "happy": [
+   {
+    "en": "Good day today.",
+    "sl": "Dober dan je danes."
+   },
+   {
+    "en": "I like it here, you know.",
+    "sl": "Veš, všeč mi je tu."
+   },
+   {
+    "en": "*whistles*",
+    "sl": "*žvižga*"
+   },
+   {
+    "en": "Best crew on the island.",
+    "sl": "Najboljša posadka na otoku."
+   }
+  ],
+  "grumpy": [
+   {
+    "en": "Work, work, work...",
+    "sl": "Delo, delo, delo ..."
+   },
+   {
+    "en": "Nobody ever asks how I am.",
+    "sl": "Nihče me nikoli ne vpraša, kako sem."
+   },
+   {
+    "en": "One day I'll have my own island.",
+    "sl": "Nekoč bom imel svoj otok.",
+    "sl_f": "Nekoč bom imela svoj otok."
+   },
+   {
+    "en": "My mother warned me about pirates.",
+    "sl": "Mama me je svarila pred pirati."
+   }
+  ],
+  "lunch": [
+   {
+    "en": "Lunch break!",
+    "sl": "Malica!"
+   },
+   {
+    "en": "Finally, something to eat.",
+    "sl": "Končno nekaj za pod zob."
+   },
+   {
+    "en": "Don't mind me, just eating.",
+    "sl": "Ne oziraj se name, samo jem."
+   }
+  ],
+  "thanks": [
+   {
+    "en": "Food! You're a saint.",
+    "sl": "Hrana! Svetnik si."
+   },
+   {
+    "en": "Thank you, I was starving.",
+    "sl": "Hvala, bil sem lačen kot volk.",
+    "sl_f": "Hvala, bila sem lačna kot volk."
+   },
+   {
+    "en": "Oh, that smells good.",
+    "sl": "Mmm, to pa lepo diši."
+   },
+   {
+    "en": "I'll save some for later. Maybe.",
+    "sl": "Nekaj prihranim za pozneje. Mogoče."
+   }
+  ],
+  "hungry": [
+   {
+    "en": "My belly is growling.",
+    "sl": "V trebuhu mi kruli."
+   },
+   {
+    "en": "Is there anything to eat in the chest?",
+    "sl": "Je v skrinji kaj za pod zob?"
+   },
+   {
+    "en": "I could eat an ox.",
+    "sl": "Danes bi pojedel vola.",
+    "sl_f": "Danes bi pojedla vola."
+   },
+   {
+    "en": "Bread ... just a piece of bread.",
+    "sl": "Kruh ... samo kos kruha."
+   }
+  ],
+  "sleep": [
+   {
+    "en": "Zzz ...",
+    "sl": "Zzz ..."
+   },
+   {
+    "en": "... five more minutes ...",
+    "sl": "... še pet minut ..."
+   },
+   {
+    "en": "... the sea ... a boat ...",
+    "sl": "... morje ... čoln ..."
+   },
+   {
+    "en": "Hrrr ... pshhh ...",
+    "sl": "Hrrr ... pššš ..."
+   },
+   {
+    "en": "... no, that wall is straight ...",
+    "sl": "... ne, ta zid je raven ..."
+   }
+  ],
+  "morning": [
+   {
+    "en": "Good morning!",
+    "sl": "Dobro jutro!"
+   },
+   {
+    "en": "I slept so well!",
+    "sl": "Kako sem dobro spal!",
+    "sl_f": "Kako sem dobro spala!"
+   },
+   {
+    "en": "A real bed. Like a lord.",
+    "sl": "Prava postelja. Kot gospod.",
+    "sl_f": "Prava postelja. Kot gospa."
+   },
+   {
+    "en": "A new day, a new wall.",
+    "sl": "Nov dan, nov zid."
+   }
+  ],
+  "stiff": [
+   {
+    "en": "Oh, my back. The ground is hard.",
+    "sl": "Oh, moj hrbet. Tla so trda."
+   },
+   {
+    "en": "When do we build a house with a bed?",
+    "sl": "Kdaj zgradimo hišo s posteljo?"
+   },
+   {
+    "en": "I was cold all night.",
+    "sl": "Celo noč me je zeblo."
+   },
+   {
+    "en": "Morning already?",
+    "sl": "Je že jutro?"
+   }
+  ]
+ },
+ "chains": [
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "How long have you been here?",
+     "sl": "Koliko časa si že tu?"
+    },
+    {
+     "s": 1,
+     "en": "Since the last full moon. You?",
+     "sl": "Od zadnje polne lune. Ti?"
+    },
+    {
+     "s": 0,
+     "en": "Feels like forever.",
+     "sl": "Zdi se mi, kot da od vedno."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "My hands are all blisters.",
+     "sl": "Roke imam vse v žuljih."
+    },
+    {
+     "s": 1,
+     "en": "Wrap them in wool. Old trick.",
+     "sl": "Ovij jih v volno. Star trik."
+    },
+    {
+     "s": 0,
+     "en": "Where would I get wool?",
+     "sl": "Kje pa naj dobim volno?"
+    },
+    {
+     "s": 1,
+     "en": "...good point.",
+     "sl": "... prav imaš."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Did you see the creeper yesterday?",
+     "sl": "Si videl včeraj tistega creeperja?",
+     "sl_tf": "Si videla včeraj tistega creeperja?"
+    },
+    {
+     "s": 1,
+     "en": "Saw it? I was hiding behind you!",
+     "sl": "Videl? Za tabo sem se skrival!",
+     "sl_f": "Videla? Za tabo sem se skrivala!"
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Think the boss likes us?",
+     "sl": "Misliš, da nas šef mara?"
+    },
+    {
+     "s": 1,
+     "en": "He feeds us. That's love, right?",
+     "sl": "Hrani nas. To je ljubezen, ne?"
+    },
+    {
+     "s": 0,
+     "en": "Sure. Love.",
+     "sl": "Ja. Ljubezen."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "What I'd give for a proper bed.",
+     "sl": "Kaj bi dal za pravo posteljo."
+    },
+    {
+     "s": 1,
+     "en": "Dirt's soft enough.",
+     "sl": "Zemlja je dovolj mehka."
+    },
+    {
+     "s": 0,
+     "en": "You've been here too long.",
+     "sl": "Predolgo si že tu."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "I found an iron vein this morning.",
+     "sl": "Zjutraj sem našel žilo železa.",
+     "sl_f": "Zjutraj sem našla žilo železa."
+    },
+    {
+     "s": 1,
+     "en": "Lucky. I found a spider.",
+     "sl": "Srečnež. Jaz sem našel pajka.",
+     "sl_f": "Srečnež. Jaz sem našla pajka.",
+     "sl_tf": "Srečnica. Jaz sem našel pajka.",
+     "sl_ftf": "Srečnica. Jaz sem našla pajka."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Do you ever dream of the sea?",
+     "sl": "Ali kdaj sanjaš o morju?"
+    },
+    {
+     "s": 1,
+     "en": "Every night. Then I wake up and chop trees.",
+     "sl": "Vsako noč. Potem se zbudim in sekam drevesa."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Want some bread?",
+     "sl": "Bi kruha?"
+    },
+    {
+     "s": 1,
+     "en": "You're a good friend.",
+     "sl": "Dober prijatelj si.",
+     "sl_tf": "Dobra prijateljica si."
+    },
+    {
+     "s": 0,
+     "en": "It's a bit stale.",
+     "sl": "Malo je star."
+    },
+    {
+     "s": 1,
+     "en": "...still a good friend.",
+     "sl": "... še vedno dober prijatelj.",
+     "sl_tf": "... še vedno dobra prijateljica."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "The new one snores.",
+     "sl": "Novi smrči."
+    },
+    {
+     "s": 1,
+     "en": "I AM the new one.",
+     "sl": "JAZ sem novi.",
+     "sl_f": "JAZ sem nova."
+    },
+    {
+     "s": 0,
+     "en": "...then you snore.",
+     "sl": "... potem smrčiš ti."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Nice weather.",
+     "sl": "Lepo vreme."
+    },
+    {
+     "s": 1,
+     "en": "Mhm.",
+     "sl": "Mhm."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "I'm saving gold nuggets. One day I'll buy a boat.",
+     "sl": "Zbiram zlate koščke. Nekoč si kupim čoln."
+    },
+    {
+     "s": 1,
+     "en": "How many do you have?",
+     "sl": "Koliko jih imaš?"
+    },
+    {
+     "s": 0,
+     "en": "Two.",
+     "sl": "Dva."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Who taught you to swing an axe like that?",
+     "sl": "Kdo te je naučil tako vihteti sekiro?"
+    },
+    {
+     "s": 1,
+     "en": "Nobody. That's the problem.",
+     "sl": "Nihče. V tem je težava."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Heard a skeleton laughing last night.",
+     "sl": "Sinoči sem slišal okostnjaka, kako se smeje.",
+     "sl_f": "Sinoči sem slišala okostnjaka, kako se smeje."
+    },
+    {
+     "s": 1,
+     "en": "Skeletons don't laugh.",
+     "sl": "Okostnjaki se ne smejejo."
+    },
+    {
+     "s": 0,
+     "en": "This one did.",
+     "sl": "Ta se je."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Break's over?",
+     "sl": "Je odmora konec?"
+    },
+    {
+     "s": 1,
+     "en": "Never. Breaks are forever.",
+     "sl": "Nikoli. Odmori so večni."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "See that roof? That is mine.",
+     "sl": "Vidiš tisto streho? Moja je."
+    },
+    {
+     "s": 1,
+     "en": "Yours? It is the master's.",
+     "sl": "Tvoja? Gospodarjeva je."
+    },
+    {
+     "s": 0,
+     "en": "Sure. But I know where it leaks.",
+     "sl": "Že. Ampak jaz vem, kje pušča."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "What will you do when you are free?",
+     "sl": "Kaj boš, ko boš prost?"
+    },
+    {
+     "s": 1,
+     "en": "A baker. Warm bread every morning.",
+     "sl": "Pek. Vsako jutro topel kruh."
+    },
+    {
+     "s": 0,
+     "en": "Then I come to you for breakfast.",
+     "sl": "Potem pridem k tebi na zajtrk."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Your mother, is she still alive?",
+     "sl": "Tvoja mati, je še živa?"
+    },
+    {
+     "s": 1,
+     "en": "I hope so. She had the finest voice in the village.",
+     "sl": "Upam. Imela je najlepši glas v vasi."
+    },
+    {
+     "s": 0,
+     "en": "Sing me hers some day.",
+     "sl": "Zapoj mi kdaj njeno."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "I heard water in the mine.",
+     "sl": "V rudniku sem slišal vodo."
+    },
+    {
+     "s": 1,
+     "en": "Tell the foreman.",
+     "sl": "Povej delovodji."
+    },
+    {
+     "s": 0,
+     "en": "I did. He gave me a bucket.",
+     "sl": "Sem. Dal mi je vedro."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Why do you run when the master comes?",
+     "sl": "Zakaj tečeš, ko pride gospodar?"
+    },
+    {
+     "s": 1,
+     "en": "So he sees me working.",
+     "sl": "Da vidi, da delam."
+    },
+    {
+     "s": 0,
+     "en": "And do you?",
+     "sl": "Pa delaš?"
+    },
+    {
+     "s": 1,
+     "en": "Now I do.",
+     "sl": "Zdaj ja."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Four walls, a door, a window. Every house is the same.",
+     "sl": "Štirje zidovi, vrata, okno. Vsaka hiša je ista."
+    },
+    {
+     "s": 1,
+     "en": "Until somebody lights a fire inside.",
+     "sl": "Dokler nekdo ne zakuri notri."
+    }
+   ]
+  }
+ ]
+}

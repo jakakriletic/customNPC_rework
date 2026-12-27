@@ -1,4 +1,4 @@
-package noppes.npcs.rework.smart;
+package noppes.npcs.rework.mount;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,9 +17,9 @@ import net.minecraft.world.World;
  * M22.1: the way of a horse over the land. A horse is wider than a block, so it goes along the corners of the blocks and needs two by two of them free;
  * it steps up one, jumps up two if it is a good jumper, drops three and swims. It breaks and builds nothing.
  */
-final class Ride {
-    static final class Spot {
-        final int x, y, z;
+public final class Ride {
+    public static final class Spot {
+        public final int x, y, z;
         final double g, f;
         final Spot from;
         final boolean jump;
@@ -29,7 +29,7 @@ final class Ride {
     private static final byte NONE = 0, FREE = 1, SOLID = 2, LOW = 3, WATER = 4, BAD = 5, WALL = 6, LEAF = 7;
 
     /** Loaded, and with its trees and lakes already there. */
-    static boolean ready(World w, int x, int z) {
+    public static boolean ready(World w, int x, int z) {
         net.minecraft.world.chunk.Chunk c = w.getChunkProvider().getLoadedChunk(x >> 4, z >> 4);
         return c != null && c.isTerrainPopulated();
     }
@@ -40,7 +40,7 @@ final class Ride {
     /** What the horse jumps. */
     private final boolean jumper;
 
-    Ride(World w, boolean jumper) { this.w = w; this.jumper = jumper; }
+    public Ride(World w, boolean jumper) { this.w = w; this.jumper = jumper; }
 
     private static long key(int x, int y, int z) { return ((long) x & 0x3FFFFFFL) << 38 | ((long) y & 0xFFFL) << 26 | (long) z & 0x3FFFFFFL; }
 
@@ -87,7 +87,7 @@ final class Ride {
     private boolean farm(int x, int y, int z) { p.setPos(x, y, z); return w.getBlockState(p).getBlock() == net.minecraft.init.Blocks.FARMLAND; }
 
     /** Where the horse stands when it is at this corner and about this height, or -1. */
-    int level(int x, int y, int z) {
+    public int level(int x, int y, int z) {
         for (int d : new int[] {0, 1, -1, -2, -3, 2}) { if (stand(x, y + d, z) >= 0) { return y + d; } }
         return -1;
     }
@@ -118,14 +118,14 @@ final class Ride {
     }
 
     /** A straight ride without a jump between two places? Then the height it ends at, else -1. */
-    int straight(double x, int y, double z, double tx, double tz) {
+    public int straight(double x, int y, double z, double tx, double tz) {
         double dx = tx - x, dz = tz - z, d = Math.sqrt(dx * dx + dz * dz);
         for (double s = 0.4; s < d + 0.4 && y >= 0; s += 0.4) { double q = Math.min(s, d), o = s - 0.4; y = slide(y, x + dx / d * q, z + dz / d * q, x + dx / d * o, z + dz / d * o); }
         return y;
     }
 
     /** The corner to start from: where he stands, or the nearest one with room. */
-    BlockPos start(double x, double y, double z) {
+    public BlockPos start(double x, double y, double z) {
         int cx = (int) Math.round(x), cz = (int) Math.round(z), cy = (int) Math.floor(y + 0.2);
         BlockPos best = null;
         double low = 1e9;
@@ -141,7 +141,7 @@ final class Ride {
     }
 
     /** How far straight on in a direction, up to most. */
-    double run(double x, int y, double z, double dx, double dz, double most) {
+    public double run(double x, int y, double z, double dx, double dz, double most) {
         for (double s = 0.7; s <= most; s += 0.7) { y = slide(y, x + dx * s, z + dz * s, x + dx * (s - 0.7), z + dz * (s - 0.7)); if (y < 0 || at((int) Math.floor(x + dx * s), y, (int) Math.floor(z + dz * s)) == WATER) { return s - 0.7; } }
         return most;
     }

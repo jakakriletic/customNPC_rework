@@ -221,8 +221,16 @@ final class GuiWhistle extends GuiScreen {
             for (int j = 0; j < 7; j++) { if (ORDERS[j].equals(m.getString("Order"))) { k = j; } }
             drawRect(left + 6, yy, end - 6, yy + row - 1, PANEL);
             text(m.getString("Name"), left + 10, yy + 3, WHITE, 60);
-            text(m.getString("Doing"), left + 74, yy + 3, MUTED, end - left - 74 - 132);
+            boolean human = m.getBoolean("Human");
+            text(m.getString("Doing"), left + 74, yy + 3, MUTED, end - left - 74 - (human ? 196 : 158));
             String id = m.getUniqueId("Id").toString();
+            if (human) {
+                // Strength, food and mood.
+                int[] v = {m.getInteger("Energy"), m.getInteger("Food"), m.getInteger("Mood")}, col = {0xff62b6e0, 0xffd9a24a, 0xffe07a9a};
+                for (int j = 0; j < 3; j++) { int bx = end - 192, by = yy + 2 + j * 4; drawRect(bx, by, bx + 34, by + 3, 0xff0c171f); drawRect(bx, by, bx + 34 * v[j] / 100, by + 3, col[j]); }
+                if (in(end - 192, yy, 34, row - 1)) { tip = t("Moč ", "Strength ") + v[0] + t(" · hrana ", " · food ") + v[1] + t(" · volja ", " · mood ") + v[2]; }
+            }
+            if (!m.getString("Order").isEmpty()) { button(human ? "☺" : "⚙", end - 154, yy, 24, row - 1, human, human ? t("Človek: dela in živi. Klikni za robota.", "A man: works and lives. Click for a machine.") : t("Robot: samo dela. Klikni za človeka.", "A machine: only works. Click for a man."), say("human", "Who", id, "On", !human)); }
             button(names[k], end - 126, yy, s.getBoolean("May") ? 104 : 120, row - 1, k > 0, t("Klikni za drugo naročilo", "Click for another order"), say("order", "Who", id, "Order", ORDERS[(k + 1) % 7]));
             if (s.getBoolean("May")) { button("x", end - 20, yy, 14, row - 1, false, t("Odslovi", "Dismiss"), say("dismiss", "Who", id)); }
         }
@@ -233,6 +241,8 @@ final class GuiWhistle extends GuiScreen {
             button(t("Skrinje", "Chests"), q, y, 52, 17, false, t("Štiri skrinje v tvojo torbo", "Four chests into your bag"), say("chests")); q += 54;
             button((s.getBoolean("Free") ? "[x] " : "[ ] ") + t("Zastonj", "Free"), q, y, 66, 17, s.getBoolean("Free"), t("Gradijo brez materiala", "They build without material"), say("free", "On", !s.getBoolean("Free"))); q += 68;
         }
+        boolean people = s.getBoolean("Human");
+        button(people ? t("☺ Ljudje", "☺ People") : t("⚙ Roboti", "⚙ Machines"), q, y, 62, 17, people, people ? t("Vsi delajo in živijo kot ljudje: počasneje. Klikni za robote.", "All work and live as people: slower. Click for machines.") : t("Vsi samo delajo. Klikni, da zaživijo kot ljudje.", "All only work. Click to let them live as people."), say("human", "Who", "", "On", !people)); q += 64;
         button(t("Vzemi pod svoje", "Take over"), q, y, 90, 17, false, t("Sužnji brez gospodarja v bližini", "Slaves nearby without a master"), say("recruit"));
     }
 

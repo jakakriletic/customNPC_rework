@@ -51,6 +51,9 @@ final class Fighter extends Body {
     boolean hunts;
     /** His horse has shied: until when it is slow. */
     int shyAt, trampleAt;
+    /** Where his horse should go now, how far it can, and until when it stays so; in a tight place he fights where he stands. */
+    double headX, headZ, clear = 9;
+    int headAt, tightUntil, cutSince = -1;
     /** Which side round he goes while he waits. */
     int drift;
     /** Push still in his legs (blocks per tick), fades. */

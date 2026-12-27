@@ -120,6 +120,11 @@ final class Store {
         return (c[0] == Price.ORE || c[0] == Price.WOOD && crew.treeless()) && n[Price.STONE] >= c[1] * 3;
     }
 
+    /** M28: something to eat, never what heals too well to waste nor what makes ill. */
+    private static boolean eats(ItemStack s) { return s.getItem() instanceof net.minecraft.item.ItemFood && s.getItem() != net.minecraft.init.Items.GOLDEN_APPLE && s.getItem() != net.minecraft.init.Items.ROTTEN_FLESH && s.getItem() != net.minecraft.init.Items.SPIDER_EYE && s.getItem() != net.minecraft.init.Items.POISONOUS_POTATO; }
+    boolean food() { for (TileSlaveChest c : chests()) { for (int i = 0; i < c.getSizeInventory(); i++) { if (eats(c.getStackInSlot(i))) { return true; } } } return false; }
+    ItemStack bite() { for (TileSlaveChest c : chests()) { for (int i = 0; i < c.getSizeInventory(); i++) { if (eats(c.getStackInSlot(i))) { changed(); return c.decrStackSize(i, 1); } } } return ItemStack.EMPTY; }
+
     /** Puts a stack away, nearest chest first. What does not fit comes back. */
     ItemStack put(ItemStack s, BlockPos near) {
         List<TileSlaveChest> l = chests();

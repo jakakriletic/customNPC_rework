@@ -93,6 +93,14 @@ public final class Battles {
     /** This NPC fights in a battle right now. */
     public static boolean fights(EntityNPCInterface npc) { return npc.rwFighter != null; }
 
+    /** What he is about, for diagnostics. */
+    public static String describe(EntityNPCInterface npc) {
+        Ref r = (Ref) npc.rwFighter;
+        if (r == null) { return "-"; }
+        Fighter f = r.fighter;
+        return f.state + (f.line ? " line" : " way" + f.way) + (f.foe == null ? "" : String.format(Locale.ROOT, " foe %.0f", f.distance(f.foe))) + String.format(Locale.ROOT, " wish %.2f", Body.len(f.wx, f.wz));
+    }
+
     /** One line per world for diagnostics. */
     public static String status() {
         StringBuilder s = new StringBuilder();
@@ -657,8 +665,19 @@ public final class Battles {
         // ---- the world as the battle sees it
 
         @Override public boolean free(Fighter f, double dx, double dz) {
-            double on = f.mounted ? 1.6 : f.runs ? 0.75 : 0.5;
-            return ground.step(f.x, f.y, f.z, f.x + dx * on, f.z + dz * on, f.led ? 3 : 2, f.mounted);
+            if (f.mounted) { return true; } // a rider has looked where he goes ({@link Battle#rider})
+            double on = f.runs ? 0.75 : 0.5;
+            return ground.step(f.x, f.y, f.z, f.x + dx * on, f.z + dz * on, f.led ? 3 : 2, false);
+        }
+
+        @Override public double clear(Fighter f, double dx, double dz, double most) { return ground.clear(f.x, f.y, f.z, dx, dz, most, 3, true); }
+        @Override public boolean dismount(Fighter f) {
+            EntityNPCInterface npc = (EntityNPCInterface) f.owner;
+            noppes.npcs.rework.mount.Rider.down(npc, 200);
+            if (npc.isRiding()) { return false; }
+            Ref r = (Ref) npc.rwFighter;
+            f.mounted = false; stats(r); r.lastX = npc.posX; r.lastZ = npc.posZ;
+            return true;
         }
 
         @Override public void act(Fighter f, Move move) { happens((Entity) f.owner, BattleNet.MOVE + move.id); }

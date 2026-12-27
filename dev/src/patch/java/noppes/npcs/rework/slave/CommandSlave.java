@@ -26,7 +26,7 @@ public final class CommandSlave extends CommandBase {
     @Override public String getName() { return "slave"; }
     @Override public int getRequiredPermissionLevel() { return 2; }
     @Override public String getUsage(ICommandSender s) {
-        return "/slave [as <player>] new <n> [x y z] | chest [n] [x y z] | whistle | town <harbour|village|fort|hamlet|words ...> [size 1-3] [seed n] [theme t] [at x z] | plans | build|pause|remove|picture <plan> | move <plan> <x> <y> <z> [turns] | order <auto|build|mine|wood|follow|stay|rest> [name] | mine <x> <z> | files | keep <plan> | file <name.plan|.schematic|.nbt|.json> [x y z] | free on|off | recruit | info | check <plan>";
+        return "/slave [as <player>] new <n> [x y z] | chest [n] [x y z] | whistle | town <harbour|village|fort|hamlet|words ...> [size 1-3] [seed n] [theme t] [at x z] | plans | build|pause|remove|picture <plan> | move <plan> <x> <y> <z> [turns] | order <auto|build|mine|wood|follow|stay|rest> [name] | human <on|off> [name] | mine <x> <z> | files | keep <plan> | file <name.plan|.schematic|.nbt|.json> [x y z] | free on|off | recruit | info | check <plan>";
     }
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
 
@@ -86,6 +86,7 @@ public final class CommandSlave extends CommandBase {
             }
             case "mine": if (a.length < 3) { throw new WrongUsageException(getUsage(s)); } c.mine.wish = new BlockPos(parseInt(a[1]), 0, parseInt(a[2])); return;
             case "free": c.free = a.length > 1 && a[1].equals("on"); c.dirty = true; tell(s, "free " + c.free); return;
+            case "human": tell(s, Orders.human(c, a.length > 2 ? a[2] : "", a.length < 2 || !a[1].equals("off")) + " human " + (a.length < 2 || !a[1].equals("off"))); return;
             case "recruit": tell(s, "+" + Orders.recruit(c, w, here)); return;
             case "info": info(s, c); return;
             case "files": tell(s, Files.dir() + " " + Files.list()); return;
@@ -163,7 +164,7 @@ public final class CommandSlave extends CommandBase {
     }
 
     @Override public List<String> getTabCompletions(MinecraftServer server, ICommandSender s, String[] a, @Nullable BlockPos at) {
-        if (a.length == 1) { return getListOfStringsMatchingLastWord(a, "new", "chest", "whistle", "town", "plans", "build", "pause", "remove", "move", "picture", "order", "mine", "free", "recruit", "info", "check", "as"); }
+        if (a.length == 1) { return getListOfStringsMatchingLastWord(a, "new", "chest", "whistle", "town", "plans", "build", "pause", "remove", "move", "picture", "order", "human", "mine", "free", "recruit", "info", "check", "as"); }
         if (a[0].equals("town")) { return getListOfStringsMatchingLastWord(a, "harbour", "village", "fort", "hamlet", "size", "seed", "theme", "at"); }
         if (a[0].equals("order")) { return getListOfStringsMatchingLastWord(a, "auto", "build", "mine", "wood", "follow", "stay", "rest"); }
         return Collections.emptyList();

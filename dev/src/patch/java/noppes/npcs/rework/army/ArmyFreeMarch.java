@@ -111,6 +111,8 @@ public final class ArmyFreeMarch {
         boolean cut;
         int[] out;
         int outAt, outSince, outNext;
+        /** M28: a rider who finds the way of his horse himself, until when, and when he may again. */
+        int leadUntil = -1, leadNext;
 
         Member(EntityNPCInterface npc) {
             this.npc = npc; this.task = new Task(this); lastTicks = npc.ticksExisted; step = npc.stepHeight;
@@ -735,6 +737,12 @@ public final class ArmyFreeMarch {
         body(m);
         m.left = steer.left(field[m.body.wide ? 1 : 0], npc.posX, footY(npc), npc.posZ, m.body.wide);
         if (m.cut && m.left == MarchField.INF && ticks >= m.outNext && climb(m)) { return; }
+        if (m.leadUntil > ticks) { m.progress(); m.walk.reset(ticks, npc.posX, npc.posZ); return; }
+        if (m.body.wide && ticks >= m.leadNext && toSlot > 3 && field[1] != null && (m.left == MarchField.INF || m.walk.fails() > 0 || ticks - m.bestAt > 24)) {
+            // Squeezed in where the shared field sees no room for a horse: he looks for himself, and comes back onto the common way.
+            m.leadUntil = ticks + 80; m.leadNext = ticks + 100; m.planned = ticks; m.phase = Phase.MARCH;
+            return;
+        }
         if (atGoal(m, toSlot)) {
             if (m.near < 0) { m.near = ticks; }
             if (ticks - m.near > NEAR) { settle(m); return; }
@@ -944,6 +952,12 @@ public final class ArmyFreeMarch {
         EntityNPCInterface npc = m.npc;
         if (npc.rwClimb != null) { return; }
         if (m.out != null) { climbOn(m); return; }
+        if (m.leadUntil > ticks) {
+            npc.getMoveHelper().action = EntityMoveHelper.Action.WAIT;
+            if (!npc.getNavigator().noPath()) { npc.getNavigator().clearPath(); }
+            if (noppes.npcs.rework.mount.Rider.march(npc, m.sx, m.sz, (float) Math.min(0.7, paceOf(m) * 1.8))) { double r = Math.toRadians(npc.rotationYaw); m.dx = m.body.ux = -Math.sin(r); m.dz = m.body.uz = Math.cos(r); return; }
+            m.leadUntil = -1; m.leadNext = ticks + 60; m.planned = -1000;
+        }
         EntityLiving walker = mount(npc) != null ? mount(npc) : npc;
         MarchSteer.Body b = m.body;
         double x = npc.posX, z = npc.posZ, wx = m.dx, wz = m.dz, v = paceOf(m);

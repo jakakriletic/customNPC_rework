@@ -132,7 +132,7 @@ public final class Net {
         n.setString("Do", "state");
         n.setString("Name", c.name); n.setInteger("Dim", c.dim); n.setInteger("Chests", c.chests.size());
         n.setInteger("Show", shown(p));
-        n.setBoolean("Free", c.free); n.setBoolean("May", may(p));
+        n.setBoolean("Free", c.free); n.setBoolean("Human", c.human); n.setBoolean("May", may(p));
         n.setIntArray("Stock", c.store.stock()); n.setIntArray("Missing", c.missing());
         n.setString("Trouble", c.trouble); n.setBoolean("Mine", c.mine.exists());
         NBTTagList l = new NBTTagList();
@@ -144,6 +144,7 @@ public final class Net {
             t.setUniqueId("Id", m.id); t.setString("Name", m.name);
             t.setString("Doing", k == null ? Slaves.t("daleč", "far away") : k.doing);
             t.setString("Order", k == null ? "" : k.role.order.name());
+            if (k != null && k.life() != null) { t.setBoolean("Human", true); t.setInteger("Mood", (int) k.life().mood); t.setInteger("Energy", (int) k.life().energy); t.setInteger("Food", (int) k.life().food); }
             l.appendTag(t);
         }
         n.setTag("Slaves", l);

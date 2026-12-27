@@ -32,6 +32,8 @@ public final class Crew {
     String name = "";
     int dim;
     boolean free, dirty;
+    /** M28: whether new slaves live as people beside their work; the whistle says so for all of them. */
+    boolean human = true;
     final Set<BlockPos> chests = new LinkedHashSet<BlockPos>();
     final Store store = new Store(this);
     final Woods woods = new Woods(this);
@@ -161,6 +163,7 @@ public final class Crew {
             if (!s.loaded()) { continue; }
             if (!s.tick()) { i.remove(); leave(s); done(s); }
         }
+        if (t % 40 == 7) { evening(w); }
         if (Math.abs(t - planned) >= 40) { planned = t; assign(); }
     }
 
@@ -324,6 +327,83 @@ public final class Crew {
         trouble = plans && chests.isEmpty() && !free ? Slaves.t("Ni skrinje za sužnje.", "There is no slave chest.") : broke && wood + stone <= 0 ? Slaves.t("Zmanjkalo je materiala.", "Out of material.") : "";
     }
 
+    // ---- the evening of the human ones
+
+    private BlockPos camp, fire;
+    private long campAt = -99999;
+    /** The place of their fire: open flat ground near the chests, where nobody builds. Null while there is none. */
+    BlockPos camp() {
+        World w = world();
+        BlockPos h = home();
+        if (w == null || h == null) { return null; }
+        if (fire != null) { return fire; }
+        if (time() - campAt < 600 && time() >= campAt) { return camp; }
+        campAt = time();
+        camp = null;
+        double low = 1e9;
+        // A town may lie all around: then its edge, or further out.
+        for (int far = 14; far <= 42 && camp == null; far += 14) { for (int x = -far; x <= far; x++) { for (int z = -far; z <= far; z++) {
+            if (x * x + z * z < 12 || far > 14 && (Math.max(Math.abs(x), Math.abs(z)) <= far - 14 || (x + z & 1) != 0)) { continue; }
+            BlockPos p = new BlockPos(h.getX() + x, 0, h.getZ() + z);
+            if (!w.isBlockLoaded(p) || taken(p.getX(), p.getZ(), 2)) { continue; }
+            int y = Floor.ground(w, p.getX(), p.getZ()), bad = 0;
+            p = new BlockPos(p.getX(), y, p.getZ());
+            if (Math.abs(y - h.getY()) > 5 + far / 8 || !Floor.gives(w, p, w.getBlockState(p)) || w.getBlockState(p).getMaterial().isLiquid() || !w.getBlockState(p.down()).isFullCube() || w.getBlockState(p.down()).getMaterial() == net.minecraft.block.material.Material.LEAVES) { continue; }
+            for (int i = 0; i < 8; i++) { int a = p.getX() + (int) Math.round(Math.cos(i * Math.PI / 4) * 2.6), b = p.getZ() + (int) Math.round(Math.sin(i * Math.PI / 4) * 2.6); bad += Math.abs(Floor.ground(w, a, b) - y) > 0 ? 1 : 0; }
+            double k = Math.sqrt(x * x + z * z) + bad * 4;
+            if (bad < 5 && k < low) { low = k; camp = p; }
+        } } }
+        return camp;
+    }
+    private boolean taken(int x, int z, int r) { for (Plan p : plans) { if (p.dim == dim && p.state != Plan.State.DRAFT && p.covers(x, z, r)) { return true; } } return false; }
+    void light(World w) {
+        if (fire != null || camp == null) { return; }
+        fire = camp;
+        w.setBlockState(fire, Slaves.campfire.getDefaultState(), 3);
+        w.playSound(null, fire, net.minecraft.init.SoundEvents.ITEM_FLINTANDSTEEL_USE, net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 0.9F);
+        dirty = true;
+    }
+    boolean fire(BlockPos p) { return p.equals(fire); }
+    /** Out in the morning, or when nobody is left who sits at it. */
+    private void evening(World w) {
+        if (fire == null || !w.isBlockLoaded(fire)) { return; }
+        long t = Math.floorMod(w.getWorldTime(), 24000L);
+        if (t > 11000 && t < 23600 && w.getBlockState(fire).getBlock() == Slaves.campfire) { return; }
+        if (w.getBlockState(fire).getBlock() == Slaves.campfire) { w.playEvent(2001, fire, net.minecraft.block.Block.getStateId(w.getBlockState(fire))); w.setBlockToAir(fire); }
+        fire = null;
+        campAt = -99999;
+        dirty = true;
+    }
+    /** 0 = no music tonight, 1 = he is the one who plays, 2 = somebody else does. The merriest of those at the fire plays, when there are three. */
+    int song(Life l) {
+        Life best = null;
+        int n = 0;
+        for (Worker m : workers) { Life o = m.life(); if (o == null || !o.byFire()) { continue; } n++; if (best == null || o.cheer > best.cheer) { best = o; } }
+        return n < 3 || time() / 1200 % 3 == 2 ? 0 : best == l ? 1 : 2;
+    }
+    /** A bed in what they have built, the one he had or the nearest nobody has; null when there is none. */
+    BlockPos bed(Life l, BlockPos had) {
+        World w = world();
+        BlockPos h = home(), best = null;
+        java.util.Set<BlockPos> taken = new java.util.HashSet<BlockPos>();
+        for (Worker m : workers) { if (m.life() != null && m.life() != l && m.life().ownBed() != null) { taken.add(m.life().ownBed()); } }
+        if (had != null && !taken.contains(had) && w.isBlockLoaded(had) && w.getBlockState(had).getBlock() instanceof net.minecraft.block.BlockBed) { return had; }
+        for (Plan p : plans) {
+            if (p.dim != dim) { continue; }
+            for (Plan.Lot k : p.lots) {
+                if (!k.done) { continue; }
+                for (int i = k.from; i < k.to; i++) {
+                    IBlockState s = p.state(i);
+                    if (!(s.getBlock() instanceof net.minecraft.block.BlockBed) || s.getValue(net.minecraft.block.BlockBed.PART) != net.minecraft.block.BlockBed.EnumPartType.FOOT) { continue; }
+                    BlockPos q = p.pos(i);
+                    if (taken.contains(q) || !w.isBlockLoaded(q) || !(w.getBlockState(q).getBlock() instanceof net.minecraft.block.BlockBed)) { continue; }
+                    if (best == null || q.distanceSq(h) < best.distanceSq(h)) { best = q; }
+                }
+            }
+        }
+        return best;
+    }
+
     // ---- chunks
 
     boolean busy() { return !workers.isEmpty() || !members.isEmpty(); }
@@ -351,7 +431,7 @@ public final class Crew {
 
     NBTTagCompound write() {
         NBTTagCompound c = new NBTTagCompound();
-        c.setUniqueId("Owner", owner); c.setString("Name", name); c.setInteger("Dim", dim); c.setBoolean("Free", free);
+        c.setUniqueId("Owner", owner); c.setString("Name", name); c.setInteger("Dim", dim); c.setBoolean("Free", free); c.setBoolean("Human", human); if (fire != null) { c.setLong("Fire", fire.toLong()); }
         c.setIntArray("Purse", store.purse);
         NBTTagList l = new NBTTagList();
         for (BlockPos p : chests) { l.appendTag(new net.minecraft.nbt.NBTTagLong(p.toLong())); }
@@ -379,6 +459,9 @@ public final class Crew {
         for (net.minecraft.nbt.NBTBase x : c.getTagList("Members", 10)) { NBTTagCompound t = (NBTTagCompound) x; Member m = new Member(); m.id = t.getUniqueId("Id"); m.name = t.getString("Name"); m.dim = t.getInteger("Dim"); m.x = t.getDouble("X"); m.y = t.getDouble("Y"); m.z = t.getDouble("Z"); k.members.put(m.id, m); }
         for (net.minecraft.nbt.NBTBase t : c.getTagList("Trails", 4)) { k.trails.put(((net.minecraft.nbt.NBTTagLong) t).getLong(), 0L); }
         k.mine.read(c.getCompoundTag("Mine"));
+        // Those of before go on as they were until somebody says otherwise.
+        k.human = c.hasKey("Human") ? c.getBoolean("Human") : k.members.isEmpty();
+        if (c.hasKey("Fire")) { k.fire = BlockPos.fromLong(c.getLong("Fire")); }
         if (c.hasKey("Grove")) { k.grove = BlockPos.fromLong(c.getLong("Grove")); }
         return k;
     }

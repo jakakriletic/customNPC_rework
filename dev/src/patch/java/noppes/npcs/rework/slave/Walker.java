@@ -124,7 +124,7 @@ final class Walker {
     }
 
     private double pace() {
-        double v = (way.size() - at > 14 ? 0.25 : 0.205) * Math.min(1.6, Math.sqrt(me.pace()));
+        double v = (way.size() - at > 14 ? 0.25 : 0.205) * Math.min(1.6, Math.sqrt(me.haste())) * (me.life() == null ? 1 : me.life().walk());
         npc.setSprinting(false);
         return v;
     }

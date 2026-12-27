@@ -60,7 +60,7 @@ public final class SlaveClient {
     }
 
     @SubscribeEvent public void models(ModelRegistryEvent e) {
-        String[] names = {"slave_chest", "slave_scaffold"};
+        String[] names = {"slave_chest", "slave_scaffold", "slave_campfire"};
         for (final String n : names) {
             net.minecraft.block.Block b = net.minecraft.block.Block.getBlockFromName("customnpcs:" + n);
             if (b == null || b == net.minecraft.init.Blocks.AIR) { return; }

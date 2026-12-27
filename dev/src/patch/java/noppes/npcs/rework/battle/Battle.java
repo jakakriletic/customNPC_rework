@@ -32,6 +32,10 @@ final class Battle {
         /** The blow lands now, or is warded off. */
         void strike(Fighter f, Body foe, Move move, boolean warded);
         void shoot(Fighter f, Body foe, boolean high);
+        /** How far a horse can go this way (unit vector), up to {@code most} blocks. */
+        default double clear(Fighter f, double dx, double dz, double most) { return most; }
+        /** Off his horse, to fight on foot. False when he has to stay on it. */
+        default boolean dismount(Fighter f) { return false; }
         /** His horse will not go into the pikes. */
         void shy(Fighter f);
 
@@ -504,6 +508,11 @@ final class Battle {
         // Nobody walks into the back of the man before him.
         if (elbows.near > 0 && elbows.near < room) { double k = Math.max(0, (elbows.near - 1.2) / (room - 1.2)); tx *= k; tz *= k; }
         double pace = f.block != null ? 1 : f.pace * f.tempo * (1 - 0.25 * f.tired) * (1 + 0.1 * Math.sin(now * 0.05 + f.id * 1.7));
+        if (f.mounted) {
+            // A horse does not step aside: the others only bend its way a little, and never turn one that stands.
+            double push = Body.len(elbows.px, elbows.pz), may = 0.4 * want;
+            if (push > may) { elbows.px *= may / push; elbows.pz *= may / push; }
+        }
         double most = f.runs ? RUN * 1.25 : 0.135, wx = tx * pace + elbows.px, wz = tz * pace + elbows.pz, l = Body.len(wx, wz);
         if (l > most && !f.mounted) { wx *= most / l; wz *= most / l; }
         if (now < f.reelUntil) { wx *= 0.15; wz *= 0.15; }
@@ -687,10 +696,10 @@ final class Battle {
 
     private void thinkRider(Fighter f) {
         if (f.state == Fighter.State.WHEEL && now - f.since < 70) { return; }
-        if (f.state == Fighter.State.RIDE && f.foe != null && f.foe.alive && now - f.since < 90) { return; }
+        if (f.state == Fighter.State.RIDE && now >= f.tightUntil && f.foe != null && f.foe.alive && now - f.since < 90) { return; }
         // Not the next one but one he can gallop at, and right through. Once he has been through them, many a one goes for the archers.
         Body goal = pick.best != null ? pick.best : pick.nearest;
-        if (f.hunts || f.bold > 0.7) {
+        if ((f.hunts || f.bold > 0.7) && now >= f.tightUntil) {
             bow = null; bowAway = 1e9; bows.f = f;
             swarm.rings(f, 60, bows);
             if (bow != null) { goal = bow; }
@@ -762,38 +771,79 @@ final class Battle {
             world.shy(f);
             break;
         }
-        if (now < f.shyAt - 28) { v = 0.03; }
         Body foe = f.foe;
+        double going = Body.len(f.vx, f.vz);
         if (f.state == Fighter.State.RIDE && foe != null) {
             double dx = foe.x - f.x, dz = foe.z - f.z, d = Math.max(0.01, Body.len(dx, dz));
             if (f.holds && d > 16) { go(f, 0, 0, 0.03, 1.8); return; }
             if (!f.line) {
-                // Trees, houses, a wall: at a trot along the way horses can take; none there: out of bowshot.
-                if (now >= f.wayAt) { f.wayAt = now + 4; f.way = world.way(f); if (now % 5 == 0) { f.line = world.open(f, foe); } }
+                // Trees, houses, a wall: at a trot along the way horses can take; none there: he gets off, or stays out of bowshot.
+                if (now >= f.wayAt) { f.wayAt = now + 4; f.way = world.way(f); f.line = world.open(f, foe); }
                 f.led = f.way == Fighter.LED;
-                double wayX = f.led ? f.wayX : -dx / d, wayZ = f.led ? f.wayZ : -dz / d;
-                turn(f, wayX, wayZ, 0.2);
-                double on = f.led ? GALLOP * 0.55 : d < 24 ? GALLOP * 0.35 : 0;
+                if (f.way != Fighter.CUT) { f.cutSince = -1; } else if (f.cutSince < 0) { f.cutSince = now; }
+                else if (now - f.cutSince > 50 && d < 26 && !f.busy(now) && world.dismount(f)) { f.cutSince = -1; f.line = true; leave(f); f.thinkAt = now; go(f, 0, 0, 0.05, ROOM); return; }
                 if (now - f.since > 80) { f.thinkAt = now; f.since = now - 100; }
-                go(f, f.lookX * on, f.lookZ * on, 0.03, 1.8);
+                ride(f, f.led ? f.wayX : -dx / d, f.led ? f.wayZ : -dz / d, f.led ? GALLOP * 0.7 : d < 24 ? GALLOP * 0.35 : 0);
+                return;
+            }
+            f.cutSince = -1;
+            if (now < f.tightUntil) {
+                // No room to gallop: he keeps beside his man and strikes down from the saddle.
+                double keep = Math.max(1.5, f.reach - 0.5), in = d - keep;
+                if (in > 0.2) { ride(f, dx / d, dz / d, Math.min(GALLOP * 0.5, 0.04 + in * 0.08)); }
+                else { turn(f, dx / d, dz / d, 0.2); go(f, 0, 0, 0.05, 1.4); }
                 return;
             }
             if (d > 3.5 && f.hitAt < 0) { wx = dx / d; wz = dz / d; }
-            // Through them, or stopped in the press: out on the far side.
-            if (d < 3 || now - f.since > 95 || now - f.since > 25 && Body.len(f.vx, f.vz) < 0.08) {
-                double turn = (rnd.nextDouble() - 0.5) * 0.9, c = Math.cos(turn), s = Math.sin(turn);
-                f.hunts = f.bold > 0.45;
-                f.outX = f.x + (wx * c - wz * s) * (15 + rnd.nextInt(8)); f.outZ = f.z + (wx * s + wz * c) * (15 + rnd.nextInt(8));
-                state(f, Fighter.State.WHEEL);
-            }
+            // Through them, or stopped in the press: out on the far side, where there is room.
+            if (d < 3 || now - f.since > 95 || now - f.since > 25 && going < 0.08) { wheel(f, wx, wz); }
         } else if (f.state == Fighter.State.WHEEL) {
             double dx = f.outX - f.x, dz = f.outZ - f.z, d = Math.max(0.01, Body.len(dx, dz));
             wx = dx / d; wz = dz / d;
-            if (d < 3 || now - f.since > 85) { f.thinkAt = now; f.since = now - 100; }
+            if (d < 3 || now - f.since > 85 || now - f.since > 20 && going < 0.05) { f.thinkAt = now; f.since = now - 100; }
         } else { v = 0; }
-        turn(f, wx, wz, 0.16);
-        if (Body.len(f.vx, f.vz) < 0.1 && now - f.since > 10) { v *= 0.6; }
-        go(f, f.lookX * v, f.lookZ * v, 0.03, 1.8);
+        if (now < f.shyAt - 28) { v = 0.03; }
+        ride(f, wx, wz, v);
+    }
+
+    /** Out of the press: the open side nearest to straight on. Where there is none he stays and fights. */
+    private void wheel(Fighter f, double wx, double wz) {
+        double most = 15 + rnd.nextInt(8), bias = (rnd.nextDouble() - 0.5) * 0.9, best = 0, outX = 0, outZ = 0;
+        for (int i = 0; i < 12; i++) {
+            double a = bias + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 0.5, c = Math.cos(a), s = Math.sin(a), ux = wx * c - wz * s, uz = wx * s + wz * c;
+            double far = world.clear(f, ux, uz, most), k = far * (1 - 0.13 * ((i + 1) / 2));
+            if (k > best) { best = k; outX = f.x + ux * far; outZ = f.z + uz * far; }
+            if (far >= most) { break; }
+        }
+        if (best < 5) { f.tightUntil = now + 60; f.since = now; return; }
+        f.hunts = f.bold > 0.45;
+        f.outX = outX; f.outZ = outZ;
+        state(f, Fighter.State.WHEEL);
+    }
+
+    /** A horse goes where there is room: the open direction nearest to the wished one, slower where it is tight and in a sharp turn. */
+    private void ride(Fighter f, double wx, double wz, double v) {
+        if (v <= 0) { go(f, 0, 0, 0.03, 1.8); return; }
+        if (now >= f.headAt || f.clear < 2) {
+            f.headAt = now + 2 + (f.id & 1);
+            double best = -9;
+            f.headX = wx; f.headZ = wz; f.clear = 0;
+            for (int i = 0; i < 16; i++) {
+                double a = (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * Math.PI / 8, c = Math.cos(a), s = Math.sin(a), ux = wx * c - wz * s, uz = wx * s + wz * c;
+                double far = world.clear(f, ux, uz, 7);
+                if (far < 1.2) { continue; }
+                double k = 0.9 * c + far / 7 + 0.3 * (ux * f.lookX + uz * f.lookZ);
+                if (k > best) { best = k; f.headX = ux; f.headZ = uz; f.clear = far; }
+                if (i == 0 && far >= 7) { break; }
+            }
+        }
+        boolean lost = f.clear == 0; // squeezed in on all sides: straight on, the game's own collision decides
+        double going = Body.len(f.vx, f.vz);
+        turn(f, f.headX, f.headZ, going > 0.2 ? 0.17 : 0.33);
+        double on = f.lookX * f.headX + f.lookZ * f.headZ;
+        v = Math.min(v, lost ? 0.12 : 0.1 + f.clear * 0.05);
+        if (on < 0.5) { v = Math.min(v, on < -0.3 ? 0.05 : 0.12); }
+        go(f, f.lookX * v, f.lookZ * v, 0.04, 1.8);
     }
 
     /** A horse turns in a bend, not on the spot. */

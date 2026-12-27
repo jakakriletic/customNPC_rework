@@ -33,11 +33,13 @@ public final class Crews {
     static Crew of(UUID who) {
         load();
         Crew c = ALL.get(who);
-        if (c == null) { ALL.put(who, c = new Crew(who)); if (who.equals(NOBODY)) { c.name = "Server"; } }
+        if (c == null) { ALL.put(who, c = new Crew(who)); if (who.equals(NOBODY)) { c.name = "Server"; c.human = false; } }
         return c;
     }
 
     static boolean scaffold(World w, BlockPos p) { for (Crew c : ALL.values()) { if (c.dim == w.provider.getDimension() && c.scaffold(p)) { return true; } } return false; }
+
+    static boolean fire(World w, BlockPos p) { for (Crew c : ALL.values()) { if (c.dim == w.provider.getDimension() && c.fire(p)) { return true; } } return false; }
 
     /** Chunks that have to stay awake for the work; asked for by the tickets of the smart NPCs. */
     public static void chunks(Map<Integer, LinkedHashSet<Long>> want) { if (CustomNpcs.RwSlaves == 1 && CustomNpcs.RwSlaveLoad == 1) { for (Crew c : ALL.values()) { c.chunks(want); } } }

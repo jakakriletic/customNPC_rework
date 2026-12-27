@@ -267,6 +267,8 @@ public class CustomNpcs {
     public static int RwCorpseMax = 300;
     @ConfigProp(info="Rework M19: with RwArmies=1, members of an army (same army name) fight like a medieval army as soon as they meet an enemy: they charge, fight man against man with cuts, thrusts, blocks, kicks and falls, the rear ranks keep their distance and step into gaps, flanks go round, archers shoot volleys over the others, riders go through and come again; with battle sounds, horns, flying pieces of armour. Strength, delay, range and scripts of the NPC stay. The moves are in assets/rwbattle/moves.animation.json, own ones in customnpcs/battle/moves.animation.json (/rwbattle reload). NPCs without an army are not touched. Read at startup; client and server should match. 0 = original fighting. Default 1")
     public static int RwBattle = 1;
+    @ConfigProp(info="Rework M28: 1 = an NPC on a horse finds the way of a horse (wider than a man, over steps, hedges and water), gallops at his enemy, past him and round again, shoots while he circles, gets off before a house or dense wood and whistles for the horse afterwards, and rides home when it is over; 0 = the horse follows the path of a man on foot, as in the original. Default 1")
+    public static int RwRiders = 1;
     @ConfigProp(info="Rework M19: 1 = an army member that falls in such a battle leaves its body on the field (RwCorpseMax and RwCorpseSeconds apply), 0 = only NPCs with the Respawn setting \"Dead body\". Default 1")
     public static int RwBattleBodies = 1;
     @ConfigProp(info="Rework M19 (client): men in such a battle are drawn as moving models up to this many blocks from the camera, farther ones as the still pictures of RwFarView=2. Default 128")

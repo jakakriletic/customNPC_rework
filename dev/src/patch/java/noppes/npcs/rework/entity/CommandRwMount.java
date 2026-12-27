@@ -20,7 +20,7 @@ public class CommandRwMount extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/rwmount [0|1|2]";
+        return "/rwmount [0|1|2] | watch | report | put <clone> <tab> <n> <x> <z>";
     }
 
     @Override
@@ -31,6 +31,15 @@ public class CommandRwMount extends CommandBase {
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args)
             throws WrongUsageException {
+        if (args.length == 1 && (args[0].equals("watch") || args[0].equals("report"))) {
+            if (args[0].equals("watch")) { noppes.npcs.rework.mount.RideWatch.start(); }
+            for (String s : noppes.npcs.rework.mount.RideWatch.report().split("\n")) { sender.sendMessage(new TextComponentString(s)); }
+            return;
+        }
+        if (args.length == 6 && args[0].equals("put")) {
+            sender.sendMessage(new TextComponentString(noppes.npcs.rework.mount.RideWatch.put(sender.getEntityWorld(), args[1], Integer.parseInt(args[2]), Integer.parseInt(args[3]), Integer.parseInt(args[4]), Integer.parseInt(args[5]))));
+            return;
+        }
         if (args.length > 0) {
             int requested;
             try {

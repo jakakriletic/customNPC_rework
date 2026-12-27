@@ -74,6 +74,8 @@ public final class CloneMounts {
         if (npc.world.isRemote) {
             return;
         }
+        AbstractHorse waits = Rider.waiting(npc);
+        if (waits != null && waits.isEntityAlive() && waits.getTags().contains(TAG)) { waits.onKillCommand(); }
         Entity vehicle = npc.getRidingEntity();
         if (vehicle instanceof AbstractHorse && vehicle.isEntityAlive() && vehicle.getTags().contains(TAG)) {
             vehicle.onKillCommand();

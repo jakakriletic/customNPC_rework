@@ -21,7 +21,16 @@ final class Orders {
 
     static int order(Crew c, String who, RoleSlave.Order o) {
         int n = 0;
-        for (Worker m : new ArrayList<Worker>(c.workers)) { if (who.isEmpty() || who.equals(m.npc.getUniqueID().toString()) || who.equalsIgnoreCase(m.npc.getName())) { m.role.order = o; n++; } }
+        for (Worker m : new ArrayList<Worker>(c.workers)) { if (who.isEmpty() || who.equals(m.npc.getUniqueID().toString()) || who.equalsIgnoreCase(m.npc.getName())) { m.role.order = o; if (m.life() != null) { m.life().heard(m.npc.world.getPlayerEntityByUUID(c.owner)); } n++; } }
+        Net.changed(c);
+        return n;
+    }
+
+    /** M28: as people or as machines; for all of them it also holds for the new ones. */
+    static int human(Crew c, String who, boolean on) {
+        int n = 0;
+        if (who.isEmpty()) { c.human = on; c.dirty = true; }
+        for (Worker m : new ArrayList<Worker>(c.workers)) { if (who.isEmpty() || who.equals(m.npc.getUniqueID().toString()) || who.equalsIgnoreCase(m.npc.getName())) { m.role.human = on; n++; } }
         Net.changed(c);
         return n;
     }
@@ -96,6 +105,7 @@ final class Orders {
             case "order":
                 try { order(c, n.getString("Who"), RoleSlave.Order.valueOf(n.getString("Order"))); } catch (IllegalArgumentException bad) { return; }
                 break;
+            case "human": human(c, n.getString("Who"), n.getBoolean("On")); break;
             case "spawn": if (may) { Slaves.spawn(c, w, p.getPosition(), Math.max(1, Math.min(20, n.getInteger("N")))); } break;
             case "dismiss":
                 if (may) { for (Worker m : new ArrayList<Worker>(c.workers)) { if (n.getString("Who").equals(m.npc.getUniqueID().toString())) { m.npc.delete(); } } }

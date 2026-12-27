@@ -55,8 +55,22 @@ final class Worker {
     static Worker of(Entity e) { return e instanceof EntityNPCInterface && ((EntityNPCInterface) e).roleInterface instanceof RoleSlave ? ((RoleSlave) ((EntityNPCInterface) e).roleInterface).worker : null; }
 
     boolean alive() { return !npc.isDead && npc.isEntityAlive() && npc.world == crew.world(); }
-    double pace() { return MathHelper.clamp(CustomNpcs.RwSlavePace, 25, 400) / 100.0; }
-    void cool(double ticks) { breath += ticks / pace(); int n = (int) breath; cool += n; breath -= n; }
+    /** How fast the owner of the server wants them all. */
+    double haste() { return MathHelper.clamp(CustomNpcs.RwSlavePace, 25, 400) / 100.0; }
+    double pace() { return life == null ? haste() : haste() * life.pace(); }
+    /** M28: his own life, null for one who only works. */
+    private Life life;
+    Life life() { return life; }
+    boolean busyTree() { return felled > 0 || chops > 0; }
+    boolean asideNow() { return asideFor > 0; }
+    /** A place outside the mine, wherever he is now. */
+    Walker.Go reach(BlockPos p, double r) { return leg(p, false, 0) ? Walker.Go.MOVING : walker.near(p, r, true); }
+    private boolean human() {
+        if (role.human && life == null) { life = new Life(this); life.read(role.lived); }
+        else if (!role.human && life != null) { life.quit(); role.lived = life.write(); life = null; }
+        return life != null;
+    }
+    void cool(double ticks) { if (life != null && npc.getRNG().nextInt(9) == 0) { ticks += 6 + npc.getRNG().nextInt(18); } breath += ticks / pace(); int n = (int) breath; cool += n; breath -= n; }
 
     // ---- hands
 
@@ -184,8 +198,9 @@ final class Worker {
         if (npc.isBurning()) { npc.extinguish(); }
         if (npc.isRiding()) { doing = ""; return; }
         RoleSlave.Order o = role.order;
+        human();
         if (o == RoleSlave.Order.FOLLOW || o == RoleSlave.Order.STAY) {
-            if (job != null) { give(null); }
+            if (job != null) { if (life != null) { life.quit(); } give(null); }
             show(ItemStack.EMPTY);
             if (o == RoleSlave.Order.STAY) { walker.halt(); doing = Slaves.t("stoji", "stays"); settle(); return; }
             EntityPlayer p = npc.world.getPlayerEntityByUUID(crew.owner);
@@ -199,6 +214,7 @@ final class Worker {
             } else { walker.halt(); settle(); if (npc.ticksExisted % 10 == 0) { look(new BlockPos(p.posX, p.posY + 1, p.posZ)); } }
             return;
         }
+        if (life != null && asideFor <= 0 && life.tick()) { return; }
         if (cool > 0) { cool--; walker.stand(); return; }
         if (asideFor > 0) {
             asideFor--;
@@ -366,6 +382,8 @@ final class Worker {
         if (full()) { chest(); return; }
         if (site == null || site.phase == Site.Phase.DONE) { if (op != null) { op = null; } site = crew.site(this); if (site == null) { idle(); return; } }
         if (op == null) {
+            // One who wants to stop comes down first and takes no new block.
+            if (life != null && life.wantsOut() && down()) { return; }
             if (come()) { return; }
             op = site.take(this);
             held = npc.ticksExisted;
@@ -414,6 +432,7 @@ final class Worker {
 
     private void wood() {
         if (full()) { chest(); return; }
+        if (life != null && tree == null && life.wantsOut() && down()) { return; }
         if (tree != null && !Woods.stands(npc.world, tree) && felled == 0) { crew.woods.gone(tree); tree = null; chops = 0; }
         if (tree == null) {
             tree = crew.woods.take(this);
@@ -437,6 +456,7 @@ final class Worker {
 
     private void mine() {
         if (full()) { chest(); return; }
+        if (life != null && task == null && life.wantsOut() && down()) { return; }
         if (task == null) {
             task = crew.mine.take(this);
             held = npc.ticksExisted;
@@ -444,6 +464,27 @@ final class Worker {
         }
         doing = Slaves.t("koplje v rudniku", "digs in the mine");
         if (crew.mine.work(this, task)) { task = null; }
+    }
+
+    private int downFrom, downNot;
+    /** Down from the scaffold and up out of the pit, onto the open ground; true while he is on his way. */
+    private boolean down() {
+        World w = npc.world;
+        BlockPos c = walker.cell();
+        if (Floor.stands(w, c) && Floor.kind(w, c) != Floor.CLIMB && !(w.getBlockState(c.down()).getBlock() instanceof BlockScaffold) && (site == null || !site.wants(c)) && Math.abs(c.getY() - Floor.ground(w, c.getX(), c.getZ())) <= 1) { downFrom = 0; walker.stand(); return true; }
+        if (npc.ticksExisted < downNot) { return false; }
+        if (downFrom == 0) { downFrom = npc.ticksExisted; }
+        if (npc.ticksExisted - downFrom > 700) { downFrom = 0; downNot = npc.ticksExisted + 1200; return false; }
+        held = npc.ticksExisted;
+        BlockPos home = crew.home();
+        if (home != null && leg(home, false, 0)) { return true; }
+        final Site s = site;
+        Walker.Go g = walker.to("down", new Path.Goal() {
+            @Override public boolean at(BlockPos q) { return Math.abs(q.getY() - Floor.ground(npc.world, q.getX(), q.getZ())) <= 1 && Floor.stands(npc.world, q) && Floor.kind(npc.world, q) == Floor.OPEN && !(npc.world.getBlockState(q.down()).getBlock() instanceof BlockScaffold) && (s == null || !s.wants(q)); }
+            @Override public double left(int x, int y, int z) { return 0; }
+        }, true);
+        if (g == Walker.Go.FAILED) { downFrom = 0; downNot = npc.ticksExisted + 600; return false; }
+        return true;
     }
 
     private void idle() { doing = Slaves.t("čaka na delo", "waits for work"); rest(); }
@@ -466,5 +507,5 @@ final class Worker {
         if (npc.world.isBlockLoaded(at)) { at = new BlockPos(at.getX(), Floor.ground(npc.world, at.getX(), at.getZ()), at.getZ()); rest = Math.abs(at.getY() - home.getY()) > 6 ? null : Floor.near(npc.world, at, 2); }
     }
 
-    String text() { return npc.getName() + " " + (job == null ? role.order : job) + " | " + doing + " | bag " + goodsCount + " load " + load + (cool > 0 ? " cool " + cool : "") + " | " + walker.text() + " | " + Walker.cell(npc) + (op == null ? "" : " | " + op.what + " " + op.p + " x" + op.fails); }
+    String text() { return (life == null ? "" : life.text() + " | ") + npc.getName() + " " + (job == null ? role.order : job) + " | " + doing + " | bag " + goodsCount + " load " + load + (cool > 0 ? " cool " + cool : "") + " | " + walker.text() + " | " + Walker.cell(npc) + (op == null ? "" : " | " + op.what + " " + op.p + " x" + op.fails); }
 }

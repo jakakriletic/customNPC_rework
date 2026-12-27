@@ -302,6 +302,8 @@ IAnimals {
     public boolean rwMarching;
     /** M19: his part in a battle of armies (rework.battle), server; on the client his pose. Null = none. */
     public Object rwFighter;
+    /** M28: his hold on the horse (mount.Rider); null until he rides. */
+    public noppes.npcs.rework.mount.Rider rwRider;
     /** M22.3: led block by block up the side of a ship or down again; his own legs and the pull of the earth rest. Server only, never saved. */
     public boolean rwLed;
     /** M23.2 ({@link noppes.npcs.rework.quiet.Quiet}): chosen to live slower when nobody is near; saved only when set. */
@@ -725,6 +727,7 @@ IAnimals {
             noppes.npcs.rework.commandstaff.StaffOrder.steerAfterRiderTick(this);
         }
         if (!this.world.isRemote) {
+            noppes.npcs.rework.mount.Rider.tick(this);
             RwHitbox.separateMountedHorses(this);
         }
         if (this.world.isRemote) {
