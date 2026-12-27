@@ -559,6 +559,7 @@ public class CustomNpcs {
         noppes.npcs.rework.slave.Slaves.install();
         noppes.npcs.rework.soul.Souls.install();
         if (RwAnimCore == 1) { noppes.npcs.rework.dragon.Dragons.install(ev.getSide().isClient()); }
+        if (ev.getSide().isClient()) { try { Class.forName("noppes.npcs.rework.air.client.AirPose").getMethod("install").invoke(null); } catch (ReflectiveOperationException e) { LogWriter.error("RWAIR client", e); } }
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {
@@ -804,12 +805,12 @@ public class CustomNpcs {
         event.registerServerCommand((ICommand)new CommandRwHitbox());
         // P7c: only the switch adds the reload command.
         if (RwAnimHooks >= 1) { event.registerServerCommand((ICommand)new CommandNpcAnim()); }
+        event.registerServerCommand(new noppes.npcs.rework.air.CommandRwAir());
         // M16: only the switch adds the rig command.
         if (RwAnimCore == 1) {
             event.registerServerCommand(new noppes.npcs.rework.rig.CommandRwRig());
             event.registerServerCommand(new noppes.npcs.rework.rig.CommandRwCreature());
             event.registerServerCommand(new noppes.npcs.rework.dragon.CommandRwDragon());
-            event.registerServerCommand(new noppes.npcs.rework.air.CommandRwAir());
         }
         // M13.2: only the switch adds the linked group command.
         if (RwLinkedGroups == 1) { event.registerServerCommand((ICommand)new CommandRwLinked()); }

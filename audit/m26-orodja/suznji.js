@@ -10,7 +10,7 @@ const all = cut < 0 ? [] : a.slice(cut + 1), cmds = all.filter(c => /^\d/.test(c
 const smart = path.join(main, '.overnight', 'smart'), dir = path.join(main, '.overnight', 'slaves', name);
 fs.mkdirSync(dir, { recursive: true });
 if (!o.keep) fs.rmSync(path.join(dir, 'world'), { recursive: true, force: true });
-const port = 41000 + require('crypto').createHash('md5').update(name + Date.now()).digest().readUInt16LE(0) % 15000;
+const port = 20000 + require('crypto').createHash('md5').update(name + Date.now()).digest().readUInt16LE(0) % 12000;
 fs.writeFileSync(path.join(dir, 'eula.txt'), 'eula=true\n');
 fs.writeFileSync(path.join(dir, 'server.properties'), fs.readFileSync(path.join(smart, '_vzorec', 'server.properties'), 'utf8').replace(/level-seed=.*/, 'level-seed=' + o.seed) + (o.flat ? '\nlevel-type=FLAT\n' : '') + '\nserver-port=' + port + '\n');
 const args = fs.readFileSync(path.join(smart, 'cmd.txt'), 'utf8').match(/"[^"]*"|\S+/g).map(s => s.replace(/^"|"$/g, ''));

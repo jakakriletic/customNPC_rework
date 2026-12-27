@@ -31,6 +31,9 @@ final class Orders {
         int n = 0;
         if (who.isEmpty()) { c.human = on; c.dirty = true; }
         for (Worker m : new ArrayList<Worker>(c.workers)) { if (who.isEmpty() || who.equals(m.npc.getUniqueID().toString()) || who.equalsIgnoreCase(m.npc.getName())) { m.role.human = on; n++; } }
+        // Those who have only just come and have not yet begun.
+        World w = c.world();
+        if (w != null) { for (net.minecraft.entity.Entity e : w.loadedEntityList) { if (!(e instanceof EntityNPCInterface) || !RoleSlave.on((EntityNPCInterface) e)) { continue; } RoleSlave r = (RoleSlave) ((EntityNPCInterface) e).roleInterface; if (r.worker == null && c.owner.equals(r.owner) && (who.isEmpty() || who.equals(e.getUniqueID().toString()) || who.equalsIgnoreCase(e.getName()))) { r.human = on; n++; } } }
         Net.changed(c);
         return n;
     }

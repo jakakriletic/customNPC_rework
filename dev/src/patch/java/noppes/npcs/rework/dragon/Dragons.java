@@ -17,7 +17,7 @@ public final class Dragons {
         MinecraftForge.EVENT_BUS.register(new DragonTalk());
         MinecraftForge.EVENT_BUS.register(new Dragons());
         if (client) {
-            try { Class.forName("noppes.npcs.rework.dragon.client.DragonClient").getMethod("install").invoke(null); Class.forName("noppes.npcs.rework.air.client.AirPose").getMethod("install").invoke(null); }
+            try { Class.forName("noppes.npcs.rework.dragon.client.DragonClient").getMethod("install").invoke(null); }
             catch (ReflectiveOperationException e) { LogWriter.error("RWDRAGON client", e); }
         }
     }

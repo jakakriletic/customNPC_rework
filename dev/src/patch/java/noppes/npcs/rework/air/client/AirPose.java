@@ -56,7 +56,8 @@ public final class AirPose {
             float turn = MathHelper.wrapDegrees(n.rotationYaw - l.yaw); l.yaw = n.rotationYaw;
             l.roll = to(l.roll, s == 0 ? 0 : MathHelper.clamp(turn * 7, -48, 48), 5);
             l.beat += suit ? 0 : s == Flyer.RISES ? .75F : s == Flyer.FLIES || s == Flyer.LANDS ? .5F : .08F;
-            if (suit && s == Flyer.RISES) { for (int i = 0; i < 5; i++) { DragonClient.jet(n.posX, n.posY, n.posZ, .1F); } }
+            if (noppes.npcs.CustomNpcs.RwAnimCore != 1) { if (suit && s == Flyer.RISES) { n.world.spawnParticle(net.minecraft.util.EnumParticleTypes.CLOUD, n.posX, n.posY, n.posZ, 0, -.2, 0); } }
+            else if (suit && s == Flyer.RISES) { for (int i = 0; i < 5; i++) { DragonClient.jet(n.posX, n.posY, n.posZ, .1F); } }
             else if (suit && s == Flyer.GLIDES && n.ticksExisted % 2 == 0) { DragonClient.thread(n.posX, n.posY + .2, n.posZ); }
         }
     }

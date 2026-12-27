@@ -288,7 +288,7 @@ public final class Flyer {
             return;
         }
         if (me.rwAloft) { me.rwAloft = false; softUntil = now + 100; }
-        if (me.rwAirHad || now < 10 || now % 10 != 0 || !me.isEntityAlive() || me.isKilled() || me.isRiding() || !me.addedToChunk) { return; }
+        if (noppes.npcs.CustomNpcs.RwAnimCore != 1 || me.rwAirHad || now < 10 || now % 10 != 0 || !me.isEntityAlive() || me.isKilled() || me.isRiding() || !me.addedToChunk) { return; }
         EntityIceDragon d = EntityIceDragon.wyvern(me);
         if (d != null && me.startRiding(d, true)) { me.rwAirHad = true; }
     }
