@@ -93,6 +93,7 @@ final class Battle {
         for (Fighter f : fighters) {
             if (!f.alive) { continue; }
             f.tired = Math.max(0, f.tired - (f.state == Fighter.State.DUEL ? 0.0015 : 0.004));
+            if (now < f.fearUntil && !f.climbs && f.block == null) { flees(f); continue; }
             if (f.climbs) { hang(f); continue; }
             if (f.bears) { bear(f); continue; }
             if (f.block != null) { pike(f); continue; }
@@ -100,6 +101,24 @@ final class Battle {
             if (f.arms == Arms.BOW && !f.mounted) { archer(f); } else if (f.mounted) { rider(f); } else { foot(f); }
         }
     }
+
+    /** Away from it, everybody his own way, until the fright is over. */
+    private void flees(Fighter f) {
+        double dx = f.x - f.fearX, dz = f.z - f.fearZ, d = Math.max(0.1, Body.len(dx, dz)), t = (f.wild - 0.5) * 1.2, c = Math.cos(t), s = Math.sin(t);
+        dx /= d; dz /= d;
+        f.hitAt = -1; f.runs = true; f.thinkAt = Math.max(f.thinkAt, f.fearUntil);
+        double ux = dx * c - dz * s, uz = dx * s + dz * c, v = f.mounted ? GALLOP * 0.8 : RUN;
+        f.lookX = ux; f.lookZ = uz;
+        go(f, ux * v, uz * v, 0.05, ROOM - 0.8);
+    }
+    /** Something terrible comes down there: those near it run, the boldest stay. */
+    void scare(int side, double x, double z, double r, int ticks) {
+        for (Fighter f : fighters) {
+            if (!f.alive || f.side != side || f.bold > 0.93 || Body.len(f.x - x, f.z - z) > r) { continue; }
+            f.fearX = x; f.fearZ = z; f.fearUntil = now + ticks / 2 + rnd.nextInt(Math.max(1, ticks));
+        }
+    }
+    void freeze(Fighter f, int ticks) { f.reelUntil = f.busyUntil = now + ticks; f.readyAt = Math.max(f.readyAt, now + ticks + 8); f.hitAt = -1; f.fearUntil = -1; }
 
     /** On a ladder: both hands on the rungs, he goes up and hopes. */
     private void hang(Fighter f) {
@@ -158,6 +177,7 @@ final class Battle {
 
     /** Men who may go for one enemy at the same time: mostly man against man; who has waited long joins in. */
     private int room(Fighter f, Body b) {
+        if (b.giant) { return f.arms == Arms.BOW ? 60 : 9; }
         int n = (b.mounted ? 3 : b.id % 4 == 0 ? 2 : 1) + (pick.wide ? 1 : 0);
         return Math.min(3, f.state == Fighter.State.WAIT && now - f.since > 90 ? n + 1 : n);
     }
@@ -176,6 +196,7 @@ final class Battle {
             if (!world.hostile(f.side, b.side)) { return; }
             double up = Math.abs(b.y - f.y);
             if (b == f.shun && now < f.shunUntil) { return; }
+            if (b.aloft && f.arms != Arms.BOW && up > 3.2) { return; } // nothing a blade can reach
             if (d + up < nearestAway) { nearestAway = d + up; nearest = b; }
             int taken = b.claims - (f.claimed && f.foe == b ? 1 : 0);
             if (taken >= room(f, b)) { return; }

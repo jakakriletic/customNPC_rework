@@ -8,6 +8,8 @@ class Body {
     double vx, vz;
     double radius = 0.3;
     boolean alive = true, mounted;
+    /** In the air, out of reach of blades; a beast that many can go for at once. */
+    boolean aloft, giant;
     /** The entity behind it (adapter only). */
     Object owner;
     /** Men who go for him with a blade; {@link Battle} counts them. */

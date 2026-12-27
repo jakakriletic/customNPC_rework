@@ -70,7 +70,7 @@ final class Worker {
         else if (!role.human && life != null) { life.quit(); role.lived = life.write(); life = null; }
         return life != null;
     }
-    void cool(double ticks) { if (life != null && npc.getRNG().nextInt(9) == 0) { ticks += 6 + npc.getRNG().nextInt(18); } breath += ticks / pace(); int n = (int) breath; cool += n; breath -= n; }
+    void cool(double ticks) { if (life != null && npc.getRNG().nextInt(16) == 0) { ticks += 4 + npc.getRNG().nextInt(12); } breath += ticks / pace(); int n = (int) breath; cool += n; breath -= n; }
 
     // ---- hands
 

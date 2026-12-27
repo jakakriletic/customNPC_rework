@@ -219,13 +219,13 @@ public final class RigClient {
         float pitch = npc.prevRotationPitch + (npc.rotationPitch - npc.prevRotationPitch) * partial;
         float swing = npc.limbSwing - npc.limbSwingAmount * (1 - partial);
         float swingAmount = npc.prevLimbSwingAmount + (npc.limbSwingAmount - npc.prevLimbSwingAmount) * partial;
-        Pose pose = buildPose(npc, lib, def == null ? null : def.headBone, partial, swing, Math.min(1, swingAmount),
+        Pose pose = npc instanceof noppes.npcs.rework.dragon.EntityIceDragon ? noppes.npcs.rework.dragon.client.DragonLook.pose((noppes.npcs.rework.dragon.EntityIceDragon) npc, partial) : buildPose(npc, lib, def == null ? null : def.headBone, partial, swing, Math.min(1, swingAmount),
                 MathHelper.wrapDegrees(headYaw), pitch);
         float scale = npc.display.getSize() / 5F * rig.scale / 16F;
         GlStateManager.pushMatrix();
         GlStateManager.translate((float) x, (float) y, (float) z);
         GlStateManager.rotate(180 - bodyYaw, 0, 1, 0);
-        if (npc.deathTime > 0 && lib.clipOrNull(rig.death) == null) {
+        if (npc.deathTime > 0 && lib.clipOrNull(rig.death) == null && !(npc instanceof noppes.npcs.rework.dragon.EntityIceDragon)) {
             float f = MathHelper.sqrt(Math.min(1, (npc.deathTime + partial - 1) / 20F * 1.6F));
             GlStateManager.rotate(f * 90, 0, 0, 1);
         }
@@ -233,7 +233,7 @@ public final class RigClient {
         GlStateManager.scale(scale, scale, scale);
         GlStateManager.enableRescaleNormal();
         GlStateManager.disableCull();
-        boolean hurt = npc.hurtTime > 0 || npc.deathTime > 0 && npc.deathTime <= 20;
+        boolean hurt = npc.hurtTime > 0 || npc.deathTime > 0 && npc.deathTime <= 20 && !(npc instanceof noppes.npcs.rework.dragon.EntityIceDragon);
         if (hurt) { GlStateManager.color(1, 0.6F, 0.6F, 1); } else { GlStateManager.color(1, 1, 1, 1); }
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture(render, npc, rig));
         mesh.render(pose);

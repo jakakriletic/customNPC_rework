@@ -306,6 +306,10 @@ IAnimals {
     public noppes.npcs.rework.mount.Rider rwRider;
     /** M22.3: led block by block up the side of a ship or down again; his own legs and the pull of the earth rest. Server only, never saved. */
     public boolean rwLed;
+    /** M28: in the air on wings of his own (server): who fights with a blade does not run after him. */
+    public boolean rwAloft;
+    /** M28: ice round him for so many ticks (server): he can do nothing. */
+    public int rwFrozen;
     /** M23.2 ({@link noppes.npcs.rework.quiet.Quiet}): chosen to live slower when nobody is near; saved only when set. */
     public boolean rwQuiet;
     /** M23.2, server, never saved: he lives slower now, and so many ticks he still sits out. */
@@ -613,6 +617,7 @@ IAnimals {
     public boolean attackEntityAsMob(Entity par1Entity) {
         boolean var4;
         float f = this.stats.melee.getStrength();
+        if (this.rwFrozen > 0) { return false; }
         if (this.stats.melee.getDelay() < 10) {
             par1Entity.hurtResistantTime = 0;
         }
@@ -977,6 +982,7 @@ IAnimals {
     }
 
     public void attackEntityWithRangedAttack(EntityLivingBase entity, float f) {
+        if (this.rwFrozen > 0) { return; }
         if (noppes.npcs.rework.guns.GunNpc.attack(this, entity)) { return; }
         ItemStack proj = ItemStackWrapper.MCItem(this.inventory.getProjectile());
         if (proj == null) {
@@ -1044,7 +1050,7 @@ IAnimals {
             return;
         }
         // M21: a smart NPC decides for himself; only the navigator is made new. M26: a slave has legs of his own.
-        if (noppes.npcs.rework.smart.RoleSmart.on(this) || noppes.npcs.rework.slave.RoleSlave.on(this)) {
+        if (noppes.npcs.rework.smart.RoleSmart.on(this) || noppes.npcs.rework.slave.RoleSlave.on(this) || this instanceof noppes.npcs.rework.dragon.EntityIceDragon) {
             net.minecraft.world.RwWorldAccess.pathListener(this.world).onEntityRemoved((Entity)this);
             this.moveHelper = new EntityMoveHelper((EntityLiving)this);
             this.navigator = new noppes.npcs.rework.nav.RwPathNavigateGround((EntityLiving)this, this.world);
@@ -2303,6 +2309,7 @@ IAnimals {
         double d1 = this.posY;
         double d2 = this.posZ;
         boolean clip = this.noClip;
+        if (this.rwFrozen > 0 && !this.world.isRemote) { this.motionX = this.motionZ = 0.0; if (this.onGround || this.motionY > 0.0) { return; } f1 = f3 = 0.0f; }
         if (this.rwLed && !this.world.isRemote) { this.motionX = this.motionY = this.motionZ = 0.0; return; }
         // M21: in a fight a smart NPC moves by keys, with the numbers of a player.
         float[] keys = !this.world.isRemote && noppes.npcs.rework.smart.RoleSmart.on(this) ? ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).keys() : null;

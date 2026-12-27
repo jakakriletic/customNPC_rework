@@ -124,7 +124,7 @@ public final class CommandRwCreature extends CommandBase {
         EntityCustomNpc npc = "behemoth".equals(id) ? new EntityBehemoth(world)
                 : "mysterious_man".equals(id) ? new EntityMysteriousMan(world)
                 : "mace_rider".equals(id) ? new EntityMaceRider(world) : new EntityCustomNpc(world);
-        if (!(npc instanceof EntitySiegius)) { configure(npc, pack, id); }
+        if (!(npc instanceof EntitySiegius) && !(npc instanceof noppes.npcs.rework.dragon.EntityIceDragon)) { configure(npc, pack, id); }
         npc.setPositionAndRotation(location.x, location.y, location.z, 0, 0);
         npc.ais.setStartPos(pos);
         if (!world.spawnEntity(npc)) { throw new CommandException("Could not spawn creature " + id); }

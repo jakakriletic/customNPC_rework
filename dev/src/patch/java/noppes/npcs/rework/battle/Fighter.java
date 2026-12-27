@@ -71,6 +71,9 @@ final class Fighter extends Body {
     /** Where he looks (blocks in the world). */
     double lookX, lookZ;
     boolean runs;
+    /** Runs from something, until when and from where. */
+    int fearUntil = -1;
+    double fearX, fearZ;
     /** Straight on is blocked for him: the adapter may look for a path to his man. */
     boolean stuck;
 

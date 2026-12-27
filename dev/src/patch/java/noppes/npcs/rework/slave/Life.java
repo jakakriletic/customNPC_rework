@@ -84,7 +84,7 @@ final class Life {
     /** His hands, 1 = as a machine. */
     double pace() {
         if (hurry > now()) { return 1.25; }
-        double p = 0.42 + 0.16 * zeal + 0.14 * mood / 100;
+        double p = 0.6 + 0.2 * zeal + 0.16 * mood / 100;
         if (energy < 30) { p *= 0.8; }
         if (food < 20) { p *= 0.85; }
         return woman ? p * 0.95 : p;

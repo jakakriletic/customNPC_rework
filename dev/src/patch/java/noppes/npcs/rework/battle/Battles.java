@@ -151,6 +151,16 @@ public final class Battles {
         return true;
     }
 
+    /** M28: somebody terrible comes down on them: his enemies within so many blocks run for a while. */
+    public static void scare(EntityNPCInterface by, double x, double z, double r, int ticks) {
+        Field f = FIELDS.get(by.world);
+        if (f == null || r <= 0) { return; }
+        int own = f.side(by).index;
+        for (Side s : new ArrayList<Side>(f.byIndex)) { if (f.hostile(own, s.index)) { f.battle.scare(s.index, x, z, r, ticks); } }
+    }
+    /** M28: he is ice for so many ticks. */
+    public static void freeze(EntityNPCInterface npc, int ticks) { Ref r = (Ref) npc.rwFighter; if (r != null) { r.field.battle.freeze(r.fighter, ticks); } }
+
     /** He has fallen. True: his body stays on the field (a battle leaves its dead). */
     public static boolean fell(EntityNPCInterface npc) {
         Ref r = (Ref) npc.rwFighter;
@@ -332,7 +342,7 @@ public final class Battles {
 
         private void fill(Body b, Entity e) {
             b.owner = e; b.id = e.getEntityId(); b.side = side(e).index; b.mounted = e.isRiding() || e.width > 1.2;
-            b.radius = e.width / 2;
+            b.radius = e.width / 2; b.giant = e.width > 2.2; b.aloft = e instanceof EntityNPCInterface && ((EntityNPCInterface) e).rwAloft;
             b.x = e.posX; b.y = e.getLowestRidingEntity().posY; b.z = e.posZ;
         }
 

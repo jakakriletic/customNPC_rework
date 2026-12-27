@@ -558,6 +558,7 @@ public class CustomNpcs {
         noppes.npcs.rework.smart.Smart.install();
         noppes.npcs.rework.slave.Slaves.install();
         noppes.npcs.rework.soul.Souls.install();
+        if (RwAnimCore == 1) { noppes.npcs.rework.dragon.Dragons.install(ev.getSide().isClient()); }
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {
@@ -807,6 +808,7 @@ public class CustomNpcs {
         if (RwAnimCore == 1) {
             event.registerServerCommand(new noppes.npcs.rework.rig.CommandRwRig());
             event.registerServerCommand(new noppes.npcs.rework.rig.CommandRwCreature());
+            event.registerServerCommand(new noppes.npcs.rework.dragon.CommandRwDragon());
         }
         // M13.2: only the switch adds the linked group command.
         if (RwLinkedGroups == 1) { event.registerServerCommand((ICommand)new CommandRwLinked()); }
