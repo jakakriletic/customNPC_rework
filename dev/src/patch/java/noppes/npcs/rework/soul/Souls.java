@@ -47,7 +47,7 @@ public final class Souls implements Puppet.Souls {
     private static boolean installed;
 
     /** Sound of a voice for what he says; set when there is one. */
-    interface Mouth { void say(EntityNPCInterface who, Character c, String text); }
+    interface Mouth { void say(EntityNPCInterface who, Character c, String text, Runnable failed); }
     static Mouth mouth;
 
     public static void install() {
@@ -64,7 +64,7 @@ public final class Souls implements Puppet.Souls {
         Mcp.stop();
         Voice.stop();
     }
-    public static void stopped() { ALL.clear(); LATER.clear(); server = null; }
+    public static void stopped() { Address.clear(); ALL.clear(); LATER.clear(); server = null; }
 
     static boolean on() { return installed && CustomNpcs.RwSoul >= 1 && CustomNpcs.RwSmartClaude >= 1; }
     static MinecraftServer mc() { return FMLCommonHandler.instance().getMinecraftServerInstance(); }
@@ -90,6 +90,7 @@ public final class Souls implements Puppet.Souls {
         for (Iterator<Architect> i = ARCHITECTS.iterator(); i.hasNext(); ) { Architect a = i.next(); boolean go; try { go = a.tick(); } catch (RuntimeException bad) { LogWriter.error("RWSOUL architect", bad); a.cancel(); go = false; } if (!go) { i.remove(); } }
         MinecraftServer s = mc();
         if (s == null || s.getTickCounter() % 10 != 0) { return; }
+        Address.tick();
         Voice.tick(s.getTickCounter());
         for (Puppet p : Puppet.all()) { if (p.ready()) { Soul q = of(p); if (q != null) { q.tick(p); } } }
         for (Iterator<Soul> i = ALL.values().iterator(); i.hasNext(); ) { Soul q = i.next(); if (q.gone(s.getTickCounter())) { q.save(); q.end(); i.remove(); } }
@@ -118,8 +119,11 @@ public final class Souls implements Puppet.Souls {
     @Override public boolean heard(Puppet p, EntityPlayerMP from, String text) { return heard(p, from, text, false); }
     static boolean heard(Puppet p, EntityPlayerMP from, String text, boolean voice) {
         Soul s = on() ? of(p) : null;
-        return s != null && s.hear(p, from, text, voice);
+        return s != null && s.hear(p, from, text, voice, "");
     }
+    @Override public boolean awake() { return on(); }
+    @Override public boolean chat(EntityPlayerMP from, String text) { if (!on()) { return false; } Address.For f = Address.say(from, text, false, null); return f == Address.For.SOUL || f == Address.For.PERHAPS; }
+    @Override public void greeted(Puppet p, EntityPlayerMP from) { if (on()) { Address.greeted(p, from); } }
     @Override public void hurt(Puppet p, Entity by, String how) { Soul s = ALL.get(p.npc().getUniqueID()); if (s != null) { s.hurt(p, by, how); } }
     @Override public void died(Puppet p, String how) { Soul s = ALL.get(p.npc().getUniqueID()); if (s != null) { s.event("You were killed (" + how + ") and are back on your feet.", false); } }
 

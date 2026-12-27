@@ -79,7 +79,7 @@ final class Tools {
         t("companions", "Calls up to 10 elite fighters of your own kind into your team. Only when the lord wants it.", "count:int");
         t("team_order", "Sends you and your team on an undertaking of your own with everything it takes: 'raid <name or x y z> <men>' = raise the army, muster, march or sail, attack; 'kill <name>' = assassinate; 'fight <name>'; 'gather <item> <n>'; 'guard x y z'; 'go x y z'; 'settle'; 'serve' = back to your lord's side. For a raid under way: 'war now', 'war retreat', 'war home', 'war ships on', 'war army <name>'.", "order:text");
         t("team", "How your team and its undertaking are doing.");
-        t("quiet", "Say nothing this time; call it when no word is needed.");
+        t("quiet", "Say nothing this time; call it when no word is needed, and always when a <maybe> was not for you. It ends your turn: whoever wants to say anything does not call it. If the words were plainly for another character here, name him.", "why:text:to whom or about what the words were, in a few words: 'to his mother', 'to Marko', 'curses the game', 'small event'", "meant_for?:text:only another character of yours whom these words were for, e.g. Marija");
     }
 
     private static Mcp.Refused no(String s) { return new Mcp.Refused(s); }
@@ -99,7 +99,7 @@ final class Tools {
         MinecraftServer mc = Souls.mc();
         Foreman f = s.foreman();
         switch (tool) {
-            case "quiet": return "ok; write nothing";
+            case "quiet": return s.pass(Mcp.str(a, "meant_for", "")) ? "ok, the words were passed on; your turn is over, no text" : "ok; your turn is over, no text";
             case "look": return look(Math.max(8, Math.min(96, Mcp.num(a, "radius", 40))));
             case "map": return map(Mcp.num(a, "x", me().getX()), Mcp.num(a, "z", me().getZ()), Math.max(8, Math.min(80, Mcp.num(a, "radius", 40))));
             case "move": return move(a);

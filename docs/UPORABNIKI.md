@@ -788,6 +788,11 @@ People of the world who really think: each one is a Claude session of its own th
 - **Speech.** Two free programs in `customnpcs/voice` of the server, both run on that computer, no sound leaves it: `whisper-server` with a `ggml-*.bin` model (understands Slovenian) and
   `piper` with `<voice>.onnx` (speaks). `/soul voice` says what was found. Without them people type and read. On a graphics card a sentence takes a tenth of a second, on the processor about 17 s; `whisper.log` there says which it uses (the CUDA 11.8 package of whisper.cpp lacks the cuBLAS libraries). The key can be changed in the controls.
   While somebody who listens is near, the key belongs to him, also when another mod uses the same one.
+- **Just talk (open microphone).** Tap **Y** briefly: the microphone stays open, a small one beside the hotbar shows it (grey = open, yellow = a talk goes on, green = you are heard). Tap again to close it. Begin with his name, *"Gregor, how is the wall?"*, or click him; after that nobody needs the name again for about 45 seconds after the last word. *"Gregor, enough"* stops him in the middle of a sentence.
+  A sentence with the name of another player, or without any talk going on, he never gets. Within a talk he judges himself whether it was for him, and is silent when it was not; after two such sentences he waits for his name again. The same holds for the chat.
+  Holding Y still means: this is for him, whatever it is.
+- **Spoken to, he speaks; written to, he writes too.** To a voice he answers only with his voice; his words stand over his head but not in the chat. Without Piper they come in the chat.
+- **What leaves the computer.** No sound. Sentences that are for him, that may be for him during a talk, and what was said within 16 blocks in the last 75 seconds before he was called (so that he knows what it is about) go to Claude as text. The rest is dropped and not written to the log. The microphone listens only while the game is in front and a character can hear you.
 - `/soul` (op): `new`, `list`, `reload`, `lord <name> <player>`, `say <name> <words>`, `memory`, `log`, `forget`, `free`, `voice`, `picture <name> <plan> [world]`, `check <name> <plan>`.
 
 | Key | Default | What it does |
@@ -798,6 +803,7 @@ People of the world who really think: each one is a Claude session of its own th
 | `RwSoulLive` | 3 | minds awake at once |
 | `RwSoulSoldiers` | 150 | soldiers one character may have called at once |
 | `RwVoice` | 2 | 2 = listens and speaks, 1 = only listens, 0 = no speech and no key |
+| `RwVoiceOpen` | 0 | client: 1 = the microphone is open without a key; a tap on Y changes it |
 
 [Checks and limits](meritve/2026-12-26-M27-um.md).
 

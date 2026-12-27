@@ -1,0 +1,14 @@
+// three mixed talks at once: is every sentence taken by the right one? node naslov.js [out]
+const fs=require('fs'),B='C:/Users/jakak/Desktop/customNPC_rework/.overnight/um/naslov/',log=B+'tek.log';
+let q=[];const send=c=>q.push(c);setInterval(()=>{if(q.length&&!fs.existsSync(B+'ukazi')){fs.writeFileSync(B+'n',q.join('\n')+'\n');fs.renameSync(B+'n',B+'ukazi');q=[]}},100);
+// [ago, looks, also, words, for him?] ; a string is said plainly to him
+const T={
+Gregor:['Gregor, kako se počutiš?',[9,0,'-','Pa si že kdaj videl z Maja.',1],[8,0,'-','Mami, takoj pridem!',0],[8,0,'-','Kateri ziti je pa bolj všeč, lesen, da li kamni?',1],[12,0,'-','Kaj je zdaj s tem internetom spet ne dela?',0],[10,0,'-','A si bil kdaj poročen?',1],[14,0,'Marko','A si ti lačen, Marko, a gremo jest?',0],[9,0,'-','Koliko si pa star?',1],[11,0,'-','A ma kdo polnilec za telefon?',0],[13,0,'-','Dej postavi se tle zraven mene.',1],[8,0,'-','Dovolj, tiho bodi.',2]],
+Marija:['Marija, kako gre?',[8,0,'-','A si že kdaj gradila grad?',1],[10,0,'-','Kaj bo za kosilo, mami?',0],[9,0,'-','Kaj ti je bolj všeč, okrogu stolp al kvadraten?',1],[15,0,'-','Ja, sej poslušam, profesor.',0],[12,0,'-','Kaj pa če bi blo iz peska?',1],[10,0,'-','Naloži mi ta mod, pa restartej.',0],[7,0,'-','Zakaj pa tako?',1],[20,0,'Marko','Pazi, creeper za tabo!',2],[9,0,'-','Ok, pa narediva manjšega.',1]],
+Senca:['Senca, si tam?',[6,0,'-','Koga si pa zadnga vidu?',1],[9,0,'-','Eh, spet sm umru.',2],[11,0,'-','A znaš plavat?',1],[8,0,'-','Halo, a me slišiš? Ja, zdej te. Kdaj prideš domov?',0],[13,0,'-','Česa te je pa strah?',1],[10,0,'-','Ta video je pa res beden.',0],[9,0,'-','Bi šel z mano na lov?',1],[17,0,'-','Dej, naloži se že enkrat.',0],[8,0,'-','Kaj pa Marija, a ji zaupaš?',1]]};
+const sleep=m=>new Promise(r=>setTimeout(r,m));let bad=0,all=0,D=[];
+const wait=async(n,from,re)=>{const t=Date.now();while(Date.now()-t<60000){const s=fs.readFileSync(log).slice(from).toString('utf8').split('\n').filter(l=>l.includes('RWSOUL '+n));if(s.some(l=>re.test(l)))return[Date.now()-t,s];await sleep(100)}return[60000,[]]};
+(async()=>{Object.keys(T).forEach((n,i)=>send(`soul new ${n.toLowerCase()} ${i*6} 70 0`));await sleep(4000);
+await Promise.all(Object.keys(T).map(async N=>{const n=N.toLowerCase();for(const c of T[N]){const from=fs.statSync(log).size;if(typeof c==='string'){send(`soul say ${N} ${c}`);await wait(n,from,/ -> /);await sleep(9000);continue}
+ send(`soul perhaps ${N} ${c[0]} ${c[1]} ${c[2]} ${c[3]}`);const[ms,l]=await wait(n,from,/\((not|it was) for him\)/);const no=l.some(x=>x.includes('(not for him)')),said=l.filter(x=>x.includes(' -> ')).map(x=>x.split(' -> ')[1]).join(' ');const ok=c[4]===2||l.length&&(c[4]===1)===!no;all++;D.push(ms);if(!ok)bad++;console.log((ok?'ok ':'BAD')+' '+N+' '+ms+'ms | '+c[3]+' | '+(no?'(molči)':said));}}));
+D.sort((a,b)=>a-b);console.log('wrong',bad,'of',all,'median',D[D.length>>1]);process.exit()})();

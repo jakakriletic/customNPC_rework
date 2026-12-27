@@ -1308,7 +1308,10 @@ IAnimals {
         return ChatEventPlayer;
     }
 
-    public void saySurrounding(Line line) {
+    public void saySurrounding(Line line) { this.saySurrounding(line, java.util.Collections.<java.util.UUID>emptySet()); }
+
+    /** M27: listeners hear it as a voice; they get the words over his head, not in the chat. */
+    public void saySurrounding(Line line, java.util.Set<java.util.UUID> listeners) {
         if (line == null || line.text == null) {
             return;
         }
@@ -1323,6 +1326,7 @@ IAnimals {
         }
         List<EntityPlayer> inRange = this.world.getEntitiesWithinAABB(EntityPlayer.class, this.getEntityBoundingBox().grow(20.0, 20.0, 20.0));
         for (EntityPlayer player : inRange) {
+            if (!line.hideText && listeners.contains(player.getUniqueID())) { Line quiet = new Line(line.text); quiet.hideText = true; quiet.sound = line.sound; this.say(player, quiet); continue; }
             this.say(player, line);
         }
     }

@@ -77,6 +77,7 @@ final class Speech {
         for (int n = AL10.alGetSourcei(m.source, AL10.AL_BUFFERS_QUEUED); n > 0; n--) { AL10.alDeleteBuffers(AL10.alSourceUnqueueBuffers(m.source)); }
         AL10.alDeleteSources(m.source);
     }
+    static void stop(int who) { Mouth m = ALL.remove(who); if (m != null && AL.isCreated()) { end(m); AL10.alGetError(); } }
     static void hush(boolean on) { hush = on; }
     static boolean speaks(int who) { return ALL.containsKey(who); }
     static void clear() { if (AL.isCreated()) { for (Mouth m : ALL.values()) { end(m); } } ALL.clear(); }

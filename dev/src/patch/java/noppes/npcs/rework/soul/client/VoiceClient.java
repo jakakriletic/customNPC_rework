@@ -33,6 +33,7 @@ import noppes.npcs.LogWriter;
 import noppes.npcs.rework.soul.Adpcm;
 import noppes.npcs.rework.soul.Voice;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.Display;
 
 /** Hold the key and speak: the nearest one with a soul listens. What they answer sounds from where they stand. */
 public final class VoiceClient {
@@ -41,7 +42,10 @@ public final class VoiceClient {
     private static final class Who { int id; boolean lord; String name; }
     /** Who can be spoken to, as the server last said. */
     private static final Map<Integer, Who> WHO = new LinkedHashMap<Integer, Who>();
-    private static boolean understands;
+    private static boolean understands, told;
+    /** With whom a talk goes on; then nobody needs his name. */
+    private static String partner = "";
+    private static boolean speaking;
     private static KeyBinding key;
     private static boolean talking, was;
     private static Who to;
@@ -52,7 +56,7 @@ public final class VoiceClient {
     static final Mic MIC = new Mic();
 
     public static void install() {
-        key = new KeyBinding(sl() ? "Govori z NPC-ji (drži)" : "Speak to NPCs (hold)", KeyConflictContext.IN_GAME, Keyboard.KEY_Y, "CustomNPCs");
+        key = new KeyBinding(sl() ? "Govori z NPC-ji (drži; kratko = prosto)" : "Speak to NPCs (hold; tap = hands-free)", KeyConflictContext.IN_GAME, Keyboard.KEY_Y, "CustomNPCs");
         ClientRegistry.registerKeyBinding(key);
         MinecraftForge.EVENT_BUS.register(new VoiceClient());
         Voice.client = new Voice.Ear() { @Override public void hear(final ByteBuf b) { Minecraft.getMinecraft().addScheduledTask(new Runnable() { @Override public void run() { take(b); } }); } };
@@ -70,7 +74,15 @@ public final class VoiceClient {
                 if (!WHO.isEmpty() && understands) { MIC.ready(); }
                 return;
             }
-            case Voice.HEARD: { String s = Voice.text(b), w = Voice.text(b); waiting = 0; if (!w.isEmpty()) { say(w, true); } return; }
+            case Voice.HEARD: {
+                String s = Voice.text(b), w = Voice.text(b), who = Voice.text(b);
+                boolean sure = b.readBoolean();
+                waiting = 0;
+                if (!w.isEmpty()) { say(w, true); } else if (!s.isEmpty()) { say(who + (sure ? " \u00ab " : " ? \u00ab ") + s, false); noteUntil += Math.min(4000, s.length() * 40); }
+                return;
+            }
+            case Voice.TALK: partner = Voice.text(b); return;
+            case Voice.HUSH: Speech.stop(b.readInt()); return;
             case Voice.SOUND: {
                 int id = b.readInt(), turn = b.readInt(), rate = b.readInt();
                 float pitch = b.readFloat();
@@ -85,7 +97,7 @@ public final class VoiceClient {
         }
     }
     /** For tests. */
-    public static String state() { StringBuilder b = new StringBuilder("speech " + understands + " key " + key.getKeyCode() + " down " + key.isKeyDown() + " talking " + talking + " to " + (to == null ? "-" : to.name) + " mic '" + MIC.wrong + "' heard " + Speech.played + " who"); for (Who w : WHO.values()) { b.append(" ").append(w.id).append(w.name).append(w.lord ? "*" : ""); } return b.toString(); }
+    public static String state() { StringBuilder b = new StringBuilder("speech " + understands + " key " + key.getKeyCode() + " down " + key.isKeyDown() + " talking " + talking + " to " + (to == null ? "-" : to.name) + " open " + MIC.open() + " partner '" + partner + "' note '" + note + "' mic '" + MIC.wrong + "' heard " + Speech.played + " who"); for (Who w : WHO.values()) { b.append(" ").append(w.id).append(w.name).append(w.lord ? "*" : ""); } return b.toString(); }
     static void say(String s, boolean wrong) { note = s; bad = wrong; noteUntil = System.currentTimeMillis() + 3500; }
 
     /** Whom he means: the one he looks at, else the nearest, else his own general wherever that one is. */
@@ -130,6 +142,7 @@ public final class VoiceClient {
         if (down && !was && !talking && !WHO.isEmpty()) { start(); }
         was = down;
         while (key.isPressed()) { }
+        ears(mc);
         if (talking) {
             for (byte[] a : MIC.pieces()) { ByteBuf b = Unpooled.buffer(a.length + 1); b.writeByte(Voice.PIECE); b.writeBytes(a); Voice.toServer(b); }
             if (!MIC.wrong.isEmpty()) { say(t("Mikrofon ne dela: ", "No microphone: ") + MIC.wrong, true); finish(false); }
@@ -137,10 +150,30 @@ public final class VoiceClient {
         }
         if (waiting > 0 && System.currentTimeMillis() - waiting > 45000) { waiting = 0; }
     }
+    /** The open microphone: only while somebody with a soul can hear, and while the game is in front. */
+    private static void ears(Minecraft mc) {
+        boolean want = CustomNpcs.RwVoiceOpen > 0 && understands && !WHO.isEmpty();
+        if (want != told) { told = want; ByteBuf b = Unpooled.buffer(2); b.writeByte(Voice.OPEN); b.writeBoolean(want); Voice.toServer(b); }
+        if (talking) { return; }
+        want &= Display.isActive() || System.getProperty("rwsoul.mic") != null;
+        if (want && !MIC.open()) { if (System.currentTimeMillis() < again) { return; } again = System.currentTimeMillis() + 5000; MIC.start(true); }
+        else if (!want && MIC.open()) { quiet(); MIC.stop(); }
+        if (!want) { return; }
+        if (!MIC.wrong.isEmpty()) { say(t("Mikrofon ne dela: ", "No microphone: ") + MIC.wrong, true); quiet(); MIC.stop(); again = System.currentTimeMillis() + 60000; return; }
+        for (byte[] a : MIC.pieces()) {
+            if (a == Mic.BEGIN) { speaking = true; ByteBuf b = Unpooled.buffer(5); b.writeByte(Voice.START); b.writeInt(-1); Voice.toServer(b); }
+            else if (a == Mic.END || a == Mic.NOTHING) { speaking = false; ByteBuf b = Unpooled.buffer(1); b.writeByte(a == Mic.END ? Voice.END : Voice.DROP); Voice.toServer(b); }
+            else if (speaking) { ByteBuf b = Unpooled.buffer(a.length + 1); b.writeByte(Voice.PIECE); b.writeBytes(a); Voice.toServer(b); }
+        }
+    }
+    private static long again;
+    private static void quiet() { if (speaking) { speaking = false; ByteBuf b = Unpooled.buffer(1); b.writeByte(Voice.DROP); Voice.toServer(b); } }
     private static void start() {
         if (!understands) { say(t("Strežnik še ne razume govora. Napiši v klepet.", "The server does not understand speech yet. Use the chat."), true); return; }
         to = target();
         if (to == null) { return; }
+        quiet();
+        if (MIC.open()) { MIC.stop(); }
         talking = true;
         began = System.currentTimeMillis();
         ByteBuf b = Unpooled.buffer(5);
@@ -153,14 +186,21 @@ public final class VoiceClient {
         talking = false;
         MIC.stop();
         Speech.hush(false);
-        good &= System.currentTimeMillis() - began > 350;
+        boolean tap = good && System.currentTimeMillis() - began <= 350;
+        good &= !tap;
+        again = 0;
         if (good) { for (byte[] a : MIC.pieces()) { ByteBuf b = Unpooled.buffer(a.length + 1); b.writeByte(Voice.PIECE); b.writeBytes(a); Voice.toServer(b); } waiting = System.currentTimeMillis(); }
         ByteBuf b = Unpooled.buffer(1);
         b.writeByte(good ? Voice.END : Voice.DROP);
         Voice.toServer(b);
-        if (!good && MIC.wrong.isEmpty()) { say(t("Drži tipko, dokler govoriš.", "Hold the key while you speak."), false); }
+        if (tap && MIC.wrong.isEmpty()) {
+            CustomNpcs.RwVoiceOpen = CustomNpcs.RwVoiceOpen > 0 ? 0 : 1;
+            CustomNpcs.Config.updateConfig();
+            say(CustomNpcs.RwVoiceOpen > 0 ? t("Mikrofon je odprt: začni z imenom, potem samo govori.", "The microphone is open: begin with a name, then just talk.") : t("Mikrofon je zaprt. Drži tipko, kadar govoriš.", "The microphone is closed. Hold the key to speak."), false);
+            noteUntil += 2500;
+        }
     }
-    @SubscribeEvent public void left(FMLNetworkEvent.ClientDisconnectionFromServerEvent e) { Minecraft.getMinecraft().addScheduledTask(new Runnable() { @Override public void run() { WHO.clear(); talking = false; waiting = 0; MIC.close(); Speech.clear(); } }); }
+    @SubscribeEvent public void left(FMLNetworkEvent.ClientDisconnectionFromServerEvent e) { Minecraft.getMinecraft().addScheduledTask(new Runnable() { @Override public void run() { WHO.clear(); talking = false; waiting = 0; speaking = false; told = false; partner = ""; MIC.close(); Speech.clear(); } }); }
 
     // ---- what he sees of it
 
@@ -170,6 +210,15 @@ public final class VoiceClient {
         ScaledResolution r = e.getResolution();
         int x = r.getScaledWidth() / 2, y = r.getScaledHeight() - 78;
         long now = System.currentTimeMillis();
+        if (MIC.open()) {
+            // A small microphone beside the hotbar: always to be seen while it is open.
+            int mx = x + 100, my = r.getScaledHeight() - 17, c = MIC.hears ? 0xFF7CD65A : partner.isEmpty() ? 0xFFA8A8A8 : 0xFFF0C860;
+            Gui.drawRect(mx - 3, my - 3, mx + 10 + (partner.isEmpty() ? 0 : mc.fontRenderer.getStringWidth(partner) + 5), my + 14, 0x90161210);
+            Gui.drawRect(mx + 2, my, mx + 5, my + 6, c);
+            Gui.drawRect(mx, my + 4, mx + 1, my + 7, c); Gui.drawRect(mx + 6, my + 4, mx + 7, my + 7, c); Gui.drawRect(mx + 1, my + 7, mx + 6, my + 8, c); Gui.drawRect(mx + 3, my + 8, mx + 4, my + 10, c); Gui.drawRect(mx + 1, my + 10, mx + 6, my + 11, c);
+            if (!partner.isEmpty()) { mc.fontRenderer.drawStringWithShadow(partner, mx + 11, my + 2, c); }
+            net.minecraft.client.renderer.GlStateManager.enableBlend(); net.minecraft.client.renderer.GlStateManager.color(1, 1, 1, 1);
+        }
         if (talking && to != null) {
             Entity q = mc.world.getEntityByID(to.id);
             String s = to.name + (q == null || q.getDistanceSq(mc.player) > 48 * 48 ? t(" (bojni rog)", " (war horn)") : "");
@@ -188,7 +237,7 @@ public final class VoiceClient {
         if (understands && mc.currentScreen == null && mc.objectMouseOver != null && mc.objectMouseOver.entityHit != null && WHO.containsKey(mc.objectMouseOver.entityHit.getEntityId())) {
             int id = mc.objectMouseOver.entityHit.getEntityId();
             if (hintFor != id) { hintFor = id; hinted = now; }
-            if (now - hinted < 6000) { String s = "[" + key.getDisplayName() + "] " + t("drži in govori", "hold and speak") + " – " + WHO.get(id).name; int w = mc.fontRenderer.getStringWidth(s) + 12; box(x - w / 2, y - 4, x + w / 2, y + 11); mc.fontRenderer.drawStringWithShadow(s, x - w / 2 + 6, y, 0xFFE8E0C8); }
+            if (now - hinted < 6000) { String s = "[" + key.getDisplayName() + "] " + (CustomNpcs.RwVoiceOpen > 0 ? t("samo reci", "just say") + " \"" + WHO.get(id).name + ", …\"" : t("drži in govori", "hold and speak") + " – " + WHO.get(id).name); int w = mc.fontRenderer.getStringWidth(s) + 12; box(x - w / 2, y - 4, x + w / 2, y + 11); mc.fontRenderer.drawStringWithShadow(s, x - w / 2 + 6, y, 0xFFE8E0C8); }
         } else if (now - hinted > 60000) { hintFor = 0; }
     }
     private static void box(int x0, int y0, int x1, int y1) { Gui.drawRect(x0 + 1, y0, x1 - 1, y1, 0xB0161210); Gui.drawRect(x0, y0 + 1, x0 + 1, y1 - 1, 0xB0161210); Gui.drawRect(x1 - 1, y0 + 1, x1, y1 - 1, 0xB0161210); Gui.drawRect(x0 + 1, y0, x1 - 1, y0 + 1, 0x60C8A060); net.minecraft.client.renderer.GlStateManager.enableBlend(); net.minecraft.client.renderer.GlStateManager.color(1, 1, 1, 1); }

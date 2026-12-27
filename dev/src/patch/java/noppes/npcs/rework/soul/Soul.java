@@ -36,7 +36,7 @@ import noppes.npcs.rework.smart.Puppet;
 final class Soul implements Mcp.Kit, Session.Ear {
     /** How much somebody's word counts. */
     static final int STRANGER = 0, TRUSTED = 1, LORD = 2;
-    private static final class Word { int power; String text; UUID by; }
+    private static final class Word { int power; String text; UUID by; boolean perhaps; }
 
     final UUID id;
     final Character who;
@@ -56,6 +56,11 @@ final class Soul implements Mcp.Kit, Session.Ear {
     private int seen, starting, failures;
     private long pause, lastWord = System.currentTimeMillis(), hurtAt, moodAt;
     private boolean spoke, dirty, told, thinking;
+    /** This turn is only about words that may have been for somebody else; he did something about them. */
+    private boolean perhaps, acted, quiet;
+    private EntityPlayerMP perhapsBy;
+    private String perhapsText = "";
+    private boolean perhapsVoice;
     final ArrayDeque<String> log = new ArrayDeque<String>();
 
     Soul(UUID id, Character who, Puppet p) { this.id = id; this.who = who; this.p = p; load(); }
@@ -115,21 +120,27 @@ final class Soul implements Mcp.Kit, Session.Ear {
     static String safe(String t) { return t.replaceAll("[\\p{Cntrl}\u00a7]", " ").replace('<', '(').replace('>', ')').trim(); }
 
     /** False when he cannot think: then he goes by the plain words. */
-    boolean hear(Puppet p, EntityPlayerMP from, String text, boolean voice) {
+    boolean hear(Puppet p, EntityPlayerMP from, String text, boolean voice, String before) { return take(p, from, text, voice, null, before); }
+    /** It may have been for him: he decides. */
+    boolean perhaps(Puppet p, EntityPlayerMP from, String text, boolean voice, String how, String before) { return take(p, from, text, voice, how, before); }
+    private boolean take(Puppet p, EntityPlayerMP from, String text, boolean voice, String how, String before) {
         this.p = p;
         if (System.currentTimeMillis() < pause) { return false; }
-        if (p.lord() == null && from.canUseCommand(2, "smart")) { p.lord(from.getUniqueID()); }
+        if (how == null && p.lord() == null && from.canUseCommand(2, "smart")) { p.lord(from.getUniqueID()); }
         Word w = new Word();
         w.power = rank(from);
         w.by = from.getUniqueID();
         if (w.power == STRANGER && inbox.size() > 6) { return true; }
         text = safe(text);
         if (text.length() > 1500) { text = text.substring(0, 1500); }
-        w.text = "<said by=\"" + from.getName() + "\" rank=\"" + (from.getUniqueID().equals(p.lord()) ? "your lord" : w.power == LORD ? "operator" : w.power == TRUSTED ? "trusted" : "stranger") + "\" distance=\"" + (from.world == p.npc().world ? (int) from.getDistance(p.npc()) + "" : "another world") + "\"" + (voice ? " heard=\"by voice, words may be misheard\"" : "") + ">" + text + "</said>";
+        w.perhaps = how != null;
+        if (w.perhaps) { perhapsBy = from; perhapsText = text; perhapsVoice = voice; }
+        String tag = w.perhaps ? "maybe" : "said";
+        w.text = before + "<" + tag + " by=\"" + from.getName() + "\" rank=\"" + (from.getUniqueID().equals(p.lord()) ? "your lord" : w.power == LORD ? "operator" : w.power == TRUSTED ? "trusted" : "stranger") + "\" distance=\"" + (from.world == p.npc().world ? (int) from.getDistance(p.npc()) + "" : "another world") + "\"" + (voice ? " heard=\"by voice, words may be misheard\"" : "") + (w.perhaps ? how : "") + ">" + text + "</" + tag + ">";
         inbox.add(w);
-        note(from.getName() + ": " + text);
+        note(from.getName() + (w.perhaps ? " (perhaps to him): " : ": ") + text);
         lastWord = System.currentTimeMillis();
-        if (from.world == p.npc().world) { p.attend(from, 30 * 20); }
+        if (!w.perhaps && from.world == p.npc().world) { p.attend(from, 30 * 20); }
         flush();
         return true;
     }
@@ -140,6 +151,15 @@ final class Soul implements Mcp.Kit, Session.Ear {
         w.text = (stranger ? "<said by=\"Neznanec\" rank=\"stranger\" distance=\"3\">" : "<said by=\"your lord\" rank=\"your lord\" distance=\"3\">") + safe(text) + "</said>";
         inbox.add(w);
         note("console: " + text);
+        flush();
+    }
+    /** The same for words that may be for somebody else. */
+    void console(String text, int ago, boolean looks, String also) {
+        Word w = new Word();
+        w.power = LORD; w.perhaps = true;
+        w.text = "<maybe by=\"your lord\" rank=\"your lord\" distance=\"4\" heard=\"by voice, words may be misheard\" looks_at_you=\"" + (looks ? "yes" : "no") + "\" last_talk_with_you=\"" + (ago < 0 ? "not lately" : ago + " s ago") + "\" also_there=\"" + also + "\">" + safe(text) + "</maybe>";
+        inbox.add(w);
+        note("console (perhaps to him): " + text);
         flush();
     }
     /** Somebody starts to speak to him: he turns and opens his mind already. */
@@ -171,8 +191,9 @@ final class Soul implements Mcp.Kit, Session.Ear {
         if (first == null) { return; }
         if (!Souls.spend()) { pause = System.currentTimeMillis() + 60000; tell(TextFormatting.GRAY + p.name() + (sl() ? ": preveč misli za to uro, razumem le preproste ukaze" : ": too many thoughts for this hour, plain orders only")); inbox.clear(); return; }
         int k = first.power;
+        perhaps = true; acted = false; quiet = false;
         StringBuilder b = new StringBuilder(now());
-        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == k || w.power < 0) { b.append('\n').append(w.text); if (w.by != null) { speaker = w.by; } i.remove(); } }
+        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == k || w.power < 0) { b.append('\n').append(w.text); if (w.power >= 0 && !w.perhaps) { perhaps = false; } if (w.by != null) { speaker = w.by; } i.remove(); } }
         power = k;
         spoke = false;
         send(b.toString());
@@ -180,7 +201,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
     /** More from the same people while he is at it comes with the answer of the next tool. */
     String meanwhile() {
         StringBuilder b = new StringBuilder();
-        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == power || w.power < 0) { b.append('\n').append(w.text); if (w.by != null) { speaker = w.by; } i.remove(); } }
+        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == power || w.power < 0) { b.append('\n').append(w.text); if (w.power >= 0) { quiet = false; if (!w.perhaps) { perhaps = false; } } if (w.by != null) { speaker = w.by; } i.remove(); } }
         return b.length() == 0 ? "" : "\n\nMEANWHILE:" + b;
     }
 
@@ -241,7 +262,9 @@ final class Soul implements Mcp.Kit, Session.Ear {
         Souls.later(new Runnable() { @Override public void run() {
             // Stage directions and signs of a letter are not spoken.
             String t = text.replaceAll("\\*[^*\\n]{1,80}\\*", " ").replaceAll("[*_#`]", "").replaceAll("\\s+", " ").trim();
-            if (t.isEmpty() || t.matches("[.… ]+") || t.startsWith("<")) { return; }
+            if (t.isEmpty() || t.matches("[.… ]+|[(\\[].*[)\\]]") || t.startsWith("<")) { return; }
+            // He has decided that it was not for him; what still slips out is not said.
+            if (perhaps && quiet) { note("(keeps to himself: " + t + ")"); return; }
             say(t);
         } });
     }
@@ -249,12 +272,18 @@ final class Soul implements Mcp.Kit, Session.Ear {
         spoke = true;
         log.add(p.name() + ": " + t);
         LogWriter.info("RWSOUL " + who.id + " -> " + t);
-        p.say(t);
-        if (Souls.mouth != null) { Souls.mouth.say(p.npc(), who, t); }
+        // Whoever speaks with him is answered aloud and not in the chat; whoever writes reads.
+        final Set<UUID> ears = new HashSet<UUID>();
+        if (Voice.speaks(who)) { for (EntityPlayerMP x : Souls.mc().getPlayerList().getPlayers()) { if (Address.voiced(x)) { ears.add(x.getUniqueID()); } } }
+        p.say(t, ears);
+        final String words = t;
+        if (Souls.mouth != null) { Souls.mouth.say(p.npc(), who, t, new Runnable() { @Override public void run() { for (UUID u : ears) { EntityPlayerMP x = Souls.mc() == null ? null : Souls.mc().getPlayerList().getPlayerByUUID(u); if (x != null && (u.equals(speaker) || u.equals(p.lord()) || x.world == p.npc().world && x.getDistanceSq(p.npc()) < 400)) { x.sendMessage(new TextComponentString(TextFormatting.GOLD + "[" + p.name() + "] " + TextFormatting.RESET + words)); } } } }); }
         // Whoever he talks with hears him from afar too.
         EntityPlayerMP q = speaker == null ? lord() : Souls.mc().getPlayerList().getPlayerByUUID(speaker);
         if (q == null) { q = lord(); }
-        if (q != null && (q.world != p.npc().world || q.getDistanceSq(p.npc()) > 19 * 19)) { q.sendMessage(new TextComponentString(TextFormatting.GOLD + "[" + p.name() + "] " + TextFormatting.RESET + t)); }
+        Address.spoke(p, q == null ? null : q.getUniqueID(), t);
+        if (q != null && q.world == p.npc().world && perhaps) { p.attend(q, 30 * 20); }
+        if (q != null && !ears.contains(q.getUniqueID()) && (q.world != p.npc().world || q.getDistanceSq(p.npc()) > 19 * 19)) { q.sendMessage(new TextComponentString(TextFormatting.GOLD + "[" + p.name() + "] " + TextFormatting.RESET + t)); }
     }
     private void tell(String t) { EntityPlayerMP q = speaker == null ? lord() : Souls.mc().getPlayerList().getPlayerByUUID(speaker); if (q != null) { q.sendMessage(new TextComponentString(t)); } }
 
@@ -265,6 +294,9 @@ final class Soul implements Mcp.Kit, Session.Ear {
             if (s != null && !s.id.isEmpty() && !s.id.equals(session) && !bad) { session = s.id; dirty = true; }
             if (bad) { failed(why); return; }
             failures = 0;
+            if (perhaps && !spoke && !acted) { if (speaker != null) { Address.missed(speaker); } note("(not for him)"); }
+            else if (perhaps) { note("(it was for him)"); }
+            perhaps = false;
             lastText = "";
             save();
             flush();
@@ -291,12 +323,16 @@ final class Soul implements Mcp.Kit, Session.Ear {
         tell(TextFormatting.GRAY + p.name() + (sl() ? " se ne more zbrati (Claude: " : " cannot gather his thoughts (Claude: ") + Board.clean(why.isEmpty() ? "no answer" : why, 160) + ")");
     }
 
+    /** The words were for another one with a soul. */
+    boolean pass(String name) { return perhaps && perhapsBy != null && !name.trim().isEmpty() && !name.trim().equalsIgnoreCase(p.name()) && Address.pass(name, perhapsBy, perhapsText, perhapsVoice); }
+
     // ---- his hands
 
     @Override public JsonArray tools() { return Tools.LIST; }
     @Override public JsonArray call(final String tool, final JsonObject a) throws Exception {
         return Souls.sync(new java.util.concurrent.Callable<JsonArray>() { @Override public JsonArray call() {
             note("  " + tool + " " + Board.clean(a.toString(), 200));
+            if (!tool.equals("quiet")) { acted = true; } else { quiet = true; }
             JsonArray r = tools.call(tool, a, power);
             String more = meanwhile();
             if (!more.isEmpty()) { r.add(Mcp.word(more)); }
@@ -313,7 +349,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         long now = System.currentTimeMillis();
         for (int i = alarms.size() - 1; i >= 0; i--) { if (alarms.get(i)[0] <= now) { String t = alarmTexts.remove(i); alarms.remove(i); dirty = true; event("You wanted to think of this now: " + t, true); } }
         tools.watch(now);
-        if (busy() && !spoke && speaker != null && now - moodAt > 700) {
+        if (busy() && !spoke && !perhaps && speaker != null && now - moodAt > 700) {
             moodAt = now;
             EntityPlayerMP q = Souls.mc().getPlayerList().getPlayerByUUID(speaker);
             if (q != null) { q.sendStatusMessage(new TextComponentString(TextFormatting.GRAY + p.name() + (sl() ? " razmišlja" : " is thinking") + "...".substring(0, 1 + (int) (now / 700 % 3))), true); }

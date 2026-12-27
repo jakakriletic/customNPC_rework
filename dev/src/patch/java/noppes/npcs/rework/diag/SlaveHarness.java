@@ -74,6 +74,7 @@ public final class SlaveHarness {
                 case "until": wait = Integer.parseInt(v[0]); until = a.substring(v[0].length() + 1); break;
                 case "cmd": mc.player.sendChatMessage("/" + a); break;
                 case "voice": say(noppes.npcs.rework.soul.client.VoiceClient.state()); break;
+                case "chatlog": { java.util.List<?> l = net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(net.minecraft.client.gui.GuiNewChat.class, mc.ingameGUI.getChatGUI(), "field_146252_h", "chatLines"); say("chatlog " + l.size()); for (int i = Math.min(l.size(), 6) - 1; i >= 0; i--) { say("  | " + ((net.minecraft.client.gui.ChatLine) l.get(i)).getChatComponent().getUnformattedText()); } mc.ingameGUI.getChatGUI().clearChatMessages(true); break; }
                 case "chat": mc.player.sendChatMessage(a); break;
                 case "hold": KeyBinding.setKeyBindState(org.lwjgl.input.Keyboard.getKeyIndex(v[0]), v[1].equals("on")); if (v[1].equals("on")) { KeyBinding.onTick(org.lwjgl.input.Keyboard.getKeyIndex(v[0])); } break;
                 case "face": {

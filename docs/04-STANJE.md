@@ -14,7 +14,8 @@ odprta vprašanja in odprti pojavi.
 
 **26. 12. — M27 sprejet: značaji z umom, general na besedo.** Vloga »Služi (značaj z AI)« ali `/soul new gregor`; vsak značaj je stalna seja Claude na lastnikovi naročnini, samo z orodji igre.
 Na stavek (klepet ali tipka Y) naroči načrt, ki takoj stoji kot bled predogled, vpokliče sužnje, postavi skrinje, vodi delo do konca, zbira vojsko iz klonov, napada in postavlja straže. Stikalo `RwSoul` (1), `RwVoice` (2).
-Govor teče na strežniku (`customnpcs/voice`): whisper.cpp na grafični kartici, približno 0,1 s na stavek, in Piper; preizkušen v igri z umetnim glasom, s človeškim še ne. JAR brez M4.11.1, SHA-256 `b60f09b2…`; prejšnja v `.overnight/m27-namestitev-2026-12-27`.
+Govor teče na strežniku (`customnpcs/voice`): whisper.cpp na grafični kartici, približno 0,1 s na stavek, in Piper; preizkušen v igri z umetnim glasom, s človeškim še ne.
+**27. 12.:** odprt mikrofon brez tipke (`RwVoiceOpen`, kratek pritisk na Y; pri lastniku vklopljen), pogovor se začne z imenom, značaj sam presodi, kdaj stavek ni zanj, na govor odgovori samo z glasom. JAR brez M4.11.1, SHA-256 `6927a316…`, na obeh ciljih; prejšnja (`b60f09b2…`) v `.overnight/m27-namestitev-2026-12-27c`.
 [Zgradba, preizkusi in meje](meritve/2026-12-26-M27-um.md).
 
 **26. 12. — M26 sprejet: vloga Slave, posadka, ki zgradi mesto.** 20 sužnjev si samih postavi rudnik s kočo, nabere material in po bledem predogledu zgradi celo vas, pristanišče ali utrdbo;

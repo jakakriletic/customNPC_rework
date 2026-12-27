@@ -93,7 +93,7 @@ final class Talk {
 
     void greet(EntityPlayer p) {
         m.hands.look(p.posX, p.posY + 1.5, p.posZ);
-        if (!m.role().soul.isEmpty()) { m.puppet().attend(p, 100); }
+        if (!m.role().soul.isEmpty()) { m.puppet().attend(p, 100); if (Puppet.souls != null && p instanceof EntityPlayerMP) { Puppet.souls.greeted(m.puppet(), (EntityPlayerMP) p); } }
         say(pick("hello", p.getName(), m.npc.getRNG()) + (may(p) && m.role().soul.isEmpty() ? " [" + m.status() + "]" : ""));
     }
 
@@ -111,14 +111,16 @@ final class Talk {
     static boolean same(String a, String b) { return fold(a).equals(fold(b)); }
 
     /** A player said something: the one he names, or the nearest one he looks at, answers. */
-    static void heard(EntityPlayerMP p, String text) {
+    static void heard(EntityPlayerMP p, String text) { if (Puppet.souls == null || !Puppet.souls.chat(p, text)) { nearest(p, text); } }
+    static void nearest(EntityPlayerMP p, String text) {
+        boolean souls = Puppet.souls != null && Puppet.souls.awake();
         String low = " " + fold(text).replaceAll("[^\\p{L}\\p{N}_ ]", " ") + " ";
         Mind to = null;
         boolean named = false;
         double best = 14 * 14;
         for (Team t : Teams.all()) {
             for (Mind m : t.live) {
-                if (!m.npc.isEntityAlive()) { continue; }
+                if (!m.npc.isEntityAlive() || souls && !m.role().soul.isEmpty()) { continue; }
                 // His own general hears a lord who calls him by name, wherever they are.
                 if (!m.role().soul.isEmpty() && t.giver != null && t.giver.equals(p.getUniqueID()) && low.startsWith(" " + fold(m.npc.getName()) + " ")) { to = m; named = true; best = -1; continue; }
                 if (m.npc.world != p.world) { continue; }
@@ -129,7 +131,7 @@ final class Talk {
             }
         }
         // Whoever is in the middle of a talk with him need not say his name again.
-        if (to == null) { for (Team t : Teams.all()) { for (Mind m : t.live) { if (m.puppet != null && m.puppet.attend == p && !m.role().soul.isEmpty() && m.npc.world == p.world && m.npc.getDistanceSq(p) < 12 * 12) { to = m; } } } }
+        if (to == null && !souls) { for (Team t : Teams.all()) { for (Mind m : t.live) { if (m.puppet != null && m.puppet.attend == p && !m.role().soul.isEmpty() && m.npc.world == p.world && m.npc.getDistanceSq(p) < 12 * 12) { to = m; } } } }
         if (to == null || to.talk.hush()) { return; }
         String said = text;
         if (named && fold(said.trim()).startsWith(fold(to.npc.getName()))) { said = said.trim().substring(to.npc.getName().length()).replaceFirst("^[\\s,:!]+", ""); }

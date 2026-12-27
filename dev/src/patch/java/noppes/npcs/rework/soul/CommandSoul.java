@@ -77,6 +77,7 @@ public final class CommandSoul extends CommandBase {
                 if (me instanceof EntityPlayerMP) { if (!Souls.heard(q.p, (EntityPlayerMP) me, buildString(a, 2), false)) { throw new CommandException(q.p.name() + " cannot think now"); } }
                 else { q.console(buildString(a, 2), false); }
                 return;
+            case "perhaps": if (a.length < 6) { throw new WrongUsageException("/soul perhaps <name> <seconds since the last talk> <looks 0/1> <who else, - for nobody> <words>"); } q.console(buildString(a, 5), parseInt(a[2]), a[3].equals("1"), a[4].equals("-") ? "nobody" : a[4]); return;
             case "stranger": q.console(buildString(a, 2), true); return;
             case "lord": {
                 if (a.length < 3) { throw new WrongUsageException(getUsage(s)); }
