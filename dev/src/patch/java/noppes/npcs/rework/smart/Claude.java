@@ -87,7 +87,7 @@ public final class Claude {
     private static JsonObject call(Job j) throws Exception {
         List<String> c = new ArrayList<String>();
         if (System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win")) { c.addAll(Arrays.asList("cmd.exe", "/c")); }
-        c.addAll(Arrays.asList(CustomNpcs.RwSmartClaudeCommand, "-p", "--model", j.model, "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--output-format", "json"));
+        c.addAll(Arrays.asList(CustomNpcs.RwSmartClaudeCommand, "-p", "--model", j.model, "--tools=", "--strict-mcp-config", "--setting-sources=", "--output-format", "json"));
         ProcessBuilder b = new ProcessBuilder(c);
         File dir = new File(System.getProperty("java.io.tmpdir"), "rwsmart");
         dir.mkdirs();

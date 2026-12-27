@@ -24,7 +24,7 @@ public final class Task {
         if (k == null) { return null; }
         int n = 0, end = w.length;
         boolean place = k == Kind.RAID && w.length == 4 && s.trim().matches("\\S+( +-?\\d+){3}");
-        if (end > 1 && k != Kind.GO && k != Kind.GUARD && !place && w[end - 1].matches("\\d{1,6}")) { n = Integer.parseInt(w[--end]); }
+        if (end > 1 && !w[1].startsWith("@") && k != Kind.GO && k != Kind.GUARD && !place && w[end - 1].matches("\\d{1,6}")) { n = Integer.parseInt(w[--end]); }
         StringBuilder a = new StringBuilder();
         for (int i = 1; i < end; i++) { if (a.length() > 0) { a.append(' '); } a.append(w[i]); }
         return new Task(k, a.toString(), n);

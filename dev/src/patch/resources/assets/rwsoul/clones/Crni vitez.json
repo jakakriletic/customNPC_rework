@@ -1,0 +1,132 @@
+{
+ "$format": "customnpcs-readable-clone",
+ "version": 1,
+ "defaults": "cnpc-01oct19-v1",
+ "entity": {
+  "type": "customnpcs:customnpc"
+ },
+ "appearance": {
+  "name": "Črni vitez",
+  "texture": "customnpcs:textures/entity/npc_war_skin_pack_new_format/knight9_newformat.png",
+  "skinUrl": "",
+  "skinSource": 0,
+  "nameVisibility": 1,
+  "modelSize": 5
+ },
+ "stats": {
+  "maxHealth": 190,
+  "meleeDamage": 13,
+  "attackInterval": 26,
+  "attackRange": 3,
+  "knockback": 1,
+  "aggroRange": 32,
+  "respawnTime": 0,
+  "healthRegen": 1
+ },
+ "ai": {
+  "walkingSpeed": 3,
+  "returnToStart": false,
+  "directLineOfSight": true,
+  "canSwim": true
+ },
+ "inventory": {
+  "armor": [],
+  "weapons": [
+   {
+    "slot": 0,
+    "item": "magistuarmory:steel_bastardsword",
+    "count": 1,
+    "damage": 0
+   }
+  ]
+ },
+ "scripts": {
+  "language": "ECMAScript",
+  "enabled": false,
+  "tabs": []
+ },
+ "rig": {},
+ "advanced": {
+  "role": 0
+ },
+ "extensions": {},
+ "_nbt": {
+  "raw": {
+   "type": "compound",
+   "value": {
+    "SpawnCycle": {
+     "type": "int",
+     "value": 3
+    },
+    "HideBodyWhenKilled": {
+     "type": "byte",
+     "value": 0
+    },
+    "RwDeadBody": {
+     "type": "byte",
+     "value": 1
+    },
+    "PersistenceRequired": {
+     "type": "byte",
+     "value": 1
+    },
+    "AttackOtherFactions": {
+     "type": "byte",
+     "value": 1
+    },
+    "DefendFaction": {
+     "type": "byte",
+     "value": 1
+    },
+    "FactionID": {
+     "type": "int",
+     "value": 0
+    },
+    "Attributes": {
+     "type": "list",
+     "elementType": "compound",
+     "value": [
+      {
+       "type": "compound",
+       "value": {
+        "Base": {
+         "type": "double",
+         "value": 190
+        },
+        "Name": {
+         "type": "string",
+         "value": "generic.maxHealth"
+        }
+       }
+      }
+     ]
+    },
+    "Health": {
+     "type": "float",
+     "value": 190
+    },
+    "Resistances": {
+     "type": "compound",
+     "value": {
+      "Melee": {
+       "type": "float",
+       "value": 1.3
+      },
+      "Arrow": {
+       "type": "float",
+       "value": 1.3
+      },
+      "Knockback": {
+       "type": "float",
+       "value": 1.5
+      },
+      "Explosion": {
+       "type": "float",
+       "value": 1.2
+      }
+     }
+    }
+   }
+  }
+ }
+}

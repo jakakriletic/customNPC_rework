@@ -33,7 +33,7 @@ import noppes.npcs.rework.smart.Puppet;
 /** Soldiers a general may call: the clones the owner of the server has made. They come in ranks, or stand guard on what the slaves have built. */
 final class Barracks {
     private Barracks() { }
-    static final String RAISED = "RwSoulRaised";
+    static final String RAISED = Puppet.RAISED;
 
     static final class Kind { String name, about; int tab; NBTTagCompound nbt; boolean shoots; double might; }
     private static List<Kind> kinds;
@@ -42,6 +42,7 @@ final class Barracks {
     /** Every clone that is an NPC who can fight. */
     static List<Kind> kinds(World w) {
         long now = System.currentTimeMillis(), s = 0;
+        if (kinds == null) { ship(); }
         if (kinds != null && now - at < 5000) { return kinds; }
         java.io.File[] l = ServerCloneController.Instance.getDir().listFiles();
         if (l != null) { for (java.io.File f : l) { s = s * 31 + f.lastModified() + f.getPath().hashCode(); } }
@@ -76,21 +77,38 @@ final class Barracks {
         kinds = out;
         return out;
     }
+    /** The men who come with the mod, each laid once among the owner's own; what he has changed or thrown away stays so. */
+    private static final String[] SHIPPED = {"Crni vitez", "Crni scitonosec", "Crni helebardir", "Crni samostrelec", "Crni praporscak"};
+    static final int PAGE = 13;
+    private static void ship() {
+        java.io.File dir = new java.io.File(ServerCloneController.Instance.getDir(), "" + PAGE), mark = new java.io.File(dir, "crna-armada.txt");
+        if (mark.exists()) { return; }
+        dir.mkdirs();
+        try {
+            for (String n : SHIPPED) {
+                java.io.File f = new java.io.File(dir, n + ".json");
+                if (f.exists()) { continue; }
+                try (java.io.InputStream in = Barracks.class.getResourceAsStream("/assets/rwsoul/clones/" + n + ".json")) { if (in != null) { java.nio.file.Files.copy(in, f.toPath()); } }
+            }
+            java.nio.file.Files.write(mark.toPath(), "The Black Army was laid here once. Delete this file to have missing men laid again.\r\n".getBytes("UTF-8"));
+        } catch (java.io.IOException bad) { LogWriter.error("RWSOUL clones", bad); }
+    }
     static String list(World w, String part) {
         List<Kind> l = kinds(w);
         if (l.isEmpty()) { return "this world has no soldiers to call: no NPC clones are saved on the server (cloner, server side)"; }
-        String p = part.toLowerCase(Locale.ROOT).trim();
+        String p = Board.plain(part);
         StringBuilder b = new StringBuilder();
         int n = 0;
-        for (Kind k : l) { if (!p.isEmpty() && !k.name.toLowerCase(Locale.ROOT).contains(p)) { continue; } if (n++ < 160) { b.append(k.name).append(" (group ").append(k.tab).append("): ").append(k.about).append('\n'); } }
+        for (Kind k : l) { if (!p.isEmpty() && !Board.plain(k.name).contains(p)) { continue; } if (n++ < 160) { b.append(k.name).append(" (group ").append(k.tab).append("): ").append(k.about).append('\n'); } }
         return n == 0 ? "no soldiers are called so; ask without a name for all" : b.append("Groups are the pages the owner keeps them on; men of one group usually belong together.").toString();
     }
+    static Kind exact(World w, String n) { for (Kind k : kinds(w)) { if (k.name.equalsIgnoreCase(n)) { return k; } } return null; }
     private static Kind find(World w, String n, int group) {
-        String q = n.toLowerCase(Locale.ROOT).trim();
+        String q = Board.plain(n);
         Kind best = null;
         for (Kind k : kinds(w)) {
             if (group > 0 && k.tab != group) { continue; }
-            String x = k.name.toLowerCase(Locale.ROOT);
+            String x = Board.plain(k.name);
             if (x.equals(q)) { return k; }
             if (x.contains(q) && (best == null || k.name.length() < best.name.length())) { best = k; }
         }
@@ -127,7 +145,7 @@ final class Barracks {
         Entity e = NoppesUtilServer.spawnClone(c, x, y, z, w);
         if (!(e instanceof EntityNPCInterface)) { if (e != null) { e.setDead(); } return null; }
         EntityNPCInterface n = (EntityNPCInterface) e;
-        n.getEntityData().setString(RAISED, general.getUniqueID().toString());
+        if (general != null) { n.getEntityData().setString(RAISED, general.getUniqueID().toString()); }
         if (n.faction.id != faction) { n.setFaction(faction); }
         n.setPositionAndRotation(x, y, z, yaw, 0);
         n.rotationYawHead = n.renderYawOffset = yaw;

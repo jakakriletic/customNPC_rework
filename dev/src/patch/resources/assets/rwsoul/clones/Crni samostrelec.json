@@ -1,0 +1,206 @@
+{
+ "$format": "customnpcs-readable-clone",
+ "version": 1,
+ "defaults": "cnpc-01oct19-v1",
+ "entity": {
+  "type": "customnpcs:customnpc"
+ },
+ "appearance": {
+  "name": "Črni samostrelec",
+  "texture": "customnpcs:textures/entity/npc_war_skin_pack_new_format/black_knight2_newformat.png",
+  "skinUrl": "",
+  "skinSource": 0,
+  "nameVisibility": 1,
+  "modelSize": 5
+ },
+ "stats": {
+  "maxHealth": 120,
+  "meleeDamage": 7,
+  "attackInterval": 30,
+  "attackRange": 3,
+  "knockback": 1,
+  "aggroRange": 32,
+  "respawnTime": 0,
+  "healthRegen": 1
+ },
+ "ai": {
+  "walkingSpeed": 3,
+  "returnToStart": false,
+  "directLineOfSight": true,
+  "canSwim": true
+ },
+ "inventory": {
+  "armor": [],
+  "weapons": [
+   {
+    "slot": 0,
+    "item": "customnpcs:lotr/uruk_crossbow",
+    "count": 1,
+    "damage": 0
+   },
+   {
+    "slot": 1,
+    "item": "customnpcs:lotr/crossbow_bolt",
+    "count": 1,
+    "damage": 0
+   }
+  ]
+ },
+ "scripts": {
+  "language": "ECMAScript",
+  "enabled": false,
+  "tabs": []
+ },
+ "rig": {},
+ "advanced": {
+  "role": 0
+ },
+ "extensions": {},
+ "_nbt": {
+  "raw": {
+   "type": "compound",
+   "value": {
+    "SpawnCycle": {
+     "type": "int",
+     "value": 3
+    },
+    "HideBodyWhenKilled": {
+     "type": "byte",
+     "value": 0
+    },
+    "RwDeadBody": {
+     "type": "byte",
+     "value": 1
+    },
+    "PersistenceRequired": {
+     "type": "byte",
+     "value": 1
+    },
+    "AttackOtherFactions": {
+     "type": "byte",
+     "value": 1
+    },
+    "DefendFaction": {
+     "type": "byte",
+     "value": 1
+    },
+    "FactionID": {
+     "type": "int",
+     "value": 0
+    },
+    "Attributes": {
+     "type": "list",
+     "elementType": "compound",
+     "value": [
+      {
+       "type": "compound",
+       "value": {
+        "Base": {
+         "type": "double",
+         "value": 120
+        },
+        "Name": {
+         "type": "string",
+         "value": "generic.maxHealth"
+        }
+       }
+      }
+     ]
+    },
+    "Health": {
+     "type": "float",
+     "value": 120
+    },
+    "Resistances": {
+     "type": "compound",
+     "value": {
+      "Melee": {
+       "type": "float",
+       "value": 1.15
+      },
+      "Arrow": {
+       "type": "float",
+       "value": 1.2
+      },
+      "Knockback": {
+       "type": "float",
+       "value": 1.2
+      },
+      "Explosion": {
+       "type": "float",
+       "value": 1.2
+      }
+     }
+    },
+    "pDamage": {
+     "type": "int",
+     "value": 17
+    },
+    "pSpeed": {
+     "type": "int",
+     "value": 17
+    },
+    "pSize": {
+     "type": "int",
+     "value": 8
+    },
+    "pRender3D": {
+     "type": "byte",
+     "value": 1
+    },
+    "pPhysics": {
+     "type": "byte",
+     "value": 1
+    },
+    "minDelay": {
+     "type": "int",
+     "value": 55
+    },
+    "maxDelay": {
+     "type": "int",
+     "value": 75
+    },
+    "MaxFiringRange": {
+     "type": "int",
+     "value": 42
+    },
+    "Accuracy": {
+     "type": "int",
+     "value": 92
+    },
+    "AimWhileShooting": {
+     "type": "byte",
+     "value": 1
+    },
+    "FireRate": {
+     "type": "int",
+     "value": 5
+    },
+    "BurstCount": {
+     "type": "int",
+     "value": 1
+    },
+    "ShotCount": {
+     "type": "int",
+     "value": 1
+    },
+    "FiringSound": {
+     "type": "string",
+     "value": "minecraft:entity.arrow.shoot"
+    },
+    "HitSound": {
+     "type": "string",
+     "value": "minecraft:entity.arrow.hit"
+    },
+    "FireIndirect": {
+     "type": "int",
+     "value": 0
+    },
+    "DistanceToMelee": {
+     "type": "int",
+     "value": 3
+    }
+   }
+  }
+ }
+}

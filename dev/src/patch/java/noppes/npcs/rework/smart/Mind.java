@@ -140,9 +140,9 @@ public final class Mind {
         // Up the side of a ship he is led.
         if (npc.rwLed) { hands.guard(false); settle(); return; }
         // Whoever has a soul is fed by his lord.
-        if (role.soul.isEmpty()) { hunger.tick(this); } else { puppet().tick(); if (hunger.food < 20) { hunger.fresh(); } if (npc.ticksExisted % 40 == 0 && !fight.busy() && npc.getHealth() < npc.getMaxHealth()) { npc.heal(1); } }
+        if (role.soul.isEmpty()) { hunger.tick(this); } else { puppet().tick(); if (hunger.food < 20) { hunger.fresh(); } if (npc.ticksExisted % 40 == 0 && !fight.busy() && npc.getHealth() < npc.getMaxHealth()) { npc.heal(Math.max(1, npc.getMaxHealth() / 40)); } }
         if (sayWhat != null && npc.ticksExisted >= sayAt) { talk.words(sayWhat); sayWhat = null; }
-        if (reflex()) { settle(); return; }
+        if (reflex()) { if (puppet != null) { puppet.leisure.up(this); } settle(); return; }
         if (team.order != knownOrder) { knownOrder = team.order; if (act != null) { act.stop(this); } act = Goals.of(this, team.task); }
         if (act == null) { act = Goals.of(this, team.task); }
         if (aside == null) { aside = company.passing(); }
@@ -470,7 +470,8 @@ public final class Mind {
 
     /** The best armour he has, a shield in the other hand. */
     void dress() {
-        for (EntityEquipmentSlot slot : ARMOUR) {
+        // Some wear their armour in their looks; a helmet found by the way would hide it.
+        if (!role.bare) for (EntityEquipmentSlot slot : ARMOUR) {
             ItemStack worn = npc.getItemStackFromSlot(slot);
             int best = pack.bestSlot(s -> s.getItem() instanceof ItemArmor && ((ItemArmor) s.getItem()).armorType == slot, Pack::armour);
             if (best < 0 || Pack.armour(pack.getStackInSlot(best)) <= Pack.armour(worn)) { continue; }
@@ -522,7 +523,8 @@ public final class Mind {
         if (team != null) { team.war.fell(this); }
         LogWriter.info("RWSMART " + npc.getName() + " fell by " + lastBlow + " while " + lastDoing);
         if (team != null) { team.report(npc.getName(), "umrl sem (" + lastBlow + " at " + new BlockPos(npc) + ")"); }
-        if (!npc.world.getGameRules().getBoolean("keepInventory")) {
+        // One with a soul is his lord's man: what he was given stays his.
+        if (role.soul.isEmpty() && !npc.world.getGameRules().getBoolean("keepInventory")) {
             List<ItemStack> all = new ArrayList<ItemStack>(pack.all());
             for (EntityEquipmentSlot s : EntityEquipmentSlot.values()) { if (s != EntityEquipmentSlot.MAINHAND) { ItemStack a = npc.getItemStackFromSlot(s); if (!a.isEmpty()) { all.add(a.copy()); } npc.setItemStackToSlot(s, ItemStack.EMPTY); } }
             for (ItemStack s : all) { EntityItem e = new EntityItem(npc.world, npc.posX, npc.posY + 0.5, npc.posZ, s.copy()); e.setDefaultPickupDelay(); npc.world.spawnEntity(e); }
@@ -603,6 +605,7 @@ public final class Mind {
         c.setInteger("Deaths", deaths);
         c.setInteger("Kills", kills);
         c.setTag("Company", company.save());
+        if (puppet != null && !role.soul.isEmpty()) { c.setTag("Puppet", puppet.save()); }
         saddle.save(c);
         if (grave != null) { c.setLong("Grave", grave.toLong()); c.setInteger("GraveDim", graveDim); c.setLong("GraveTime", graveTime); }
         return c;
@@ -615,6 +618,7 @@ public final class Mind {
         deaths = c.getInteger("Deaths");
         kills = c.getInteger("Kills");
         saddle.load(c);
+        if (c.hasKey("Puppet")) { puppet().load(c.getCompoundTag("Puppet")); npc.ais.animationType = 0; }
         if (c.hasKey("Company")) { company.load(c.getCompoundTag("Company")); }
         if (c.hasKey("Grave")) { grave = BlockPos.fromLong(c.getLong("Grave")); graveDim = c.getInteger("GraveDim"); graveTime = c.getLong("GraveTime"); }
     }

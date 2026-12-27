@@ -36,7 +36,7 @@ import noppes.npcs.rework.smart.Puppet;
 public final class CommandSoul extends CommandBase {
     @Override public String getName() { return "soul"; }
     @Override public int getRequiredPermissionLevel() { return 2; }
-    @Override public String getUsage(ICommandSender s) { return "/soul list | reload | new <character> [x y z] | lord <name> <player> | say <name> <words> | memory <name> | log <name> | forget <name> | free <name>"; }
+    @Override public String getUsage(ICommandSender s) { return "/soul list | reload | new <character> [x y z] | stage [soldiers] | stage foes [n] | stage clear | lord <name> <player> | say <name> <words> | memory <name> | log <name> | forget <name> | free <name>"; }
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
 
     @Override public void execute(MinecraftServer server, ICommandSender s, String[] a) throws CommandException {
@@ -62,6 +62,18 @@ public final class CommandSoul extends CommandBase {
                 BlockPos p = Foreman.stand(w, a.length > 4 ? at : at.add(2, 0, 2), 4);
                 EntityNPCInterface n = Souls.spawn(w, p == null ? at : p, c, me instanceof EntityPlayer ? me.getUniqueID() : null);
                 tell(s, TextFormatting.GOLD + n.getName() + TextFormatting.GRAY + " " + (int) n.posX + " " + (int) n.posY + " " + (int) n.posZ + (Souls.on() ? "" : " (Claude is off, only plain orders)"));
+                return;
+            }
+            case "stage": {
+                EntityPlayerMP q = me instanceof EntityPlayerMP ? (EntityPlayerMP) me : null;
+                String what = a.length > 1 ? a[1].toLowerCase(java.util.Locale.ROOT) : "", say;
+                try {
+                    if (what.equals("foes")) { say = Stage.foes(w, a.length > 2 ? parseInt(a[2], 1, 60) : 15); }
+                    else if (what.equals("clear")) { say = Stage.clear(w); }
+                    else if (what.equals("info")) { say = Stage.about(); }
+                    else { boolean at = a.length > 4 && what.equals("at"); BlockPos o = at ? parseBlockPos(s, a, 2, false) : s.getPosition(); say = Stage.build(w, o, me == null ? 0 : me.rotationYaw, q, "norman", at || a.length < 2 ? "" : buildString(a, 1)); }
+                } catch (Mcp.Refused no) { throw new CommandException(no.getMessage()); }
+                tell(s, TextFormatting.GOLD + say);
                 return;
             }
             case "draw": draw(s, w, a); return;
@@ -158,9 +170,10 @@ public final class CommandSoul extends CommandBase {
     }
 
     @Override public List<String> getTabCompletions(MinecraftServer server, ICommandSender s, String[] a, BlockPos p) {
-        if (a.length == 1) { return getListOfStringsMatchingLastWord(a, "list", "reload", "new", "lord", "say", "memory", "log", "forget", "free"); }
+        if (a.length == 1) { return getListOfStringsMatchingLastWord(a, "list", "reload", "new", "stage", "lord", "say", "memory", "log", "forget", "free"); }
         List<String> l = new ArrayList<String>();
         if (a.length == 2 && a[0].equals("new")) { for (Character c : Character.all()) { l.add(c.id); } }
+        else if (a.length == 2 && a[0].equals("stage")) { return getListOfStringsMatchingLastWord(a, "foes", "clear", "info"); }
         else if (a.length == 2) { for (Soul q : Souls.all()) { l.add(q.p.name()); } }
         else if (a[0].equals("lord")) { return getListOfStringsMatchingLastWord(a, server.getOnlinePlayerNames()); }
         return l.isEmpty() ? Collections.<String>emptyList() : getListOfStringsMatchingLastWord(a, l);

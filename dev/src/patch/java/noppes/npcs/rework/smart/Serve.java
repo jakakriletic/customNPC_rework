@@ -8,35 +8,48 @@ import noppes.npcs.entity.EntityNPCInterface;
 
 /** M27: how one with a soul spends his day between two orders: at his post, behind his lord, or on his rounds among the men at work. He turns to whoever speaks to him. */
 final class Serve extends Act implements Mind.Patient {
-    enum Way { STAY, FOLLOW, ROUNDS, GUARD }
+    enum Way { STAY, FOLLOW, ROUNDS, GUARD, FREE }
 
     private final Puppet p;
     private int rest = 40;
     private BlockPos step;
     private Way was;
     private Puppet.Errand now;
-    private int since;
+    private int since, tries;
+    /** After so long at a post without a word he may move about it. */
+    private static final int PATIENCE = 5 * 60 * 20;
+    private final Leisure leisure;
 
-    Serve(Puppet p) { this.p = p; }
+    Serve(Puppet p) { this.p = p; leisure = p.leisure; }
 
-    @Override String text() { return now != null ? now.text : p.way == Way.FOLLOW ? "sledim " + p.whom : p.way == Way.ROUNDS ? "nadziram delo" : p.way == Way.GUARD ? "stražim" : "sem na svojem mestu"; }
+    @Override String text() { return now != null ? now.text : p.way == Way.FOLLOW ? "sledim " + p.whom : p.way == Way.ROUNDS ? "nadziram delo" : p.way == Way.GUARD ? "stražim" : p.way == Way.FREE ? leisure.text() : "sem na svojem mestu"; }
 
     @Override R tick(Mind m) {
         age = 0;
-        if (now == null && !p.errands.isEmpty() && !listening(m, 3)) { now = p.errands.poll(); since = 0; if (sub != null) { sub.stop(m); sub = null; } }
-        if (now != null) { errand(m); return R.RUN; }
-        if (listening(m, 4)) { return R.RUN; }
-        if (was != p.way) { was = p.way; step = null; rest = 20; if (sub != null) { sub.stop(m); sub = null; } }
+        if (now != null && stale(now)) { now = null; m.body.halt(); }
+        while (now == null && !p.errands.isEmpty() && stale(p.errands.peek())) { p.errands.poll(); }
+        if (now == null && !p.errands.isEmpty() && !listening(m, 3)) { now = p.errands.poll(); since = 0; tries = 0; if (sub != null) { sub.stop(m); sub = null; } }
+        if (now != null) { leisure.end(m); errand(m); return R.RUN; }
+        if (listening(m, 4)) { leisure.end(m); armed(m); return R.RUN; }
+        if (was != p.way) { was = p.way; leisure.end(m); step = null; rest = 20; if (sub != null) { sub.stop(m); sub = null; } }
         if (busy(m)) { return R.RUN; }
         if (p.post == null || p.postDim != m.npc.dimension) { p.post = m.feet(); p.postDim = m.npc.dimension; }
+        armed(m);
+        if (p.way == Way.STAY && m.npc.world.getTotalWorldTime() - Math.max(p.since, p.attendUntil) > PATIENCE) { p.way = was = Way.FREE; p.range = 14; }
         switch (p.way) {
             case FOLLOW: return begin(new Acts.Follow(p.whom));
             case GUARD: return begin(new Acts.Guard(p.post));
             case ROUNDS: rounds(m); return R.RUN;
+            case FREE: leisure.tick(m); return R.RUN;
             default: stay(m); return R.RUN;
         }
     }
-    @Override void stop(Mind m) { super.stop(m); if (now != null) { now.done.on(false); now = null; } }
+    @Override void stop(Mind m) { super.stop(m); leisure.end(m); if (now != null) { now.done.on(false); now = null; } }
+
+    /** His weapon is in his hand as long as he needs the hand for nothing else. */
+    private void armed(Mind m) { if (age % 20 == 0 || m.npc.ticksExisted % 20 == 0) { if (!p.busy && m.npc.getHeldItemMainhand().isEmpty()) { int i = m.pack.weapon(); if (i >= 0) { m.hands.hold(m.pack.getStackInSlot(i)); } } } }
+
+    private boolean stale(Puppet.Errand e) { return e.post != null && (p.way != Way.STAY || p.post != e.post); }
 
     private void errand(Mind m) {
         since++;
@@ -54,6 +67,7 @@ final class Serve extends Act implements Mind.Patient {
             return;
         }
         Body.Way w = m.body.near(now.at, Math.max(1, (int) now.near - 1));
+        if (w == Body.Way.FAILED && ++tries < 4 && since < 1800) { m.body.halt(); return; }
         if (w == Body.Way.FAILED || since > 2400) { Puppet.Errand e = now; now = null; e.done.on(false); }
         else if (w == Body.Way.THERE && d > now.near * now.near) { now.near += 1; }
     }

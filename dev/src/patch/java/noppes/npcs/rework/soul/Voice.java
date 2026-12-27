@@ -353,10 +353,40 @@ public final class Voice implements Souls.Mouth {
     }
     private static File piper;
     private static long sought;
+    // ---- M30: a voice with feelings, by a program of its own in customnpcs/voice/feelings: govorec.py, <voice>.wav or .npz, and program.txt with the path of Python
+
+    private static final Map<String, Long> FELT = new java.util.concurrent.ConcurrentHashMap<String, Long>();
+    private static File feelings() { return new File(dir(), "feelings"); }
+    /** Whether his voice is one that acts and not only reads. */
+    static boolean feels(Character c) {
+        if (c.voice.isEmpty() || CustomNpcs.RwVoice < 2) { return false; }
+        Long at = FELT.get(c.voice);
+        if (at != null && System.currentTimeMillis() - Math.abs(at) < 15000) { return at > 0; }
+        File d = feelings();
+        boolean on = new File(d, "govorec.py").exists() && new File(d, "program.txt").exists() && (new File(d, c.voice + ".wav").exists() || new File(d, c.voice + ".npz").exists());
+        FELT.put(c.voice, on ? System.currentTimeMillis() : -System.currentTimeMillis());
+        return on;
+    }
+    /** It takes some seconds to wake; that is done while he still thinks. */
+    static void warm(final Character c) {
+        if (feels(c) && System.getProperty("rwsoul.mouth") == null) { MOUTH.execute(new Runnable() { @Override public void run() { try { speaker(c); } catch (IOException bad) { LogWriter.info("RWSOUL no voice: " + bad.getMessage()); } } }); }
+    }
+    /** Sentences, but no crumbs: a single word sounds like nothing. */
+    static List<String> sentences(String t, boolean feels) {
+        List<String> l = new ArrayList<String>();
+        for (String s : t.split("(?<=[.!?…])\\s+")) {
+            if (s.trim().isEmpty()) { continue; }
+            String last = l.isEmpty() ? "" : l.get(l.size() - 1);
+            if (feels && !l.isEmpty() && (Soul.plain(last).length() < 24 || Soul.plain(s).length() < 12)) { l.set(l.size() - 1, last + " " + s.trim()); } else { l.add(s.trim()); }
+        }
+        return l;
+    }
+
     /** Whether he can be heard; else people have to read. */
     static synchronized boolean speaks(Character c) {
         if (channel == null || c.voice.isEmpty() || CustomNpcs.RwVoice < 2) { return false; }
         if (System.getProperty("rwsoul.mouth") != null) { return true; }
+        if (feels(c)) { return true; }
         long now = System.currentTimeMillis();
         if (now - sought > 15000) { sought = now; piper = find(dir(), 3, "piper.exe", "piper"); }
         return piper != null && find(dir(), 3, c.voice.toLowerCase(Locale.ROOT) + ".onnx") != null;
@@ -369,8 +399,7 @@ public final class Voice implements Souls.Mouth {
         SPOKE.put(me, t);
         MOUTH.execute(new Runnable() { @Override public void run() {
             // Sentence by sentence, so the first one is heard while the others are still being made.
-            for (final String s : text.split("(?<=[.!?…])\\s+")) {
-                if (s.trim().isEmpty()) { continue; }
+            for (final String s : sentences(feels(c) ? text : Soul.plain(text), feels(c))) {
                 if (cut(me, t)) { return; }
                 try {
                     long t0 = System.nanoTime();
@@ -387,6 +416,32 @@ public final class Voice implements Souls.Mouth {
     static short[] speak(Character c, String s, int[] rate) throws IOException {
         // For tests: a recording instead of the program.
         if (System.getProperty("rwsoul.mouth") != null) { return unwav(Files.readAllBytes(new File(System.getProperty("rwsoul.mouth")).toPath()), rate); }
+        boolean feels = feels(c);
+        Speaker p = speaker(c);
+        if (p == null) { return null; }
+        p.used = System.currentTimeMillis();
+        p.in.write(((feels ? c.voice + "\t" : "") + s.replaceAll("\\s+", " ") + "\n").getBytes(StandardCharsets.UTF_8));
+        p.in.flush();
+        String f = p.out.readLine();
+        if (f == null) { SPEAKERS.values().remove(p); throw new IOException("the program for the voice ended; see customnpcs/voice/" + (feels ? "feelings.log" : "piper.log")); }
+        if (f.trim().isEmpty()) { throw new IOException("the voice failed at: " + s); }
+        File w = new File(f.trim());
+        byte[] b = Files.readAllBytes(w.toPath());
+        w.delete();
+        return unwav(b, rate);
+    }
+    /** The program that speaks for him, started when it does not run. */
+    private static Speaker speaker(Character c) throws IOException {
+        if (feels(c)) {
+            Speaker q = SPEAKERS.get("feelings");
+            if (q != null && q.p.isAlive()) { return q; }
+            File d = feelings();
+            ProcessBuilder b = new ProcessBuilder(new String(Files.readAllBytes(new File(d, "program.txt").toPath()), StandardCharsets.UTF_8).replace("\uFEFF", "").trim().split("\\R")[0].trim(), "-X", "utf8", "-I", new File(d, "govorec.py").getAbsolutePath());
+            b.directory(d);
+            b.redirectError(ProcessBuilder.Redirect.to(new File(dir(), "feelings.log")));
+            SPEAKERS.put("feelings", q = start(b));
+            return q;
+        }
         File exe = find(dir(), 3, "piper.exe", "piper"), v = find(dir(), 3, c.voice.toLowerCase(Locale.ROOT) + ".onnx");
         if (exe == null || v == null) { return null; }
         // A deeper voice is played slower, so it has to be spoken faster.
@@ -398,21 +453,16 @@ public final class Voice implements Souls.Mouth {
             ProcessBuilder b = new ProcessBuilder(exe.getAbsolutePath(), "--model", v.getAbsolutePath(), "--output_dir", tmp.getAbsolutePath(), "--length_scale", pace, "--sentence_silence", "0.1", "--quiet");
             b.directory(exe.getParentFile());
             b.redirectError(ProcessBuilder.Redirect.to(new File(dir(), "piper.log")));
-            p = new Speaker();
-            p.p = b.start();
-            p.in = p.p.getOutputStream();
-            p.out = new BufferedReader(new InputStreamReader(p.p.getInputStream(), StandardCharsets.UTF_8));
-            SPEAKERS.put(key, p);
+            SPEAKERS.put(key, p = start(b));
         }
-        p.used = System.currentTimeMillis();
-        p.in.write((s.replaceAll("\\s+", " ") + "\n").getBytes(StandardCharsets.UTF_8));
-        p.in.flush();
-        String f = p.out.readLine();
-        if (f == null) { SPEAKERS.remove(key); throw new IOException("the program for the voice ended; see customnpcs/voice/piper.log"); }
-        File w = new File(f.trim());
-        byte[] b = Files.readAllBytes(w.toPath());
-        w.delete();
-        return unwav(b, rate);
+        return p;
+    }
+    private static Speaker start(ProcessBuilder b) throws IOException {
+        Speaker p = new Speaker();
+        p.p = b.start();
+        p.in = p.p.getOutputStream();
+        p.out = new BufferedReader(new InputStreamReader(p.p.getInputStream(), StandardCharsets.UTF_8));
+        return p;
     }
 
     /** To everybody near, and to his lord wherever he is. */
@@ -436,7 +486,7 @@ public final class Voice implements Souls.Mouth {
         }
     }
 
-    static String state() { return "ears: " + (whisper() == null ? "none" : (model() == null ? "elsewhere" : model().getName()) + (ears(false) ? ", awake" : ", asleep")) + "; voice: " + (find(dir(), 3, "piper.exe", "piper") == null ? "none" : "Piper"); }
+    static String state() { return "ears: " + (whisper() == null ? "none" : (model() == null ? "elsewhere" : model().getName()) + (ears(false) ? ", awake" : ", asleep")) + "; voice: " + (find(dir(), 3, "piper.exe", "piper") == null ? "none" : "Piper") + (new File(feelings(), "program.txt").exists() ? ", with feelings" : ""); }
 
     static void stop() {
         deaf();

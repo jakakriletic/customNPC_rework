@@ -1,0 +1,132 @@
+{
+ "$format": "customnpcs-readable-clone",
+ "version": 1,
+ "defaults": "cnpc-01oct19-v1",
+ "entity": {
+  "type": "customnpcs:customnpc"
+ },
+ "appearance": {
+  "name": "Črni helebardir",
+  "texture": "customnpcs:textures/entity/npc_war_skin_pack_new_format/knight9_newformat.png",
+  "skinUrl": "",
+  "skinSource": 0,
+  "nameVisibility": 1,
+  "modelSize": 5
+ },
+ "stats": {
+  "maxHealth": 160,
+  "meleeDamage": 15,
+  "attackInterval": 32,
+  "attackRange": 4,
+  "knockback": 1,
+  "aggroRange": 32,
+  "respawnTime": 0,
+  "healthRegen": 1
+ },
+ "ai": {
+  "walkingSpeed": 3,
+  "returnToStart": false,
+  "directLineOfSight": true,
+  "canSwim": true
+ },
+ "inventory": {
+  "armor": [],
+  "weapons": [
+   {
+    "slot": 0,
+    "item": "magistuarmory:steel_concavehalberd",
+    "count": 1,
+    "damage": 0
+   }
+  ]
+ },
+ "scripts": {
+  "language": "ECMAScript",
+  "enabled": false,
+  "tabs": []
+ },
+ "rig": {},
+ "advanced": {
+  "role": 0
+ },
+ "extensions": {},
+ "_nbt": {
+  "raw": {
+   "type": "compound",
+   "value": {
+    "SpawnCycle": {
+     "type": "int",
+     "value": 3
+    },
+    "HideBodyWhenKilled": {
+     "type": "byte",
+     "value": 0
+    },
+    "RwDeadBody": {
+     "type": "byte",
+     "value": 1
+    },
+    "PersistenceRequired": {
+     "type": "byte",
+     "value": 1
+    },
+    "AttackOtherFactions": {
+     "type": "byte",
+     "value": 1
+    },
+    "DefendFaction": {
+     "type": "byte",
+     "value": 1
+    },
+    "FactionID": {
+     "type": "int",
+     "value": 0
+    },
+    "Attributes": {
+     "type": "list",
+     "elementType": "compound",
+     "value": [
+      {
+       "type": "compound",
+       "value": {
+        "Base": {
+         "type": "double",
+         "value": 160
+        },
+        "Name": {
+         "type": "string",
+         "value": "generic.maxHealth"
+        }
+       }
+      }
+     ]
+    },
+    "Health": {
+     "type": "float",
+     "value": 160
+    },
+    "Resistances": {
+     "type": "compound",
+     "value": {
+      "Melee": {
+       "type": "float",
+       "value": 1.25
+      },
+      "Arrow": {
+       "type": "float",
+       "value": 1.25
+      },
+      "Knockback": {
+       "type": "float",
+       "value": 1.4
+      },
+      "Explosion": {
+       "type": "float",
+       "value": 1.2
+      }
+     }
+    }
+   }
+  }
+ }
+}

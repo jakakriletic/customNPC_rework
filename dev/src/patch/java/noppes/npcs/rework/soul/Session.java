@@ -52,7 +52,7 @@ final class Session {
         Files.write(sys.toPath(), system.getBytes(StandardCharsets.UTF_8));
         List<String> c = new ArrayList<String>();
         if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) { c.addAll(Arrays.asList("cmd.exe", "/c")); }
-        c.addAll(Arrays.asList(CustomNpcs.RwSmartClaudeCommand, "-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config", "--mcp-config", cfg.getName(), "--allowedTools", "mcp__world", "--setting-sources", "", "--system-prompt-file", sys.getName()));
+        c.addAll(Arrays.asList(CustomNpcs.RwSmartClaudeCommand, "-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools=", "--strict-mcp-config", "--mcp-config", cfg.getName(), "--allowedTools", "mcp__world", "--setting-sources=", "--system-prompt-file", sys.getName()));
         if (!effort.isEmpty()) { c.addAll(Arrays.asList("--effort", effort)); }
         if (!resume.isEmpty()) { c.addAll(Arrays.asList("--resume", resume)); }
         ProcessBuilder b = new ProcessBuilder(c);

@@ -23,6 +23,10 @@ public final class RoleSmart extends RoleInterface {
     public boolean claude;
     /** M27: the character whose soul lives in him, "" for none. */
     public String soul = "";
+    /** M30: he wears no armour over his looks. */
+    public boolean bare;
+    /** How much harder than another man he strikes with the same weapon. */
+    public double might;
     /** M22.1: a man of the cavalry has a horse of his own, given to him; anybody else has to catch one. */
     public boolean cavalry;
     /** M22.2: with Start he becomes the general of the team, over this army if one is named. */
@@ -48,6 +52,8 @@ public final class RoleSmart extends RoleInterface {
         c.setInteger("RwSmartSkill", skill);
         c.setBoolean("RwSmartClaude", claude);
         if (!soul.isEmpty()) { c.setString("RwSmartSoul", soul); }
+        if (bare) { c.setBoolean("RwSmartBare", true); }
+        if (might != 0) { c.setDouble("RwSmartMight", might); }
         c.setBoolean("RwSmartCavalry", cavalry);
         c.setBoolean("RwSmartGeneral", general);
         c.setString("RwSmartArmy", army);
@@ -74,6 +80,8 @@ public final class RoleSmart extends RoleInterface {
         skill = c.hasKey("RwSmartSkill") ? Math.max(1, Math.min(3, c.getInteger("RwSmartSkill"))) : 2;
         claude = c.getBoolean("RwSmartClaude");
         soul = c.getString("RwSmartSoul");
+        if (c.hasKey("RwSmartMight")) { might = c.getDouble("RwSmartMight"); }
+        if (c.hasKey("RwSmartMind", 10) || c.hasKey("RwSmartBare")) { bare = c.getBoolean("RwSmartBare"); }
         cavalry = c.getBoolean("RwSmartCavalry");
         general = c.getBoolean("RwSmartGeneral");
         army = c.getString("RwSmartArmy");
@@ -109,16 +117,20 @@ public final class RoleSmart extends RoleInterface {
         npc.advanced.defendFaction = false;
     }
 
+    /** His head; with the first tick, or at once for one who is given things as he appears. */
+    void wake() {
+        if (mind != null) { return; }
+        if (npc.stats.healthRegen != 0 || npc.stats.spawnCycle != 0) { setUp(); }
+        mind = new Mind(npc, this);
+        // A copy of him (cloner, spawn egg) starts his own life: no doubled things.
+        if (saved != null && npc.getUniqueID().toString().equals(saved.getString("Soul"))) { mind.load(saved); }
+        saved = null;
+    }
+
     /** Every server tick, before the NPC moves. */
     public void tick() {
         if (CustomNpcs.RwSmart < 1 || npc.world.isRemote) { return; }
-        if (mind == null) {
-            if (npc.stats.healthRegen != 0 || npc.stats.spawnCycle != 0) { setUp(); }
-            mind = new Mind(npc, this);
-            // A copy of him (cloner, spawn egg) starts his own life: no doubled things.
-            if (saved != null && npc.getUniqueID().toString().equals(saved.getString("Soul"))) { mind.load(saved); }
-            saved = null;
-        }
+        wake();
         try { mind.tick(); }
         catch (RuntimeException e) {
             // Whatever goes wrong in one head must not stop the world.

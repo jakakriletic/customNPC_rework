@@ -54,8 +54,10 @@ public final class Souls implements Puppet.Souls {
         if (installed || CustomNpcs.RwSoul < 1) { return; }
         installed = true;
         Puppet.souls = ONE;
+        Puppet.voices = new Puppet.Voices() { @Override public String[] cries(String soul) { Character c = Character.get(soul); return c == null ? null : c.answers.toArray(new String[0]); } };
         MinecraftForge.EVENT_BUS.register(ONE);
         Voice.install();
+        Stage.install();
     }
     public static void stopping() {
         for (Soul s : ALL.values()) { s.save(); s.end(); }
@@ -64,7 +66,7 @@ public final class Souls implements Puppet.Souls {
         Mcp.stop();
         Voice.stop();
     }
-    public static void stopped() { Address.clear(); ALL.clear(); LATER.clear(); server = null; }
+    public static void stopped() { Stage.stopped(); Address.clear(); ALL.clear(); LATER.clear(); server = null; }
 
     static boolean on() { return installed && CustomNpcs.RwSoul >= 1 && CustomNpcs.RwSmartClaude >= 1; }
     static MinecraftServer mc() { return FMLCommonHandler.instance().getMinecraftServerInstance(); }
@@ -103,7 +105,7 @@ public final class Souls implements Puppet.Souls {
         Character c = Character.get(p.soul());
         if (c == null) { return null; }
         if (s != null) { s.close(); }
-        s = new Soul(id, c, p);
+        s = new Soul(id, c, p); Voice.warm(s.who);
         ALL.put(id, s);
         return s;
     }
@@ -163,12 +165,35 @@ public final class Souls implements Puppet.Souls {
         return s;
     }
 
+    private static void body(EntityNPCInterface n, Character c) {
+        if (!c.cloak.isEmpty()) { n.display.setCapeTexture(c.cloak); }
+        noppes.npcs.rework.smart.RoleSmart r = (noppes.npcs.rework.smart.RoleSmart) n.roleInterface;
+        r.bare = c.bare;
+        r.might = c.strength;
+        n.stats.setMaxHealth(c.health);
+        n.stats.resistances.melee = n.stats.resistances.arrow = (float) (1 + c.armour);
+        n.stats.resistances.knockback = (float) (1 + c.armour);
+        n.setHealth(n.getMaxHealth());
+    }
+    static void cry(Puppet p, String occasion) { ONE.shout(p, occasion); }
+    /** What he calls out by himself on such an occasion, without a thought. */
+    @Override public void shout(Puppet p, String occasion) {
+        Soul s = on() ? of(p) : null;
+        Character c = Character.get(p.soul());
+        List<String> l = c == null ? null : c.cries.get(occasion);
+        if (l == null || l.isEmpty()) { return; }
+        String t = l.get(p.npc().getRNG().nextInt(l.size()));
+        if (s != null) { s.say(t); } else { p.say(t); }
+    }
+    @Override public void told(Puppet p, String event) { Soul s = on() ? of(p) : null; if (s != null) { s.event(event, true); } }
+
     /** A character comes into the world. */
     static EntityNPCInterface spawn(World w, BlockPos at, Character c, UUID lord) {
         EntityNPCInterface n = Puppet.spawn(w, at, c.id, c.name, c.skin, c.skill, lord);
         n.display.setTitle(c.title);
         Puppet p = Puppet.of(n);
-        if (p != null) { for (net.minecraft.item.ItemStack s : c.things()) { p.give(s); } p.dress(); p.stay(at); }
+        body(n, c);
+        if (p != null) { for (net.minecraft.item.ItemStack s : c.things()) { p.give(s); } p.dress(); p.free(at, c.wander); }
         return n;
     }
 }

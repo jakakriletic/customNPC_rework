@@ -30,17 +30,27 @@ public final class Puppet {
         void greeted(Puppet p, EntityPlayerMP from);
         void hurt(Puppet p, Entity by, String how);
         void died(Puppet p, String how);
+        /** Something he set out for has ended. */
+        void told(Puppet p, String event);
+        /** A battle cry of his, by occasion. */
+        void shout(Puppet p, String occasion);
     }
     public static Souls souls;
 
     public interface Done { void on(boolean ok); }
-    static final class Errand { BlockPos at; double near = 3.5; int wait = 8; String text = ""; ItemStack hold; Done done; }
+    static final class Errand { BlockPos at; double near = 3.5; int wait = 8; String text = ""; ItemStack hold; Done done;
+        /** A mere way to a post: it counts only as long as he is wanted at that post. */
+        BlockPos post; }
 
     final Mind m;
     Serve.Way way = Serve.Way.STAY;
     String whom = "";
     BlockPos post, site;
     int postDim;
+    /** How far from his post he goes in his free time, and since when his present order stands. */
+    int range = 22;
+    long since;
+    final Leisure leisure = new Leisure(this);
     /** Head over a drawing: he stays where he is. */
     public boolean busy;
     Entity attend;
@@ -73,6 +83,7 @@ public final class Puppet {
         t.task = new Task(Task.Kind.SERVE, "", 0);
         t.general = n.getUniqueID();
         if (skin != null && !skin.isEmpty()) { n.display.setSkinTexture(skin); }
+        r.wake();
         n.updateClient = true;
         return n;
     }
@@ -111,6 +122,8 @@ public final class Puppet {
         nextWord = m.npc.ticksExisted + 20 + s.length();
         @SuppressWarnings("unchecked") java.util.Set<UUID> l = (java.util.Set<UUID>) o[1];
         m.npc.saySurrounding(new Line(s), l);
+        // People speak with their hands.
+        if (m.npc.getRNG().nextInt(5) < 2 && !m.fight.busy()) { m.npc.swingArm(net.minecraft.util.EnumHand.MAIN_HAND); }
     }
     /** He was interrupted. */
     public void hush() { words.clear(); }
@@ -135,7 +148,17 @@ public final class Puppet {
     public void attend(Entity e, int ticks) { attend = e; attendUntil = m.npc.world.getTotalWorldTime() + ticks; }
 
     private void serve() { if (m.team != null && !serves()) { m.team.order(new Task(Task.Kind.SERVE, "", 0), null); } }
-    public void stay(BlockPos at) { serve(); way = Serve.Way.STAY; post = at; postDim = m.npc.dimension; }
+    public void stay(BlockPos at) { serve(); way = Serve.Way.STAY; post = at; postDim = m.npc.dimension; since = m.npc.world.getTotalWorldTime(); }
+    /** Off duty round this place: he does as he likes. */
+    public void free(BlockPos at, int range) { serve(); way = Serve.Way.FREE; post = at; postDim = m.npc.dimension; this.range = Math.max(6, Math.min(48, range)); }
+    public boolean idle() { return serves() && (way == Serve.Way.FREE || way == Serve.Way.STAY) && errands.isEmpty() && !m.fight.busy(); }
+    public BlockPos post() { return post; }
+    /** Enough talk: he goes about what he was told. */
+    public void go() { attend = null; }
+    /** He is no more, and his team neither when he was all of it. */
+    public void leaveWorld() { m.company.dismiss(); m.saddle.release(); Team t = m.team; m.npc.stats.spawnCycle = 3; m.npc.setDead(); if (t != null && t.members.size() <= 1) { Teams.drop(t); } }
+    /** From an undertaking back to what he did before it. */
+    void back() { serve(); }
     public void follow(String who) { serve(); way = Serve.Way.FOLLOW; whom = who; }
     public void guard(BlockPos at) { serve(); way = Serve.Way.GUARD; post = at; postDim = m.npc.dimension; }
     /** Among the men at work; where they are, next says each time, and site what he looks at there. */
@@ -151,8 +174,36 @@ public final class Puppet {
         e.at = at; e.text = text; e.hold = hold; e.done = done;
         errands.add(e);
     }
+    /** To this place, there to stay; done says whether he came there, and is not called when he is sent elsewhere meanwhile. */
+    public void walk(BlockPos at, String text, Done done) {
+        stay(at);
+        errand(at, text, null, done);
+        errands.peekLast().post = at;
+    }
     public int errands() { return errands.size(); }
     public void hold(ItemStack s) { m.hands.hold(s); }
+
+    // ---- his company
+
+    /** Where a soldier called by a character keeps whose man he is. */
+    public static final String RAISED = "RwSoulRaised";
+    /** Soldiers near him who are his: they follow him, he has called them, or they belong to his lord's armies. */
+    public List<EntityNPCInterface> men(double r) {
+        List<EntityNPCInterface> l = new ArrayList<EntityNPCInterface>();
+        for (EntityNPCInterface n : m.npc.world.getEntitiesWithinAABB(EntityNPCInterface.class, m.npc.getEntityBoundingBox().grow(r, 24, r))) { if (n != m.npc && n.isEntityAlive() && !n.isKilled() && !RoleSmart.is(n) && (n.rwVassal != null ? n.rwVassal.lord.equals(m.npc.getUniqueID()) : m.npc.getUniqueID().toString().equals(n.getEntityData().getString(RAISED)))) { l.add(n); } }
+        return l;
+    }
+    public boolean mine(EntityNPCInterface n) { return n.rwVassal != null && n.rwVassal.lord.equals(m.npc.getUniqueID()); }
+    /** Whether he could take this one along: nobody else's man, no trader, nobody at work. */
+    public static boolean soldier(EntityNPCInterface n) { return n.isEntityAlive() && !n.isKilled() && !RoleSmart.is(n) && n.rwVassal == null && n.rwStaffOrder == null && !n.hasOwner() && (n.advanced.role == 0 || n.advanced.role == 2) && (n.advanced.job == 0 || n.advanced.job == 3); }
+    public int company(List<EntityNPCInterface> l) { int k = 0; for (EntityNPCInterface n : l) { if (soldier(n) && m.company.add(n)) { k++; } } m.company.want = 0; if (k > 0) { m.company.cheer(4); } return k; }
+    public int followers() { return m.company.size(); }
+    public String companyReport() { return m.company.report(); }
+    public void lead(String how, BlockPos at, float yaw) {
+        m.company.order(how.equals("hold") ? Company.Order.HOLD : how.equals("line_up") ? Company.Order.LINE : Company.Order.AUTO, "", at);
+        m.company.face(yaw);
+    }
+    public int dismissCompany() { int k = m.company.size(); m.company.dismiss(); return k; }
 
     // ---- his team
 
@@ -187,6 +238,36 @@ public final class Puppet {
         }
         return k;
     }
+
+    net.minecraft.nbt.NBTTagCompound save() {
+        net.minecraft.nbt.NBTTagCompound c = new net.minecraft.nbt.NBTTagCompound();
+        c.setString("Way", way == Serve.Way.ROUNDS ? "FREE" : way.name());
+        c.setString("Whom", whom);
+        c.setInteger("Range", range);
+        if (post != null) { c.setLong("Post", post.toLong()); c.setInteger("PostDim", postDim); }
+        return c;
+    }
+    void load(net.minecraft.nbt.NBTTagCompound c) {
+        try { way = Serve.Way.valueOf(c.getString("Way")); } catch (IllegalArgumentException odd) { way = Serve.Way.STAY; }
+        whom = c.getString("Whom");
+        range = Math.max(6, Math.min(48, c.getInteger("Range")));
+        since = m.npc.world.getTotalWorldTime();
+        if (c.hasKey("Post")) { post = BlockPos.fromLong(c.getLong("Post")); postDim = c.getInteger("PostDim"); }
+    }
+
+    /** What the men of a character call out; set by the souls. */
+    public interface Voices { String[] cries(String soul); }
+    public static Voices voices;
+    static String[] cries(String soul) { String[] w = voices == null ? null : voices.cries(soul); return w == null || w.length == 0 ? Talk.sl() ? new String[] {"Na ukaz!", "S teboj, poveljnik!", "Za nami!"} : new String[] {"At your command!", "With you, commander!"} : w; }
+
+    /** The nearest whom his people have a quarrel with. */
+    public static EntityLivingBase enemy(Puppet p, double r) { return Charge.nearest(p.m, p.m.feet(), r); }
+    /** Whether his men stay behind when he goes. */
+    public boolean menStand() { return m.company.size() > 0 && m.company.stands(); }
+    /** Whether enemies stand round this place. */
+    public boolean enemies(BlockPos at) { return !m.npc.world.isBlockLoaded(at) || Charge.nearest(m, at, Charge.FIELD - 6) != null; }
+    /** Where an enemy of this name stands; null when there is none, or he is no enemy, or a player. */
+    public BlockPos enemyCalled(String name) { EntityLivingBase e = Goals.find(m, name); return e instanceof EntityNPCInterface && Charge.hostile(m, e) ? new BlockPos(e) : null; }
 
     /** Whoever strikes him or lately did. */
     public EntityLivingBase foe() { return m.npc.getRevengeTarget() != null ? m.npc.getRevengeTarget() : m.npc.getAttackTarget(); }

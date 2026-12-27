@@ -50,6 +50,10 @@ final class Body {
     /** Set by the last call of a walk; a walk nobody asked for in this tick is stopped. */
     private int asked;
 
+    private int easyAt = -1;
+    /** The next walk of this tick is a stroll and not a march: at the pace of a man who has time. */
+    void easy() { easyAt = npc.ticksExisted; }
+
     Body(Mind m) { this.m = m; this.npc = m.npc; }
 
     private final IWorkPermission rules = new IWorkPermission() {
@@ -106,6 +110,9 @@ final class Body {
     private Way go(String want, Goal goal) {
         asked = npc.ticksExisted;
         if (!attach()) { why = "no legs"; return Way.FAILED; }
+        INpcNavigator nav = worker.navigator();
+        SpeedMode pace = easyAt == npc.ticksExisted ? SpeedMode.OWN : SpeedMode.PLAYER;
+        if (nav != null && nav.speedMode() != pace) { nav.setSpeedMode(pace); }
         if (!want.equals(key)) {
             key = want;
             way = Way.MOVING;
@@ -132,6 +139,7 @@ final class Body {
         // Bobbing up and down in a pool is no headway.
         double d = (npc.posX - sx) * (npc.posX - sx) + (npc.posZ - sz) * (npc.posZ - sz);
         if (d > 1.5 || Math.abs(npc.posY - sy) > 1.7) { stall = 0; sx = npc.posX; sy = npc.posY; sz = npc.posZ; }
+        else if (stall == 40) { stall++; m.company.room(); }
         else if (++stall > (npc.isSwingInProgress ? STALL * 4 : STALL)) { m.snag(); why = "stalled in " + state(); halt(); key = want; return way = Way.FAILED; }
         return way;
     }

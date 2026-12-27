@@ -51,7 +51,7 @@ final class Tools {
     static {
         t("look", "Who and what is around you: people, soldiers, slaves, beasts, buildings, and your own state.", "radius?:int:up to 96, default 40");
         t("map", "A map of the land in letters (heights, water, trees, buildings) and a list of the buildings, in world coordinates. Takes a moment.", "x:int", "z:int", "radius:int:up to 80");
-        t("move", "Where you yourself go or stay. rounds = walk among the building sites and watch over the slaves.", "how:follow|stay|goto|guard|rounds", "whom?:text:player to follow, default whoever speaks", "x?:int", "z?:int");
+        t("move", "Where you yourself go or stay; your company comes along. guard = stand watch there without moving. free = off duty round that place: you stroll, train, see to your men, sit at the fire. rounds = walk among the building sites and watch over the slaves.", "how:follow|stay|goto|guard|rounds|free", "whom?:text:player to follow, default whoever speaks", "x?:int", "z?:int");
         t("remember", "Keeps a fact for good, also after this talk is long forgotten: promises, names, wishes, places.", "fact:text");
         t("forget", "Drops remembered facts that contain these words.", "words:text");
         t("remind_me", "Wakes you after some minutes with this thought, to look after something.", "minutes:int", "about:text");
@@ -69,6 +69,7 @@ final class Tools {
         t("scout", "Your knowledge of the wider country: the nearest woods, water, mountains, plains or villages within 600 blocks.", "for:woods|water|mountains|plains|village");
         t("fell_trees", "Sends the woodcutters to a wood at this place, up to 400 blocks from the chests; near = back to the trees around the chests.", "x?:int", "z?:int", "near?:bool");
         t("materials", "free=true: the slaves need no materials, as in creative. Only when the lord asks for it.", "free:bool");
+        t("my_men", "Your own company: up to 40 soldiers who walk behind you and fight beside you. gather = you walk over to your men, wherever they stand near here, call them, and they fall in behind you (you are told when they have). call = new ones come out of nowhere. follow, hold (wait there), line_up (in ranks, facing whoever speaks to you, or front_yaw), attack = you lead them against somebody by name or against all enemies round x z, form up before them and charge; you are told how it ended. dismiss = they stay behind where they are. report = how they are.", "do:gather|call|follow|hold|line_up|attack|dismiss|report", "whom?:text:gather: only men whose name contains this; call: kinds and numbers as in raise_army, default your usual men; attack: name of the enemy, only if a certain one is meant", "count?:int:gather: at most so many", "x?:int", "z?:int", "front_yaw?:int:0 south 90 west 180 north 270 east");
         t("army", "Your lord's armies: men, where they stand, what they do.");
         t("army_order", "Commands an army like on the map. move = march there, attack = march there and fight whoever stands in the way, hold = stop and stand, stance = engage or passive.", "army:text", "do:move|attack|hold|stance", "x?:int", "z?:int", "stance?:engage|passive", "formation?:none|legion|ring|column", "front_yaw?:int:which way they face there, 0 south 90 west 180 north 270 east", "append?:bool:one more point after the present march");
         t("soldiers", "The kinds of soldiers you can call in this world, with their strength.", "name?:text:only those whose name contains this");
@@ -193,6 +194,7 @@ final class Tools {
                 f.free(on);
                 return on ? "the slaves need no materials now" : "the slaves have to earn every block again";
             }
+            case "my_men": return men(mc, a, power);
             case "army": return armies(mc);
             case "army_order": return armyOrder(mc, a);
             case "soldiers": return Barracks.list(w(), Mcp.str(a, "name", ""));
@@ -212,7 +214,7 @@ final class Tools {
                 if (l.startsWith("raid") && s.p.army().isEmpty()) { List<Army> q = ArmyCommandService.list(mc, actor(mc)); if (q.size() == 1) { s.p.army(q.get(0).name()); } else if (q.size() > 1) { throw no("which army? first: team_order 'war army <name>'; there are " + names(q)); } }
                 String bad = s.p.order(t);
                 if (bad != null) { throw no(bad); }
-                task = s.p.task(); taskDone = false;
+                task = l.startsWith("fight") ? "" : s.p.task(); taskDone = false; s.p.go();
                 return "you set out: " + s.p.task();
             }
             case "team": return s.p.team();
@@ -294,12 +296,23 @@ final class Tools {
             case "follow": {
                 EntityPlayerMP q = a.has("whom") ? Souls.mc().getPlayerList().getPlayerByUsername(Mcp.str(a, "whom", "")) : speaker() != null ? speaker() : s.lord();
                 if (q == null) { throw no("that player is not in the world"); }
+                s.p.go();
                 s.p.follow(q.getName());
                 return "you follow " + q.getName() + " until you do something else";
             }
-            case "rounds": rounds(f); return "you walk your rounds among the sites";
-            case "guard": s.p.guard(spot(x, z)); return "you stand guard at x " + x + " z " + z;
-            case "goto": s.p.stay(spot(x, z)); return "you go to x " + x + " z " + z + " and stay there";
+            case "rounds": rounds(f); s.p.go(); return "you walk your rounds among the sites";
+            case "free": s.p.free(a.has("x") && a.has("z") ? spot(x, z) : me(), s.who.wander); return "you are off duty round x " + x + " z " + z + " and do as you like until somebody needs you";
+            case "guard": s.p.go(); s.p.guard(spot(x, z)); return "you stand guard at x " + x + " z " + z;
+            case "goto": {
+                BlockPos to = spot(x, z);
+                s.p.go();
+                if (to.distanceSq(me()) < 100) { s.p.stay(to); return "you go to x " + x + " z " + z + " and stay there"; }
+                s.p.walk(to, "grem na x " + x + " z " + z, new Puppet.Done() { @Override public void on(boolean ok) {
+                    if (ok) { s.event("You are there now, at x " + x + " z " + z + ". If you came for a purpose, go on with it; otherwise be quiet.", true); }
+                    else if (!s.p.npc().isKilled()) { s.event("You did not get to x " + x + " z " + z + "; you are at " + me().getX() + " " + me().getZ() + ".", true); }
+                } });
+                return "you have set off for x " + x + " z " + z + ", " + (int) Math.sqrt(to.distanceSq(me())) + " blocks; you walk by yourself now and are told when you have come there" + (s.p.menStand() ? ". Your men stay where you put them; my_men follow if they are to come" : s.p.followers() > 0 ? ". Your men come with you" : "");
+            }
             default: s.p.stay(me()); return "you stay here";
         }
     }
@@ -404,6 +417,130 @@ final class Tools {
         });
     }
     private static boolean work(Foreman f) { for (Plan p : f.plans()) { if (p.state == Plan.State.BUILD) { return true; } } return false; }
+
+    // ---- his own company
+
+    private String men(final MinecraftServer mc, JsonObject a, int power) {
+        String how = Mcp.str(a, "do", "report"), whom = Mcp.str(a, "whom", "").trim();
+        EntityNPCInterface me = s.p.npc();
+        boolean there = a.has("x") && a.has("z");
+        BlockPos at = there ? spot(Mcp.num(a, "x", 0), Mcp.num(a, "z", 0)) : me();
+        switch (how) {
+            case "gather": {
+                final List<EntityNPCInterface> l = free(mc, whom, at, power);
+                if (l.isEmpty()) { if (s.p.followers() > 0) { return "nobody else is free; " + s.p.companyReport(); } throw no("no free men" + (whom.isEmpty() ? " of yours" : " called so") + " stand within 96 blocks. With my_men call new ones come" + (power < Soul.LORD ? ", on your lord's word" : "")); }
+                int room = noppes.npcs.rework.smart.Company.MAX - s.p.followers(), most = Math.min(room, Math.max(1, Mcp.num(a, "count", 40)));
+                while (l.size() > most) { l.remove(l.size() - 1); }
+                if (l.isEmpty()) { throw no("you have " + s.p.followers() + " men already, more cannot follow you"); }
+                double low = 1e9, x = 0, z = 0;
+                for (EntityNPCInterface n : l) { low = Math.min(low, n.getDistance(me)); x += n.posX; z += n.posZ; }
+                final int count = l.size();
+                if (low < 8) { fallIn(mc, l, power); return count + " men stand right here and fall in behind you. " + s.p.companyReport(); }
+                x /= count; z /= count;
+                EntityNPCInterface first = l.get(0);
+                for (EntityNPCInterface n : l) { if (n.getDistanceSq(x, n.posY, z) < first.getDistanceSq(x, first.posY, z)) { first = n; } }
+                s.p.go();
+                final int with = power;
+                s.p.errand(new BlockPos(first), "grem po četo", null, new Puppet.Done() {
+                    @Override public void on(boolean ok) {
+                        if (!ok) { s.event("You could not get to your men.", true); return; }
+                        int k = fallIn(mc, l, with);
+                        s.event(k + " men have fallen in behind you" + (k < count ? "; " + (count - k) + " did not come" : "") + ". " + s.p.companyReport() + ". Now you may do what you gathered them for.", true);
+                    }
+                });
+                return "you walk over to them: " + count + " men, " + far((int) x, (int) z) + ". You are told when they have fallen in; then go on with what you were asked (follow = back to whoever spoke).";
+            }
+            case "call": {
+                String want = whom.isEmpty() ? s.who.men : whom;
+                if (want.isEmpty()) { throw no("which men? see the tool soldiers"); }
+                Map<Barracks.Kind, Integer> o = Barracks.order(w(), want);
+                int n = 0;
+                for (int k : o.values()) { n += k; }
+                levy(power, n);
+                if (s.p.followers() + n > noppes.npcs.rework.smart.Company.MAX) { throw no("only 40 can follow you and " + s.p.followers() + " do; for more raise an army"); }
+                List<EntityNPCInterface> l = Barracks.ranks(w(), o, me, open(me), Barracks.faction(o.keySet().iterator().next(), w(), me, s.lord()));
+                if (l.isEmpty()) { throw no("there is no room for ranks here; go to open ground first"); }
+                fallIn(mc, l, power);
+                return l.size() + " men have come and fallen in. " + s.p.companyReport();
+            }
+            case "report": return s.p.followers() == 0 ? "nobody follows you; " + s.p.men(64).size() + " of your men stand near here on their own" : s.p.companyReport();
+        }
+        if (s.p.followers() == 0) { throw no("you have no company; my_men gather or call"); }
+        switch (how) {
+            case "follow": s.p.lead("follow", null, 0); return "they follow you. " + s.p.companyReport();
+            case "hold": s.p.lead("hold", at, 0); return "they wait at x " + at.getX() + " z " + at.getZ() + " and defend that place; you yourself go where you like";
+            case "line_up": {
+                EntityPlayerMP q = speaker() != null ? speaker() : s.lord();
+                BlockPos o = at;
+                float yaw = me.rotationYaw;
+                if (q != null && q.world == me.world && (!there || q.getDistanceSq(at) < 60 * 60)) {
+                    if (!there) {
+                        // Before whoever asked, on the side he looks to.
+                        double r = Math.toRadians(q.rotationYaw);
+                        o = spot((int) Math.floor(q.posX - Math.sin(r) * 8), (int) Math.floor(q.posZ + Math.cos(r) * 8));
+                    }
+                    yaw = (float) Math.toDegrees(Math.atan2(-(q.posX - o.getX() - 0.5), q.posZ - o.getZ() - 0.5));
+                }
+                if (a.has("front_yaw")) { yaw = Mcp.num(a, "front_yaw", 0); }
+                s.p.lead("line_up", o, yaw);
+                return "they fall into ranks at x " + o.getX() + " z " + o.getZ() + "; it takes some seconds. They stand so until you tell them otherwise.";
+            }
+            case "attack": {
+                if (power < Soul.LORD) { throw no("only your lord sends you into battle"); }
+                String t = whom.replaceAll("[@\\d]", "").trim();
+                if (t.isEmpty()) {
+                    // "Near here" often comes as the place he stands at himself; then to where they really are.
+                    BlockPos o = there && s.p.enemies(at) ? at : null;
+                    if (o == null) { EntityLivingBase e = noppes.npcs.rework.smart.Puppet.enemy(s.p, 110); o = e != null ? new BlockPos(e) : Stage.foes(w(), me()); if (o == null && there) { o = at; } if (o == null) { throw no("you see no enemy within 110 blocks; say where or whom"); } }
+                    t = "@" + o.getX() + " " + o.getY() + " " + o.getZ();
+                }
+                else {
+                    // One of a band: against all of them.
+                    BlockPos o = s.p.enemyCalled(t);
+                    if (o == null && there && !s.p.enemies(at)) { EntityLivingBase e = noppes.npcs.rework.smart.Puppet.enemy(s.p, 110); o = e == null ? null : new BlockPos(e); }
+                    if (o != null) { t = "@" + o.getX() + " " + o.getY() + " " + o.getZ(); }
+                }
+                String bad = s.p.order("fight " + t);
+                if (bad != null) { throw no(bad); }
+                task = ""; s.p.go();
+                return "you lead " + s.p.followers() + " men there" + (t.startsWith("@") ? " (" + far(Integer.parseInt(t.substring(1).split(" ")[0]), Integer.parseInt(t.split(" ")[2])) + ")" : "") + ", form up before the enemy and charge. You are told how it ended. Your battle cry comes by itself, do not shout it now.";
+            }
+            case "dismiss": return s.p.dismissCompany() + " men stay here on their own";
+            default: throw no("do what?");
+        }
+    }
+    /** Soldiers near who may come along: those he has called; else those of the names he is used to; by name also others his lord may command. */
+    private List<EntityNPCInterface> free(MinecraftServer mc, String whom, BlockPos c, int power) {
+        List<EntityNPCInterface> own = new ArrayList<EntityNPCInterface>(), like = new ArrayList<EntityNPCInterface>();
+        String q = Board.plain(whom), id = s.p.npc().getUniqueID().toString();
+        List<String> usual = new ArrayList<String>();
+        for (String k : s.who.men.split(",")) { String t = Board.plain(k.replaceAll("[\\d@]", "")); if (!t.isEmpty()) { usual.add(t); } }
+        java.util.Set<String> armies = new HashSet<String>();
+        if (s.p.lord() != null && ArmyCommandService.enabled()) { for (Army x : ArmyCommandService.list(mc, actor(mc))) { armies.add(x.name().toLowerCase(Locale.ROOT)); } }
+        for (EntityNPCInterface n : w().getEntitiesWithinAABB(EntityNPCInterface.class, new AxisAlignedBB(c).grow(96, 40, 96))) {
+            if (!Puppet.soldier(n) || n.getFaction() != null && n.getFaction().isAggressiveToNpc(s.p.npc())) { continue; }
+            boolean mine = id.equals(n.getEntityData().getString(Barracks.RAISED)), army = n.getRwArmy() != null && !n.getRwArmy().isEmpty();
+            String t = Board.plain(n.getName());
+            if (!q.isEmpty() && !t.contains(q) && !(army && Board.plain(n.getRwArmy()).contains(q))) { continue; }
+            if (army && !armies.contains(n.getRwArmy().toLowerCase(Locale.ROOT))) { continue; }
+            if (mine && (!army || !q.isEmpty())) { own.add(n); }
+            else if (power >= Soul.LORD && (!q.isEmpty() || !army && usual.contains(t))) { like.add(n); }
+        }
+        if (own.isEmpty() || !q.isEmpty()) { own.addAll(like); }
+        final BlockPos o = me();
+        java.util.Collections.sort(own, new java.util.Comparator<EntityNPCInterface>() { @Override public int compare(EntityNPCInterface x, EntityNPCInterface y) { return Double.compare(x.getDistanceSq(o), y.getDistanceSq(o)); } });
+        return own;
+    }
+    private int fallIn(MinecraftServer mc, List<EntityNPCInterface> l, int power) {
+        List<EntityNPCInterface> out = new ArrayList<EntityNPCInterface>();
+        for (EntityNPCInterface n : l) { if (n.isEntityAlive() && n.getRwArmy() != null && !n.getRwArmy().isEmpty()) { out.add(n); } }
+        if (!out.isEmpty()) { ArmyCommandService.assign(mc, actor(mc), out, ""); }
+        Souls.cry(s.p, "muster");
+        for (EntityNPCInterface n : l) { n.getEntityData().setString(Barracks.RAISED, s.p.npc().getUniqueID().toString()); }
+        int k = s.p.company(l);
+        s.p.lead("follow", null, 0);
+        return k;
+    }
 
     // ---- war
 
@@ -566,6 +703,8 @@ final class Tools {
         if (f.count() > 0) { b.append("; ").append(f.count()).append(" slaves, ").append(f.chests()).append(" slave chests"); }
         for (Plan p : f.plans()) { if (p.state == Plan.State.BUILD) { b.append("; building \"").append(p.name).append("\" (plan ").append(p.id).append(") ").append((int) (100 * f.part(p))).append(" %"); } else if (p.state == Plan.State.DRAFT) { b.append("; preview \"").append(p.name).append("\" (plan ").append(p.id).append(") not ordered"); } }
         if (architect != null) { b.append("; the architect draws ").append(architect.about()); }
+        if (s.p.followers() > 0) { b.append("; your company: ").append(s.p.companyReport()); }
+        else { int k = s.p.men(64).size(); if (k > 0) { b.append("; ").append(k).append(" of your men stand near here on their own"); } }
         if (!s.p.serves()) { b.append("; your undertaking: ").append(s.p.task()); }
         return b.toString();
     }

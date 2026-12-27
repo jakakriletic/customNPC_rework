@@ -857,7 +857,10 @@ People of the world who really think: each one is a Claude session of its own th
   Holding Y still means: this is for him, whatever it is.
 - **Spoken to, he speaks; written to, he writes too.** To a voice he answers only with his voice; his words stand over his head but not in the chat. Without Piper they come in the chat.
 - **What leaves the computer.** No sound. Sentences that are for him, that may be for him during a talk, and what was said within 16 blocks in the last 75 seconds before he was called (so that he knows what it is about) go to Claude as text. The rest is dropped and not written to the log. The microphone listens only while the game is in front and a character can hear you.
-- `/soul` (op): `new`, `list`, `reload`, `lord <name> <player>`, `say <name> <words>`, `memory`, `log`, `forget`, `free`, `voice`, `picture <name> <plan> [world]`, `check <name> <plan>`.
+- **Norman and the Black Army (M30).** `/soul new norman` puts the commander alone beside you. `/soul stage [soldiers]` builds his camp near you with 26 men (knights, shield-bearers, halberdiers, crossbowmen, a standard-bearer) and gives you a book with what to say; `/soul stage foes 15` puts a camp of rebels about 80 blocks away, `/soul stage clear` takes all of it away and puts every block back.
+  Left alone he strolls about, sits down, trains, inspects his men. *"Norman, get your men"*, *"line them up before me"*, *"attack the rebels, then bring them back"*, *"follow me"*, *"hold this place"*. He leads up to 40 men, forms up before the enemy and charges. His soldiers are clones in tab 13.
+- **Language and feelings.** `"language": "en"` in the file of a character: he understands Slovenian and answers only in English. With the folder `customnpcs/voice/feelings` on the server (Chatterbox Turbo, MIT, about 1.3 GB, its own Python) he speaks with feeling: he laughs, sighs, whispers, shouts. Any `<voice>.wav` of 10–15 s in that folder is a new voice, used with `"voice": "<voice>"`. Without the folder Piper speaks. The voices there are made by a computer, not taken from a person.
+- `/soul` (op): `new`, `stage`, `list`, `reload`, `lord <name> <player>`, `say <name> <words>`, `memory`, `log`, `forget`, `free`, `voice`, `picture <name> <plan> [world]`, `check <name> <plan>`.
 
 | Key | Default | What it does |
 |---|---|---|

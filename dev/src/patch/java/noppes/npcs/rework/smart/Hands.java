@@ -293,7 +293,7 @@ final class Hands {
         nextBlow = npc.ticksExisted + Pack.cooldown(weapon);
         npc.resetActiveHand();
         npc.swingArm(EnumHand.MAIN_HAND);
-        float dmg = (float) Pack.damage(weapon);
+        float dmg = (float) (Pack.damage(weapon) + m.role().might);
         if (alive != null) { dmg += EnchantmentHelper.getModifierForCreature(weapon, alive.getCreatureAttribute()); }
         boolean crit = m.saddle.gallops() || !npc.onGround && npc.motionY < 0 && !npc.isInWater() && !npc.isOnLadder() && !npc.isRiding() && !npc.isSprinting();
         if (crit) { dmg *= 1.5F; }

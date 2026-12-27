@@ -54,7 +54,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
     final List<String> alarmTexts = new ArrayList<String>();
     private final Tools tools = new Tools(this);
     private int seen, starting, failures;
-    private long pause, lastWord = System.currentTimeMillis(), hurtAt, moodAt;
+    private long pause, lastWord = System.currentTimeMillis(), hurtAt, moodAt, urge = System.currentTimeMillis() + 180000;
     private boolean spoke, dirty, told, thinking;
     /** This turn is only about words that may have been for somebody else; he did something about them. */
     private boolean perhaps, acted, quiet;
@@ -224,6 +224,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         starting++;
         final String system;
         try { system = system(); } catch (IOException bad) { starting--; LogWriter.error("RWSOUL", bad); return; }
+        Voice.warm(who);
         final Soul me = this;
         final String resume = session, model = who.model.isEmpty() ? CustomNpcs.RwSoulModel : who.model;
         thinking = !first.isEmpty();
@@ -252,8 +253,17 @@ final class Soul implements Mcp.Kit, Session.Ear {
     private String system() throws IOException {
         StringBuilder m = new StringBuilder();
         for (String x : memory) { m.append("- ").append(x).append('\n'); }
-        return Souls.text("soul.md").replace("{name}", p.name()).replace("{title}", who.title).replace("{persona}", who.persona).replace("{language}", sl() ? "Slovenian (natural, spoken, with č š ž)" : "English").replace("{memory}", m.length() == 0 ? "(nothing yet)" : m.toString());
+        String text = Souls.text("soul.md");
+        // The example of a first word would be repeated in the wrong tongue.
+        if (!tongue().equals("sl")) { text = text.replace("\"Razumem, takoj zberem ljudi.\"", "\"Understood, I'll round them up.\""); }
+        return text.replace("{name}", p.name()).replace("{title}", who.title).replace("{persona}", who.persona).replace("{language}", tongue().equals("sl") ? "Slovenian (natural, spoken, with č š ž)" : "English, always and only English, also to those who speak Slovenian to you (you understand them perfectly, but no Slovenian word ever leaves your mouth)").replace("{feelings}", Voice.feels(who) ? FEELINGS : "").replace("{memory}", m.length() == 0 ? "(nothing yet)" : m.toString());
     }
+    private String tongue() { return who.language.isEmpty() ? sl() ? "sl" : "en" : who.language; }
+    /** What his voice can do beside words. */
+    private static final String FEELINGS = "\n- Your voice carries feelings: signs in square brackets are not read out but ACTED by it. Sounds, put where they happen: [laugh] [chuckle] [sigh] [groan] [gasp] [sniff] [cough] [clear throat] [shush]. Moods, put before the sentence they colour: [angry] [happy] [sarcastic] [whispering] [dramatic] [fear] [surprised] [crying]. Only these exact words. Use one in about every second answer, where a living man would really feel it, never two in a row, and never let a sign stand alone without words. Write as people talk: contractions, half sentences, a dash when you break off, an exclamation mark when you raise your voice.";
+    private static final java.util.regex.Pattern SIGN = java.util.regex.Pattern.compile("\\[(?:laugh|chuckle|sigh|groan|gasp|sniff|cough|clear throat|shush|angry|happy|sarcastic|whispering|dramatic|fear|surprised|crying)\\]", java.util.regex.Pattern.CASE_INSENSITIVE);
+    /** The words alone, as they are written over his head. */
+    static String plain(String t) { return SIGN.matcher(t).replaceAll(" ").replaceAll("\\s+", " ").replaceAll(" ([,.!?;:])", "$1").trim(); }
     static boolean sl() { return !"en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage); }
 
     // ---- what comes from him; these run on the thread of the session
@@ -262,22 +272,24 @@ final class Soul implements Mcp.Kit, Session.Ear {
         Souls.later(new Runnable() { @Override public void run() {
             // Stage directions and signs of a letter are not spoken.
             String t = text.replaceAll("\\*[^*\\n]{1,80}\\*", " ").replaceAll("[*_#`]", "").replaceAll("\\s+", " ").trim();
-            if (t.isEmpty() || t.matches("[.… ]+|[(\\[].*[)\\]]") || t.startsWith("<")) { return; }
+            if (plain(t).isEmpty() || plain(t).matches("[.… ]+|[(\\[].*[)\\]]") || t.startsWith("<")) { return; }
             // He has decided that it was not for him; what still slips out is not said.
             if (perhaps && quiet) { note("(keeps to himself: " + t + ")"); return; }
             say(t);
         } });
     }
-    void say(String t) {
+    void say(final String acted) {
+        final String t = plain(acted);
+        if (t.isEmpty()) { return; }
         spoke = true;
         log.add(p.name() + ": " + t);
-        LogWriter.info("RWSOUL " + who.id + " -> " + t);
+        LogWriter.info("RWSOUL " + who.id + " -> " + acted);
         // Whoever speaks with him is answered aloud and not in the chat; whoever writes reads.
         final Set<UUID> ears = new HashSet<UUID>();
         if (Voice.speaks(who)) { for (EntityPlayerMP x : Souls.mc().getPlayerList().getPlayers()) { if (Address.voiced(x)) { ears.add(x.getUniqueID()); } } }
         p.say(t, ears);
         final String words = t;
-        if (Souls.mouth != null) { Souls.mouth.say(p.npc(), who, t, new Runnable() { @Override public void run() { for (UUID u : ears) { EntityPlayerMP x = Souls.mc() == null ? null : Souls.mc().getPlayerList().getPlayerByUUID(u); if (x != null && (u.equals(speaker) || u.equals(p.lord()) || x.world == p.npc().world && x.getDistanceSq(p.npc()) < 400)) { x.sendMessage(new TextComponentString(TextFormatting.GOLD + "[" + p.name() + "] " + TextFormatting.RESET + words)); } } } }); }
+        if (Souls.mouth != null) { Souls.mouth.say(p.npc(), who, acted, new Runnable() { @Override public void run() { for (UUID u : ears) { EntityPlayerMP x = Souls.mc() == null ? null : Souls.mc().getPlayerList().getPlayerByUUID(u); if (x != null && (u.equals(speaker) || u.equals(p.lord()) || x.world == p.npc().world && x.getDistanceSq(p.npc()) < 400)) { x.sendMessage(new TextComponentString(TextFormatting.GOLD + "[" + p.name() + "] " + TextFormatting.RESET + words)); } } } }); }
         // Whoever he talks with hears him from afar too.
         EntityPlayerMP q = speaker == null ? lord() : Souls.mc().getPlayerList().getPlayerByUUID(speaker);
         if (q == null) { q = lord(); }
@@ -354,9 +366,23 @@ final class Soul implements Mcp.Kit, Session.Ear {
             EntityPlayerMP q = Souls.mc().getPlayerList().getPlayerByUUID(speaker);
             if (q != null) { q.sendStatusMessage(new TextComponentString(TextFormatting.GRAY + p.name() + (sl() ? " razmišlja" : " is thinking") + "...".substring(0, 1 + (int) (now / 700 % 3))), true); }
         }
+        stir(now);
         flush();
         if (s != null && !busy() && now - lastWord > 600000 && inbox.isEmpty()) { close(); }
         if (dirty && seen % 600 < 10) { save(); }
+    }
+    /** Nobody has said anything for a while and his lord is near: he starts something himself. He has no more power then than one whom his lord trusts. */
+    private void stir(long now) {
+        if (who.lively == 0 || now < urge) { return; }
+        EntityPlayerMP l = lord();
+        if (l == null || l.world != p.npc().world || l.isSpectator() || l.getDistanceSq(p.npc()) > 40 * 40 || !p.idle() || busy() || now - lastWord < 150000) { urge = now + 30000; return; }
+        // Not by the clock.
+        urge = now + (long) (who.lively * 60000L * (0.7 + p.npc().getRNG().nextDouble() * 0.7));
+        Word w = new Word();
+        w.power = TRUSTED;
+        w.text = "<quiet_moment>Nobody has spoken to you for " + (now - lastWord) / 60000 + " minutes. Just now you: " + p.status() + ". Your lord is " + (int) l.getDistance(p.npc()) + " blocks away." + (p.npc().world.isRaining() ? " It rains." : "") + "</quiet_moment>";
+        inbox.add(w);
+        note("* quiet moment");
     }
     boolean gone(int tick) { return seen != 0 && tick - seen > 1200; }
     boolean busy() { return thinking || s != null && s.busy; }

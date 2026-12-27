@@ -56,6 +56,8 @@ final class Board {
         if (l == null) { lots.put(n, l = new Lot(n, KINDS.contains(kind) ? kind : "house")); }
         now = l;
     }
+    /** Small letters without their hooks, to compare names. */
+    static String plain(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT).trim(); }
     static String clean(String s, int most) { s = s.replaceAll("[\\p{Cntrl}\u00a7]", " ").trim(); return s.length() > most ? s.substring(0, most) : s; }
 
     void set(int x, int y, int z, IBlockState s) {

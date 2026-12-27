@@ -29,7 +29,7 @@ final class Goals {
             case FOLLOW: return new Acts.Follow(t.arg.isEmpty() ? giver(m) : t.arg);
             case GUARD: { int[] p = t.place(); return new Acts.Guard(p == null ? m.feet() : Places.given(m.npc.world, p)); }
             case GO: { int[] p = t.place(); return p == null ? new Acts.Wait(200, "čakam") : new Arrive(new BlockPos(p[0], p[1] < 0 ? 64 : p[1], p[2]), p[1] < 0); }
-            case FIGHT: return new Duel(t.arg);
+            case FIGHT: return !m.role().soul.isEmpty() ? new Charge(t.arg) : new Duel(t.arg);
             case RECRUIT: return new Company.Gather(t.n);
             case SERVE: return !m.role().soul.isEmpty() ? new Serve(m.puppet()) : m.team.leader() != null && m.team.leader() != m ? new Acts.Guard(m.team.leader().feet()) : new Acts.Guard(m.feet());
             case STOP: return new Acts.Wait(200, "stojim");

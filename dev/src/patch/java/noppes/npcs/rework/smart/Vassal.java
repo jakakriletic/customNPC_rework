@@ -25,6 +25,10 @@ public final class Vassal {
     Vec3d post;
     /** How far from the post is near enough, and how much of a hurry he is in. */
     double slack = 1.5, pace = 1;
+    /** The way he faces at his post; NaN = as he likes. */
+    float yaw = Float.NaN;
+    /** How he moved and sat before he was called, for the day he is let go. */
+    int move, pose;
     /** Ticks since his lord last spoke to him. */
     private int alone;
 
@@ -32,13 +36,18 @@ public final class Vassal {
 
     public static Vassal read(NBTTagCompound c) {
         NBTTagCompound v = c.getCompoundTag("RwVassal");
-        return v.hasUniqueId("Lord") ? new Vassal(v.getUniqueId("Lord"), v.getString("Team")) : null;
+        if (!v.hasUniqueId("Lord")) { return null; }
+        Vassal x = new Vassal(v.getUniqueId("Lord"), v.getString("Team"));
+        x.move = v.getInteger("Move"); x.pose = v.getInteger("Pose");
+        return x;
     }
 
     public void write(NBTTagCompound c) {
         NBTTagCompound v = new NBTTagCompound();
         v.setUniqueId("Lord", lord);
         v.setString("Team", team);
+        if (move != 0) { v.setInteger("Move", move); }
+        if (pose != 0) { v.setInteger("Pose", pose); }
         c.setTag("RwVassal", v);
     }
 
@@ -58,6 +67,8 @@ public final class Vassal {
 
     static void free(EntityNPCInterface npc) {
         if (npc.rwVassal == null) { return; }
+        npc.ais.movementType = npc.rwVassal.move;
+        npc.ais.animationType = npc.rwVassal.pose;
         npc.rwVassal = null;
         npc.getNavigator().clearPath();
         npc.updateAI = true;
@@ -69,7 +80,7 @@ public final class Vassal {
 
     private static final class Serve extends EntityAIBase {
         private final EntityNPCInterface npc;
-        private int wait, fails;
+        private int wait, fails, steps;
         private boolean going;
 
         Serve(EntityNPCInterface npc) { this.npc = npc; setMutexBits(AiMutex.PASSIVE); }
@@ -91,11 +102,20 @@ public final class Vassal {
             Vassal v = npc.rwVassal;
             double d = npc.getDistanceSq(v.post.x, v.post.y, v.post.z);
             double near = going ? v.slack * 0.6 : v.slack;
-            if (d <= near * near) { if (going) { resetTask(); } fails = 0; return; }
+            if (d <= near * near) {
+                if (going) { resetTask(); }
+                // In a rank to the very spot, with small steps.
+                if (!Float.isNaN(v.yaw) && d > 0.05 && Math.abs(npc.posY - v.post.y) < 0.6 && steps < 60) { steps++; npc.getMoveHelper().setMoveTo(v.post.x, v.post.y, v.post.z, 0.6); return; }
+                if (d > 0.3) { steps = 0; }
+                if (!Float.isNaN(v.yaw)) { npc.rotationYaw = npc.renderYawOffset = npc.rotationYawHead = v.yaw; npc.ais.orientation = Math.floorMod((int) v.yaw, 360); }
+                fails = 0;
+                return;
+            }
+            steps = 0;
             if (--wait > 0) { return; }
             wait = d > 256 ? 20 : 7 + (npc.getEntityId() & 3);
             double speed = v.pace * (d > 144 ? 1.35 : d > 25 ? 1.15 : 1);
-            going = path(v.post, Math.min(2, speed)) || !npc.getNavigator().noPath();
+            going = path(v.post, Math.min(2.6, speed)) || !npc.getNavigator().noPath();
             npc.setSprinting(going && speed > 1.3);
             if (going) { fails = 0; } else if (++fails > 4) { wait = 60; }
         }

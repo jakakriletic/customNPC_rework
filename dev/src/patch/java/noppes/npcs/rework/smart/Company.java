@@ -25,9 +25,9 @@ import noppes.npcs.entity.EntityNPCInterface;
 
 /** The men of one smart NPC: he wins them over, they follow him in loose ranks, and he tells them whom to fight, where to wait and what to hold. */
 public final class Company {
-    public static final int MAX = 24;
+    public static final int MAX = 40;
 
-    enum Order { AUTO, FOLLOW, HOLD, ATTACK }
+    enum Order { AUTO, FOLLOW, HOLD, ATTACK, LINE }
 
     private static final class Man {
         String name = "";
@@ -41,6 +41,7 @@ public final class Company {
     /** Whom to attack, by name; what to hold. */
     private String target = "";
     private BlockPos hold;
+    private float yaw;
     /** How many he wants to have around him. */
     int want;
 
@@ -71,6 +72,9 @@ public final class Company {
         x.npc = n;
         men.put(n.getUniqueID(), x);
         n.rwVassal = new Vassal(m.npc.getUniqueID(), m.team.name);
+        n.rwVassal.move = n.ais.movementType; n.rwVassal.pose = n.ais.animationType;
+        n.ais.movementType = 0; n.ais.animationType = 0;
+        if (n.currentAnimation == 1) { n.setCurrentAnimation(0); n.updateHitbox(); }
         n.updateAI = true;
         arm(n);
         return true;
@@ -101,6 +105,35 @@ public final class Company {
         target = whom == null ? "" : whom;
         hold = at;
         for (EntityNPCInterface n : here()) { if (n.getAttackTarget() != null && o != Order.ATTACK) { n.setAttackTarget(null); } }
+    }
+
+    /** Whether they stay where they were put instead of going with him. */
+    boolean stands() { return order == Order.HOLD || order == Order.LINE; }
+    void face(float yaw) { this.yaw = yaw; }
+    /** Some of them raise their voices and their arms. */
+    void cheer(int most) {
+        List<EntityNPCInterface> l = here();
+        java.util.Collections.shuffle(l, m.npc.getRNG());
+        String[] w = Puppet.cries(m.role().soul);
+        for (int i = 0; i < l.size() && i < most * 3; i++) { l.get(i).swingArm(net.minecraft.util.EnumHand.MAIN_HAND); if (i < most) { noppes.npcs.controllers.data.Line x = new noppes.npcs.controllers.data.Line(w[m.npc.getRNG().nextInt(w.length)]); x.hideText = true; for (EntityPlayer p : m.npc.world.playerEntities) { if (p.getDistanceSq(l.get(i)) < 32 * 32) { l.get(i).say(p, x); } } } }
+    }
+    String report() {
+        List<EntityNPCInterface> l = here();
+        Map<String, Integer> k = new java.util.TreeMap<String, Integer>();
+        double hp = 0, far = 0;
+        int busy = 0;
+        for (EntityNPCInterface n : l) { Integer c = k.get(n.getName()); k.put(n.getName(), c == null ? 1 : c + 1); hp += n.getHealth() / Math.max(1, n.getMaxHealth()); far = Math.max(far, n.getDistance(m.npc)); if (n.getAttackTarget() != null) { busy++; } }
+        return men.size() + " men " + (order == Order.HOLD ? "hold their place" : order == Order.LINE ? "stand in ranks" : order == Order.ATTACK ? "attack" : "follow you") + (l.isEmpty() ? ", none in sight" : ", " + k + ", health " + (int) (100 * hp / l.size()) + " %, the farthest " + (int) far + " blocks from you" + (busy > 0 ? ", " + busy + " are fighting" : ""));
+    }
+
+    /** One of them has got into the hole he digs or builds himself out of: he makes room, up where the others are. */
+    void room() {
+        for (EntityNPCInterface n : here()) {
+            double dx = n.posX - m.npc.posX, dz = n.posZ - m.npc.posZ;
+            if (dx * dx + dz * dz > 2.6 || Math.abs(n.posY - m.npc.posY) > 2 || n.isRiding() || m.npc.world.canSeeSky(new BlockPos(n).up()) && Places.stand(m.npc.world, new BlockPos(n.posX + Math.signum(dx) * 3, n.posY, n.posZ + Math.signum(dz) * 3), 1) != null) { continue; }
+            BlockPos up = Places.surface(m.npc.world, (int) Math.floor(n.posX) + (n.getEntityId() % 2 == 0 ? 3 : -3), (int) Math.floor(n.posZ) + (n.getEntityId() % 4 < 2 ? 3 : -3));
+            if (up != null && up.getY() - n.posY < 24) { n.getNavigator().clearPath(); n.setPositionAndUpdate(up.getX() + 0.5, up.getY(), up.getZ() + 0.5); n.fallDistance = 0; }
+        }
     }
 
     // ---- every tick of the lord
@@ -136,8 +169,13 @@ public final class Company {
         List<EntityNPCInterface> l = here();
         if (l.isEmpty()) { return; }
         Map<EntityLivingBase, Integer> foes = new LinkedHashMap<EntityLivingBase, Integer>();
-        EntityLivingBase x = order == Order.ATTACK ? Goals.find(m, target) : null;
-        if (order == Order.ATTACK && (x == null || !x.isEntityAlive())) { if (x != null || m.npc.ticksExisted % 400 < 10) { order = Order.AUTO; } }
+        boolean field = order == Order.ATTACK && target.isEmpty() && hold != null;
+        EntityLivingBase x = order == Order.ATTACK && !field ? Goals.find(m, target) : null;
+        if (field) {
+            for (EntityLivingBase e : m.npc.world.getEntitiesWithinAABB(EntityLivingBase.class, new net.minecraft.util.math.AxisAlignedBB(hold).grow(Charge.FIELD, 24, Charge.FIELD))) { if (Charge.hostile(m, e)) { foes.put(e, 0); } }
+            if (!foes.isEmpty()) { dry = 0; } else if (++dry > 40) { dry = 0; order = Order.AUTO; }
+        }
+        if (order == Order.ATTACK && !field && (x == null || !x.isEntityAlive())) { if (x != null || m.npc.ticksExisted % 400 < 10) { order = Order.AUTO; } }
         if (x != null) { foe(foes, x); }
         if (!m.fight.quiet) { foe(foes, m.fight.target()); foe(foes, m.npc.getRevengeTarget()); }
         for (EntityNPCInterface n : l) { foe(foes, n.getRevengeTarget()); if (n.getAttackTarget() != null) { foe(foes, n.getAttackTarget()); } }
@@ -159,7 +197,7 @@ public final class Company {
         for (EntityNPCInterface n : l) {
             if (n.getAttackTarget() != null && n.getAttackTarget().isEntityAlive()) { continue; }
             EntityLivingBase best = null;
-            double low = 28 * 28;
+            double low = field ? 60 * 60 : 28 * 28;
             for (Map.Entry<EntityLivingBase, Integer> e : foes.entrySet()) {
                 double d = n.getDistanceSq(e.getKey()) * (e.getKey() == x ? 0.2 : 1);
                 if (e.getValue() < share && d < low && Vassal.mayTarget(n, e.getKey())) { low = d; best = e.getKey(); }
@@ -175,7 +213,7 @@ public final class Company {
         foes.put(e, 0);
     }
 
-    private BlockPos hold() { return order == Order.HOLD && hold != null ? hold : sky; }
+    private BlockPos hold() { return (order == Order.HOLD || order == Order.LINE) && hold != null ? hold : sky; }
 
     /** Behind him on the road, around him when he stands; up at the shaft while he digs, and out of sight while he hides. */
     private void posts() {
@@ -183,20 +221,35 @@ public final class Company {
         boolean open = m.npc.world.canSeeSky(at.up()) || !m.npc.world.provider.isSurfaceWorld();
         if (open && !m.fight.quiet && !m.npc.isInWater()) { sky = at; }
         boolean was = waiting;
-        waiting = order == Order.HOLD || order == Order.AUTO && sky != null && (m.fight.quiet || !open && at.getY() < sky.getY() - 4);
+        waiting = order == Order.HOLD || order == Order.LINE || order == Order.AUTO && sky != null && (m.fight.quiet || !open && at.getY() < sky.getY() - 4);
         if (waiting && !was && order == Order.AUTO && !m.fight.quiet) { m.talk.on("wait", ""); }
         double h = Math.max(0.01, Math.sqrt(hx * hx + hz * hz)), ax = hx / h, az = hz / h;
         boolean moving = Math.abs(m.npc.posX - m.npc.prevPosX) + Math.abs(m.npc.posZ - m.npc.prevPosZ) > 0.06;
         List<EntityNPCInterface> l = here();
         int n = l.size(), wide = n > 12 ? 4 : n > 4 ? 3 : 2;
-        EntityLivingBase prey = order == Order.ATTACK ? Goals.find(m, target) : null;
+        boolean field = order == Order.ATTACK && target.isEmpty() && hold != null;
+        EntityLivingBase prey = order == Order.ATTACK && !field ? Goals.find(m, target) : null;
+        double fy = Math.toRadians(yaw), fx = -Math.sin(fy), fz = Math.cos(fy);
+        int rank = Math.max(4, Math.min(12, (int) Math.ceil(Math.sqrt(n * 2.5))));
+        if (order == Order.LINE) {
+            // Shields before the others, those who shoot at the back, each kind together.
+            l = new ArrayList<EntityNPCInterface>(l);
+            java.util.Collections.sort(l, new java.util.Comparator<EntityNPCInterface>() { @Override public int compare(EntityNPCInterface a, EntityNPCInterface b) { int d = Integer.compare(depth(a), depth(b)); return d != 0 ? d : a.getName().compareTo(b.getName()); } });
+        }
         for (int i = 0; i < n; i++) {
             EntityNPCInterface x = l.get(i);
             Vassal v = x.rwVassal;
             if (v == null) { continue; }
             double jx = ((x.getEntityId() * 31 & 15) - 7.5) * 0.06, jz = ((x.getEntityId() * 17 & 15) - 7.5) * 0.06, px, pz, py;
-            if (prey != null) { v.post = prey.getPositionVector(); v.slack = 3; v.pace = 1.4; continue; }
-            if (waiting) {
+            v.yaw = Float.NaN;
+            if (prey != null) { v.post = prey.getPositionVector(); v.slack = 3; v.pace = quick(x, 1.4); continue; }
+            if (field) { v.post = new Vec3d(hold); v.slack = 8; v.pace = quick(x, 1.4); continue; }
+            if (order == Order.LINE && hold != null) {
+                int row = i / rank;
+                double side = (i % rank - (Math.min(rank, n - row * rank) - 1) / 2.0) * 1.6, back = row * 1.7;
+                px = hold.getX() + 0.5 - fx * back - fz * side; pz = hold.getZ() + 0.5 - fz * back + fx * side; py = hold.getY();
+                v.slack = 0.9; v.pace = quick(x, 1); v.yaw = yaw;
+            } else if (waiting) {
                 BlockPos c = hold();
                 double a = i * 2.399, r = 2.5 + Math.sqrt(i) * 1.5;
                 px = c.getX() + 0.5 + Math.cos(a) * r; pz = c.getZ() + 0.5 + Math.sin(a) * r; py = c.getY();
@@ -205,7 +258,7 @@ public final class Company {
                 int row = i / wide;
                 double side = (i % wide - (Math.min(wide, n - row * wide) - 1) / 2.0) * 1.9 + jx * 2, back = 2.6 + row * 2.0 + jz * 2;
                 px = m.npc.posX - ax * back - az * side; pz = m.npc.posZ - az * back + ax * side; py = m.npc.posY;
-                v.slack = 1.6; v.pace = m.npc.isSprinting() ? 1.5 : 1.15;
+                v.slack = 1.6; v.pace = quick(x, m.npc.isSprinting() ? 1.5 : 1.15);
             } else {
                 // Half a ring at his back, so that he is never walled in.
                 double a = Math.atan2(-az, -ax) + (i % 7 - 3) * 0.55, r = 3 + i / 7 * 1.8;
@@ -218,10 +271,14 @@ public final class Company {
         }
     }
 
+    private static int depth(EntityNPCInterface n) { return n.inventory.getProjectile() != null ? 2 : n.getHeldItemOffhand().getItem() instanceof net.minecraft.item.ItemShield ? 0 : 1; }
+    /** Heavy men with short steps hurry, or their lord would be alone. */
+    private static double quick(EntityNPCInterface n, double pace) { double v = n.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED).getBaseValue(); return v < 0.05 ? pace : pace * Math.max(1, Math.min(1.7, 0.22 / v)); }
+
     /** Those at his heels go with him through a portal. */
     List<EntityNPCInterface> heels() {
         List<EntityNPCInterface> l = new ArrayList<EntityNPCInterface>();
-        if (order != Order.HOLD) { for (EntityNPCInterface n : here()) { if (n.getDistanceSq(m.npc) < 24 * 24 && !n.isRiding()) { l.add(n); } } }
+        if (order != Order.HOLD && order != Order.LINE) { for (EntityNPCInterface n : here()) { if (n.getDistanceSq(m.npc) < 24 * 24 && !n.isRiding()) { l.add(n); } } }
         return l;
     }
 
@@ -321,6 +378,7 @@ public final class Company {
         c.setInteger("Want", want);
         c.setString("Order", order.name());
         c.setString("Target", target);
+        c.setFloat("Yaw", yaw);
         if (hold != null) { c.setLong("Hold", hold.toLong()); }
         if (sky != null) { c.setLong("Sky", sky.toLong()); }
         NBTTagList l = new NBTTagList();
@@ -333,6 +391,7 @@ public final class Company {
         want = Math.max(0, Math.min(MAX, c.getInteger("Want")));
         try { order = Order.valueOf(c.getString("Order")); } catch (IllegalArgumentException old) { order = Order.AUTO; }
         target = c.getString("Target");
+        yaw = c.getFloat("Yaw");
         hold = c.hasKey("Hold") ? BlockPos.fromLong(c.getLong("Hold")) : null;
         sky = c.hasKey("Sky") ? BlockPos.fromLong(c.getLong("Sky")) : null;
         men.clear();

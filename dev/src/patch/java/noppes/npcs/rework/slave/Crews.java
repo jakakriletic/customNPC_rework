@@ -39,7 +39,10 @@ public final class Crews {
 
     static boolean scaffold(World w, BlockPos p) { for (Crew c : ALL.values()) { if (c.dim == w.provider.getDimension() && c.scaffold(p)) { return true; } } return false; }
 
-    static boolean fire(World w, BlockPos p) { for (Crew c : ALL.values()) { if (c.dim == w.provider.getDimension() && c.fire(p)) { return true; } } return false; }
+    /** Fires others keep burning. */
+    public interface Fires { boolean burns(World w, BlockPos p); }
+    public static Fires fires;
+    static boolean fire(World w, BlockPos p) { if (fires != null && fires.burns(w, p)) { return true; } for (Crew c : ALL.values()) { if (c.dim == w.provider.getDimension() && c.fire(p)) { return true; } } return false; }
 
     /** Chunks that have to stay awake for the work; asked for by the tickets of the smart NPCs. */
     public static void chunks(Map<Integer, LinkedHashSet<Long>> want) { if (CustomNpcs.RwSlaves == 1 && CustomNpcs.RwSlaveLoad == 1) { for (Crew c : ALL.values()) { c.chunks(want); } } }
