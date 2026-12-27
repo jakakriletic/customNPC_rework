@@ -36,7 +36,7 @@ public final class CommandRwDragon extends CommandBase {
 
     @Override public void execute(MinecraftServer server, ICommandSender s, String[] a) throws CommandException {
         if (a.length == 0) { throw new WrongUsageException(getUsage(s)); }
-        Vec3d at = a.length >= 4 && !a[0].equals("say") ? new Vec3d(parseDouble(s.getPosition().getX(), a[1], true), parseDouble(s.getPosition().getY(), a[2], false), parseDouble(s.getPosition().getZ(), a[3], true)) : null;
+        Vec3d at = a.length >= 4 && !a[0].equals("say") && !a[0].equals("clone") ? new Vec3d(parseDouble(s.getPosition().getX(), a[1], true), parseDouble(s.getPosition().getY(), a[2], false), parseDouble(s.getPosition().getZ(), a[3], true)) : null;
         EntityPlayer p = s instanceof EntityPlayer ? (EntityPlayer) s : null;
         if (a[0].equals("new")) {
             WorldServer w = (WorldServer) s.getEntityWorld();

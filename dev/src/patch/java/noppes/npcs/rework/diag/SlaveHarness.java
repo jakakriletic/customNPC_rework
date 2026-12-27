@@ -95,6 +95,7 @@ public final class SlaveHarness {
                 case "option":
                     if (v[0].equals("distance")) { mc.gameSettings.renderDistanceChunks = Integer.parseInt(v[1]); } else if (v[0].equals("gui")) { mc.gameSettings.hideGUI = v[1].equals("off"); } else if (v[0].equals("scale")) { mc.gameSettings.guiScale = Integer.parseInt(v[1]); mc.resize(mc.displayWidth, mc.displayHeight); }
                     break;
+                case "swing": mc.player.swingArm(net.minecraft.util.EnumHand.MAIN_HAND); break;
                 case "fly": mc.player.capabilities.isFlying = true; mc.player.sendPlayerAbilities(); break;
                 case "slot": mc.player.inventory.currentItem = Integer.parseInt(a); break;
                 case "use": KeyBinding.onTick(mc.gameSettings.keyBindUseItem.getKeyCode()); break;
