@@ -50,9 +50,32 @@ public final class Rider {
         if ((npc.ticksExisted + npc.getEntityId()) % 8 == 0) { of(npc).unwedge((AbstractHorse) npc.getRidingEntity()); }
         // A way the horse had taken up before he mounted would go on under him, against the reins and for nothing.
         AbstractHorse under = (AbstractHorse) npc.getRidingEntity();
+        if (of(npc).led != under) { of(npc).led = under; Led.on(under); }
         if (!under.getNavigator().noPath()) { under.getNavigator().clearPath(); }
+        over(npc, under);
         if (!ArmyMarches.rides(npc) || RoleSmart.on(npc)) { return; }
         of(npc).ride((AbstractHorse) npc.getRidingEntity());
+    }
+
+    /** In the air above an edge and at a bank a horse has hardly any push of its own: it would fall back to where it jumped, and jump again, and again. */
+    private static void over(EntityNPCInterface npc, AbstractHorse h) {
+        if (npc.moveForward < 0.01F) { return; }
+        if (h.isInWater()) { if (h.collidedHorizontally && h.motionY < 0.42) { h.motionY = 0.42; } return; }
+        if (h.onGround || h.motionY < -0.3) { return; }
+        double x = -net.minecraft.util.math.MathHelper.sin(h.rotationYaw * 0.017453292F), z = net.minecraft.util.math.MathHelper.cos(h.rotationYaw * 0.017453292F);
+        if (h.motionX * x + h.motionZ * z < 0.2) { h.motionX += x * 0.07; h.motionZ += z * 0.07; }
+    }
+
+    private AbstractHorse led;
+    /** Keeps a horse busy with being led: only while some task runs does vanilla keep it from starting to panic or wander, and to look for a way, under its rider. */
+    private static final class Led extends net.minecraft.entity.ai.EntityAIBase {
+        private final AbstractHorse h;
+        private Led(AbstractHorse h) { this.h = h; setMutexBits(8); }
+        static void on(AbstractHorse h) {
+            for (net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry e : h.tasks.taskEntries) { if (e.action instanceof Led) { return; } }
+            h.tasks.addTask(-1, new Led(h));
+        }
+        @Override public boolean shouldExecute() { return h.getControllingPassenger() instanceof EntityNPCInterface; }
     }
 
     private void ride(AbstractHorse h) {
