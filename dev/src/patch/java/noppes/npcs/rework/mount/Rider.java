@@ -48,6 +48,9 @@ public final class Rider {
         if (!npc.isRiding()) { if (npc.getEntityData().hasKey(HORSE)) { of(npc).onFoot(); } return; }
         if (!(npc.getRidingEntity() instanceof AbstractHorse) || !npc.isEntityAlive()) { return; }
         if ((npc.ticksExisted + npc.getEntityId()) % 8 == 0) { of(npc).unwedge((AbstractHorse) npc.getRidingEntity()); }
+        // A way the horse had taken up before he mounted would go on under him, against the reins and for nothing.
+        AbstractHorse under = (AbstractHorse) npc.getRidingEntity();
+        if (!under.getNavigator().noPath()) { under.getNavigator().clearPath(); }
         if (!ArmyMarches.rides(npc) || RoleSmart.on(npc)) { return; }
         of(npc).ride((AbstractHorse) npc.getRidingEntity());
     }
