@@ -92,6 +92,11 @@ public final class Hooks {
 
     static boolean foes(EntityNPCInterface a, EntityNPCInterface b) { return noppes.npcs.rework.smart.RoleSmart.foes(a, b) || a.getAttackTarget() == b || a.faction.isAggressiveToNpc(b); }
 
+    @SubscribeEvent public void unload(net.minecraftforge.event.world.WorldEvent.Unload ev) {
+        for (java.util.Iterator<EntityLivingBase> i = map(ev.getWorld()).keySet().iterator(); i.hasNext(); ) { if (i.next().world == ev.getWorld()) { i.remove(); } }
+        for (java.util.Iterator<EntityLivingBase> i = rides(ev.getWorld()).keySet().iterator(); i.hasNext(); ) { if (i.next().world == ev.getWorld()) { i.remove(); } }
+    }
+
     @SubscribeEvent public void update(LivingEvent.LivingUpdateEvent ev) {
         EntityLivingBase e = ev.getEntityLiving();
         World w = e.world;

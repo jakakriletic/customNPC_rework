@@ -45,7 +45,8 @@ public final class RigPlayer {
     /** Server: starts now when idle, else waits behind the others (at most {@link #MAX_QUEUE}). */
     public boolean queue(EntityNPCInterface npc, String name) {
         if (npc.world.isRemote || !npc.rwRig.active() || npc.rwRig.library().clipOrNull(name) == null || queue.size() >= MAX_QUEUE) { return false; }
-        if (!playing()) { begin(npc, name, 0); }
+        // Between two clips the script hears of the end: whoever waits already is before him.
+        if (!playing() && queue.isEmpty()) { begin(npc, name, 0); }
         else { queue.add(name); }
         return true;
     }
@@ -105,6 +106,7 @@ public final class RigPlayer {
         }
         if (age >= Math.max(1, c.lengthTicks()) && current.equals(clip)) {
             end(npc, true);
+            if (playing()) { return; } // the script has started one
             String next = queue.poll();
             while (next != null && npc.rwRig.library().clipOrNull(next) == null) { next = queue.poll(); }
             if (next != null) { begin(npc, next, 0); }

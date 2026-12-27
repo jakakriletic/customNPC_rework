@@ -118,6 +118,7 @@ final class Life {
             default:
         }
         if (chain != null && leads) { talk(t); }
+        else if (chain != null && (friend == null || friend.chain != chain || !friend.npc.isEntityAlive())) { hush(); } // whoever led the talk is gone
         return does != Does.WORKS;
     }
 
@@ -274,7 +275,7 @@ final class Life {
             if (friend.npc.getDistanceSq(npc) > 25) { friend = null; until = Math.min(until, t + 40); return; }
             look(friend.npc, 20);
             if (friend.does == Does.WORKS && friend.may()) { friend.begin(Does.STROLLS, 300); friend.goal = null; }
-            if (friend.does != Does.WORKS) { start(friend, t); friend = null; }
+            if (friend.does != Does.WORKS) { Life f = friend; friend = null; start(f, t); }
         } else if (goal != null) { goal = null; until = Math.min(until, t + 60 + rnd(80)); }
     }
 
@@ -468,6 +469,7 @@ final class Life {
 
     private void lie() {
         begin(Does.SLEEPS, 14000);
+        lost = 0;
         bed = me.crew.bed(this, bed);
         goal = bed;
         if (goal == null) { BlockPos f = me.crew.camp(); goal = f == null ? null : seat(f); }
@@ -492,9 +494,17 @@ final class Life {
             if (t % 80 == 0 && chance(0.35F)) { npc.world.playSound(null, npc.posX, npc.posY, npc.posZ, SoundEvents.ENTITY_PLAYER_BREATH, SoundCategory.NEUTRAL, 0.25F, 0.55F); }
             return;
         }
+        // No way at the moment, from down in the mine perhaps: a moment's thought, then the fire instead of the bed.
+        if (t < lost) { me.walker.stand(); return; }
         boolean mine = goal.equals(bed);
-        Walker.Go g = t > until - 12600 ? me.reach(goal, mine ? 1.9 : 0.9) : Walker.Go.FAILED;
+        Walker.Go g = t < until - 12600 ? me.reach(goal, mine ? 1.9 : 0.9) : Walker.Go.FAILED;
         if (g == Walker.Go.MOVING) { return; }
+        if (g == Walker.Go.FAILED && t < until - 12600) {
+            BlockPos f = me.crew.camp(), h = me.crew.home(), s = f != null ? seat(f) : h != null ? spot(h, 7) : null;
+            if (s != null) { goal = s; }
+            lost = t + 100;
+            return;
+        }
         stay = t;
         me.walker.halt();
         if (mine && g == Walker.Go.THERE) {
@@ -510,6 +520,7 @@ final class Life {
         pose(LIE);
     }
     private BlockPos from;
+    private int lost;
     /** Out of the bed, onto the floor beside it. */
     private void rise() {
         pose(NORMAL);

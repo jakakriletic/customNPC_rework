@@ -157,11 +157,13 @@ public final class GeoMesh {
         final float[] quads;     // per vertex: x y z u v nx ny nz
         private int displayList = -1;   // compiled on first draw, like vanilla ModelRenderer
         final int mode;
+        final boolean prop;
         private boolean leadsToSeeThrough;  // this bone or one below it is drawn in the second pass
 
         Bone(JsonObject json, float texW, float texH) {
             name = json.get("name").getAsString();
             mode = mode(json);
+            prop = Pose.isProp(name);
             parent = json.has("parent") ? json.get("parent").getAsString() : null;
             float[] p = vec(json, "pivot", 0, 0, 0);
             pivot = new float[]{-p[0], p[1], p[2]};
@@ -292,9 +294,9 @@ public final class GeoMesh {
 
         void render(Pose pose, Tessellator tessellator, boolean second) {
             if (second && !leadsToSeeThrough) return;
-            if ((Pose.isProp(name) || mode >= FADE) && pose.get(name)[Pose.SCALE] < 0.01F) return;
-            if (Pose.isProp(name) && !pose.has(name)) return;
             float[] ch = pose.get(name);
+            if ((prop || mode >= FADE) && ch[Pose.SCALE] < 0.01F) return;
+            if (prop && !pose.has(name)) return;
             GlStateManager.pushMatrix();
             // Same order as rig.py: T(position) T(pivot) Rz Ry Rx S T(-pivot).
             GlStateManager.translate(-ch[Pose.POS], ch[Pose.POS + 1], ch[Pose.POS + 2]);

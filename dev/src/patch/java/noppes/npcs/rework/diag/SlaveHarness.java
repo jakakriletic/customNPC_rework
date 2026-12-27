@@ -107,6 +107,7 @@ public final class SlaveHarness {
                     if (s[0].equals("click")) {
                         // Shares of the screen in thousandths, so that the script fits any size of the window.
                         int x = mc.currentScreen.width * Integer.parseInt(v[0]) / 1000, y = mc.currentScreen.height * Integer.parseInt(v[1]) / 1000;
+                        g.drawScreen(x, y, 0); // some buttons ask whether the mouse was over them in the last picture
                         call(g, "mouseClicked", "func_73864_a", new Class<?>[] {int.class, int.class, int.class}, x, y, 0);
                         if (mc.currentScreen == g) { call(g, "mouseReleased", "func_146286_b", new Class<?>[] {int.class, int.class, int.class}, x, y, 0); }
                     } else { for (char c : a.toCharArray()) { call(g, "keyTyped", "func_73869_a", new Class<?>[] {char.class, int.class}, c, 0); } }

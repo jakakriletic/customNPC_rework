@@ -892,6 +892,18 @@ Vrstni red: M22.3 → M23 → M22.5 → M25.
 Kraljestvo, ki ga vodi AI, proti kraljestvu igralcev. Osnutek, pred začetkom ga lastnik potrdi: kralj sam izbira, koga, kdaj in s koliko generali (do 5) napade, tudi z več strani in po morju; vojaki se
 nadomeščajo iz vojašnice, hrane in opreme; meščani živijo po urniku; pravila za pošten boj (napad samo ob navzočih igralcih, opozorilo, premori, kaj se sme uničiti); obleganje obzidja in vrat.
 
+## M28 — Pregled celega moda, zmaj, vojaki v zraku, konjenica (zahteva lastnika 27. 12.)
+
+| Paket | Vsebina |
+|---|---|
+| M28.1 | Pregled in napake: isti omrežni ID pri truplu in strelu, vodeni konj s svojo potjo, cilji pametnih v zraku |
+| M28.2 | Konjenica na novo: `Reins`, `Ride`, `Rider`, merilnik `/rwmount watch` |
+| M28.3 | Človeški sužnji: `Life`, taborni ogenj, dan in noč, prijateljstva; način robot ostane |
+| M28.4 | Ledeni zmaj Mrazgaur: let, ledeni dih, zvijače, vodenje vojske, pogovor |
+| M28.5 | Vojaki v zraku: wingsuit, krila, jezdeci viver; novi kloni za Elzino vojsko |
+
+[Zgradba, preizkusi in meje](meritve/2026-12-27-M28-zmaj-zrak-konjenica.md).
+
 ## M27 — AI um: general, ki ga vodiš z besedo (zahteva lastnika 26. 12.)
 
 Lastnik pridrži tipko in pove, kaj hoče; general si ogleda teren, da načrt risarju (Claude), pokaže predogled, rekrutira in razporedi sužnje, postavi skrinje, vodi delo do konca, kliče vojake,

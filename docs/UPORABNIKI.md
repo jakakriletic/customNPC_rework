@@ -731,6 +731,39 @@ keep their saved script, so spawn new ones for the new attacks. As with Behemoth
 `customnpcs/creatures` is not replaced by a new JAR.
 [Pictures and verification](meritve/2026-12-13-siegius.md).
 
+### The ice dragon (M28, `RwAnimCore=1`)
+
+**Mrazgaur**, leader of an army of ice: he flies like the Ender Dragon, but round hills and trees, breathes ice, and thinks before he fights.
+
+- **Call him:** `/zmaj new` (op; also `/rwdragon`), or the clone **Ice Dragon Mrazgaur**. 1600 health, 26 damage in melee.
+- **Breath:** frost that hurts and chills. Who is chilled walks slower and slower and at last stands frozen in a block of ice, which can be broken. Water freezes and thaws again by itself. He breathes along whole rows
+  from the air, hovers in front of a group, or fights on the ground with claws, tail and stomp. He looks for the line with most enemies on it, comes from behind and out of the sun, and archers count double.
+- **Cunning:** he carries single men off, plays dead, lures people after him and withdraws when it goes badly.
+- **Leader:** put him in an army (`/zmaj army <name>`, or the staff). He sees the field from above and gives his men orders, unless a person leads them (`/zmaj lead on|off`).
+- **He talks.** Say "dragon" or his name in the chat: *"zmaj, uniči vojsko"*, *"dragon, follow me"*. He understands guard, follow, attack, land, sleep, breathe (where you look), away, free, lead. He obeys only those with the right to command him.
+  With `RwSmartClaude` 1 or 2 he answers in his own words; what is said to him then goes to Anthropic. Otherwise he uses lines of his own. Language: `RwSmartLanguage`.
+- **Riding:** right-click with an empty hand when he lets you.
+- `/zmaj`: `new`, `info`, `guard|attack|land|breathe [x y z]`, `follow`, `sleep`, `away`, `free`, `gone` (removes all dragons), `lead`, `say`, `army`, `faction`, `hp`, `clone <tab> <name>` (saves him as a clone).
+
+### Soldiers of the air (M28)
+
+Any NPC can fly into battle. Editor → *Movement* → **Air**, or `/rwair <none|wingsuit|winged|wyvern> [radius]` (op; without a radius the nearest NPC).
+
+| Kind | What he does |
+|---|---|
+| Wingsuit | shoots up into the sky, spreads the suit, glides over the enemy and kicks with his whole weight, or shoots from above; then he fights on foot and jumps again |
+| Winged | feathered wings: stays in the air, circles and dives; archers shoot in flight |
+| Wyvern | rides a small ice dragon (needs `RwAnimCore=1`). When the rider dies the wyvern dies too; when the wyvern is shot down he fights on on foot |
+
+They look for archers first, do not get hurt by landing, and travel with their army by air. Archers are what they have to fear. `/rwair info` counts them.
+Movement type must be *Ground*: the old type *Flying* is something else and stays as it was.
+
+### Riders (M28)
+
+Every NPC on a horse now holds the reins himself: the horse looks for its own way with a view of its size, slows down before sharp turns, gallops where there is room and goes round what it cannot jump.
+This holds for armies, battles and smart NPCs. In measurements riders stood still for 4–8 % of the time in villages, forests and on marches, before 21–59 %.
+For looking into trouble: `/rwmount watch`, then `/rwmount report` lists where riders stood and why; `/rwmount put <clone> <tab> <n> <x> <z>` puts down a group.
+
 ### Slaves (M26, `RwSlaves`)
 
 A crew that digs its own mine, fells trees and builds whole towns from a preview. The quick start:
@@ -752,6 +785,9 @@ A crew that digs its own mine, fells trees and builds whole towns from a preview
 | builder wand, *Za sužnje* on | the chosen building becomes a preview for the slaves instead of being placed |
 
 - **Orders**, for one or for all: decides himself (default), builds, mines, fells trees, follows, stays, rests.
+- **Two ways to live (M28):** *human* or *robot*, for all in the whistle's tab *Slaves*, for one in the editor, or `/slave human on|off [name]`. A robot only works, as fast as he can.
+  A human one works too, but gets tired and hungry, sits down, strolls to a friend and talks, eats at noon, comes to the campfire at dusk, where somebody plays, sleeps in a bed of a house he has built, and runs from monsters.
+  He has a character, moods and friends; food from your hand makes him happy, a blow makes him hurry for a while and like you less. Crews you already have stay robots, a new crew of a player is human.
 - **Material:** blocks are paid for from all slave chests together, with the thing itself or with raw goods (wood, stone, ore, earth). *Free* switches that off (operators and creative).
 - **Kinds:** village, harbour (needs a shore with open water nearby, otherwise a village is laid out), fort with walls, hamlet. **Styles:** rural, coast, north, south, desert.
 - **Your own drawings:** put `.schematic`, `.nbt`, `.plan` or `.json` into `<world>/customnpcs/slaves/files`; they appear in the tab *Kept*. The `.json` is either a wish

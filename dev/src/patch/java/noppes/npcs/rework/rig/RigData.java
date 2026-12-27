@@ -35,7 +35,8 @@ public final class RigData {
     public String idle = "idle", walk = "walk", hurt = "hurt", death = "death";
     private AnimLibrary library;
     private int libraryGen = -1;
-    private String libraryKey;
+    private String libraryModel, libraryClips;
+    private boolean libraryClient;
     private static volatile int generation;
     private List<String> errors = Collections.emptyList();
 
@@ -92,13 +93,13 @@ public final class RigData {
     }
 
     public AnimLibrary library(boolean client) {
-        String key = (client ? "c" : "s") + model + "\n" + clips;
         // Model or own clips changed (RigApi, /rwrig) or files reloaded: look the library up again.
-        if (library == null || libraryGen != generation || !key.equals(libraryKey)) {
+        if (library == null || libraryGen != generation || client != libraryClient || !model.equals(libraryModel) || !clips.equals(libraryClips)) {
+            String key = (client ? "c" : "s") + model + "\n" + clips;
             int currentGeneration = generation;
             RigModels.Model m = modelDef(client);
             libraryGen = currentGeneration;
-            libraryKey = key;
+            libraryClient = client; libraryModel = model; libraryClips = clips;
             synchronized (LIBRARIES) {
                 library = LIBRARIES.get(key);
                 if (library == null) {

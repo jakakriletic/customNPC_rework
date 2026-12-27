@@ -140,6 +140,7 @@ public final class RigClient {
             for (GeoMesh mesh : MESHES.values()) { if (mesh != null) { mesh.release(); } }
             for (ResourceLocation texture : FILE_TEXTURES.values()) { Minecraft.getMinecraft().getTextureManager().deleteTexture(texture); }
             MESHES.clear();
+            OWN_TEXTURES.clear();
             FILE_TEXTURES.clear();
             generation = gen;
         }
@@ -181,6 +182,14 @@ public final class RigClient {
 
     /** The model's own (or its gear's) texture: in the jar, or a file of a user model. */
     static synchronized ResourceLocation ownTexture(String id) {
+        ResourceLocation known = OWN_TEXTURES.get(id);
+        if (known == null) { OWN_TEXTURES.put(id, known = findTexture(id)); }
+        return known;
+    }
+    /** Asked for in every picture of every rig: found once, until files are read again. */
+    private static final java.util.Map<String, ResourceLocation> OWN_TEXTURES = new java.util.HashMap<String, ResourceLocation>();
+
+    private static ResourceLocation findTexture(String id) {
         RigModels.Model m = RigModels.get(id, true);
         boolean gear = m == null && id.endsWith("_gear");
         if (gear) { m = RigModels.get(id.substring(0, id.length() - 5), true); }
