@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ClassInheritanceMultiMap;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import noppes.npcs.LogWriter;
 
@@ -59,8 +58,8 @@ public final class Crowd {
             return false;
         }
         boolean sample = mode == VERIFY || (++asked & SAMPLE - 1) == 0;
-        int from = MathHelper.clamp(MathHelper.floor((box.minY - World.MAX_ENTITY_RADIUS) / 16.0D), 0, lists.length - 1);
-        int to = MathHelper.clamp(MathHelper.floor((box.maxY + World.MAX_ENTITY_RADIUS) / 16.0D), 0, lists.length - 1);
+        int floor = Floor.section(), from = Floor.place(box.minY - World.MAX_ENTITY_RADIUS, floor, lists.length);
+        int to = Floor.place(box.maxY + World.MAX_ENTITY_RADIUS, floor, lists.length);
         for (int k = from; k <= to; ++k) {
             ClassInheritanceMultiMap<Entity> list = lists[k];
             int size = list.size();
@@ -93,8 +92,8 @@ public final class Crowd {
             return false;
         }
         boolean sample = mode == VERIFY || (++asked & SAMPLE - 1) == 0;
-        int from = MathHelper.clamp(MathHelper.floor((box.minY - World.MAX_ENTITY_RADIUS) / 16.0D), 0, lists.length - 1);
-        int to = MathHelper.clamp(MathHelper.floor((box.maxY + World.MAX_ENTITY_RADIUS) / 16.0D), 0, lists.length - 1);
+        int floor = Floor.section(), from = Floor.place(box.minY - World.MAX_ENTITY_RADIUS, floor, lists.length);
+        int to = Floor.place(box.maxY + World.MAX_ENTITY_RADIUS, floor, lists.length);
         for (int k = from; k <= to; ++k) {
             ClassInheritanceMultiMap<Entity> list = lists[k];
             if (list.isEmpty()) {
