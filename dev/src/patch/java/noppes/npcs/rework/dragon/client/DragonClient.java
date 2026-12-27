@@ -143,11 +143,13 @@ public final class DragonClient {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int i = 3; i >= -5; i--) {
             p.setPos(x, y + i, z);
+            if (w.getBlockState(p).getMaterial() == net.minecraft.block.material.Material.WATER) { return p.getY() + .9; }
             AxisAlignedBB b = w.getBlockState(p).getCollisionBoundingBox(w, p);
             if (b != null) { return p.getY() + b.maxY; }
         }
         return Double.NaN;
     }
+    private static boolean solid(World w, Puff p) { net.minecraft.block.material.Material m = w.getBlockState(new BlockPos(p.x + p.vx, p.y + p.vy, p.z + p.vz)).getMaterial(); return m.blocksMovement() || m.isLiquid(); }
     private static void spike(World w, double x, double y, double z, float r, float big) {
         double a = RND.nextDouble() * 6.28, q = r * Math.sqrt(RND.nextDouble()), sx = x + Math.cos(a) * q, sz = z + Math.sin(a) * q, g = floor(w, sx, y, sz);
         if (Double.isNaN(g) || SPIKES.size() > 420) { return; }
@@ -191,7 +193,7 @@ public final class DragonClient {
             if (++p.age >= p.life) { continue; }
             p.px = p.x; p.py = p.y; p.pz = p.z;
             if (p.kind == 7) { p.vy -= .03; }
-            if (p.age > 3 && (p.age & 3) == 0 && p.life > 10 && world.getBlockState(new BlockPos(p.x + p.vx, p.y + p.vy, p.z + p.vz)).getMaterial().blocksMovement()) { p.vx = p.vx * .25 + g() * .1; p.vy = .04 + RND.nextDouble() * .05; p.vz = p.vz * .25 + g() * .1; p.life = Math.min(p.life, p.age + 16); }
+            if (p.age > 3 && (p.age & 3) == 0 && p.life > 10 && solid(world, p)) { p.vx = p.vx * .25 + g() * .1; p.vy = .04 + RND.nextDouble() * .05; p.vz = p.vz * .25 + g() * .1; p.life = Math.min(p.life, p.age + 16); }
             p.x += p.vx; p.y += p.vy; p.z += p.vz; p.turn += p.spin;
             if (p.kind != 7) { p.vx *= .985; p.vy *= .985; p.vz *= .985; }
             PUFFS.set(n++, p);

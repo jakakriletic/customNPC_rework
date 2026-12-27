@@ -155,13 +155,18 @@ public final class Frost {
     /** Water becomes ice that melts again by itself. */
     private static void ice(World w, Vec3d at, int r) {
         BlockPos c = new BlockPos(at.x, at.y, at.z);
-        for (int k = 0; k < 14; k++) {
-            BlockPos p = c.add(w.rand.nextInt(2 * r + 1) - r, 0, w.rand.nextInt(2 * r + 1) - r);
+        r++;
+        for (int k = 0; k < 34; k++) {
+            int dx = w.rand.nextInt(2 * r + 1) - r, dz = w.rand.nextInt(2 * r + 1) - r;
+            if (dx * dx + dz * dz > r * r + 1) { continue; }
+            BlockPos p = c.add(dx, 0, dz);
             for (int y = 1; y >= -1; y--) {
                 BlockPos q = p.up(y);
                 IBlockState s = w.getBlockState(q);
                 if ((s.getBlock() == Blocks.WATER || s.getBlock() == Blocks.FLOWING_WATER) && s.getValue(net.minecraft.block.BlockLiquid.LEVEL) == 0 && w.isAirBlock(q.up())) {
-                    w.setBlockState(q, Blocks.FROSTED_ICE.getDefaultState());
+                    // Nobody is shut in, and the neighbours are not told: a single block of this ice would melt at once.
+                    if (!w.checkNoEntityCollision(new AxisAlignedBB(q))) { break; }
+                    w.setBlockState(q, Blocks.FROSTED_ICE.getDefaultState(), 2);
                     w.scheduleUpdate(q, Blocks.FROSTED_ICE, 500 + w.rand.nextInt(300));
                     break;
                 }
