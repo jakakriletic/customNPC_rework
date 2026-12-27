@@ -22,6 +22,12 @@ public final class Puppet {
     public interface Souls {
         /** Somebody spoke to him. False when the soul is not there: then he understands the plain words he always did. */
         boolean heard(Puppet p, EntityPlayerMP from, String text);
+        /** Something was written in the chat. True when it was, or may be, for one with a soul. */
+        boolean chat(EntityPlayerMP from, String text);
+        /** They think; then they know themselves who is meant. */
+        boolean awake();
+        /** A player greeted him with a click. */
+        void greeted(Puppet p, EntityPlayerMP from);
         void hurt(Puppet p, Entity by, String how);
         void died(Puppet p, String how);
     }
@@ -41,7 +47,7 @@ public final class Puppet {
     long attendUntil;
     Supplier<BlockPos> round;
     final ArrayDeque<Errand> errands = new ArrayDeque<Errand>();
-    private final ArrayDeque<String> words = new ArrayDeque<String>();
+    private final ArrayDeque<Object[]> words = new ArrayDeque<Object[]>();
     private int nextWord;
 
     Puppet(Mind m) { this.m = m; }
@@ -83,7 +89,9 @@ public final class Puppet {
     // ---- his voice
 
     /** Long speeches come sentence by sentence, as fast as one can read them. */
-    public void say(String text) {
+    public void say(String text) { say(text, java.util.Collections.<UUID>emptySet()); }
+    /** listeners: they hear his voice, so nothing goes to their chat; over his head they can still read it. */
+    public void say(String text, java.util.Set<UUID> listeners) {
         text = text.replaceAll("[\\p{Cntrl}\u00a7]", " ").replaceAll("\\s+", " ").trim();
         while (text.length() > 190) {
             int c = -1;
@@ -91,17 +99,25 @@ public final class Puppet {
             if (c < 0) { for (int i = 60; i < 190; i++) { if (",;:".indexOf(text.charAt(i)) >= 0 && i + 1 < text.length() && text.charAt(i + 1) == ' ') { c = i + 1; } } }
             if (c < 0) { c = text.lastIndexOf(' ', 190); }
             if (c < 40) { c = 190; }
-            words.add(text.substring(0, c).trim());
+            words.add(new Object[] {text.substring(0, c).trim(), listeners});
             text = text.substring(c).trim();
         }
-        if (!text.isEmpty()) { words.add(text); }
+        if (!text.isEmpty()) { words.add(new Object[] {text, listeners}); }
     }
     void tick() {
         if (words.isEmpty() || m.npc.ticksExisted < nextWord && nextWord - m.npc.ticksExisted < 200) { return; }
-        String s = words.poll();
+        Object[] o = words.poll();
+        String s = (String) o[0];
         nextWord = m.npc.ticksExisted + 20 + s.length();
-        m.npc.saySurrounding(new Line(s));
+        @SuppressWarnings("unchecked") java.util.Set<UUID> l = (java.util.Set<UUID>) o[1];
+        m.npc.saySurrounding(new Line(s), l);
     }
+    /** He was interrupted. */
+    public void hush() { words.clear(); }
+    /** Names of smart NPCs without a soul who could hear this player. */
+    public static List<String> others(EntityPlayerMP p) { List<String> l = new ArrayList<String>(); for (Team t : Teams.all()) { for (Mind m : t.live) { if (m.role().soul.isEmpty() && m.npc.isEntityAlive() && m.npc.world == p.world && m.npc.getDistanceSq(p) < 48 * 48) { l.add(m.npc.getName()); } } } return l; }
+    /** One of those was called with the voice. */
+    public static void other(EntityPlayerMP p, String text) { Talk.nearest(p, text); }
 
     /** Without a mind he goes by the words every smart NPC knows. */
     public void plain(EntityPlayerMP p, String text) { m.talk.plainly(p, text); }

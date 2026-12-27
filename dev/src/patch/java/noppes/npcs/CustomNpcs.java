@@ -341,6 +341,8 @@ public class CustomNpcs {
     public static int RwSoulSoldiers = 150;
     @ConfigProp(info="Rework M27: speech with characters. Players hold a key (Y) and speak; the server writes it down with whisper.cpp and lets characters speak with Piper, two free programs in customnpcs/voice that run on the server itself; no sound leaves it. Match on client and server. 2 = both, 1 = only listening, 0 = no channel and no key. Default 2")
     public static int RwVoice = 2;
+    @ConfigProp(info="Rework M27 (client): 1 = the microphone listens without a key while a character can hear you and the game is in front; begin with his name, then just talk. A short tap on the key (Y) turns it on and off and remembers it here; a small microphone beside the hotbar shows it. 0 = only while the key is held. Default 0")
+    public static int RwVoiceOpen = 0;
     @ConfigProp(info="Rework M10.4 (server): keep only the newest N combat tracker entries per NPC to bound memory use in ongoing fights. Older hits no longer count for the best attacker and death message. 0 = original unbounded hit history during combat. Default 64")
     public static int RwCombatEntryCap = 64;
     @ConfigProp(info="Rework M11.2: with RwArmies=1, members of one army this close (blocks, horizontally, 1-512) are one cluster, the point of the army on a map. Read at startup. Default 48")

@@ -50,17 +50,21 @@ import noppes.npcs.rework.smart.Puppet;
  */
 public final class Voice implements Souls.Mouth {
     public static final String CHANNEL = "rwvoice";
-    /** From the player: he presses the key, a piece of sound, he lets go, he thinks better of it. To him: who can be spoken to, a piece of a voice, what was understood. */
-    public static final byte START = 1, PIECE = 2, END = 3, DROP = 4, WHO = 5, SOUND = 6, HEARD = 7;
+    /** From the player: he presses the key or begins to speak, a piece of sound, he lets go, he thinks better of it, his microphone is open. To him: who can be spoken to, a piece of a voice, what was understood, with whom he is in a talk, somebody falls silent. */
+    public static final byte START = 1, PIECE = 2, END = 3, DROP = 4, WHO = 5, SOUND = 6, HEARD = 7, TALK = 8, HUSH = 9, OPEN = 10;
     public static final int RATE = 16000, MOST = RATE * 40;
     public interface Ear { void hear(ByteBuf b); }
     public static Ear client;
     private static FMLEventChannel channel;
     private static final Voice ONE = new Voice();
 
-    private static final class Speech { UUID to; final List<short[]> pieces = new ArrayList<short[]>(); int n; long since; }
+    private static final class Speech { UUID to; boolean open; final List<short[]> pieces = new ArrayList<short[]>(); int n; long since; }
     private static final Map<UUID, Speech> SPEECHES = new HashMap<UUID, Speech>();
-    private static final Map<UUID, String> TOLD = new HashMap<UUID, String>();
+    private static final Map<UUID, String> TOLD = new HashMap<UUID, String>(), PARTNERS = new HashMap<UUID, String>();
+    /** Whose microphone listens without a key. */
+    private static final java.util.Set<UUID> OPENED = new java.util.HashSet<UUID>();
+    static boolean open(EntityPlayerMP p) { return OPENED.contains(p.getUniqueID()); }
+    static boolean speaking(UUID p) { return SPEECHES.containsKey(p); }
     private static final ExecutorService EARS = one("RwSoul ears"), MOUTH = one("RwSoul mouth");
     private static ExecutorService one(final String n) { return Executors.newSingleThreadExecutor(new ThreadFactory() { @Override public Thread newThread(Runnable r) { Thread t = new Thread(r, n); t.setDaemon(true); return t; } }); }
 
@@ -97,8 +101,11 @@ public final class Voice implements Souls.Mouth {
             case START: {
                 Puppet to = null;
                 if (b.length == 4) { int id = Unpooled.wrappedBuffer(b).readInt(); for (Puppet q : Puppet.all()) { if (q.npc().getEntityId() == id && reaches(p, q)) { to = q; } } }
-                if (to == null) { return; }
+                boolean open = b.length == 4 && Unpooled.wrappedBuffer(b).readInt() == -1;
+                if (to == null && !open) { return; }
                 s = new Speech();
+                s.open = open;
+                if (open) { s.since = System.currentTimeMillis(); SPEECHES.put(p.getUniqueID(), s); ears(true); return; }
                 s.to = to.npc().getUniqueID();
                 s.since = System.currentTimeMillis();
                 SPEECHES.put(p.getUniqueID(), s);
@@ -108,6 +115,7 @@ public final class Voice implements Souls.Mouth {
                 return;
             }
             case PIECE: if (s != null && s.n < MOST) { short[] q = Adpcm.open(b); s.pieces.add(q); s.n += q.length; } return;
+            case OPEN: if (b.length == 1 && b[0] == 1) { OPENED.add(p.getUniqueID()); } else { OPENED.remove(p.getUniqueID()); } return;
             case DROP: SPEECHES.remove(p.getUniqueID()); return;
             case END: {
                 SPEECHES.remove(p.getUniqueID());
@@ -116,30 +124,29 @@ public final class Voice implements Souls.Mouth {
                 int k = 0;
                 for (short[] q : s.pieces) { System.arraycopy(q, 0, all, k, q.length); k += q.length; }
                 final UUID to = s.to;
-                hear(all, new Then() { @Override public void on(String text, String wrong) { understood(p, to, text, wrong); } });
+                hear(all, s.open, new Then() { @Override public void on(String text, String wrong) { understood(p, to, text, wrong); } });
                 return;
             }
             default:
         }
     }
     /** Near by, or his own general anywhere: a lord has a horn that carries over the whole land. */
-    private static boolean reaches(EntityPlayerMP p, Puppet q) { return q.npc().isEntityAlive() && (p.world == q.npc().world && p.getDistanceSq(q.npc()) < 48 * 48 || p.getUniqueID().equals(q.lord())); }
+    static boolean reaches(EntityPlayerMP p, Puppet q) { return q.npc().isEntityAlive() && (p.world == q.npc().world && p.getDistanceSq(q.npc()) < 48 * 48 || p.getUniqueID().equals(q.lord())); }
 
     private static void understood(EntityPlayerMP p, UUID to, String text, String wrong) {
+        // Without a key silence and noise are nothing to complain of.
+        if (text.isEmpty()) { if (to != null) { heard(p, "", wrong, "", true); } return; }
+        Address.For f = Address.say(p, text, true, to);
+        if (f == Address.For.OTHER) { Puppet.other(p, text); }
+        // What was not for anybody here is not written down anywhere.
+        if (to == null) { LogWriter.info("RWSOUL that was for " + (f == Address.For.NOBODY ? "nobody here" : f.name().toLowerCase(Locale.ROOT))); }
+        if (Address.last != null) { heard(p, text, "", Address.last.name(), f == Address.For.SOUL); }
+    }
+    private static void heard(EntityPlayerMP p, String text, String wrong, String who, boolean sure) {
         ByteBuf b = Unpooled.buffer();
         b.writeByte(HEARD);
-        text(b, text);
-        text(b, wrong);
+        text(b, text); text(b, wrong); text(b, who); b.writeBoolean(sure);
         send(p, b);
-        if (text.isEmpty()) { return; }
-        Puppet q = null;
-        String low = " " + text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ") + " ";
-        for (Puppet x : Puppet.all()) { if (x.npc().getUniqueID().equals(to)) { q = x; } }
-        // Called by name, somebody else may be meant.
-        for (Puppet x : Puppet.all()) { String n = x.name().toLowerCase(Locale.ROOT); if (reaches(p, x) && low.startsWith(" " + n + " ")) { q = x; } }
-        if (q == null) { return; }
-        p.sendMessage(new TextComponentString(TextFormatting.GRAY + "» " + q.name() + ": " + TextFormatting.WHITE + text));
-        if (!Souls.heard(q, p, text, true)) { q.plain(p, text); }
     }
 
     /** Twice a second: tells every player who listens to him, when that has changed. */
@@ -162,6 +169,8 @@ public final class Voice implements Souls.Mouth {
             }
             b.setByte(at, n);
             key.append(whisper() != null);
+            String with = Address.partner(p), was = PARTNERS.put(p.getUniqueID(), with);
+            if (!with.equals(was == null ? "" : was)) { ByteBuf t = Unpooled.buffer(); t.writeByte(TALK); text(t, with); send(p, t); }
             String old = TOLD.put(p.getUniqueID(), key.toString());
             if (n == 0 && old == null || key.toString().equals(old)) { continue; }
             LogWriter.info("RWSOUL " + p.getName() + " may speak to " + key);
@@ -169,6 +178,7 @@ public final class Voice implements Souls.Mouth {
         }
         if (ticks % 200 == 0) {
             for (Iterator<UUID> i = TOLD.keySet().iterator(); i.hasNext(); ) { if (Souls.mc().getPlayerList().getPlayerByUUID(i.next()) == null) { i.remove(); } }
+            PARTNERS.keySet().retainAll(TOLD.keySet()); OPENED.retainAll(TOLD.keySet()); SPEECHES.keySet().retainAll(TOLD.keySet());
             if (ears != null && System.currentTimeMillis() - used > 1800000) { deaf(); }
         }
     }
@@ -231,9 +241,10 @@ public final class Voice implements Souls.Mouth {
     private static synchronized void deaf() { if (ears != null) { ears.destroy(); ears = null; } }
     private static String language() { return "en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage) ? "en" : "sl"; }
 
-    static void hear(final short[] s, final Then then) {
+    static void hear(short[] s, Then then) { hear(s, false, then); }
+    private static void hear(final short[] s, final boolean open, final Then then) {
         if (!ears(true)) { then.on("", Soul.sl() ? "Na strežniku ni programa za prepoznavo govora (mapa customnpcs/voice)." : "The server has no program that understands speech (folder customnpcs/voice)."); return; }
-        if (nobodySpeaks(s)) { LogWriter.info("RWSOUL heard " + String.format("%.1f", s.length / (double) RATE) + " s without a voice"); then.on("", Soul.sl() ? "Nič nisem slišal. Je mikrofon vklopljen?" : "Nothing was heard. Is the microphone on?"); return; }
+        if (nobodySpeaks(s)) { LogWriter.info("RWSOUL heard " + String.format("%.1f", s.length / (double) RATE) + " s without a voice"); if (open) { return; } then.on("", Soul.sl() ? "Nič nisem slišal. Je mikrofon vklopljen?" : "Nothing was heard. Is the microphone on?"); return; }
         final StringBuilder names = new StringBuilder();
         for (Puppet p : Puppet.all()) { names.append(p.name()).append(", "); }
         EARS.execute(new Runnable() { @Override public void run() {
@@ -243,12 +254,16 @@ public final class Voice implements Souls.Mouth {
             t = t.replaceAll("\\[[^\\]]*\\]|\\([^)]*\\)", " ").replaceAll("\\s+", " ").trim();
             // What it invents when there is only noise.
             if (t.matches("(?i)[\\s.…-]*|.*(podnapis|titlovi|subtitles|hvala za ogled|hvala što pratite|hvala na svi|ďakujem za|thanks for watching).*")) { t = ""; if (w.isEmpty()) { w = Soul.sl() ? "Nič nisem slišal." : "Nothing was heard."; } }
-            LogWriter.info("RWSOUL heard " + String.format("%.1f", s.length / (double) RATE) + " s of speech in " + (System.nanoTime() - t0) / 1000000 + " ms: " + t + w);
+            if (open && invented(t)) { t = ""; }
+            LogWriter.info("RWSOUL heard " + String.format("%.1f", s.length / (double) RATE) + " s of speech in " + (System.nanoTime() - t0) / 1000000 + " ms" + (open ? "" : ": " + t) + w);
             final String a = t, b = w;
             Souls.later(new Runnable() { @Override public void run() { then.on(a, b); } });
         } });
     }
 
+    private static final String HINT = "Gregor, zgradi obzidje okoli gradu. Dovolj, tiho bodi. Dej mi nared en stražni stolp, pa postav še watchtowerje. Koliko sužnjev dela v rudniku? Mami, takoj pridem! Vitezi in lokostrelci naj napadejo. Kaj praviš, Gregor? Pokaži mi načrt in začni graditi.", HINT_EN = "Gregor, build a wall around the castle. Put up watchtowers and a gate. How many slaves work in the mine? Let the knights and archers attack. Where is the chest? Show me the plan and start building.";
+    /** Out of noise it may make the very sentences it was given as an example, one after the other; a single one of them somebody may really say. */
+    static boolean invented(String t) { String h = " " + String.join(" ", Address.words(Soul.sl() ? HINT : HINT_EN)) + " ", x = String.join(" ", Address.words(t)); return Address.words(t).size() > 7 && h.contains(" " + x + " "); }
     private static String ask(short[] s, String names) throws IOException {
         loud(s);
         ByteArrayOutputStream o = new ByteArrayOutputStream();
@@ -257,7 +272,7 @@ public final class Voice implements Souls.Mouth {
         field(o, cut, "response_format", "json");
         field(o, cut, "temperature", "0.0");
         // Whole sentences, one of them as people really speak, help it more than a list of words (18 % wrong words instead of 21 %).
-        field(o, cut, "prompt", names + (Soul.sl() ? "Gregor, zgradi obzidje okoli gradu. Dej mi nared en stražni stolp, pa postav še watchtowerje. Koliko sužnjev dela v rudniku? Vitezi in lokostrelci naj napadejo. Kje je skrinja? Pokaži mi načrt in začni graditi." : "Gregor, build a wall around the castle. Put up watchtowers and a gate. How many slaves work in the mine? Let the knights and archers attack. Where is the chest? Show me the plan and start building."));
+        field(o, cut, "prompt", names + (Soul.sl() ? HINT : HINT_EN));
         o.write(("--" + cut + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(StandardCharsets.UTF_8));
         o.write(wav(s, RATE));
         o.write(("\r\n--" + cut + "--\r\n").getBytes(StandardCharsets.UTF_8));
@@ -323,24 +338,48 @@ public final class Voice implements Souls.Mouth {
     /** One running program for every voice and pace. */
     private static final class Speaker { Process p; OutputStream in; BufferedReader out; long used; }
     private static final Map<String, Speaker> SPEAKERS = new HashMap<String, Speaker>();
-    private static int turn;
+    private static volatile int turn;
+    /** Whoever was interrupted, and at which of his speeches. */
+    private static final Map<UUID, Integer> CUT = new java.util.concurrent.ConcurrentHashMap<UUID, Integer>(), SPOKE = new java.util.concurrent.ConcurrentHashMap<UUID, Integer>();
+    private static boolean cut(UUID who, int t) { Integer c = CUT.get(who); return c != null && t <= c; }
+    /** Somebody speaks to him: he stops in the middle of the word, as people do. */
+    static void hush(Puppet q) {
+        UUID id = q.npc().getUniqueID();
+        q.hush();
+        Integer s = SPOKE.remove(id);
+        if (channel == null || s == null) { return; }
+        CUT.put(id, s);
+        for (EntityPlayerMP p : Souls.mc().getPlayerList().getPlayers()) { ByteBuf b = Unpooled.buffer(5); b.writeByte(HUSH); b.writeInt(q.npc().getEntityId()); send(p, b); }
+    }
+    private static File piper;
+    private static long sought;
+    /** Whether he can be heard; else people have to read. */
+    static synchronized boolean speaks(Character c) {
+        if (channel == null || c.voice.isEmpty() || CustomNpcs.RwVoice < 2) { return false; }
+        if (System.getProperty("rwsoul.mouth") != null) { return true; }
+        long now = System.currentTimeMillis();
+        if (now - sought > 15000) { sought = now; piper = find(dir(), 3, "piper.exe", "piper"); }
+        return piper != null && find(dir(), 3, c.voice.toLowerCase(Locale.ROOT) + ".onnx") != null;
+    }
 
-    @Override public void say(final EntityNPCInterface who, final Character c, final String text) {
+    @Override public void say(final EntityNPCInterface who, final Character c, final String text, final Runnable failed) {
         if (c.voice.isEmpty() || CustomNpcs.RwVoice < 2) { return; }
         final int id = who.getEntityId(), t = ++turn;
         final UUID me = who.getUniqueID();
+        SPOKE.put(me, t);
         MOUTH.execute(new Runnable() { @Override public void run() {
             // Sentence by sentence, so the first one is heard while the others are still being made.
             for (final String s : text.split("(?<=[.!?…])\\s+")) {
                 if (s.trim().isEmpty()) { continue; }
+                if (cut(me, t)) { return; }
                 try {
                     long t0 = System.nanoTime();
                     final int[] rate = {22050};
                     final short[] w = speak(c, s, rate);
-                    if (w == null) { return; }
+                    if (w == null) { Souls.later(failed); return; }
                     LogWriter.info("RWSOUL spoke " + String.format("%.1f", w.length / (double) rate[0]) + " s in " + (System.nanoTime() - t0) / 1000000 + " ms");
                     Souls.later(new Runnable() { @Override public void run() { spread(me, id, t, w, rate[0], (float) c.pitch); } });
-                } catch (IOException bad) { LogWriter.info("RWSOUL no voice: " + bad.getMessage()); return; }
+                } catch (IOException bad) { LogWriter.info("RWSOUL no voice: " + bad.getMessage()); Souls.later(failed); return; }
             }
         } });
     }
@@ -380,7 +419,7 @@ public final class Voice implements Souls.Mouth {
     private static void spread(UUID me, int id, int t, short[] w, int rate, float pitch) {
         Puppet q = null;
         for (Puppet x : Puppet.all()) { if (x.npc().getUniqueID().equals(me)) { q = x; } }
-        if (q == null) { return; }
+        if (q == null || cut(me, t)) { return; }
         List<EntityPlayerMP> near = new ArrayList<EntityPlayerMP>();
         for (EntityPlayerMP p : Souls.mc().getPlayerList().getPlayers()) { if (p.world == q.npc().world && p.getDistanceSq(q.npc()) < 40 * 40 || p.getUniqueID().equals(q.lord())) { near.add(p); } }
         if (near.isEmpty()) { return; }
@@ -401,7 +440,7 @@ public final class Voice implements Souls.Mouth {
 
     static void stop() {
         deaf();
-        SPEECHES.clear(); TOLD.clear();
+        SPEECHES.clear(); TOLD.clear(); PARTNERS.clear(); OPENED.clear(); CUT.clear(); SPOKE.clear();
         MOUTH.execute(new Runnable() { @Override public void run() { for (Speaker s : SPEAKERS.values()) { s.p.destroy(); } SPEAKERS.clear(); } });
     }
 }

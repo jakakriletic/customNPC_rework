@@ -13,9 +13,10 @@ import javax.sound.sampled.TargetDataLine;
 
 import noppes.npcs.LogWriter;
 import noppes.npcs.rework.soul.Adpcm;
+import noppes.npcs.rework.soul.Gate;
 import noppes.npcs.rework.soul.Voice;
 
-/** The microphone of Windows. It listens only while the key is held. */
+/** The microphone of Windows. It listens while the key is held, or all the time when the player has opened it; then only what sounds like speech leaves it. */
 final class Mic {
     private final ConcurrentLinkedQueue<byte[]> out = new ConcurrentLinkedQueue<byte[]>();
     private final float[] levels = new float[128];
@@ -25,15 +26,20 @@ final class Mic {
     private AudioFormat format;
     private Thread thread;
     volatile String wrong = "";
+    /** Marks between the pieces of an open microphone: somebody begins to speak, has ended, it was nothing. */
+    static final byte[] BEGIN = new byte[0], END = new byte[0], NOTHING = new byte[0];
+    private volatile boolean open;
+    volatile boolean hears;
+    boolean open() { return on && open; }
 
     /** Opened, not yet listening. */
     void ready() {
         if (line != null || System.getProperty("rwsoul.mic") != null) { return; }
-        Thread t = new Thread("RwSoul microphone opens") { @Override public void run() { open(); } };
+        Thread t = new Thread("RwSoul microphone opens") { @Override public void run() { unlock(); } };
         t.setDaemon(true);
         t.start();
     }
-    private synchronized boolean open() {
+    private synchronized boolean unlock() {
         if (line != null && line.isOpen()) { return true; }
         // Most cards give 16000 at once; the others are brought down to it.
         for (float r : new float[] {16000, 48000, 44100}) { for (int ch = 1; ch <= 2; ch++) {
@@ -52,8 +58,11 @@ final class Mic {
         return false;
     }
 
-    void start() {
+    void start() { start(false); }
+    void start(final boolean listen) {
         out.clear();
+        open = listen;
+        hears = false;
         wrong = "";
         for (int i = 0; i < levels.length; i++) { levels[i] = 0; }
         on = true;
@@ -63,13 +72,75 @@ final class Mic {
                 try {
                     if (old != null) { old.join(1000); }
                     String f = System.getProperty("rwsoul.mic");
-                    if (f != null) { tape(new File(f)); } else if (open()) { listen(); }
+                    if (f != null) { if (listen) { tapes(new File(f)); } else { tape(new File(f)); } } else if (unlock()) { if (listen) { stay(); } else { listen(); } }
                 } catch (Exception bad) { wrong = String.valueOf(bad.getMessage()); LogWriter.info("RWSOUL microphone: " + bad); close(); }
             }
         };
         thread.setDaemon(true);
         thread.start();
     }
+    /** Open: frame after frame goes through the gate. */
+    private void stay() {
+        TargetDataLine l = line;
+        int ch = format.getChannels(), rate = (int) format.getSampleRate(), n = rate / 10;
+        byte[] b = new byte[n * ch * 2];
+        l.flush();
+        l.start();
+        gate = new Gate(); early.clear(); rest = new short[0]; half2 = null;
+        while (on) {
+            int k = l.read(b, 0, b.length) / 2 / ch;
+            if (k <= 0) { break; }
+            short[] s = new short[k];
+            for (int i = 0; i < k; i++) { s[i] = (short) (b[i * ch * 2] & 255 | b[i * ch * 2 + 1] << 8); }
+            through(down(s, rate));
+        }
+        if (gate.on()) { out.add(NOTHING); }
+        hears = false;
+        l.stop();
+    }
+    private Gate gate;
+    /** The last moments before a voice was noticed: the first sound of a word is soft. */
+    private final java.util.ArrayDeque<short[]> early = new java.util.ArrayDeque<short[]>();
+    private short[] rest, half2;
+    private void through(short[] s) {
+        short[] a = new short[rest.length + s.length];
+        System.arraycopy(rest, 0, a, 0, rest.length);
+        System.arraycopy(s, 0, a, rest.length, s.length);
+        int i = 0;
+        for (; i + Gate.FRAME <= a.length; i += Gate.FRAME) {
+            short[] f = java.util.Arrays.copyOfRange(a, i, i + Gate.FRAME);
+            int g = gate.feed(a, i);
+            if (g == Gate.NOTHING) { early.add(f); if (early.size() > 25) { early.poll(); } continue; }
+            if (g == Gate.BEGINS) { hears = true; out.add(BEGIN); for (short[] x : early) { gather(x); } early.clear(); }
+            gather(f);
+            if (g == Gate.ENDS || g == Gate.WAS_NOTHING) { if (half2 != null) { out.add(Adpcm.pack(half2, 0, half2.length)); half2 = null; } out.add(g == Gate.ENDS ? END : NOTHING); hears = false; }
+        }
+        rest = java.util.Arrays.copyOfRange(a, i, a.length);
+    }
+    private void gather(short[] f) {
+        short[] a = new short[(half2 == null ? 0 : half2.length) + f.length];
+        if (half2 != null) { System.arraycopy(half2, 0, a, 0, half2.length); }
+        System.arraycopy(f, 0, a, a.length - f.length, f.length);
+        if (a.length < 3200) { half2 = a; return; }
+        out.add(Adpcm.pack(a, 0, a.length));
+        half2 = null;
+    }
+    /** For tests: whenever the file is new it is played into the open microphone, else the room is quiet. */
+    private void tapes(File f) throws Exception {
+        java.util.Random r = new java.util.Random(1);
+        gate = new Gate(); early.clear(); rest = new short[0]; half2 = null;
+        long seen = f.lastModified();
+        short[] s = new short[0];
+        for (int at = 0; on; at += 1600) {
+            if (at >= s.length && f.lastModified() != seen) { Thread.sleep(200); seen = f.lastModified(); int[] rate = {Voice.RATE}; s = Tape.read(Files.readAllBytes(f.toPath()), rate); s = Tape.rate(s, rate[0], Voice.RATE); at = 0; }
+            short[] q = new short[1600];
+            for (int i = 0; i < q.length; i++) { q[i] = (short) Math.max(-32768, Math.min(32767, r.nextGaussian() * 12 + (at + i < s.length ? s[at + i] : 0))); }
+            through(q);
+            Thread.sleep(100);
+        }
+        hears = false;
+    }
+
     private void listen() {
         TargetDataLine l = line;
         int ch = format.getChannels(), rate = (int) format.getSampleRate(), n = rate / 10;
