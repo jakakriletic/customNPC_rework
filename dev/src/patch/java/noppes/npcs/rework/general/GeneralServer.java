@@ -259,7 +259,7 @@ public final class GeneralServer {
     /** Null when they go, otherwise why not. A dragon of the unit flies there by himself. */
     private static String move(MinecraftServer server, ArmyActor actor, Part part, int dimension, double x, double y, double z, String shape, double yaw, int files, String stance, double speed, boolean then, EntityPlayerMP by) {
         boolean dragon = dragons(part.men, false, new Vec3d(x, y, z), by);
-        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, actor, part.unit, dimension, x, Math.max(0, Math.min(255, y)), z, shape, speed, stance, yaw, files > 0 ? -files : 0, then);
+        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, actor, part.unit, dimension, x, Math.max(16 * noppes.npcs.rework.core.Floor.section(), Math.min(255, y)), z, shape, speed, stance, yaw, files > 0 ? -files : 0, then);
         return r.ok || dragon ? null : r.words();
     }
 
@@ -335,7 +335,7 @@ public final class GeneralServer {
         boolean dragon = dragons(men, true, new Vec3d(h.x, y, h.z), null);
         ArmyOrder old = ArmyCommandService.order(server, h.unit);
         Formation f = old == null ? Formation.LINE : Formation.of(old.shape, old.files, men.size());
-        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, actor, h.unit, h.dimension, h.x, Math.max(0, Math.min(255, y)), h.z, f.word(), 1.25, "ENGAGE", Double.isNaN(yaw) ? 0 : yaw, -Math.max(1, f.files(men.size())), false);
+        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, actor, h.unit, h.dimension, h.x, Math.max(16 * noppes.npcs.rework.core.Floor.section(), Math.min(255, y)), h.z, f.word(), 1.25, "ENGAGE", Double.isNaN(yaw) ? 0 : yaw, -Math.max(1, f.files(men.size())), false);
         return r.ok || dragon ? null : r.words();
     }
 

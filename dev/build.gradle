@@ -297,6 +297,7 @@ task testOriginal(type: Test) {
     exclude '**/rework/builder/**'
     exclude '**/rework/slave/**'
     exclude '**/rework/general/**'
+    exclude '**/FloorTest*.class'
     exclude '**/rework/soul/**'
     exclude '**/rework/smart/**'
     exclude '**/rework/hook/**'

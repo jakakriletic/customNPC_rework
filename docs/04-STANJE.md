@@ -13,7 +13,7 @@ odprta vprašanja in odprti pojavi.
 ## Trenutno stanje
 
 **27. 12. — M29 sprejet: General Staff, vojsko vodiš iz zraka.** Desni klik s palico: orel vzleti, ti gledaš od zgoraj in z miško izbiraš čete, rišeš bojno vrsto (bela pika za vsakega moža),
-izbereš eno od 11 formacij, napadeš, zadržiš ali umakneš. Meritev: [m29](meritve/m29-general-staff-2026-12-27.md). Namestitev čaka, da se igra in strežnik ugasneta.
+izbereš eno od 11 formacij, napadeš, zadržiš ali umakneš. Meritev: [m29](meritve/m29-general-staff-2026-12-27.md). Nameščeno na klienta in strežnik 27. 12. (`efc26cf0…`), kopija starega v `.overnight/m29-namestitev-2026-12-27`.
 
 **27. 12. — M28 sprejet: ledeni zmaj, vojaki v zraku, nova konjenica, človeški sužnji, pregled vsega.** Mrazgaur (`/zmaj new` ali klon **Ice Dragon Mrazgaur**) leti, bruha led, grabi ljudi in vodi svojo vojsko z zvijačo;
 wingsuit, krila in jezdeci na wyvernih (5 novih klonov v zavihku 11). Konjenica stoji 4–8 % časa namesto 21–59 %. Sužnji so »human« ali »robot«. Med pregledom odpravljenih več napak, med njimi sesutje klienta ob strelu in uhajanje pomnilnika v boju.

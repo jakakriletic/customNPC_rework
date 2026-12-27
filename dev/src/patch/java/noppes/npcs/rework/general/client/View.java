@@ -55,7 +55,7 @@ final class View {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 700 && t < 320; i++) {
             if (ax <= ay && ax <= az) { t = ax; ax += tx; x += qx; } else if (ay <= az) { t = ay; ay += ty; y += qy; } else { t = az; az += tz; z += qz; }
-            if (y < 0) { return null; }
+            if (y < 16 * noppes.npcs.rework.core.Floor.section()) { return null; }
             if (y > 255) { continue; }
             at.setPos(x, y, z);
             if (!w.isBlockLoaded(at, false)) { return null; }
@@ -73,7 +73,7 @@ final class View {
         int top = Math.min(254, MathHelper.floor(near) + 6);
         if (!w.isBlockLoaded(at, false)) { return near; }
         int air = 0;
-        for (int y = top; y > 0 && y > near - 16; y--) {
+        for (int y = top; y > 16 * noppes.npcs.rework.core.Floor.section() && y > near - 16; y--) {
             at.setY(y);
             IBlockState s = w.getBlockState(at);
             if (solid(s) || s.getMaterial().isLiquid()) { if (air >= 2) { double h = solid(s) ? s.getBoundingBox(w, at).maxY : 0.9; return y + h; } air = 0; } else { air++; }

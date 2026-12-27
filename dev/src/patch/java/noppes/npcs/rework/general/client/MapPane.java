@@ -37,7 +37,7 @@ final class MapPane {
                 int h = w.getHeight(bx, bz), y = h;
                 MapColor c = MapColor.AIR;
                 IBlockState s = null;
-                for (; y > 0 && y > h - 12 && c == MapColor.AIR; y--) { p.setPos(bx, y, bz); s = w.getBlockState(p); c = s.getMapColor(w, p); }
+                for (; y > 16 * noppes.npcs.rework.core.Floor.section() && y > h - 12 && c == MapColor.AIR; y--) { p.setPos(bx, y, bz); s = w.getBlockState(p); c = s.getMapColor(w, p); }
                 int north = w.getHeight(bx, bz - 2), col = c.colorValue;
                 double light = s != null && s.getMaterial().isLiquid() ? .72 : h > north ? 1 : h < north ? .68 : .85;
                 // old paper and pigment instead of the bright colours of a map
