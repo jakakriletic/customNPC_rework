@@ -64,7 +64,7 @@ public final class RigCreatureTransfer {
                 .entity(EntityMaceRider.class).id(EntityMaceRider.ID, 92).name("customnpcs.mace_rider")
                 .tracker(128, 1, true).egg(0x524136, 0x006A9F).build());
         event.getRegistry().register(net.minecraftforge.fml.common.registry.EntityEntryBuilder.create()
-                .entity(noppes.npcs.rework.dragon.EntityIceDragon.class).id(noppes.npcs.rework.dragon.EntityIceDragon.ID, 93).name("customnpcs.ice_dragon")
+                .entity(noppes.npcs.rework.dragon.EntityIceDragon.class).id(noppes.npcs.rework.dragon.EntityIceDragon.ID, 95).name("customnpcs.ice_dragon")
                 .tracker(256, 1, true).egg(0x22374F, 0x9FE8FF).build());
     }
 

@@ -246,6 +246,8 @@ IAnimals {
     private static final DataParameter<Integer> FactionData = EntityDataManager.createKey(EntityNPCInterface.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Boolean> Walking = EntityDataManager.createKey(EntityNPCInterface.class, (DataSerializer)DataSerializers.BOOLEAN);
     private static final DataParameter<Boolean> Interacting = EntityDataManager.createKey(EntityNPCInterface.class, (DataSerializer)DataSerializers.BOOLEAN);
+    /** M28: soldier of the air: kind and what he does ({@link noppes.npcs.rework.air.Flyer}). */
+    private static final DataParameter<Byte> RwAir = EntityDataManager.createKey(EntityNPCInterface.class, DataSerializers.BYTE);
     private static final DataParameter<Boolean> IsDead = EntityDataManager.createKey(EntityNPCInterface.class, (DataSerializer)DataSerializers.BOOLEAN);
     public static final GameProfileAlt CommandProfile = new GameProfileAlt();
     public static final GameProfileAlt ChatEventProfile = new GameProfileAlt();
@@ -308,6 +310,15 @@ IAnimals {
     public boolean rwLed;
     /** M28: in the air on wings of his own (server): who fights with a blade does not run after him. */
     public boolean rwAloft;
+    /** M28: what kind of a soldier of the air he is (0 none), whether his beast has already come, his flight (server), his look (client). */
+    public int rwAirKind;
+    public boolean rwAirHad;
+    public noppes.npcs.rework.air.Flyer rwFlyer;
+    public Object rwAirLook;
+    private int rwAir;
+    public int rwAir() { return this.rwAir; }
+    public void rwAir(int v) { if (this.rwAir != v) { this.dataManager.set(RwAir, (byte)v); } }
+    public void rwAirKind(int kind) { this.rwAirKind = Math.max(0, Math.min(3, kind)); this.rwAirHad = false; if (this.world != null && !this.world.isRemote) { this.rwAir(this.rwAirKind << 4); } }
     /** M28: ice round him for so many ticks (server): he can do nothing. */
     public int rwFrozen;
     /** M23.2 ({@link noppes.npcs.rework.quiet.Quiet}): chosen to live slower when nobody is near; saved only when set. */
@@ -475,6 +486,7 @@ IAnimals {
         this.dataManager.register(Interacting, false);
         this.dataManager.register(IsDead, false);
         this.dataManager.register(Attacking, false);
+        this.dataManager.register(RwAir, (byte)0);
         // M5.14 (S16): register kavlja notifyDataManagerChange ne klice, zato zacetne vrednosti tu.
         this.rwRefreshShadows();
     }
@@ -486,7 +498,9 @@ IAnimals {
     @Override
     public void notifyDataManagerChange(DataParameter<?> key) {
         super.notifyDataManagerChange(key);
-        if (Attacking.equals(key)) {
+        if (RwAir.equals(key)) {
+            this.rwAir = this.dataManager.get(RwAir);
+        } else if (Attacking.equals(key)) {
             this.rwAttacking = (Boolean)this.dataManager.get(Attacking);
         } else if (IsDead.equals(key)) {
             this.rwIsDead = (Boolean)this.dataManager.get(IsDead);
@@ -570,6 +584,7 @@ IAnimals {
         this.rwWalking = (Boolean)this.dataManager.get(Walking);
         this.rwFaction = (Integer)this.dataManager.get(FactionData);
         this.rwHealth = this.getHealth();
+        this.rwAir = this.dataManager.get(RwAir);
     }
 
     public boolean isEntityAlive() {
@@ -733,6 +748,7 @@ IAnimals {
         }
         if (!this.world.isRemote) {
             noppes.npcs.rework.mount.Rider.tick(this);
+            if (this.rwAirKind != 0 || this.rwFlyer != null) { noppes.npcs.rework.air.Flyer.tick(this); }
             RwHitbox.separateMountedHorses(this);
         }
         if (this.world.isRemote) {
@@ -1375,6 +1391,8 @@ IAnimals {
         this.rwVassal = noppes.npcs.rework.smart.Vassal.read(compound);
         this.rwNavBackend = compound.getInteger("RwNavBackend") == 1 ? 1 : 0;
         this.rwFlightMode = FlightMode.read(compound).id();
+        if (compound.getInteger("RwAir") != this.rwAirKind) { this.rwAirKind(compound.getInteger("RwAir")); }
+        this.rwAirHad = compound.getBoolean("RwAirHad");
         this.rwHitboxMode = HitboxWeights.sanitize(compound.getInteger("RwHitboxMode"));
         this.rwArmy = ArmyRegistry.readNpc(compound);
         this.rwQuiet = compound.getBoolean("RwQuiet");
@@ -1415,6 +1433,8 @@ IAnimals {
         if (this.rwVassal != null) { this.rwVassal.write(compound); }
         else { compound.removeTag("RwVassal"); }
         this.getRwFlightMode().write(compound);
+        if (this.rwAirKind > 0) { compound.setInteger("RwAir", this.rwAirKind); if (this.rwAirHad && this.isRiding()) { compound.setBoolean("RwAirHad", true); } }
+        else { compound.removeTag("RwAir"); }
         if (this.rwNavBackend == 1) {
             compound.setInteger("RwNavBackend", 1);
         } else {
@@ -2070,7 +2090,7 @@ IAnimals {
     }
 
     public void fall(float distance, float modifier) {
-        if (!this.stats.noFallDamage) {
+        if (!this.stats.noFallDamage && !noppes.npcs.rework.air.Flyer.soft(this)) {
             super.fall(distance, modifier);
         }
     }
@@ -2310,6 +2330,7 @@ IAnimals {
         double d2 = this.posZ;
         boolean clip = this.noClip;
         if (this.rwFrozen > 0 && !this.world.isRemote) { this.motionX = this.motionZ = 0.0; if (this.onGround || this.motionY > 0.0) { return; } f1 = f3 = 0.0f; }
+        if (this.rwAloft && !this.world.isRemote && noppes.npcs.rework.air.Flyer.travels(this)) { return; }
         if (this.rwLed && !this.world.isRemote) { this.motionX = this.motionY = this.motionZ = 0.0; return; }
         // M21: in a fight a smart NPC moves by keys, with the numbers of a player.
         float[] keys = !this.world.isRemote && noppes.npcs.rework.smart.RoleSmart.on(this) ? ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).keys() : null;

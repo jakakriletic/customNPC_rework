@@ -63,6 +63,7 @@ public final class DragonMind {
     private int warAt, lastFoe = -9999;
     private boolean struck;
     private double luredFrom;
+    private int charges;
 
     DragonMind(EntityIceDragon me) { this.me = me; this.wings = me.wings; }
 
@@ -84,7 +85,7 @@ public final class DragonMind {
     }
     void fresh() { does = Do.REST; feigned = false; since = me.ticksExisted; holds = null; }
 
-    String text() { return does + " step " + step + " mode " + me.mode() + " order " + order + " war " + war + " foes " + foes.size() + " shooters " + shooters + " own " + own.size() + " hp " + (int) me.getHealth() + String.format(java.util.Locale.ROOT, " v %.2f over %.0f", wings.speed, me.posY - Wings.ground(me.world, me.posX, me.posZ)) + " breath in " + Math.max(0, breathAt - now); }
+    String text() { return does + " step " + step + " mode " + me.mode() + " order " + order + " war " + war + "/" + charges + " foes " + foes.size() + " shooters " + shooters + " own " + own.size() + " hp " + (int) me.getHealth() + String.format(java.util.Locale.ROOT, " v %.2f over %.0f", wings.speed, me.posY - Wings.ground(me.world, me.posX, me.posZ)) + " breath in " + Math.max(0, breathAt - now) + " did " + java.util.Arrays.toString(did) + " touched " + Frost.touched + " iced " + Frost.iced + " harm " + (int) Frost.harm; }
 
     // ---- every tick
 
@@ -96,6 +97,7 @@ public final class DragonMind {
         dropped();
         strikes();
         Entity r = me.getControllingPassenger();
+        if (me.lesser()) { beast(); if (!me.isEntityAlive()) { return; } }
         if (r instanceof EntityPlayerMP && r != holds) { if (does != Do.RIDDEN) { stop(); begin(Do.RIDDEN); } ridden((EntityPlayerMP) r); return; }
         if (does == Do.RIDDEN) { stop(); begin(me.aloft() ? Do.CIRCLE : Do.REST); }
         if (now % 20 == 0) { heal(); lead(); }
@@ -112,6 +114,22 @@ public final class DragonMind {
             case FEIGN: feign(); break;
             case RETREAT: retreat(); break;
             default: begin(Do.CIRCLE);
+        }
+    }
+
+    private boolean ridden;
+    private int riderShot;
+    /** He lives and dies with his rider, who shoots from his back. */
+    private void beast() {
+        EntityNPCInterface r = me.rider();
+        if (r == null) { if (ridden && now % 20 == 0) { me.attackEntityFrom(DamageSource.GENERIC, me.getMaxHealth() * 3); } return; }
+        ridden = true;
+        if (!r.isEntityAlive() || r.isKilled()) { r.dismountRidingEntity(); return; }
+        r.renderYawOffset = me.rotationYaw;
+        if (now >= riderShot && !foes.isEmpty() && r.inventory.getProjectile() != null) {
+            EntityLivingBase t = near(me.getPositionVector(), Math.max(24, r.stats.ranged.getRange()));
+            riderShot = now + Math.max(18, r.stats.ranged.getDelayMin());
+            if (t != null && r.canEntityBeSeen(t)) { r.getLookHelper().setLookPositionWithEntity(t, 60, 60); r.attackEntityWithRangedAttack(t, 1); r.swingArm(net.minecraft.util.EnumHand.MAIN_HAND); }
         }
     }
 
@@ -176,12 +194,15 @@ public final class DragonMind {
                 double dx = e.posX - c.posX, dz = e.posZ - c.posZ;
                 if (dx * dx + dz * dz < r * r && e.isEntityAlive()) { double w = shoots(e) ? 2 : 1; n += w; x += e.posX * w; y += e.posY * w; z += e.posZ * w; }
             }
+            if (me.lesser()) { n *= .4 + me.getRNG().nextDouble(); } // each beast its own prey
             if (n > most) { most = n; best = new Vec3d(x / n, y / n, z / n); }
         }
         thickness = most;
         return best;
     }
-    private double thickness;
+    private double thickness, swing;
+    /** For tests: rows breathed on, stood and breathed, came down on them, carried off. */
+    private final int[] did = new int[4];
 
     // ---- what next
 
@@ -190,18 +211,18 @@ public final class DragonMind {
         if (order == Order.AWAY) { begin(Do.RETREAT); return; }
         if (order == Order.BREATHE && place != null && now >= breathAt) { a = place; prey = null; begin(Do.HOVER); return; }
         if (foes.isEmpty()) { begin(Do.CIRCLE); return; }
-        if (health() < .34F && !feigned && me.aloft() && foes.size() > 2) { feigned = true; say("falls"); me.growl(7, .6F); me.mode(EntityIceDragon.FALLS); begin(Do.FEIGN); return; }
+        if (!me.lesser() && health() < .34F && !feigned && me.aloft() && foes.size() > 2) { feigned = true; say("falls"); me.growl(7, .6F); me.mode(EntityIceDragon.FALLS); begin(Do.FEIGN); return; }
         if (health() < .22F) { say("leaves"); begin(Do.RETREAT); return; }
         Vec3d g = thick(9);
         if (g == null) { begin(Do.CIRCLE); return; }
         // An army that holds or gives way waits for his first blow.
         boolean ready = now >= breathAt;
         if (ready && thickness >= 4) { line(g); begin(Do.STRAFE); return; }
-        EntityLivingBase p = morsel();
+        EntityLivingBase p = me.lesser() ? null : morsel();
         if (p != null && now >= snatchAt && (thickness >= 4 || me.getRNG().nextInt(3) == 0)) { prey = p; begin(Do.SNATCH); return; }
         if (ready) { prey = strong(); a = prey.getPositionVector(); begin(Do.HOVER); return; }
         // Down among them only when few of them can shoot, or when he is still whole.
-        if (now >= stompAt && (health() > .5F || foes.size() < 6) && shot < 60) { a = g; begin(Do.STOMP); return; }
+        if (!me.lesser() && now >= stompAt && (health() > .5F || foes.size() < 6) && shot < 60) { a = g; begin(Do.STOMP); return; }
         soarUntil = now + 40 + me.getRNG().nextInt(50);
         begin(Do.CIRCLE);
     }
@@ -251,7 +272,7 @@ public final class DragonMind {
             if (Math.hypot(me.posX - s.x, me.posZ - s.z) < 16 || lasts() > 260) {
                 Vec3d g = thick(9);
                 if (g == null || lasts() > 300) { choose(); return; }
-                a = g; step = 1; since = now;
+                a = g; step = 1; since = now; swing = 0;
                 if (by > 24) { b = new Vec3d(a.x - me.posX, 0, a.z - me.posZ).normalize(); }
                 me.growl(7, .8F); say("strikes");
             }
@@ -261,11 +282,19 @@ public final class DragonMind {
             wings.dive(new Vec3d(a.x + b.x * 34, a.y + 8.5, a.z + b.z * 34), Wings.FAST);
             me.bit(EntityIceDragon.CHARGES, on > -52);
             if (on > -40 && breath == 0) { Battles.scare(me, a.x, a.z, 11, 50); }
-            if (on > -25 && breath < 74) {
-                Vec3d m = me.mouth(), d = new Vec3d(b.x * 13, 0, b.z * 13);
-                breathe(new Vec3d(m.x + d.x, a.y + .3, m.z + d.z), 1, 30, 3.2);
+            if (on > -47 && breath < 74) {
+                // Ahead of him along the row, and his head goes after those who jump aside.
+                Vec3d m = me.mouth();
+                double most = 1e9, side = 0, h = 0;
+                for (EntityLivingBase e : foes) {
+                    double ex = e.posX - m.x, ez = e.posZ - m.z, far = ex * b.x + ez * b.z, off = ez * b.x - ex * b.z;
+                    if (e.isEntityAlive() && far > 7 && far < 21 && Math.abs(off) < 10 && Math.abs(far - 13) + Math.abs(off - swing) * .5 < most) { most = Math.abs(far - 13) + Math.abs(off - swing) * .5; side = off; h = e.posY - a.y; }
+                }
+                swing += MathHelper.clamp((most < 1e9 ? side : 0) - swing, -1.1, 1.1);
+                double x = m.x + b.x * 13 - b.z * swing, z = m.z + b.z * 13 + b.x * swing, g = Wings.ground(me.world, x, z);
+                breathe(new Vec3d(x, most < 1e9 ? a.y + h + .3 : Double.isNaN(g) ? a.y : Math.min(g, a.y + 3), z), 4, 34, me.lesser() ? 2.8 : 4.6);
             }
-            if (on > 22 || breath >= 74 || lasts() > 170) { stop(); step = 2; since = now; breathAt = now + 150 + me.getRNG().nextInt(60); struck = true; }
+            if (on > 22 || breath >= 74 || lasts() > 170) { stop(); step = 2; since = now; breathAt = now + 150 + me.getRNG().nextInt(60); struck = true; did[0]++; }
             return;
         }
         wings.fly(new Vec3d(me.posX + b.x * 40, a.y + 34, me.posZ + b.z * 40), Wings.CRUISE, 16);
@@ -277,7 +306,7 @@ public final class DragonMind {
         breath++;
         if (breath % 14 == 1) { me.sound(SoundEvents.ENTITY_PLAYER_BREATH, 5, .5F); me.sound(SoundEvents.ENTITY_BLAZE_SHOOT, 3, .5F); }
         me.bit(EntityIceDragon.CHARGES, true); me.bit(EntityIceDragon.BREATHES, true); me.aim(at);
-        aim = Frost.breathe(me, me.mouth(), at, me.stats.melee.getStrength() * .28F * force, reach, wide, now);
+        aim = Frost.breathe(me, me.mouth(), at, me.stats.melee.getStrength() * .28F * force, 12 + 9 * force, reach, wide, now);
     }
 
     /** Stands in the air before him and breathes until nothing moves. */
@@ -295,12 +324,13 @@ public final class DragonMind {
         if (breath < 64) {
             Vec3d to = prey == null ? a.addVector(Math.sin(lasts() * .13) * 4, 0, Math.cos(lasts() * .13) * 4) : a.addVector(prey.motionX * 5, .6, prey.motionZ * 5);
             sweep = sweep.add(to.subtract(sweep).scale(.17));
-            breathe(sweep, 1.15F, 28, 2.6);
+            breathe(sweep, me.lesser() ? 1.8F : 1.15F, 28, me.lesser() ? 1.8 : 2.6);
             return;
         }
         stop(); me.aim(null);
         breathAt = now + 140 + me.getRNG().nextInt(60);
         struck = true;
+        did[1]++;
         if (order == Order.BREATHE) { order = Order.NONE; }
         choose();
     }
@@ -309,21 +339,15 @@ public final class DragonMind {
         if (step == 0) {
             // High up first: what falls on them must not be seen coming.
             double up = me.posY - a.y;
-            wings.fly(new Vec3d(a.x, a.y + 34, a.z), Wings.FAST, 14);
+            wings.fly(new Vec3d(a.x, a.y + 32, a.z), Wings.FAST, 14);
             Vec3d g = thick(8); if (g != null) { a = g; }
-            if (up > 20 && Math.hypot(me.posX - a.x, me.posZ - a.z) < 34 || lasts() > 200) { step = 1; since = now; b = null; }
+            if (up > 17 && Math.hypot(me.posX - a.x, me.posZ - a.z) < 34 || lasts() > 130) { step = 1; since = now; b = null; }
             return;
         }
-        if (b == null) { b = Wings.room(me.world, a.x, a.z, 7); if (b == null) { stompAt = now + 100; choose(); return; } me.growl(6, .9F); Battles.scare(me, b.x, b.z, 8, 26); }
-        wings.dive(b.addVector(0, 1, 0), Wings.DIVE);
-        double flat = Math.hypot(me.posX - b.x, me.posZ - b.z), over = me.posY - b.y;
-        if (flat < 5 && over < 7) {
-            me.setPosition(b.x, b.y, b.z);
-            wings.land(b); coming = true;
-            return;
-        }
-        if (lasts() > 120) { choose(); }
-        if (me.mode() == EntityIceDragon.HOVERS) { return; }
+        if (b == null) { b = Wings.room(me.world, a.x, a.z, 12); if (b == null) { stompAt = now + 160; did[2] += 100; choose(); return; } me.growl(6, .9F); Battles.scare(me, b.x, b.z, 8, 26); }
+        coming = true;
+        wings.drop(b);
+        if (lasts() > 120) { coming = false; choose(); }
     }
 
     /** His feet are on the ground. */
@@ -331,7 +355,7 @@ public final class DragonMind {
         landedAt = now; groundHurt = 0;
         if (coming || does == Do.STOMP) {
             coming = false;
-            stompAt = now + 300;
+            stompAt = now + 300; did[2]++;
             me.act = DragonPose.NONE; me.act(DragonPose.STOMP);
             Frost.burst(me, me.posX, me.posY, me.posZ, 8.5 * me.size(), me.stats.melee.getStrength() * 1.3F, .9);
             me.sound(SoundEvents.ENTITY_GENERIC_EXPLODE, 4, .6F); me.sound(SoundEvents.BLOCK_GLASS_BREAK, 4, .5F);
@@ -377,7 +401,7 @@ public final class DragonMind {
         if (t != null) { sweep = sweep.add(t.getPositionVector().subtract(sweep).scale(.1)); }
         if (k < 18) { me.bit(EntityIceDragon.CHARGES, true); wings.stand(sweep); return; }
         double dx = sweep.x - me.posX, dz = sweep.z - me.posZ, d = Math.max(9, Math.hypot(dx, dz)), w = Math.atan2(dz, dx) + Math.sin((k - 18) * .085) * .62;
-        breathe(new Vec3d(me.posX + Math.cos(w) * d, sweep.y + .5, me.posZ + Math.sin(w) * d), 1, 22, 2.4);
+        breathe(new Vec3d(me.posX + Math.cos(w) * d, sweep.y + .5, me.posZ + Math.sin(w) * d), 1.7F, 24, 2.8);
         if (breath > 72) { stop(); breathAt = now + 170; }
     }
     private void up() { me.bit(EntityIceDragon.SPREADS, false); wings.takeOff(); me.sound(SoundEvents.ENTITY_ENDERDRAGON_FLAP, 6, .6F); soarUntil = now + 45; stompAt = Math.max(stompAt, now + 200); begin(Do.CIRCLE); }
@@ -413,19 +437,19 @@ public final class DragonMind {
     // ---- one of them
 
     private void snatch() {
-        if (prey == null || !prey.isEntityAlive() || prey.isRiding() || lasts() > 220) { snatchAt = now + 200; prey = null; choose(); return; }
+        if (prey == null || !prey.isEntityAlive() || prey.isRiding() || lasts() > 170) { snatchAt = now + 200; prey = null; choose(); return; }
         Vec3d p = prey.getPositionVector();
         double d = Math.hypot(p.x - me.posX, p.z - me.posZ);
         if (step == 0) { // some way off first, to come in flat
             wings.fly(p.addVector((me.posX - p.x) / Math.max(1, d) * 40, 17, (me.posZ - p.z) / Math.max(1, d) * 40), Wings.FAST, 10);
-            if (d > 27 || lasts() > 100) { step = 1; say("snatches"); }
+            if (d > 24 || lasts() > 60) { step = 1; say("snatches"); }
             return;
         }
-        wings.dive(p.addVector(prey.motionX * 6, 2.2, prey.motionZ * 6), Wings.FAST);
+        wings.dive(p.addVector((p.x - prey.lastTickPosX) * d * .8, 2, (p.z - prey.lastTickPosZ) * d * .8), Wings.FAST);
         if (d < 9) { me.act(DragonPose.SNATCH); }
-        if (d < 4.2 && Math.abs(me.posY - p.y) < 6) {
+        if (d < 5.2 && Math.abs(me.posY - p.y) < 7) {
             if (prey.startRiding(me, true)) {
-                holds = prey; DragonNet.held(me, prey);
+                holds = prey; DragonNet.held(me, prey); did[3]++;
                 prey.attackEntityFrom(Frost.blow(me), me.stats.melee.getStrength() * .6F);
                 me.growl(5, 1.1F);
                 b = thick(8);
@@ -438,7 +462,7 @@ public final class DragonMind {
         // Up, and back over his own comrades.
         Vec3d over = b == null ? me.getPositionVector() : b;
         double d = Math.hypot(over.x - me.posX, over.z - me.posZ);
-        wings.fly(new Vec3d(over.x, over.y + 30, over.z), Wings.CRUISE, 24);
+        wings.fly(new Vec3d(over.x, over.y + 34, over.z), Wings.FAST, 22);
         if (now % 20 == 0) { holds.attackEntityFrom(Frost.blow(me), me.stats.melee.getStrength() * .15F); }
         if (me.posY - Wings.ground(me.world, me.posX, me.posZ) > 21 && d < 9 || lasts() > 170) { let(); say("drops"); snatchAt = now + 320; choose(); }
     }
@@ -530,6 +554,7 @@ public final class DragonMind {
         }
         boolean busy = !foes.isEmpty() || order == Order.ATTACK || order == Order.BREATHE;
         Vec3d c = busy && foesAt != null ? foesAt : post();
+        if (me.lesser()) { double q = me.getEntityId() * 2.4; c = c.addVector(Math.cos(q) * 14, me.getEntityId() % 5 * 2, Math.sin(q) * 14); }
         double high = busy ? shooters > 3 ? 34 : 24 : 27, round = busy ? 38 : own.size() > 8 ? 40 : 30;
         double w = Math.atan2(me.posZ - c.z, me.posX - c.x), d = Math.hypot(me.posX - c.x, me.posZ - c.z);
         // Ahead on the ring; from far away straight there.
@@ -609,7 +634,7 @@ public final class DragonMind {
 
     /** What he sees from above becomes an order for his men, unless a person leads them. */
     private void lead() {
-        if (!leads || me.getRwArmy().isEmpty() || !ArmyCommandService.enabled() || foes.isEmpty() || ownAt == null || own.size() < 6) { if (war != War.NONE && now - lastFoe > 400) { if (war == War.CHARGE) { say("won"); } war = War.NONE; struck = false; } return; }
+        if (me.lesser() || !leads || me.getRwArmy().isEmpty() || !ArmyCommandService.enabled() || foes.isEmpty() || ownAt == null || own.size() < 6) { if (war != War.NONE && now - lastFoe > 400) { if (war == War.CHARGE) { say("won"); } war = War.NONE; struck = false; } return; }
         double d = Math.hypot(ownAt.x - foesAt.x, ownAt.z - foesAt.z);
         int fighting = 0;
         for (EntityNPCInterface n : own) { if (Battles.fights(n)) { fighting++; } }
@@ -635,7 +660,7 @@ public final class DragonMind {
         }
     }
     private void charge(MinecraftServer server) {
-        warAt = now;
+        warAt = now; charges++;
         boolean first = war != War.CHARGE;
         war = War.CHARGE;
         if (move(server, foesAt.x, foesAt.z, "ENGAGE", foesAt) && first) { say("charges"); me.growl(9, .7F); }
@@ -644,7 +669,9 @@ public final class DragonMind {
         double g = Wings.ground(me.world, x, z);
         if (Double.isNaN(g)) { return false; }
         double yaw = Math.toDegrees(Math.atan2(face.z - z, face.x - x)) - 90;
-        return ArmyCommandService.submitMove(server, ArmyActor.SYSTEM, me.getRwArmy(), me.world.provider.getDimension(), x, g, z, "freeforall:line", 1.1, stance, yaw, 0, false).isAccepted();
+        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, ArmyActor.SYSTEM, me.getRwArmy(), me.world.provider.getDimension(), x, g, z, "freeforall", 1.1, stance, yaw, 0, false);
+        if (!r.ok) { noppes.npcs.LogWriter.info("RWDRAGON order: " + r); }
+        return r.ok;
     }
 
     // ---- people
@@ -716,6 +743,7 @@ public final class DragonMind {
     private Vec3d m(Vec3d look) { return me.mouth().add(look.scale(24)); }
 
     void say(String key, Object... with) {
+        if (me.lesser()) { return; }
         boolean war = key.equals("strikes") || key.equals("snatches") || key.equals("drops");
         if (war && (now - saidAt < 260 || me.getRNG().nextInt(3) > 0) || key.equals("refuses") && now - saidAt < 60) { return; }
         saidAt = now;

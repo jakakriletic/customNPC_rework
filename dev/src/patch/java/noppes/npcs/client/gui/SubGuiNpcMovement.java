@@ -50,6 +50,7 @@ implements ITextfieldListener {
             this.addButton(new GuiNpcButton(17, this.guiLeft + 184, y, 68, 20, this.flight.labels(), this.flight.buttonValue()));
             this.getButton(17).setEnabled(this.flight.selectable());
         }
+        if (this.flight != null && this.flight.ready() && this.ai.movementType == 0) { this.addButton(new GuiNpcButton(18, this.guiLeft + 184, y, 68, 20, this.flight.airs(), this.flight.air())); }
         this.addButton(new GuiNpcButton(15, this.guiLeft + 80, y += 22, 100, 20, new String[]{"movement.ground", "movement.flying", "movement.swimming"}, this.ai.movementType));
         this.addLabel(new GuiNpcLabel(15, "movement.navigation", this.guiLeft + 4, y + 5));
         if (this.navigation != null) {
@@ -169,6 +170,8 @@ implements ITextfieldListener {
             this.setSubGui(new GuiNavBackend(this.navigation));
         } else if (button.id == 17 && this.flight != null) {
             this.flight.choose(button.getValue());
+        } else if (button.id == 18 && this.flight != null) {
+            this.flight.air(button.getValue());
         } else if (button.id == 66) {
             this.close();
         }

@@ -177,7 +177,7 @@ final class Battle {
 
     /** Men who may go for one enemy at the same time: mostly man against man; who has waited long joins in. */
     private int room(Fighter f, Body b) {
-        if (b.giant) { return f.arms == Arms.BOW ? 60 : 9; }
+        if (b.giant) { return f.arms == Arms.BOW ? 60 : 14; }
         int n = (b.mounted ? 3 : b.id % 4 == 0 ? 2 : 1) + (pick.wide ? 1 : 0);
         return Math.min(3, f.state == Fighter.State.WAIT && now - f.since > 90 ? n + 1 : n);
     }

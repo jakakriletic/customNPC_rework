@@ -66,9 +66,9 @@ public final class DragonLook {
         float want = !air || gone ? 0 : m == EntityIceDragon.HOVERS ? 1 : m == EntityIceDragon.DIVES ? .04F : vy > .07 ? 1 : vy < -.12 ? .05F : level > .25 ? .8F : .07F;
         p.flap = to(p.flap, want, .07F);
         float before = p.beat;
-        p.beat += (m == EntityIceDragon.HOVERS ? .37F : .25F + (float) Math.max(0, Math.min(.12, vy * .3))) * (.35F + .65F * Math.min(1, p.flap * 1.6F));
+        p.beat += (me.lesser() ? 1.5F : 1) * (m == EntityIceDragon.HOVERS ? .37F : .25F + (float) Math.max(0, Math.min(.12, vy * .3))) * (.35F + .65F * Math.min(1, p.flap * 1.6F));
         int stroke = (int) Math.floor((p.beat - Math.PI * .6) / (Math.PI * 2));
-        if (stroke != last && p.flap > .3F && last >= 0) { me.world.playSound(me.posX, me.posY, me.posZ, SoundEvents.ENTITY_ENDERDRAGON_FLAP, SoundCategory.HOSTILE, 5, .55F + me.getRNG().nextFloat() * .1F, false); }
+        if (stroke != last && p.flap > .3F && last >= 0) { me.world.playSound(me.posX, me.posY, me.posZ, SoundEvents.ENTITY_ENDERDRAGON_FLAP, SoundCategory.HOSTILE, me.lesser() ? 1.6F : 5, (me.lesser() ? 1F : .55F) + me.getRNG().nextFloat() * .1F, false); }
         last = stroke;
         p.pitch = to(p.pitch, m == EntityIceDragon.HOVERS ? 0 : -me.rotationPitch, 5);
         float d = MathHelper.wrapDegrees(me.rotationYaw - me.prevRotationYaw);

@@ -233,7 +233,7 @@ public final class RigClient {
         GlStateManager.scale(scale, scale, scale);
         GlStateManager.enableRescaleNormal();
         GlStateManager.disableCull();
-        boolean hurt = npc.hurtTime > 0 || npc.deathTime > 0 && npc.deathTime <= 20 && !(npc instanceof noppes.npcs.rework.dragon.EntityIceDragon);
+        boolean hurt = !(npc instanceof noppes.npcs.rework.dragon.EntityIceDragon) && (npc.hurtTime > 0 || npc.deathTime > 0 && npc.deathTime <= 20);
         if (hurt) { GlStateManager.color(1, 0.6F, 0.6F, 1); } else { GlStateManager.color(1, 1, 1, 1); }
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture(render, npc, rig));
         mesh.render(pose);

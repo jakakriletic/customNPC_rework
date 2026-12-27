@@ -722,7 +722,7 @@ public final class ArmyFreeMarch {
 
     private void decide(Member m) {
         EntityNPCInterface npc = m.npc;
-        if (npc.rwClimb != null) { m.progress(); m.walk.reset(ticks, npc.posX, npc.posZ); m.planned = -1000; return; }
+        if (npc.rwClimb != null || npc.rwAloft) { m.progress(); m.walk.reset(ticks, npc.posX, npc.posZ); m.planned = -1000; return; }
         if (npc.rwSiege != null) { bear(m); return; }
         double toSlot = Math.hypot(npc.posX - m.sx, npc.posZ - m.sz), dy = Math.abs(footY(npc) - m.sy);
         if (m.phase == Phase.HOLD) {
@@ -950,7 +950,7 @@ public final class ArmyFreeMarch {
 
     private void drive(Member m) {
         EntityNPCInterface npc = m.npc;
-        if (npc.rwClimb != null) { return; }
+        if (npc.rwClimb != null || npc.rwAloft) { return; }
         if (m.out != null) { climbOn(m); return; }
         if (m.leadUntil > ticks) {
             npc.getMoveHelper().action = EntityMoveHelper.Action.WAIT;

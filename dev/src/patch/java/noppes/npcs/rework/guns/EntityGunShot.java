@@ -42,7 +42,7 @@ public final class EntityGunShot extends Entity implements IEntityAdditionalSpaw
     @Override public void setVelocity(double x, double y, double z) { }
 
     @Override public void onUpdate() {
-        if (gun == null) { setDead(); return; }
+        if (gun == null || gun.shot == null) { setDead(); return; }
         super.onUpdate();
         Vec3d a = getPositionVector(), b = a.addVector(motionX, motionY, motionZ);
         if (!world.isRemote) {

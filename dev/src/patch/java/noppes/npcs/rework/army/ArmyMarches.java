@@ -119,6 +119,14 @@ public final class ArmyMarches {
         return order != null && order.stance == ArmyOrder.Stance.ENGAGE;
     }
 
+    /** M28: where his army is on its way to, or null. */
+    public static net.minecraft.util.math.Vec3d goal(EntityNPCInterface npc) {
+        if (installed == null || npc.getRwArmy().isEmpty()) { return null; }
+        ArmyWorldData data = ArmyWorldData.get(installed.server);
+        ArmyOrder o = data == null ? null : data.registry().order(npc.getRwArmy());
+        return o != null && o.active() && o.dimension == npc.dimension && o.via.isEmpty() ? new net.minecraft.util.math.Vec3d(o.x, o.y, o.z) : null;
+    }
+
     public static boolean hasActiveOrder(EntityNPCInterface npc) {
         if (installed == null || npc.getRwArmy().isEmpty()) { return false; }
         ArmyWorldData data = ArmyWorldData.get(installed.server);

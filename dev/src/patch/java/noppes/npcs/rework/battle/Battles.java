@@ -111,7 +111,7 @@ public final class Battles {
     private static boolean on(EntityNPCInterface npc) { return installed && !npc.world.isRemote && !npc.getRwArmy().isEmpty() && CustomNpcs.RwArmies >= 1; }
 
     private static boolean eligible(EntityNPCInterface npc) {
-        return npc.isEntityAlive() && !npc.isKilled() && npc.ais.onAttack == 0 && npc.ais.movementType == 0 && ArmyMarches.eligible(npc, true)
+        return npc.isEntityAlive() && !npc.isKilled() && !npc.rwAloft && npc.ais.onAttack == 0 && npc.ais.movementType == 0 && ArmyMarches.eligible(npc, true)
                 && !ArmyMarches.isPassive(npc) && npc.advanced.role != 6 && !noppes.npcs.rework.commandstaff.StaffOrder.active(npc);
     }
 
@@ -157,6 +157,20 @@ public final class Battles {
         if (f == null || r <= 0) { return; }
         int own = f.side(by).index;
         for (Side s : new ArrayList<Side>(f.byIndex)) { if (f.hostile(own, s.index)) { f.battle.scare(s.index, x, z, r, ticks); } }
+    }
+    /** M28: he goes up into the air: the battle has no hold on him any more. */
+    public static void leave(EntityNPCInterface npc) { Ref r = (Ref) npc.rwFighter; if (r != null) { r.field.release(r); r.field.sweep(); } }
+    /** M28: whom the battle around him counts as his enemies, within so many blocks. */
+    public static List<EntityLivingBase> foes(EntityNPCInterface npc, double r) {
+        List<EntityLivingBase> out = new ArrayList<EntityLivingBase>();
+        Field f = FIELDS.get(npc.world);
+        if (f == null || !on(npc) || ArmyMarches.isPassive(npc)) { return out; }
+        int own = f.side(npc).index;
+        for (Body b : f.battle.bodies) {
+            double dx = b.x - npc.posX, dz = b.z - npc.posZ;
+            if (b.alive && dx * dx + dz * dz < r * r && f.hostile(own, b.side) && b.owner instanceof EntityLivingBase) { out.add((EntityLivingBase) b.owner); }
+        }
+        return out;
     }
     /** M28: he is ice for so many ticks. */
     public static void freeze(EntityNPCInterface npc, int ticks) { Ref r = (Ref) npc.rwFighter; if (r != null) { r.field.battle.freeze(r.fighter, ticks); } }
@@ -495,6 +509,10 @@ public final class Battles {
                     if (!(b instanceof Fighter)) { it.remove(); }
                     continue;
                 }
+                boolean aloft = e instanceof EntityNPCInterface && ((EntityNPCInterface) e).rwAloft;
+                // Down again he is one of the men, no longer just a body.
+                if (b.aloft && !aloft && !(b instanceof Fighter) && !b.giant) { b.alive = false; gone = true; it.remove(); continue; }
+                b.aloft = aloft;
                 b.vx = e.posX - b.x; b.vz = e.posZ - b.z;
                 b.x = e.posX; b.y = e.getLowestRidingEntity().posY; b.z = e.posZ;
                 b.mounted = e.isRiding() || e.width > 1.2;

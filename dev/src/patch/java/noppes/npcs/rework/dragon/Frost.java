@@ -42,6 +42,8 @@ public final class Frost {
 
     public static void install() { if (!installed) { installed = true; MinecraftForge.EVENT_BUS.register(new Frost()); } }
     static void clear() { COLD.clear(); }
+    /** For tests: how often somebody was breathed on, how many became ice, how much harm the cold did. */
+    static int touched, iced; static double harm;
 
     /** Whom he may hurt: factions decide, players in creative never, monsters always. */
     public static boolean enemy(EntityNPCInterface me, Entity e) {
@@ -67,7 +69,9 @@ public final class Frost {
         c.by = by;
         if (damage > 0) {
             e.hurtResistantTime = 0;
+            float had = e.getHealth();
             e.attackEntityFrom(new EntityDamageSource("mob", by).setMagicDamage(), damage);
+            touched++; harm += Math.max(0, had - e.getHealth());
         }
         if (!e.isEntityAlive()) { return true; }
         if (e instanceof EntityIceDragon) { return true; }
@@ -79,7 +83,7 @@ public final class Frost {
     }
 
     private static void freeze(EntityLivingBase e, Cold c, int ticks) {
-        c.much = 0; c.ice = ticks;
+        c.much = 0; c.ice = ticks; iced++;
         e.world.playSound(null, e.posX, e.posY, e.posZ, SoundEvents.BLOCK_GLASS_PLACE, SoundCategory.HOSTILE, 1.2F, .5F + e.getRNG().nextFloat() * .2F);
         if (e instanceof EntityNPCInterface) { ((EntityNPCInterface) e).rwFrozen = ticks; noppes.npcs.rework.battle.Battles.freeze((EntityNPCInterface) e, ticks); }
         DragonNet.frozen(e, ticks);
@@ -128,7 +132,7 @@ public final class Frost {
      * One tick of breath from the mouth towards a point. Everything along it is hurt; where it strikes the ground crystals grow.
      * @return where it struck
      */
-    static Vec3d breathe(EntityNPCInterface me, Vec3d from, Vec3d to, float damage, double reach, double wide, int tick) {
+    static Vec3d breathe(EntityNPCInterface me, Vec3d from, Vec3d to, float damage, float cold, double reach, double wide, int tick) {
         Vec3d d = to.subtract(from).normalize(), end = from.add(d.scale(reach));
         net.minecraft.util.math.RayTraceResult hit = me.world.rayTraceBlocks(from, end, true, true, false);
         if (hit != null && hit.hitVec != null) { end = hit.hitVec; }
@@ -138,7 +142,7 @@ public final class Frost {
             for (EntityLivingBase e : me.world.getEntitiesWithinAABB(EntityLivingBase.class, b)) {
                 double ex = e.posX - from.x, ey = e.posY + e.height / 2 - from.y, ez = e.posZ - from.z, t = Math.max(0, Math.min(l, ex * d.x + ey * d.y + ez * d.z));
                 double ax = ex - d.x * t, ay = ey - d.y * t, az = ez - d.z * t, r = .9 + wide * t / Math.max(8, l), in = t >= l - .5 ? wide * 1.5 : r;
-                if (ax * ax + ay * ay + az * az < (in + e.width / 2) * (in + e.width / 2)) { chill(me, e, damage, e.width > 1.2 ? 12 : 21); }
+                if (ax * ax + ay * ay + az * az < (in + e.width / 2) * (in + e.width / 2)) { chill(me, e, damage, e.width > 1.2 ? cold * .55F : cold); }
             }
         }
         if (hit != null && tick % 2 == 0) {
@@ -180,7 +184,7 @@ public final class Frost {
         return n;
     }
 
-    static void throwBack(EntityLivingBase e, double x, double z, double much, double up) {
+    public static void throwBack(EntityLivingBase e, double x, double z, double much, double up) {
         if (much <= 0 || !e.isEntityAlive()) { return; }
         if (e instanceof EntityNPCInterface && noppes.npcs.rework.battle.Battles.shoved((EntityNPCInterface) e, -x, -z, much * 1.6)) { if (up > .1) { e.motionY = Math.max(e.motionY, up); } return; }
         e.motionX = x * much; e.motionZ = z * much; e.motionY = Math.max(e.motionY, up); e.isAirBorne = true; e.velocityChanged = true;

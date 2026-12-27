@@ -95,15 +95,18 @@ public final class DragonClient {
     /** One tick of the stream, out of his mouth to where he looks. */
     static void breath(EntityIceDragon d) {
         Vec3d a = d.aim();
-        for (int i = 0; i < 26; i++) {
-            float t = i / 26F;
+        float big = (float) Math.min(1.2, .25 + .75 * d.size()); int n = d.lesser() ? 13 : 30;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) n;
             Vec3d m = DragonLook.mouth(d, t), v = a.subtract(m);
             double far = Math.max(4, v.lengthVector()), k = 1.35 / far, s = .055;
-            boolean core = i % 3 != 0;
+            boolean core = i % 2 != 0;
+            // Each a little further on its way than the next: a stream, not a row of clouds.
+            m = m.add(v.scale(k * (1 - t)));
             int life = (int) (far / 1.35) + 3 + RND.nextInt(core ? 4 : 14);
-            puff(m.x, m.y, m.z, v.x * k + g() * s, v.y * k + g() * s, v.z * k + g() * s, .28F, core ? 1.5F : 2.7F, life, RND.nextInt(4), core, core ? 0x9FE9FF : 0xD9F4FF, core ? .55F : .34F).age = i % 2;
+            puff(m.x, m.y, m.z, v.x * k + g() * s, v.y * k + g() * s, v.z * k + g() * s, .28F * big, (core ? 1.5F : 2.8F) * big, life, RND.nextInt(4), core, core ? 0x3FB4FF : 0x9ADDF9, core ? .36F : .5F);
             if (i % 4 == 0) { puff(m.x, m.y, m.z, v.x * k + g() * .1, v.y * k + g() * .1, v.z * k + g() * .1, .14F, .2F, life + 12, 4 + RND.nextInt(2), true, 0xFFFFFF, .95F); }
-            if (i % 9 == 0) { puff(m.x, m.y, m.z, v.x * k * .8, v.y * k * .8, v.z * k * .8, .9F, 2.2F, 8, 6, true, 0x4FC4FF, .5F); }
+            if (i % 9 == 0) { puff(m.x, m.y, m.z, v.x * k * .8, v.y * k * .8, v.z * k * .8, .9F * big, 2.2F * big, 8, 6, true, 0x4FC4FF, .5F); }
         }
         // Where it strikes it boils over the ground.
         for (int i = 0; i < 7; i++) { double w = RND.nextDouble() * 6.28, q = .12 + RND.nextDouble() * .25; puff(a.x + Math.cos(w), a.y + .3, a.z + Math.sin(w), Math.cos(w) * q, .03 + RND.nextDouble() * .06, Math.sin(w) * q, .8F, 3.2F, 22 + RND.nextInt(16), RND.nextInt(4), false, 0xE6F8FF, .3F); }
@@ -111,15 +114,23 @@ public final class DragonClient {
     }
     /** Every breath of his is seen. */
     static void mist(Vec3d m, EntityIceDragon d) {
+        if (d.lesser()) { return; }
         double y = Math.toRadians(d.rotationYaw);
         puff(m.x, m.y, m.z, -Math.sin(y) * .09 + g() * .01, -.012, Math.cos(y) * .09 + g() * .01, .2F, 1F, 26, RND.nextInt(4), false, 0xDFF6FF, .2F);
     }
+    /** A charge of cold that throws a man up. */
+    public static void jet(double x, double y, double z, float s) {
+        puff(x + g() * .15, y + .1, z + g() * .15, g() * .05, -.25 - RND.nextDouble() * .2, g() * .05, .35F, 1.5F, 14 + RND.nextInt(10), RND.nextInt(4), RND.nextBoolean(), 0x8FDCFF, .5F);
+        if (RND.nextInt(3) == 0) { puff(x, y, z, g() * .12, -.1, g() * .12, .12F, .1F, 24, 4 + RND.nextInt(2), true, 0xFFFFFF, .9F); }
+    }
+    /** The thread of rime behind one who glides. */
+    public static void thread(double x, double y, double z) { puff(x, y, z, 0, .002, 0, .12F, .55F, 26, RND.nextInt(4), false, 0xE8F8FF, .28F); }
     /** Dust and snow under his wings. */
     static void wind(EntityIceDragon d) {
         BlockPos p = new BlockPos(d.posX, 0, d.posZ);
         int g = d.world.getHeight(p.getX(), p.getZ());
         if (d.posY - g > 16) { return; }
-        for (int i = 0; i < 16; i++) { double w = RND.nextDouble() * 6.28, r = 2 + RND.nextDouble() * 4, q = .28 + RND.nextDouble() * .3; puff(d.posX + Math.cos(w) * r, g + .4, d.posZ + Math.sin(w) * r, Math.cos(w) * q, .02 + RND.nextDouble() * .05, Math.sin(w) * q, .6F, 2.4F, 16 + RND.nextInt(10), RND.nextInt(4), false, 0xF0F8FC, .17F); }
+        for (int i = 0; i < (d.lesser() ? 4 : 16); i++) { double w = RND.nextDouble() * 6.28, r = 2 + RND.nextDouble() * 4, q = .28 + RND.nextDouble() * .3; puff(d.posX + Math.cos(w) * r, g + .4, d.posZ + Math.sin(w) * r, Math.cos(w) * q, .02 + RND.nextDouble() * .05, Math.sin(w) * q, .6F, 2.4F, 16 + RND.nextInt(10), RND.nextInt(4), false, 0xF0F8FC, .17F); }
     }
     static void shake(double x, double y, double z, float much, double far) {
         EntityPlayer p = Minecraft.getMinecraft().player;

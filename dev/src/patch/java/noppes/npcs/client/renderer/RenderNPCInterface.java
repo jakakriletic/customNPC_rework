@@ -193,6 +193,7 @@ extends RenderLiving<T> {
             if (((EntityNPCInterface)((Object)npc)).rwFighter != null) {
                 noppes.npcs.rework.battle.client.BattlePose.root((EntityNPCInterface)((Object)npc));
             }
+            if (((EntityNPCInterface)((Object)npc)).rwAir() != 0) { noppes.npcs.rework.air.client.AirPose.root((EntityNPCInterface)((Object)npc)); }
         }
     }
 

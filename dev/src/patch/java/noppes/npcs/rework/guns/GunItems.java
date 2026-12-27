@@ -81,7 +81,7 @@ public final class GunItems {
         }
         @SubscribeEvent public void enchantments(RegistryEvent.Register<Enchantment> e) { if (here()) { e.getRegistry().register(caliber = new Caliber()); } }
         @SubscribeEvent public void entities(RegistryEvent.Register<EntityEntry> e) {
-            e.getRegistry().register(EntityEntryBuilder.create().entity(EntityGunShot.class).id(new ResourceLocation(ID, "gun_shot"), 99).name("customnpcs.gun_shot").tracker(192, 10, true).build());
+            e.getRegistry().register(EntityEntryBuilder.create().entity(EntityGunShot.class).id(new ResourceLocation(ID, "gun_shot"), 96).name("customnpcs.gun_shot").tracker(192, 10, true).build());
         }
         @SubscribeEvent public void recipes(RegistryEvent.Register<IRecipe> e) {
             if (GUNS.isEmpty()) { return; }

@@ -809,6 +809,7 @@ public class CustomNpcs {
             event.registerServerCommand(new noppes.npcs.rework.rig.CommandRwRig());
             event.registerServerCommand(new noppes.npcs.rework.rig.CommandRwCreature());
             event.registerServerCommand(new noppes.npcs.rework.dragon.CommandRwDragon());
+            event.registerServerCommand(new noppes.npcs.rework.air.CommandRwAir());
         }
         // M13.2: only the switch adds the linked group command.
         if (RwLinkedGroups == 1) { event.registerServerCommand((ICommand)new CommandRwLinked()); }

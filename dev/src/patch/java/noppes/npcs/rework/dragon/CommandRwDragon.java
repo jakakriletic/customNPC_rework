@@ -20,11 +20,11 @@ import net.minecraft.world.WorldServer;
 
 /** /rwdragon: brings the dragon, tells him what to do, looks into his head. Operators. */
 public final class CommandRwDragon extends CommandBase {
-    private static final String[] WORDS = {"new", "info", "guard", "follow", "attack", "land", "sleep", "breathe", "away", "free", "lead", "say", "act", "hp", "army", "faction"};
+    private static final String[] WORDS = {"new", "info", "guard", "follow", "attack", "land", "sleep", "breathe", "away", "free", "lead", "say", "gone", "act", "hp", "army", "faction"};
     @Override public String getName() { return "rwdragon"; }
     @Override public List<String> getAliases() { return Collections.singletonList("zmaj"); }
     @Override public int getRequiredPermissionLevel() { return 2; }
-    @Override public String getUsage(ICommandSender s) { return "/zmaj <new [x y z] | info | guard|attack|land|breathe [x y z] | follow | sleep | away | free | lead on|off | say <text> | act <1-7> | hp <n> | army <name> | faction <id>>"; }
+    @Override public String getUsage(ICommandSender s) { return "/zmaj <new [x y z] | info | guard|attack|land|breathe [x y z] | follow | sleep | away | free | gone | lead on|off | say <text> | act <1-7> | hp <n> | army <name> | faction <id>>"; }
 
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
     private static EntityIceDragon near(ICommandSender s) throws CommandException {
@@ -41,14 +41,15 @@ public final class CommandRwDragon extends CommandBase {
         if (a[0].equals("new")) {
             WorldServer w = (WorldServer) s.getEntityWorld();
             Vec3d q = at != null ? at : s.getPositionVector().add(new Vec3d(s.getCommandSenderEntity() == null ? 0 : s.getCommandSenderEntity().getLookVec().x * 14, 0, s.getCommandSenderEntity() == null ? 0 : s.getCommandSenderEntity().getLookVec().z * 14));
+            for (int i = -5; i <= 5; i++) { for (int j = -5; j <= 5; j++) { w.getChunkFromChunkCoords(((int) q.x >> 4) + i, ((int) q.z >> 4) + j); } }
             double g = Wings.ground(w, q.x, q.z);
             EntityIceDragon d = new EntityIceDragon(w);
             d.setLocationAndAngles(q.x, Double.isNaN(g) ? q.y : g, q.z, p == null ? 0 : p.rotationYaw + 180, 0);
             d.ais.setStartPos(new BlockPos(d));
-            w.spawnEntity(d);
-            tell(s, "Mrazgaur at " + (int) d.posX + " " + (int) d.posY + " " + (int) d.posZ);
+            tell(s, (w.spawnEntity(d) ? "Mrazgaur at " : "no room for Mrazgaur at ") + (int) d.posX + " " + (int) d.posY + " " + (int) d.posZ);
             return;
         }
+        if (a[0].equals("gone")) { int n = 0; for (Entity e : new ArrayList<Entity>(s.getEntityWorld().loadedEntityList)) { if (e instanceof EntityIceDragon) { e.setDead(); n++; } } tell(s, n + " gone"); return; }
         EntityIceDragon d = near(s);
         DragonMind m = d.mind;
         switch (a[0]) {

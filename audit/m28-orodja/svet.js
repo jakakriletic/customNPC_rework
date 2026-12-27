@@ -19,9 +19,9 @@ if (!o.keep) fs.rmSync(path.join(dir, 'world'), { recursive: true, force: true }
   for (const [t, x] of [[2, {}], [3, { RwArmy: v('string', 'Elza') }], [4, { RwArmy: v('string', 'Stara'), FactionID: v('int', 0) }], [5, { FactionID: v('int', 0) }]]) { fs.mkdirSync(path.join(C, '' + t), { recursive: true });
     for (const f of fs.readdirSync(N).filter(f => f.endsWith('.json'))) { const j = JSON.parse(fs.readFileSync(path.join(N, f), 'utf8')); Object.assign(j._nbt.raw.value, x); fs.writeFileSync(path.join(C, '' + t, f.replace(/ /g, '')), JSON.stringify(j)); } }
   require('child_process').execFileSync(process.execPath, [path.join(main, 'tools/qa/sovrazni-frakciji.mjs'), path.join(dir, 'world', 'customnpcs', 'factions.dat'), 'barve']); }
-const port = 41000 + Date.now() % 15000;
+const port = 20000 + (process.pid * 7 + Date.now()) % 12000; // below the ports Windows gives to others
 fs.writeFileSync(path.join(dir, 'eula.txt'), 'eula=true\n');
-fs.writeFileSync(path.join(dir, 'server.properties'), fs.readFileSync(path.join(smart, '_vzorec', 'server.properties'), 'utf8').replace(/level-seed=.*/, 'level-seed=' + o.seed) + '\nserver-port=' + (o.port || port) + '\nserver-ip=127.0.0.1\nonline-mode=false\n');
+fs.writeFileSync(path.join(dir, 'server.properties'), fs.readFileSync(path.join(smart, '_vzorec', 'server.properties'), 'utf8').replace(/level-seed=.*/, 'level-seed=' + o.seed).replace(/level-type=.*/, 'level-type=' + (o.flat ? 'FLAT' : o.biome ? 'CUSTOMIZED' : 'DEFAULT')) + (o.biome ? '\ngenerator-settings=' + (o.biome ? '{"fixedBiome":' + o.biome + '}' : '') : '') + '\nserver-port=' + (o.port || port) + '\nserver-ip=127.0.0.1\nonline-mode=false\n');
 const args = fs.readFileSync(path.join(smart, 'cmd.txt'), 'utf8').match(/"[^"]*"|\S+/g).map(s => s.replace(/^"|"$/g, ''));
 const java = args.shift(), jar = path.join(dir, 'runtime.jar');
 fs.copyFileSync(path.join(root, 'dev/build/libs/customnpcs-dev-runtime.jar'), jar);

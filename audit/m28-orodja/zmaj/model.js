@@ -178,13 +178,22 @@ const file = { format_version: '1.12.0', 'minecraft:geometry': [{ description: {
     ...(b.cubes.length ? { cubes: b.cubes.map(c => ({ origin: [neg(c.o[0] + c.s[0]), r3(c.o[1]), r3(c.o[2])], size: c.s.map(r3), ...(c.rot ? { pivot: [neg(c.piv[0]), r3(c.piv[1]), r3(c.piv[2])], rotation: [neg(c.rot[0]), neg(c.rot[1]), r3(c.rot[2])] } : {}), uv: c.uv })) } : {}) })) }] };
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(out + '/model.geo.json', JSON.stringify(file));
+const png = img => {
 const raw = Buffer.alloc((TW * 4 + 1) * TH); for (let y = 0; y < TH; y++) { Buffer.from(img.buffer, y * TW * 4, TW * 4).copy(raw, y * (TW * 4 + 1) + 1); }
 const crc = b => { let c = -1; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) { c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } } return (c ^ -1) >>> 0; };
 const chunk = (t, d) => { const n = Buffer.alloc(4), e = Buffer.alloc(4), b = Buffer.concat([Buffer.from(t), d]); n.writeUInt32BE(d.length); e.writeUInt32BE(crc(b)); return Buffer.concat([n, b, e]); };
 const hd = Buffer.alloc(13); hd.writeUInt32BE(TW, 0); hd.writeUInt32BE(TH, 4); hd[8] = 8; hd[9] = 6;
-fs.writeFileSync(out + '/texture.png', Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', hd), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]));
+return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', hd), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]); };
+fs.writeFileSync(out + '/texture.png', png(img));
 // One still picture as a clip: everything else is worked out while he moves (rework/dragon/DragonPose).
 fs.writeFileSync(out + '/animations.json', JSON.stringify({ format_version: '1.8.0', animations: { idle: { loop: true, animation_length: 4, bones: { root: { position: { '0.0': [0, 0, 0] } } } } } }));
 fs.writeFileSync(out + '/creature.json', JSON.stringify({ name: 'Mrazgaur', idle: 'idle', walk: '', hurt: '', death: '', scale: 2 }));
 fs.writeFileSync(out + '/script.js', '// The ice dragon thinks in Java (noppes.npcs.rework.dragon); scripts may be added here.\n');
+// The wyverns of his riders: the same bones, pale as snow, younger.
+const pale = out.replace(/ice_dragon$/, 'ice_wyvern'), light = Uint8ClampedArray.from(img);
+for (let i = 0; i < light.length; i += 4) { const l = (light[i] * .3 + light[i + 1] * .5 + light[i + 2] * .2) / 255, c = mix(mix([74, 84, 112], [176, 190, 212], Math.min(1, l * 2.1)), [250, 253, 255], Math.max(0, l * 1.6 - .5)); if (light[i + 2] - light[i] > 105) { continue; } for (let k = 0; k < 3; k++) { light[i + k] = c[k]; } }
+fs.mkdirSync(pale, { recursive: true });
+for (const f of ['model.geo.json', 'animations.json', 'script.js']) { fs.copyFileSync(out + '/' + f, pale + '/' + f); }
+fs.writeFileSync(pale + '/texture.png', png(light));
+fs.writeFileSync(pale + '/creature.json', JSON.stringify({ name: 'Ice Wyvern', idle: 'idle', walk: '', hurt: '', death: '', scale: .95 }));
 console.log(bones.length, 'bones', count, 'cubes', faces.length, 'faces; atlas to', sy + sh, 'json', fs.statSync(out + '/model.geo.json').size);

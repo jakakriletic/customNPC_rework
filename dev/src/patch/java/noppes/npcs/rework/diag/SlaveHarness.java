@@ -27,7 +27,11 @@ public final class SlaveHarness {
     private final ArrayDeque<String> todo = new ArrayDeque<String>();
     private int wait, turned;
     private boolean opened;
-    private String shot, until;
+    private String shot, until, film;
+    /** Somebody the camera goes with: his name, how far, from which side (degrees from behind), how high; pictures of him every so many ticks. */
+    private String near;
+    private double far, side, high;
+    private int every, left, films;
     private PrintStream out;
 
     public static void install() { if (!FILE.isEmpty()) { MinecraftForge.EVENT_BUS.register(new SlaveHarness()); } }
@@ -59,6 +63,7 @@ public final class SlaveHarness {
         // Started with --server: he joins somebody else's world and plays the script there.
         if (!opened && mc.player != null && System.getProperty("rework.slaves.world", "").equals("server")) { opened = true; mc.gameSettings.pauseOnLostFocus = false; todo.addAll(Files.readAllLines(new File(FILE).toPath(), StandardCharsets.UTF_8)); }
         if (mc.player == null || shot != null) { return; }
+        if (near != null) { with(mc); }
         if (wait > 0 && until != null && new File(FILE + ".go").delete()) { wait = 0; until = null; }
         if (wait > 0) { wait--; return; }
         if (until != null) { say("not seen: " + until); until = null; }
@@ -85,6 +90,8 @@ public final class SlaveHarness {
                     mc.player.rotationYaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); mc.player.rotationPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
                     break;
                 }
+                case "with": near = v.length < 4 ? null : v[0].replace('_', ' '); if (near != null) { far = Double.parseDouble(v[1]); side = Double.parseDouble(v[2]); high = Double.parseDouble(v[3]); } break;
+                case "film": film = v[0]; every = Integer.parseInt(v[1]); left = Integer.parseInt(v[2]); films = 0; break;
                 case "option":
                     if (v[0].equals("distance")) { mc.gameSettings.renderDistanceChunks = Integer.parseInt(v[1]); } else if (v[0].equals("gui")) { mc.gameSettings.hideGUI = v[1].equals("off"); } else if (v[0].equals("scale")) { mc.gameSettings.guiScale = Integer.parseInt(v[1]); mc.resize(mc.displayWidth, mc.displayHeight); }
                     break;
@@ -109,6 +116,20 @@ public final class SlaveHarness {
                 default: if (!s[0].isEmpty() && !s[0].startsWith("#")) { say("? " + s[0]); }
             }
         }
+    }
+
+    private void with(Minecraft mc) {
+        net.minecraft.entity.Entity b = null;
+        for (net.minecraft.entity.Entity o : mc.world.loadedEntityList) { if (o != mc.player && o.getName().equals(near) && !o.isDead) { b = o; } }
+        if (b == null) { return; }
+        double a = Math.toRadians(b.rotationYaw + side), x = b.posX + Math.sin(a) * far, z = b.posZ - Math.cos(a) * far, y = b.posY + high;
+        mc.player.capabilities.isFlying = true;
+        double k = mc.player.getDistance(x, y, z) > 40 ? 1 : .35;
+        mc.player.setPosition(mc.player.posX + (x - mc.player.posX) * k, Math.max(mc.player.posY + (y - mc.player.posY) * k, mc.world.getHeight((int) Math.floor(mc.player.posX), (int) Math.floor(mc.player.posZ)) + 1), mc.player.posZ + (z - mc.player.posZ) * k);
+        mc.player.motionX = mc.player.motionY = mc.player.motionZ = 0;
+        double dx = b.posX - mc.player.posX, dz = b.posZ - mc.player.posZ, dy = b.posY + b.height * .6 - mc.player.posY - mc.player.getEyeHeight();
+        mc.player.rotationYaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); mc.player.rotationPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        if (left > 0 && mc.player.ticksExisted % every == 0) { left--; shot = film + films++; turned = 1; }
     }
 
     /** The screen's own method, wherever in its family it is written. */

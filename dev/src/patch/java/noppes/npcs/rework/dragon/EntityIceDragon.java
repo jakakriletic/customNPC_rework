@@ -24,6 +24,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.LogWriter;
 import noppes.npcs.entity.EntityCustomNpc;
 import noppes.npcs.rework.rig.CommandRwCreature;
@@ -68,18 +69,20 @@ public final class EntityIceDragon extends EntityCustomNpc implements IEntityMul
         isImmuneToFire = false;
         updateHitbox();
         if (world.isRemote) { return; }
-        stats.setMaxHealth(900);
-        setHealth(900);
-        stats.melee.setStrength(18);
+        stats.setMaxHealth(1600);
+        setHealth(1600);
+        stats.melee.setStrength(26);
         stats.melee.setRange(6);
         stats.melee.setDelay(24);
         stats.setAggroRange(64);
         stats.healthRegen = 1;
+        stats.spawnCycle = 3;
         stats.rwDeadBody = false;
         stats.resistances.knockback = 2;
         stats.resistances.arrow = 1.35F;
         stats.resistances.explosion = 1.3F;
         ais.setWalkingSpeed(5);
+        ais.movementType = 1; // no march and no line of battle for him: he goes his own way
         ais.setReturnsHome(false);
         ais.setStopOnInteract(false);
         display.setBossbar(2);
@@ -210,7 +213,22 @@ public final class EntityIceDragon extends EntityCustomNpc implements IEntityMul
 
     // ---- his voice
 
-    void sound(SoundEvent s, float volume, float pitch) { world.playSound(null, posX, posY + 3, posZ, s, SoundCategory.HOSTILE, volume, pitch * (.94F + rand.nextFloat() * .12F)); }
+    /** A wyvern: the beast of a rider, without a will of its own. */
+    public boolean lesser() { return rwRig != null && "ice_wyvern".equals(rwRig.model); }
+    /** The beast for this rider, already in the world beside him; null when there is no room. */
+    public static EntityIceDragon wyvern(EntityNPCInterface rider) {
+        EntityIceDragon d = new EntityIceDragon(rider.world);
+        d.rwRig.model = "ice_wyvern"; d.rwRig.scale = .95F;
+        d.display.setName("en".equalsIgnoreCase(noppes.npcs.CustomNpcs.RwSmartLanguage) ? "Ice Wyvern" : "Ledeni wyvern"); d.display.setTitle(""); d.display.setBossbar(0);
+        d.stats.setMaxHealth(260); d.setHealth(260); d.stats.melee.setStrength(11); d.stats.resistances.knockback = 1.6F; d.stats.resistances.arrow = 1.1F;
+        d.setFaction(rider.getFaction().id); d.faction = d.getFaction();
+        d.setLocationAndAngles(rider.posX, rider.posY, rider.posZ, rider.rotationYaw, 0);
+        d.ais.setStartPos(new BlockPos(rider));
+        d.updateHitbox();
+        return rider.world.spawnEntity(d) ? d : null;
+    }
+    public EntityNPCInterface rider() { Entity e = getPassengers().isEmpty() ? null : getPassengers().get(0); return e instanceof EntityNPCInterface && !held(e) ? (EntityNPCInterface) e : null; }
+    void sound(SoundEvent s, float volume, float pitch) { if (lesser()) { volume *= .35F; pitch *= 1.6F; } world.playSound(null, posX, posY + 3, posZ, s, SoundCategory.HOSTILE, volume, pitch * (.94F + rand.nextFloat() * .12F)); }
     void growl(float volume, float pitch) { sound(SoundEvents.ENTITY_ENDERDRAGON_GROWL, volume, pitch); }
     @Override protected SoundEvent getHurtSound(DamageSource s) { return SoundEvents.ENTITY_ENDERDRAGON_HURT; }
     @Override public SoundEvent getDeathSound() { return null; }
@@ -278,7 +296,7 @@ public final class EntityIceDragon extends EntityCustomNpc implements IEntityMul
             c = d;
         }
         super.readEntityFromNBT(c);
-        if (!"ice_dragon".equals(rwRig.model)) { rwRig.model = "ice_dragon"; rwRig.scale = 2; }
+        if (!"ice_dragon".equals(rwRig.model) && !lesser()) { rwRig.model = "ice_dragon"; rwRig.scale = 2; }
         rwRig.idle = "idle"; rwRig.walk = rwRig.hurt = rwRig.death = "";
         if (!world.isRemote) {
             wings.yaw = rotationYaw;

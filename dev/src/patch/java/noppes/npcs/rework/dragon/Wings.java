@@ -21,15 +21,17 @@ final class Wings {
     double vx, vy, vz;
     private Vec3d to, face;
     private double want, over;
-    private boolean low, landing;
+    private boolean low, landing, drops;
     int stuck;
 
     Wings(EntityIceDragon me) { this.me = me; }
 
     /** Fly to there; over: how high above the ground at least on the way. */
-    void fly(Vec3d p, double v, double clear) { to = p; want = v; over = clear; low = false; if (me.mode() != EntityIceDragon.FLIES) { me.mode(EntityIceDragon.FLIES); } }
+    void fly(Vec3d p, double v, double clear) { to = p; want = v; over = clear; low = drops = false; if (me.mode() != EntityIceDragon.FLIES) { me.mode(EntityIceDragon.FLIES); } }
     /** With the wings laid back, as low as he dares. */
-    void dive(Vec3d p, double v) { to = p; want = v; over = 3.2; low = true; if (me.mode() != EntityIceDragon.DIVES) { me.mode(EntityIceDragon.DIVES); } }
+    void dive(Vec3d p, double v) { to = p; want = v; over = 3.2; low = true; drops = false; if (me.mode() != EntityIceDragon.DIVES) { me.mode(EntityIceDragon.DIVES); } }
+    /** Straight down on that place, claws first; {@link DragonMind#landed} when he is there. */
+    void drop(Vec3d p) { to = p; want = 1.7; over = 0; drops = true; if (me.mode() != EntityIceDragon.DIVES) { me.mode(EntityIceDragon.DIVES); } }
     /** Stand in the air there and look at something. */
     void hover(Vec3d p, Vec3d look) { to = p; face = look; if (me.mode() != EntityIceDragon.HOVERS) { me.mode(EntityIceDragon.HOVERS); landing = false; } }
     void land(Vec3d p) { hover(p, null); landing = true; }
@@ -72,6 +74,19 @@ final class Wings {
 
     private void along() {
         me.noClip = true; me.onGround = false; stuck = 0;
+        if (drops) {
+            double dx = to.x - me.posX, dy = to.y - me.posY, dz = to.z - me.posZ, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            speed = Math.min(want, speed + .07);
+            if (d > 6) { yaw = near(yaw, (float) (MathHelper.atan2(dz, dx) * 180 / Math.PI) - 90, 7); }
+            pitch += MathHelper.clamp((float) Math.toDegrees(Math.atan2(dy, Math.max(.5, Math.hypot(dx, dz)))) - pitch, -7, 7);
+            if (d <= speed + .3) { drops = false; me.setPosition(to.x, to.y, to.z); touch(); return; }
+            // Out of his way into the new one, not at once.
+            double k = speed / d, s = .2;
+            vx += (dx * k - vx) * s; vy += (dy * k - vy) * s; vz += (dz * k - vz) * s;
+            if (d < 14) { vx = dx * k; vy = dy * k; vz = dz * k; }
+            me.setPosition(me.posX + vx, me.posY + vy, me.posZ + vz);
+            return;
+        }
         double top = ahead();
         if (Double.isNaN(top)) { // the end of the loaded world: home
             to = new Vec3d(me.getStartXPos(), me.posY, me.getStartZPos()); top = ground(me.world, me.posX, me.posZ); if (Double.isNaN(top)) { top = me.posY - 20; }
@@ -192,6 +207,6 @@ final class Wings {
             double score = (hi - lo) * 4 + r * .5;
             if (score < least) { least = score; best = new Vec3d(px, hi, pz); }
         }
-        return least > 22 ? null : best;
+        return least > 27 ? null : best;
     }
 }
