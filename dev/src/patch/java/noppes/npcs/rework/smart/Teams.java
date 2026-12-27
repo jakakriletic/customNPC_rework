@@ -74,8 +74,10 @@ public final class Teams extends WorldSavedData {
 
     // ---- people
 
-    private static final String[] MEN = {"Luka", "Miha", "Tine", "Jure", "Matic", "Anže", "Rok", "Gašper", "Blaž", "Urban", "Domen", "Nejc", "Primož", "Klemen"};
-    private static final String[] WOMEN = {"Maja", "Nika", "Eva", "Tjaša", "Zala", "Neža", "Ajda", "Lara"};
+    private static final String[] MEN = {"Luka", "Miha", "Tine", "Jure", "Matic", "Anže", "Rok", "Gašper", "Blaž", "Urban", "Domen", "Nejc", "Primož", "Klemen",
+        "Andraž", "Jakob", "Žiga", "Tadej", "Gregor", "Vid", "Aljaž", "Bor", "Jernej", "Lovro", "Peter", "Simon", "Tomaž", "Matevž", "Štefan", "Martin", "Jan", "Filip", "Tilen", "Erazem", "Črt", "Izak", "Oton", "Bine", "Florjan", "Valentin"};
+    private static final String[] WOMEN = {"Maja", "Nika", "Eva", "Tjaša", "Zala", "Neža", "Ajda", "Lara",
+        "Ana", "Katja", "Urška", "Manca", "Špela", "Brina", "Živa", "Hana", "Petra", "Tina", "Meta", "Julija", "Klara", "Polona", "Rozalija", "Veronika"};
     private static final String[] MEN_SKINS = {"bodyguardsteve", "camosteve", "casualsteve", "guardsteve", "knightsteve", "mercenarysteve", "minersteve", "townsmansteve", "arcticsteve", "tribehunter1", "steampunksteve"};
     private static final String[] WOMEN_SKINS = {"minerstephanie", "townsmanstephanie", "stephanie", "camoradiostephanie", "tribewoman1"};
 
@@ -104,9 +106,12 @@ public final class Teams extends WorldSavedData {
     }
 
     private static String freeName(Team t, String[] pool, Random r) {
-        for (int i = 0; i < 40; i++) {
+        // First a name nobody in the world bears, then at least one that is free in his own team.
+        java.util.Set<String> all = new java.util.HashSet<String>();
+        for (Team o : all()) { for (Team.Member m : o.members.values()) { all.add(m.name); } for (Mind m : o.live) { all.add(m.npc.getName()); } }
+        for (int i = 0; i < 80; i++) {
             String n = pool[r.nextInt(pool.length)];
-            boolean used = false;
+            boolean used = i < 60 && all.contains(n);
             for (Team.Member m : t.members.values()) { used |= m.name.equals(n); }
             for (Mind m : t.live) { used |= m.npc.getName().equals(n); }
             if (!used) { return n; }

@@ -26,6 +26,16 @@ final class Places {
         return best;
     }
 
+    /** A place somebody named with numbers: with a height in the air (a map or a flying player gives such) the ground under it is meant. */
+    static BlockPos ground(World w, BlockPos p) {
+        if (!w.isBlockLoaded(p) || p.getY() < 1 || Ships.deck(w, new net.minecraft.util.math.Vec3d(p.getX() + 0.5, p.getY(), p.getZ() + 0.5), 4) != null) { return p; }
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos(p);
+        while (q.getY() > 1 && free(w, q)) { q.setY(q.getY() - 1); }
+        return p.getY() - q.getY() > 3 && q.getY() > 1 ? q.up() : p;
+    }
+    /** {@link Task#place()} in the world. */
+    static BlockPos given(World w, int[] p) { return p[1] < 0 ? surface(w, p[0], p[2]) : ground(w, new BlockPos(p[0], p[1], p[2])); }
+
     static BlockPos dry(World w, BlockPos p, int r) { return stand(w, p, r); }
 
     /** The ground under the sky at a column: the feet's block. */

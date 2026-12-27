@@ -57,7 +57,7 @@ public class BattleTest {
         assertTrue("rear " + rear, rear >= 25);
         assertTrue("strikes " + s.strikes, s.strikes > 60);
         for (int t = 0; t < 180; t++) { s.tick(); } // in the first seconds it is mostly arrows and horses
-        assertTrue("some are warded off " + s.wards + "/" + s.strikes, s.wards * 10 > s.strikes && s.wards * 10 < s.strikes * 7);
+        assertTrue("some are warded off " + s.onFootWarded + "/" + s.onFoot, s.onFootWarded * 7 > s.onFoot && s.onFootWarded * 10 < s.onFoot * 7);
     }
 
     @Test public void menKeepRoom() {

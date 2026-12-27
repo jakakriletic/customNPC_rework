@@ -863,7 +863,7 @@ final class Battle {
         turn(f, f.headX, f.headZ, going > 0.2 ? 0.17 : 0.33);
         double on = f.lookX * f.headX + f.lookZ * f.headZ;
         v = Math.min(v, lost ? 0.12 : 0.1 + f.clear * 0.05);
-        if (on < 0.5) { v = Math.min(v, on < -0.3 ? 0.05 : 0.12); }
+        if (on < 0.5 && f.clear < 7) { v = Math.min(v, on < -0.3 ? 0.05 : 0.12); } // on open ground he gallops through the bend
         go(f, f.lookX * v, f.lookZ * v, 0.04, 1.8);
     }
 

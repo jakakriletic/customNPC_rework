@@ -27,7 +27,7 @@ final class Goals {
             case SETTLE: return new Settle();
             case GATHER: return new Gather(t);
             case FOLLOW: return new Acts.Follow(t.arg.isEmpty() ? giver(m) : t.arg);
-            case GUARD: { int[] p = t.place(); return new Acts.Guard(p == null ? m.feet() : new BlockPos(p[0], p[1] < 0 ? Places.surface(m.npc.world, p[0], p[2]).getY() : p[1], p[2])); }
+            case GUARD: { int[] p = t.place(); return new Acts.Guard(p == null ? m.feet() : Places.given(m.npc.world, p)); }
             case GO: { int[] p = t.place(); return p == null ? new Acts.Wait(200, "čakam") : new Arrive(new BlockPos(p[0], p[1] < 0 ? 64 : p[1], p[2]), p[1] < 0); }
             case FIGHT: return new Duel(t.arg);
             case RECRUIT: return new Company.Gather(t.n);
@@ -82,13 +82,22 @@ final class Goals {
     static final class Arrive extends Act {
         private final BlockPos to;
         private final boolean flat;
-        private boolean there;
+        private boolean there, stood;
         Arrive(BlockPos to, boolean flat) { this.to = to; this.flat = flat; }
         @Override String text() { return "na poti"; }
         @Override R tick(Mind m) {
             if (busy(m)) { return R.RUN; }
-            if (there) { return begin(new Acts.Wait(600, "sem na cilju")); }
+            if (there) {
+                if (stood) { return begin(new Acts.Wait(600, "sem na cilju")); }
+                // Everybody a place of his own round it, not all of them on one block.
+                stood = true;
+                int i = Math.max(0, m.team.live.indexOf(m));
+                double a = i * 2.4, r = 1.6 * Math.sqrt(i);
+                BlockPos own = Places.stand(m.npc.world, new BlockPos(this.to.getX() + Math.cos(a) * r, flat ? m.npc.posY : Places.ground(m.npc.world, this.to).getY(), this.to.getZ() + Math.sin(a) * r), 2);
+                return own == null ? R.RUN : begin(new Acts.Go(own, 0));
+            }
             if (last == R.FAIL) { last = R.DONE; return begin(new Acts.Wander(20)); }
+            BlockPos to = flat ? this.to : Places.ground(m.npc.world, this.to);
             if (age > 1 && m.npc.getDistanceSq(to.getX(), flat ? m.npc.posY : to.getY(), to.getZ()) < 36) { there = true; m.team.report(m.npc.getName(), "tukaj sem"); return R.RUN; }
             return begin(new Acts.Go(flat && m.npc.world.isBlockLoaded(to) ? Places.surface(m.npc.world, to.getX(), to.getZ()) : to, 3));
         }

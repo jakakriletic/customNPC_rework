@@ -23,6 +23,8 @@ class BattleSim implements Battle.World {
     final double[] hp = new double[8192], full = new double[8192];
     final int[][] done = new int[2][Move.Kind.values().length];
     int strikes, wards, shots, hits;
+    /** Man against man on foot: nobody wards a blow while he rides, and riders seek out those without a shield. */
+    int onFoot, onFootWarded;
     double damage = 8;
     final List<double[]> arrows = new ArrayList<double[]>();
 
@@ -82,6 +84,7 @@ class BattleSim implements Battle.World {
     @Override public void act(Fighter f, Move m) { done[f.side][m.kind.ordinal()]++; }
     @Override public void strike(Fighter f, Body foe, Move m, boolean warded) {
         strikes++;
+        if (!f.mounted && !foe.mounted) { onFoot++; if (warded) { onFootWarded++; } }
         if (warded) { wards++; return; }
         hits++; if (f.mounted) { ridden++; on[((Fighter) foe).arms == Arms.BOW ? 0 : foe.mounted ? 1 : 2]++; } harm(foe, damage * (m.heavy ? 1.2 : 1));
     }

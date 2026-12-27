@@ -222,7 +222,7 @@ final class War {
         int[] p = task.place();
         BlockPos was = at("Goal");
         if (x != null) { BlockPos n = new BlockPos(x); if (was == null || was.distanceSq(n) > 12 * 12) { at("Goal", n); return n; } return was; }
-        if (was == null && p != null) { was = new BlockPos(p[0], p[1] < 0 ? Places.surface(g.npc.world, p[0], p[2]).getY() : p[1], p[2]); at("Goal", was); }
+        if (was == null && p != null) { was = Places.given(g.npc.world, p); at("Goal", was); }
         return was;
     }
 

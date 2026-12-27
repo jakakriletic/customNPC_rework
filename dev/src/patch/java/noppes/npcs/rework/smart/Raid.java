@@ -58,7 +58,7 @@ class Raid extends Act {
         }
         EntityLivingBase x = Goals.find(m, t.arg);
         int[] p = t.place();
-        BlockPos goal = x != null ? new BlockPos(x) : p != null ? new BlockPos(p[0], p[1] < 0 ? Places.surface(m.npc.world, p[0], p[2]).getY() : p[1], p[2]) : team.notes.hasKey("Goal") ? BlockPos.fromLong(team.notes.getLong("Goal")) : null;
+        BlockPos goal = x != null ? new BlockPos(x) : p != null ? Places.given(m.npc.world, p) : team.notes.hasKey("Goal") ? BlockPos.fromLong(team.notes.getLong("Goal")) : null;
         if (x != null && lead) { team.notes.setLong("Goal", goal.toLong()); }
         if (phase.equals("MUSTER")) {
             if (lead) {
