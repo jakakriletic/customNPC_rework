@@ -22,9 +22,10 @@ public final class CommandRwAir extends CommandBase {
     @Override public void execute(MinecraftServer server, ICommandSender s, String[] a) throws CommandException {
         if (a.length == 0) { throw new WrongUsageException(getUsage(s)); }
         if (a[0].equals("info")) {
-            int[] n = new int[8]; String one = "";
+            int[] n = new int[8]; String one = ""; java.util.TreeMap<Integer, Integer> live = new java.util.TreeMap<Integer, Integer>();
+            for (Entity e : s.getEntityWorld().loadedEntityList) { if (e instanceof EntityNPCInterface && ((EntityNPCInterface) e).isEntityAlive()) { int f = ((EntityNPCInterface) e).getFaction().id; Integer k = live.get(f); live.put(f, k == null ? 1 : k + 1); } }
             for (Entity e : s.getEntityWorld().loadedEntityList) { if (e instanceof EntityNPCInterface && ((EntityNPCInterface) e).rwAirKind > 0) { int st = ((EntityNPCInterface) e).rwAir() & 7; n[st]++; if (((EntityNPCInterface) e).rwFlyer != null && (st > 0 || one.isEmpty())) { one = ((EntityNPCInterface) e).rwFlyer.text(); } } }
-            s.sendMessage(new TextComponentString("RWAIR ground/rises/glides/dives/flies/lands " + Arrays.toString(n) + " jumps " + Flyer.jumps + " kicks " + Flyer.kicks + " hits " + Flyer.hits + " | " + one)); return;
+            s.sendMessage(new TextComponentString("RWAIR ground/rises/glides/dives/flies/lands " + Arrays.toString(n) + " jumps " + Flyer.jumps + " kicks " + Flyer.kicks + " hits " + Flyer.hits + " alive " + live + " | " + one)); return;
         }
         int kind = Arrays.asList(Flyer.KINDS).indexOf(a[0]);
         if (kind < 0) { throw new WrongUsageException(getUsage(s)); }

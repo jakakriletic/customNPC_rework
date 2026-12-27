@@ -85,7 +85,8 @@ public final class DragonMind {
     }
     void fresh() { does = Do.REST; feigned = false; since = me.ticksExisted; holds = null; }
 
-    String text() { return does + " step " + step + " mode " + me.mode() + " order " + order + " war " + war + "/" + charges + " foes " + foes.size() + " shooters " + shooters + " own " + own.size() + " hp " + (int) me.getHealth() + String.format(java.util.Locale.ROOT, " v %.2f over %.0f", wings.speed, me.posY - Wings.ground(me.world, me.posX, me.posZ)) + " breath in " + Math.max(0, breathAt - now) + " did " + java.util.Arrays.toString(did) + " touched " + Frost.touched + " iced " + Frost.iced + " harm " + (int) Frost.harm; }
+    private static String at(Vec3d v) { return v == null ? "-" : (int) v.x + "/" + (int) v.y + "/" + (int) v.z; }
+    String text() { return does + " step " + step + " foesAt " + at(foesAt) + " post " + at(post()) + " a " + at(a) + " id " + me.getEntityId() + " mode " + me.mode() + " order " + order + " war " + war + "/" + charges + " foes " + foes.size() + " shooters " + shooters + " own " + own.size() + " hp " + (int) me.getHealth() + String.format(java.util.Locale.ROOT, " v %.2f over %.0f", wings.speed, me.posY - Wings.ground(me.world, me.posX, me.posZ)) + " breath in " + Math.max(0, breathAt - now) + " did " + java.util.Arrays.toString(did) + " touched " + Frost.touched + " iced " + Frost.iced + " harm " + (int) Frost.harm; }
 
     // ---- every tick
 
@@ -124,6 +125,7 @@ public final class DragonMind {
         EntityNPCInterface r = me.rider();
         if (r == null) { if (ridden && now % 20 == 0) { me.attackEntityFrom(DamageSource.GENERIC, me.getMaxHealth() * 3); } return; }
         ridden = true;
+        apart();
         if (!r.isEntityAlive() || r.isKilled()) { r.dismountRidingEntity(); return; }
         r.renderYawOffset = me.rotationYaw;
         if (now >= riderShot && !foes.isEmpty() && r.inventory.getProjectile() != null) {
@@ -131,6 +133,23 @@ public final class DragonMind {
             riderShot = now + Math.max(18, r.stats.ranged.getDelayMin());
             if (t != null && r.canEntityBeSeen(t)) { r.getLookHelper().setLookPositionWithEntity(t, 60, 60); r.attackEntityWithRangedAttack(t, 1); r.swingArm(net.minecraft.util.EnumHand.MAIN_HAND); }
         }
+    }
+
+    private double asideX, asideY, asideZ;
+    /** Wing to wing, not one in the other. */
+    private void apart() {
+        if (!me.aloft()) { return; }
+        if ((now + me.getEntityId()) % 4 == 0) {
+            asideX = asideY = asideZ = 0;
+            for (EntityIceDragon o : me.world.getEntitiesWithinAABB(EntityIceDragon.class, me.getEntityBoundingBox().grow(13, 9, 13))) {
+                if (o == me || !o.aloft()) { continue; }
+                double dx = me.posX - o.posX, dy = me.posY - o.posY, dz = me.posZ - o.posZ, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (d < .5) { double q = me.getEntityId() * 2.4; dx = Math.cos(q); dy = me.getEntityId() % 3 - 1; dz = Math.sin(q); d = 1; }
+                double f = Math.max(0, 1 - d / 16) * .3 / d;
+                asideX += dx * f; asideY += dy * f * .6; asideZ += dz * f;
+            }
+        }
+        if (asideX != 0 || asideZ != 0) { double g = Wings.ground(me.world, me.posX, me.posZ); me.setPosition(me.posX + asideX, Double.isNaN(g) ? me.posY : Math.max(Math.min(g + 2, me.posY), me.posY + asideY), me.posZ + asideZ); }
     }
 
     private void begin(Do d) { does = d; since = now; step = 0; me.aim(null); }
@@ -151,7 +170,7 @@ public final class DragonMind {
         String army = me.getRwArmy();
         double fx = 0, fy = 0, fz = 0, ox = 0, oy = 0, oz = 0;
         boolean calm = ArmyMarches.isPassive(me) || order == Order.LAND || order == Order.SLEEP || order == Order.AWAY;
-        double far = order == Order.ATTACK ? SEES : Math.min(SEES, Math.max(40, me.stats.aggroRange * 1.4));
+        double far = order == Order.ATTACK ? SEES : Math.min(SEES, Math.max(me.lesser() ? 75 : 40, me.stats.aggroRange * 1.4));
         for (Entity e : me.world.loadedEntityList) {
             if (!(e instanceof EntityLivingBase) || e == me || e.isDead) { continue; }
             double dx = e.posX - me.posX, dz = e.posZ - me.posZ, d = dx * dx + dz * dz;
@@ -159,7 +178,7 @@ public final class DragonMind {
             if (e instanceof EntityNPCInterface) {
                 EntityNPCInterface n = (EntityNPCInterface) e;
                 if (n.isKilled() || !n.isEntityAlive()) { continue; }
-                if (n.faction != null && me.faction != null && n.faction.id == me.faction.id) { if (army.isEmpty() || army.equals(n.getRwArmy())) { own.add(n); ox += n.posX; oy += n.posY; oz += n.posZ; } continue; }
+                if (n.faction != null && me.faction != null && n.faction.id == me.faction.id) { if (army.isEmpty() || army.equals(n.getRwArmy())) { if (!n.rwAloft && !(n instanceof EntityIceDragon) && !(n.getRidingEntity() instanceof EntityIceDragon)) { own.add(n); ox += n.posX; oy += n.posY; oz += n.posZ; } } continue; } // flyers are no place to be at
             }
             if (d > far * far || !Frost.enemy(me, e) || calm && ((EntityLivingBase) e).getRevengeTarget() != me && !(e instanceof net.minecraft.entity.EntityLiving && ((net.minecraft.entity.EntityLiving) e).getAttackTarget() == me)) { continue; }
             // Vanilla monsters are beneath him unless they come for him.
@@ -194,8 +213,8 @@ public final class DragonMind {
                 double dx = e.posX - c.posX, dz = e.posZ - c.posZ;
                 if (dx * dx + dz * dz < r * r && e.isEntityAlive()) { double w = shoots(e) ? 2 : 1; n += w; x += e.posX * w; y += e.posY * w; z += e.posZ * w; }
             }
-            if (me.lesser()) { n *= .4 + me.getRNG().nextDouble(); } // each beast its own prey
-            if (n > most) { most = n; best = new Vec3d(x / n, y / n, z / n); }
+            double v = me.lesser() ? n * (.4 + me.getRNG().nextDouble()) : n; // each beast its own prey
+            if (v > most) { most = v; best = new Vec3d(x / n, y / n, z / n); }
         }
         thickness = most;
         return best;
@@ -538,7 +557,9 @@ public final class DragonMind {
     /** Down to rest near there; round and round while there is no room. */
     private void settle(Vec3d at) {
         if (!me.aloft()) { begin(Do.REST); return; }
-        Vec3d p = at == null ? me.getPositionVector() : at, r = Wings.room(me.world, p.x, p.z, 16);
+        Vec3d p = at == null ? me.getPositionVector() : at;
+        if (me.lesser()) { double q = me.getEntityId() * 2.4, w = 12 + me.getEntityId() % 4 * 5; p = p.addVector(Math.cos(q) * w, 0, Math.sin(q) * w); } // not one on top of the other
+        Vec3d r = Wings.room(me.world, p.x, p.z, 16);
         if (r == null) { soarUntil = now + 100; a = p; begin(Do.CIRCLE); return; }
         a = r; begin(Do.CIRCLE); step = 5;
     }
@@ -556,6 +577,7 @@ public final class DragonMind {
         Vec3d c = busy && foesAt != null ? foesAt : post();
         if (me.lesser()) { double q = me.getEntityId() * 2.4; c = c.addVector(Math.cos(q) * 14, me.getEntityId() % 5 * 2, Math.sin(q) * 14); }
         double high = busy ? shooters > 3 ? 34 : 24 : 27, round = busy ? 38 : own.size() > 8 ? 40 : 30;
+        if (me.lesser()) { high *= .6; round *= .75; }
         double w = Math.atan2(me.posZ - c.z, me.posX - c.x), d = Math.hypot(me.posX - c.x, me.posZ - c.z);
         // Ahead on the ring; from far away straight there.
         double next = w + 14 / round * 1.6;
@@ -565,7 +587,8 @@ public final class DragonMind {
         if (now < soarUntil) { return; }
         if (busy && !foes.isEmpty() && now % 5 == 0) { choose(); return; }
         if (!busy && lasts() > 300 && now % 20 == 0) {
-            boolean marching = own.size() > 8 && marching();
+            boolean marching = !me.lesser() && own.size() > 8 && marching();
+            if (me.lesser() && Math.hypot(me.posX - post().x, me.posZ - post().z) > 45) { return; }
             if (order == Order.LAND || order == Order.SLEEP || !marching && (order != Order.FOLLOW || lordStands()) && (order == Order.GUARD ? lasts() > 1400 : lasts() > 700)) { settle(post()); }
         }
         if (me.ticksExisted % 26 == 0 && !me.world.isRemote && wings.pitch > 4) { me.sound(SoundEvents.ENTITY_ENDERDRAGON_FLAP, 4, .7F); }
@@ -578,6 +601,7 @@ public final class DragonMind {
     private Vec3d post() {
         EntityPlayer p = order == Order.FOLLOW ? lordHere() : null;
         if (p != null) { return p.getPositionVector(); }
+        if (me.lesser() && me.rider() != null) { Vec3d g = ArmyMarches.goal(me.rider()); if (g != null) { return g; } }
         if (order != Order.NONE && order != Order.FOLLOW && place != null) { return place; }
         if (own.size() > 5 && ownAt != null) { return ownAt; }
         return new Vec3d(me.getStartXPos(), me.getStartYPos(), me.getStartZPos());
@@ -588,7 +612,7 @@ public final class DragonMind {
         if (order == Order.ATTACK || order == Order.BREATHE || order == Order.AWAY) { up(); if (order == Order.AWAY) { begin(Do.RETREAT); } return; }
         Vec3d p = post();
         double d = Math.hypot(p.x - me.posX, p.z - me.posZ);
-        if (d > (order == Order.FOLLOW ? 34 : 60) || own.size() > 8 && marching()) { up(); return; }
+        if (d > (order == Order.FOLLOW || me.lesser() ? 34 : 60) || !me.lesser() && own.size() > 8 && marching()) { up(); return; }
         // A look at whoever is there; once in a while he stretches or flies a round.
         EntityPlayer q = me.world.getClosestPlayerToEntity(me, 22);
         me.aim(q == null ? null : new Vec3d(q.posX, q.posY + 1.5, q.posZ));

@@ -34,7 +34,7 @@ public final class Flyer {
 
     private final EntityNPCInterface me;
     private final Random rnd;
-    private int state, since, now, ready, shootAt, shots, softUntil, swoops, idle;
+    private int state, since, now, ready, shootAt, shots, softUntil, swoops, idle, lookAt;
     private double vx, vy, vz, speed;
     private float yaw, pitch;
     private EntityLivingBase prey;
@@ -119,6 +119,12 @@ public final class Flyer {
     private EntityLivingBase pick(double near, double far) {
         List<EntityLivingBase> all = Battles.foes(me, far);
         EntityLivingBase t = me.getAttackTarget();
+        if (all.isEmpty() && t == null && !ArmyMarches.isPassive(me) && now >= lookAt) {
+            // No battle yet: from up there he sees further than the others.
+            lookAt = now + 40;
+            double r = Math.min(far, Math.max(44, me.stats.aggroRange * 2));
+            for (EntityLivingBase e : me.world.getEntitiesWithinAABB(EntityLivingBase.class, me.getEntityBoundingBox().grow(r, 30, r))) { if (e.isEntityAlive() && Frost.enemy(me, e) && (e instanceof EntityNPCInterface || e instanceof EntityPlayer)) { all.add(e); } }
+        }
         if (all.isEmpty() && t != null && t.isEntityAlive() && Frost.enemy(me, t)) { double d = me.getDistance(t); return d >= near && d <= far ? t : null; }
         EntityLivingBase best = null; double least = 1e9;
         int jump = Math.max(1, all.size() / 40);
@@ -173,7 +179,7 @@ public final class Flyer {
             pitch = w > 0 ? -8 : 14;
             if (goal != null) { if (flat < 5) { state(LANDS); } else if (over() < 3 && k > 20) { again(); } }
             else if (shooter()) { shoot(t, flat); if (shots >= 4 || flat < 7) { state(LANDS); } }
-            else if (flat < 7 || dy / Math.max(1, flat) > .85) { state(DIVES); sound(SoundEvents.ITEM_ELYTRA_FLYING, .5F, 1.7F); }
+            else if (flat < 7 || dy / Math.max(1, flat) > 1.25) { state(DIVES); sound(SoundEvents.ITEM_ELYTRA_FLYING, .5F, 1.7F); }
             if (k > 240 || me.onGround && k > 3) { if (me.onGround) { touch(); } else if (state == GLIDES) { state(LANDS); } }
             if (me.collidedHorizontally) { vx = vz = 0; state(LANDS); }
             return;
@@ -275,7 +281,13 @@ public final class Flyer {
     // ---- a beast of his own
 
     private void beast() {
-        if (me.getRidingEntity() instanceof EntityIceDragon) { me.rwAirHad = true; me.rwAloft = false; return; }
+        if (me.getRidingEntity() instanceof EntityIceDragon) {
+            boolean up = ((EntityIceDragon) me.getRidingEntity()).aloft();
+            if (up && !me.rwAloft) { Battles.leave(me); }
+            me.rwAirHad = true; me.rwAloft = up;
+            return;
+        }
+        if (me.rwAloft) { me.rwAloft = false; softUntil = now + 100; }
         if (me.rwAirHad || now < 10 || now % 10 != 0 || !me.isEntityAlive() || me.isKilled() || me.isRiding() || !me.addedToChunk) { return; }
         EntityIceDragon d = EntityIceDragon.wyvern(me);
         if (d != null && me.startRiding(d, true)) { me.rwAirHad = true; }

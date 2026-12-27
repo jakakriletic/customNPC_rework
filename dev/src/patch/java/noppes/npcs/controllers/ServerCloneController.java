@@ -191,6 +191,8 @@ implements ICloneHandler {
         nbttagcompound.removeTag("MovingPathNew");
         nbttagcompound.removeTag("Pos");
         nbttagcompound.removeTag("Riding");
+        nbttagcompound.removeTag("Passengers");
+        nbttagcompound.removeTag("RwAirHad");
         nbttagcompound.removeTag("RwCommandStaff");
         nbttagcompound.removeTag("RwVassal");
         nbttagcompound.removeTag("UUID");

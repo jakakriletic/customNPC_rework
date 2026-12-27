@@ -1433,7 +1433,7 @@ IAnimals {
         if (this.rwVassal != null) { this.rwVassal.write(compound); }
         else { compound.removeTag("RwVassal"); }
         this.getRwFlightMode().write(compound);
-        if (this.rwAirKind > 0) { compound.setInteger("RwAir", this.rwAirKind); if (this.rwAirHad && this.isRiding()) { compound.setBoolean("RwAirHad", true); } }
+        if (this.rwAirKind > 0) { compound.setInteger("RwAir", this.rwAirKind); if (this.rwAirHad && !this.isRiding()) { compound.setBoolean("RwAirHad", true); } }
         else { compound.removeTag("RwAir"); }
         if (this.rwNavBackend == 1) {
             compound.setInteger("RwNavBackend", 1);
@@ -1535,6 +1535,7 @@ IAnimals {
     }
 
     public void reset() {
+        this.rwAirHad = false;
         this.hasDied = false;
         this.rwCorpseLeft = false;
         this.isDead = false;

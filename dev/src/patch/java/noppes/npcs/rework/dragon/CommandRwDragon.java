@@ -20,11 +20,11 @@ import net.minecraft.world.WorldServer;
 
 /** /rwdragon: brings the dragon, tells him what to do, looks into his head. Operators. */
 public final class CommandRwDragon extends CommandBase {
-    private static final String[] WORDS = {"new", "info", "guard", "follow", "attack", "land", "sleep", "breathe", "away", "free", "lead", "say", "gone", "act", "hp", "army", "faction"};
+    private static final String[] WORDS = {"new", "info", "guard", "follow", "attack", "land", "sleep", "breathe", "away", "free", "lead", "say", "gone", "act", "clone", "hp", "army", "faction"};
     @Override public String getName() { return "rwdragon"; }
     @Override public List<String> getAliases() { return Collections.singletonList("zmaj"); }
     @Override public int getRequiredPermissionLevel() { return 2; }
-    @Override public String getUsage(ICommandSender s) { return "/zmaj <new [x y z] | info | guard|attack|land|breathe [x y z] | follow | sleep | away | free | gone | lead on|off | say <text> | act <1-7> | hp <n> | army <name> | faction <id>>"; }
+    @Override public String getUsage(ICommandSender s) { return "/zmaj <new [x y z] | info | guard|attack|land|breathe [x y z] | follow | sleep | away | free | gone | lead on|off | say <text> | act <1-7> | clone <tab> <name> | hp <n> | army <name> | faction <id>>"; }
 
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
     private static EntityIceDragon near(ICommandSender s) throws CommandException {
@@ -57,6 +57,12 @@ public final class CommandRwDragon extends CommandBase {
             case "lead": m.leads = a.length < 2 || !a[1].equals("off"); tell(s, "leads: " + m.leads); return;
             case "say": if (p instanceof EntityPlayerMP) { DragonTalk.answer(d, (EntityPlayerMP) p, buildString(a, 1)); } else { DragonTalk.say(d, buildString(a, 1)); } return;
             case "act": d.act = 0; d.act(parseInt(a[1], 1, 7)); return;
+            case "clone": { // as he is now, whole and free, for the clone menu
+                net.minecraft.nbt.NBTTagCompound c = new net.minecraft.nbt.NBTTagCompound();
+                if (d.lesser() || !d.writeToNBTAtomically(c)) { tell(s, "no"); return; }
+                c.removeTag("RwDragon"); c.removeTag("RwArmy"); c.setFloat("Health", d.getMaxHealth());
+                tell(s, "clone " + noppes.npcs.controllers.ServerCloneController.Instance.addClone(c, buildString(a, 2), parseInt(a[1], 1, 99))); return;
+            }
             case "hp": d.setHealth((float) parseDouble(a[1], 1, d.getMaxHealth())); return;
             case "army": tell(s, noppes.npcs.rework.army.ArmyCommandService.assign(server, new ArrayList<noppes.npcs.entity.EntityNPCInterface>(Collections.singletonList(d)), a[1]).getMessage()); return;
             case "faction": d.setFaction(parseInt(a[1])); tell(s, "faction " + d.getFaction().name); return;

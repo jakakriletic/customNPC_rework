@@ -111,7 +111,8 @@ final class Wings {
 
     private void go(double x, double y, double z) {
         double ny = me.posY + y, g = ground(me.world, me.posX + x, me.posZ + z);
-        if (!Double.isNaN(g) && ny < g + .8 && me.mode() != EntityIceDragon.FALLS) { ny = Math.min(me.posY + .9, g + .8); }
+        double least = landing && me.mode() == EntityIceDragon.HOVERS ? 0 : .8; // only who lands comes down to the ground itself
+        if (!Double.isNaN(g) && ny < g + least && me.mode() != EntityIceDragon.FALLS) { ny = Math.min(me.posY + .9, g + least); }
         me.setPosition(me.posX + x, ny, me.posZ + z);
         vx = x; vy = y; vz = z;
     }

@@ -220,7 +220,7 @@ public final class EntityIceDragon extends EntityCustomNpc implements IEntityMul
         EntityIceDragon d = new EntityIceDragon(rider.world);
         d.rwRig.model = "ice_wyvern"; d.rwRig.scale = .95F;
         d.display.setName("en".equalsIgnoreCase(noppes.npcs.CustomNpcs.RwSmartLanguage) ? "Ice Wyvern" : "Ledeni wyvern"); d.display.setTitle(""); d.display.setBossbar(0);
-        d.stats.setMaxHealth(260); d.setHealth(260); d.stats.melee.setStrength(11); d.stats.resistances.knockback = 1.6F; d.stats.resistances.arrow = 1.1F;
+        d.stats.setMaxHealth(200); d.setHealth(200); d.stats.melee.setStrength(8); d.stats.resistances.knockback = 1.6F; d.stats.resistances.arrow = .5F; // archers are what they have to fear
         d.setFaction(rider.getFaction().id); d.faction = d.getFaction();
         d.setLocationAndAngles(rider.posX, rider.posY, rider.posZ, rider.rotationYaw, 0);
         d.ais.setStartPos(new BlockPos(rider));
