@@ -22,7 +22,7 @@ public final class Smart {
         MinecraftForge.EVENT_BUS.register(Nature.EARS);
     }
 
-    public static void stopping() { Tickets.release(); Claude.stop(); }
+    public static void stopping() { Teams.close(); Tickets.release(); Claude.stop(); }
     public static void stopped() { Teams.forget(); Atlas.clear(); }
 
     @SubscribeEvent

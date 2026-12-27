@@ -13,7 +13,7 @@ odprta vprašanja in odprti pojavi.
 ## Trenutno stanje
 
 **27. 12. — M30 sprejet: Norman in Črna armada.** `/soul stage` postavi tabor s 26 možmi, `/soul stage foes 15` upornike, `/soul stage clear` vse pospravi. Norman se v prostem času sprehaja, na besedo zbere četo,
-jo postroji, napade in pripelje nazaj; odgovarja v angleščini s čustvi (Chatterbox Turbo, `customnpcs/voice/feelings`). 1190 testov, preizkušeno v pravi igri. SHA-256 `fcabf74e…`. [Zgradba, preizkusi in meje](meritve/m30-norman-2026-12-27.md).
+jo postroji, napade in pripelje nazaj; odgovarja v angleščini s čustvi (Chatterbox Turbo, `customnpcs/voice/feelings`). 1190 testov, preizkušeno v pravi igri. SHA-256 `5c942421…`. 28. 12. popravljeno: pametni NPC se po zagonu ne podvoji več (obnova »iz zadnjega shranjevanja« samo še po sesutju), ob zamenjavi jezika značaj začne nov pogovor. [Zgradba, preizkusi in meje](meritve/m30-norman-2026-12-27.md).
 
 **27. 12. — M29 sprejet: General Staff, vojsko vodiš iz zraka.** Desni klik s palico: orel vzleti, ti gledaš od zgoraj in z miško izbiraš čete, rišeš bojno vrsto (bela pika za vsakega moža),
 izbereš eno od 11 formacij, napadeš, zadržiš ali umakneš. Meritev: [m29](meritve/m29-general-staff-2026-12-27.md). Nameščeno na klienta in strežnik 27. 12. (`efc26cf0…`), kopija starega v `.overnight/m29-namestitev-2026-12-27`.

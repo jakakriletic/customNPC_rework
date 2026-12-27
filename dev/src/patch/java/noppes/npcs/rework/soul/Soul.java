@@ -75,7 +75,8 @@ final class Soul implements Mcp.Kit, Session.Ear {
             JsonObject o = new JsonParser().parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
             // Another character in the same body starts anew.
             if (!Mcp.str(o, "character", "").equals(who.id)) { return; }
-            session = Mcp.str(o, "session", "");
+            // Whoever learns another tongue would go on in the old one as long as he remembers the old talk.
+            session = Mcp.str(o, "language", "").equals(who.language) ? Mcp.str(o, "session", "") : "";
             for (JsonElement e : o.getAsJsonArray("memory")) { memory.add(e.getAsString()); }
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("trusted").entrySet()) { trusted.put(UUID.fromString(e.getKey()), e.getValue().getAsString()); }
             if (o.has("alarms")) { for (JsonElement e : o.getAsJsonArray("alarms")) { JsonObject a = e.getAsJsonObject(); alarms.add(new long[] {a.get("at").getAsLong()}); alarmTexts.add(a.get("text").getAsString()); } }
@@ -88,6 +89,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         JsonArray m = new JsonArray(), a = new JsonArray();
         o.addProperty("character", who.id);
         o.addProperty("session", session);
+        o.addProperty("language", who.language);
         for (String x : memory) { m.add(x); }
         for (Map.Entry<UUID, String> e : trusted.entrySet()) { t.addProperty(e.getKey().toString(), e.getValue()); }
         for (int i = 0; i < alarms.size(); i++) { JsonObject q = new JsonObject(); q.addProperty("at", alarms.get(i)[0]); q.addProperty("text", alarmTexts.get(i)); a.add(q); }

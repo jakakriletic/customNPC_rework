@@ -35,6 +35,8 @@ public final class Team {
         NBTTagCompound soul;
         /** So many seconds his land has been there and he has not. */
         int missed;
+        /** Seen on his feet since the server started: whoever is not there after that sleeps in his chunk or was sent away, he is not lost. */
+        boolean met;
     }
 
     public final String name;

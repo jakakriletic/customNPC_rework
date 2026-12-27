@@ -41,6 +41,11 @@ public final class Teams extends WorldSavedData {
         return data;
     }
 
+    /** Only after a crash may somebody be missing whose chunk was saved without him. */
+    private boolean crashed, open = true;
+    /** The server closes in good order: everybody is saved where he stands. */
+    static void close() { if (data != null) { data.open = false; data.markDirty(); } }
+
     static void dirty() { if (data != null) { data.markDirty(); } }
     /** The server stops: the next world has its own teams. */
     static void forget() { data = null; }
@@ -61,6 +66,8 @@ public final class Teams extends WorldSavedData {
 
     @Override public void readFromNBT(NBTTagCompound c) {
         teams.clear();
+        // Still open: the server went down without closing the book.
+        crashed = c.getBoolean("Open");
         NBTTagList l = c.getTagList("Teams", 10);
         for (int i = 0; i < l.tagCount(); i++) { Team t = Team.load(l.getCompoundTagAt(i)); teams.put(key(t.name), t); }
     }
@@ -69,6 +76,7 @@ public final class Teams extends WorldSavedData {
         NBTTagList l = new NBTTagList();
         for (Team t : teams.values()) { l.appendTag(t.save()); }
         c.setTag("Teams", l);
+        c.setBoolean("Open", open);
         return c;
     }
 
@@ -152,18 +160,23 @@ public final class Teams extends WorldSavedData {
                     Team.Member v = t.members.get(m.npc.getUniqueID());
                     if (v == null) { t.members.put(m.npc.getUniqueID(), v = new Team.Member()); }
                     v.name = m.npc.getName(); v.doing = m.status(); v.dim = m.npc.dimension; v.x = m.npc.posX; v.y = m.npc.posY; v.z = m.npc.posZ;
-                    v.health = m.npc.getHealth(); v.seen = m.npc.world.getTotalWorldTime(); v.gone = false;
+                    v.health = m.npc.getHealth(); v.seen = m.npc.world.getTotalWorldTime(); v.gone = false; v.met = true;
                 }
-                // His land is loaded and for a minute nobody is there: lost in a crash of the server. He comes back as he was at the last save.
+                // After a crash: his land is loaded and for a minute nobody is there. He comes back as he was at the last save.
+                // At any other time he sleeps in a chunk near by, and a second one of him would wake up beside him.
                 for (Map.Entry<UUID, Team.Member> e : t.members.entrySet()) {
                     Team.Member v = e.getValue();
+                    if (!data().crashed || v.met) { continue; }
                     net.minecraft.world.WorldServer w = v.gone ? null : net.minecraftforge.common.DimensionManager.getWorld(v.dim);
                     if (w == null || !w.isBlockLoaded(new net.minecraft.util.math.BlockPos(v.x, v.y, v.z))) { if (v.missed > 0) { v.missed--; } continue; }
                     if (w.getEntityFromUuid(e.getKey()) != null) { v.missed = 0; continue; }
                     boolean live = false;
                     for (Mind m : t.live) { live |= m.npc.getUniqueID().equals(e.getKey()) && Travel.here(m.npc); }
                     if (live) { v.missed = 0; continue; }
-                    if (++v.missed < 60) { continue; }
+                    // He may have walked on since: the land around must be awake before he is called lost.
+                    if (++v.missed == 50) { for (int x = -5; x <= 5; x++) { for (int z = -5; z <= 5; z++) { w.getChunkProvider().provideChunk(((int) Math.floor(v.x) >> 4) + x, ((int) Math.floor(v.z) >> 4) + z); } } }
+                    if (v.missed < 60) { continue; }
+                    v.met = true;
                     v.missed = 0;
                     v.gone = true;
                     net.minecraft.entity.Entity back = v.soul == null ? null : net.minecraft.entity.EntityList.createEntityFromNBT(v.soul, w);
