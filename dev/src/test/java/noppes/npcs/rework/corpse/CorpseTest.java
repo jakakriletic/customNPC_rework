@@ -21,6 +21,7 @@ public class CorpseTest {
             body.look = new NBTTagCompound();
             body.type = "customnpcs:customnpc";
             body.size = 5;
+            body.of = -1;
             return body;
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);

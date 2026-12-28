@@ -32,6 +32,8 @@ public class EntityRwCorpse extends Entity implements IEntityAdditionalSpawnData
     public float yaw;
     /** NPC size 1..30, kept outside the look for the render box. */
     public int size = 5;
+    /** Whose body it is (entity id): the client does not draw the dying one beside it. Not saved. */
+    public int of = -1;
     /** How it comes down from the air; null: it fell where it stood. The entity itself is at the end of it on the server. */
     public Fall fall;
     /** Client: ticks since it began to fall; -1 before the first tick. */
@@ -169,6 +171,9 @@ public class EntityRwCorpse extends Entity implements IEntityAdditionalSpawnData
     public void writeSpawnData(ByteBuf buffer) {
         NBTTagCompound tag = new NBTTagCompound();
         this.writeEntityToNBT(tag);
+        if (this.of >= 0 && this.world.getTotalWorldTime() - this.born < 200) {
+            tag.setInteger("Of", this.of);
+        }
         // Not saved with the chunk: only who sees it fresh sees it fall.
         if (this.fall != null && this.world.getTotalWorldTime() - this.born < this.fall.ticks) {
             tag.setTag("Fall", this.fall.write());
@@ -181,6 +186,10 @@ public class EntityRwCorpse extends Entity implements IEntityAdditionalSpawnData
         NBTTagCompound tag = ByteBufUtils.readTag(buffer);
         if (tag != null) {
             this.readEntityFromNBT(tag);
+            Entity dead = tag.hasKey("Of", 3) ? this.world.getEntityByID(tag.getInteger("Of")) : null;
+            if (dead instanceof noppes.npcs.entity.EntityNPCInterface) {
+                ((noppes.npcs.entity.EntityNPCInterface) dead).rwBodyLeft = true;
+            }
             if (tag.hasKey("Fall", 10)) {
                 this.fall = Fall.read(tag.getCompoundTag("Fall"));
                 net.minecraft.util.math.Vec3d p = this.fall.at(started());

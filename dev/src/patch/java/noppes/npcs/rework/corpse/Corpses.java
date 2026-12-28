@@ -71,6 +71,7 @@ public final class Corpses {
             take(body.look, lost);
             ResourceLocation type = EntityList.getKey(npc);
             body.type = type == null ? "customnpcs:customnpc" : type.toString();
+            body.of = npc.getEntityId();
             body.seed = world.rand.nextInt();
             body.born = world.getTotalWorldTime();
             body.yaw = npc.renderYawOffset + (world.rand.nextFloat() - 0.5F) * 50F;

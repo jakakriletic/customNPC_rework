@@ -352,6 +352,8 @@ IAnimals {
      * real NPC. It lays the model down and poses its limbs (see noppes.npcs.rework.corpse).
      */
     public noppes.npcs.rework.corpse.CorpseLook rwCorpseLook;
+    /** Dead body, client: his body has come and is drawn instead of him while he is dead. */
+    public boolean rwBodyLeft;
     /** Dead body: this death already left its corpse (cleared by reset). */
     private boolean rwCorpseLeft;
     /** M11.1 (Q297): army name (NBT RwArmy, string); empty = no army, no key. Kept with RwArmies=0 too. */
