@@ -19,11 +19,17 @@ from pathlib import Path
 OLD, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 SKIN = "customnpcs:textures/entity/npc_war_skin_pack_new_format/%s_newformat.png"
 CLOAK = "customnpcs:textures/entity/npc_war_skin_pack_cloaks/%s.png"
-HORSE = "customnpcs:textures/entity/vojske/%s.png"
+HORSE = "customnpcs:textures/rig/vojske/%s.png"
 SW, SS, MA, VC, LO, MC = ("spartanweaponry:", "spartanshields:", "magistuarmory:", "variedcommodities:", "customnpcs:lotr/", "minecraft:")
 PACK = Path(__file__).resolve().parents[2] / "rig_src/examples/creatures/teptac"
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
+# Skins from novask.in are gone (403): such a man stood there as Steve. Each gets one of the installed skins.
+HUMAN = "customnpcs:textures/entity/humanmale/%s.png"
+LOST = {"4869263425": "gothic_knight", "1688883083": "medieval_warrior1", "2781273065": "faraam_armor", "troll-dude": "customnpcs:textures/entity/orcmale/strandedorc.png", "4074533162": "katarin",
+        "4151533270": "bandit4", "1486863410": "wulfrik_the_wanderer", "5225823444": "kingdom_of_france7", "1636663216": "lithuania1", "5819733489": "knight11",
+        "5087453417": "marauder6", "3776973037": "marauder2", "5081703053": "battle_priest", "4748615531888640": "sparta1", "5328824292": HUMAN % "villagersteve2",
+        "5463693776": "noble1", "3573663249": "king1", "5588083120": "saxon_warrior1", "3549183368": "marauder4", "3613393035": "ashina1", "4806264518": "ice_knight1"}
 written = {}
 
 
@@ -212,6 +218,9 @@ def make(base, name=None, *, hp=None, dmg=None, interval=None, speed=3, rng=None
         look["modelSize"] = size
     if skin:
         look.update(texture=SKIN % skin if ":" not in skin else skin, skinUrl="", skinSource=0)
+    for lost, found in LOST.items():
+        if lost in (look.get("skinUrl") or ""):
+            look.update(texture=found if ":" in found else SKIN % found, skinUrl="", skinSource=0)
     if cloak:
         look["cloakTexture"] = CLOAK % cloak
     if title:
@@ -506,7 +515,9 @@ def seventh():
              "guzolisvojak": 160, "jakavas": 200, "Shaman": 120, "Spartan": 240, "Templarji vitez": 200, "Templarji": 180, "Villager archer": 60, "Villager bogatas": 80,
              "Villager knight": 130, "Villager leteci archer": 70, "Villager ščitar": 190, "Villager king": 500}
     for name, hp in floor.items():
-        put(7, make("7/" + name, hp=hp, speed=None, keep=["init(", "meleeAttack", "rangedLaunched"]), name)
+        put(7, make("7/" + name, hp=hp, speed=None, keep=["init(", "meleeAttack", "rangedLaunched"],
+                    script=variety(["marauder1", "marauder2", "marauder3", "marauder4"]) if name.startswith("Barbari ") or name == "Barbari" else None,
+                    arms=hold(SW + "battleaxe_gold", SS + "shield_basic_wood") if name == "Villager bogatas" else None), name)
 
 
 # ================================================================ 8: Egypt and the bone army
