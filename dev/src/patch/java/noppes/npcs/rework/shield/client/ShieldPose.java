@@ -82,6 +82,7 @@ public final class ShieldPose {
         float[] p = {hx + (rides ? 3.5f : 1.2f) + 2 * open, hy - (rides ? 5 : 2.5f), hz - 0.5f, -82 - 25 * open, 0, 32 * open};
         for (int i = 0; i < 6; i++) {
             float front = i < 3 ? FRONT[i] + 0.25f * ((i == 0 ? hx : i == 1 ? hy : hz) - (i == 0 ? 3 : i == 1 ? 6 : -7)) : FRONT[i];
+            if (i == 2) { front = Math.min(front, hz - 3.2f); }   // never behind his fist
             p[i] += (front - p[i]) * up;
             p[i] += (ROOF[i] - p[i]) * roof;
         }
