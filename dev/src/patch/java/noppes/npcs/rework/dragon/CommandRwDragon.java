@@ -27,9 +27,10 @@ public final class CommandRwDragon extends CommandBase {
     @Override public String getUsage(ICommandSender s) { return "/zmaj <new [x y z] | info | guard|attack|land|breathe [x y z] | follow | sleep | away | free | gone | lead on|off | say <text> | act <1-7> | clone <tab> <name> | hp <n> | army <name> | faction <id>>"; }
 
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
+    /** The nearest one; the wyverns of riders only when there is no Mrazgaur. */
     private static EntityIceDragon near(ICommandSender s) throws CommandException {
         EntityIceDragon best = null; double least = 1e18;
-        for (Entity e : s.getEntityWorld().loadedEntityList) { if (e instanceof EntityIceDragon && !e.isDead) { double d = e.getPositionVector().squareDistanceTo(s.getPositionVector()); if (d < least) { least = d; best = (EntityIceDragon) e; } } }
+        for (Entity e : s.getEntityWorld().loadedEntityList) { if (e instanceof EntityIceDragon && !e.isDead) { double d = e.getPositionVector().squareDistanceTo(s.getPositionVector()) + (((EntityIceDragon) e).lesser() ? 1e12 : 0); if (d < least) { least = d; best = (EntityIceDragon) e; } } }
         if (best == null) { throw new CommandException("There is no dragon near."); }
         return best;
     }
