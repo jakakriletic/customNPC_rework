@@ -19,5 +19,6 @@
 | Tihi trenutek | Gregor in Marija se sama pogovarjata 8 stavkov, nato pogovor zamre |
 
 **Odpravljeno med preizkusom:** mož, izkrcan v ograjo pomola, ni več našel poti (zdaj izbere drugo mesto, zataknjen pa se izmota sam); vsi liki so govorili v isti sekundi; hrana je ostala v roki; na letečo ladjo so plezali 60 blokov visoko; lesen pomol je veljal za drevo; »deset mož« je izkrcalo vse.
+ Mikrofon po ponovnem priklopu slušalk ni več oddajal (`client/Mic`: mrtva ali obvisela linija se odpre znova; `MicTest`, 5 primerov z lažno linijo, s pravim priklopom ni preizkušeno).
 
 **Meje:** hoja, sedenje in mahanje so merjeni na serverju, v oknu igre jih še nisem gledal (lastnik je igral); glas likov je bil v testu izklopljen; pogovor med likoma različnih jezikov ostane dvojezičen; testni igralec se povezuje brez pravega omrežnega odjemalca.
