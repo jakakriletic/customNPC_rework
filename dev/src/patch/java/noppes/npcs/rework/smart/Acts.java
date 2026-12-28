@@ -178,6 +178,8 @@ final class Acts {
         private int fails, still;
         private boolean loose;
         private double x, y, z;
+        /** The next step up; it stands till he is there, for in water he bobs up and down. */
+        private BlockPos aim;
         Remove(BlockPos p) { this.p = p; }
         @Override String text() { return "podiram"; }
         @Override R tick(Mind m) {
@@ -188,7 +190,11 @@ final class Acts {
             // High up on a pillar there is no place beside it: near enough will do.
             if (m.npc.getDistanceSq(x, y, z) > 0.04) { still = 0; } else if (++still > 60) { still = -200; loose = !loose; m.body.halt(); return R.RUN; }
             x = m.npc.posX; y = m.npc.posY; z = m.npc.posZ;
-            Body.Way w = loose ? m.body.near(p, 3) : m.body.nextTo(p);
+            // Up a tower step by step, as when building one.
+            int up = p.getY() - m.feet().getY();
+            if (aim == null && up > 4) { aim = new BlockPos(p.getX(), m.feet().getY() + 4, p.getZ()); }
+            Body.Way w = aim != null ? m.body.near(aim, 3) : loose ? m.body.near(p, 3) : m.body.nextTo(p);
+            if (aim != null) { if (w != Body.Way.MOVING) { aim = null; m.body.halt(); if (w == Body.Way.FAILED && ++fails > 6) { return fail("cannot get up there"); } } return R.RUN; }
             if (loose && w == Body.Way.THERE) { loose = false; }
             if (w == Body.Way.FAILED) { loose = !loose; return ++fails > 3 ? fail("cannot reach it") : loose ? R.RUN : begin(new Wander(6)); }
             return R.RUN;

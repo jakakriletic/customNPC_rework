@@ -86,7 +86,7 @@ public final class Tester {
             Entity e = find(mc.getWorld(0), n, null); Puppet q = e instanceof EntityNPCInterface ? Puppet.of((EntityNPCInterface) e) : null;
             if (q == null) { return "RWTEST nobody called " + n; }
             if (v.equals("own")) { q.give(new ItemStack(Item.getByNameOrId(a[3]), a.length > 4 ? Integer.parseInt(a[4]) : 1)); return "RWTEST has " + r; }
-            return "RWTEST state " + n + " " + new BlockPos(e) + " riding=" + (e.getRidingEntity() == null ? "none" : String.valueOf(net.minecraft.entity.EntityList.getKey(e.getRidingEntity()))) + " asleep=" + q.asleep() + " " + q.status() + " trouble=" + q.trouble() + " carries " + q.carries();
+            return "RWTEST state " + n + " " + new BlockPos(e) + " riding=" + (e.getRidingEntity() == null ? "none" : String.valueOf(net.minecraft.entity.EntityList.getKey(e.getRidingEntity()))) + " asleep=" + q.asleep() + " " + q.status() + " legs=" + q.legs() + " trouble=" + q.trouble() + " carries " + q.carries();
         }
         Tester t = ALL.get(n);
         if (v.equals("join")) {

@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M39 sprejet: pametni lik dela z lastnimi rokami.** Novo orodje `work` (`smart/Chores.java`): seznam opravil v enem stavku (naberi, izdelaj, skrinje, koplji, gradi, sej, žanji, lovi, molzi, strizi, jahaj, spi, uporabi), poročilo za vsako; `look` pokaže skrinje, postelje, vodo, drevesa, posevke. Popravljeno: podarjeno je lik pobral nazaj; imena kot `oak_log`; prekinjeno opravilo ni več »narejeno«; po `quiet` molči; `/zmaj` cilja Mrazgaurja. Izpit z igralci brez zaslona (`audit/m39-orodja/vse.sh`, `del=2`): 1. del 15/16, edini »padec« je vprašanje brez samodejne presoje (odgovor pravilen); 2. del: vseh 8 nalog uspešnih, a ne vse v istem teku. 1215 testov, 0 padlih. V clientu s sliko ni preverjeno (ležanje v postelji, sedlo).
+JAR brez M4.11.1, SHA-256 `67e3122a…`, vsebuje M38. **Nameščeno 28. 12. ob 13:55** na klientu in strežniku; prejšnja JAR-a v `.overnight/m35-kopija-20261228-135515`.
+
 **28. 12. — M38 sprejet: miniguna ob boku, laserji kot v Pixel Gun 3D.** Automatic Peacemaker in Laser Minigun se držita za ročaja nizko ob boku (tudi NPC-ji in M134 v tretji osebi). Žarki Prototype, Anti-Hero in Laser Miniguna gredo skozi vse bloke (za prvim 65 % škode), visijo pol sekunde v polni svetlosti in izginejo. Novi zvoki.
 JAR brez M4.11.1, SHA-256 `34af9838…`, vsebuje M36. **Nameščeno 28. 12. ob 13:23** na klientu in strežniku; prejšnja JAR-a v `.overnight/m37-namestitev-20261228-132326`. [Preizkusi in meje](meritve/m38-miniguni-in-laserji-2026-12-28.md).
 

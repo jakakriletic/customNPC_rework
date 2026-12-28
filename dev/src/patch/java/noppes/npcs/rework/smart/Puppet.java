@@ -170,6 +170,7 @@ public final class Puppet {
     // ---- his body
 
     public String status() { return m.status(); }
+    String legs() { return m.body == null ? "" : m.body.state(); }
     public int health() { return (int) (100 * m.npc.getHealth() / Math.max(1, m.npc.getMaxHealth())); }
     public String trouble() { return m.trouble; }
     public boolean fights() { return m.fight.busy(); }
