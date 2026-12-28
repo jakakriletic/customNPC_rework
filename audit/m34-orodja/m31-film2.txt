@@ -1,0 +1,55 @@
+option size 1280 720
+option distance 10
+option scale 2
+wait 80
+cmd gamemode 1
+cmd time set 5000
+cmd weather clear 100000
+cmd tp @p 800 5 790 -90 0
+wait 30
+cmd kill @e[type=!player]
+wait 20
+cmd kill @e[type=!player]
+wait 10
+cmd rwarmy create zima faction:2
+cmd rwmount put WinterPikeman 2 40 815 790
+wait 5
+cmd rwarmy assign zima @e[type=customnpcs:customnpc,x=815,y=4,z=790,r=14]
+cmd rwarmy class zima pikeman 24
+cmd rwarmy class zima banner 1
+cmd rwarmy class zima shieldbearer 15
+cmd rwarmy class zima
+cmd give @p customnpcs:general_staff
+wait 10
+slot 0
+wait 5
+use
+wait 90
+press F1
+press 1
+wait 20
+shot s-1
+say spust
+drag 0 480 405 700 650
+wait 20
+shot s-pot
+wait 260
+shot s-tam
+press K
+wait 8
+shot s-k
+press K
+close
+wait 5
+option gui off
+cmd tp @p @e[type=customnpcs:customnpc,c=1]
+wait 4
+cmd tp @p ~-9 ~4 ~-9 -45 8
+fly
+wait 30
+shot b-1
+cmd tp @p ~20 ~ ~14 110 5
+fly
+wait 30
+shot b-2
+quit

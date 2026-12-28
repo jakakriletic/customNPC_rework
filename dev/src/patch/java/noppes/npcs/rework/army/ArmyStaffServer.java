@@ -70,6 +70,20 @@ public final class ArmyStaffServer {
         if (!current.isEmpty() && !ArmyCommandService.access(p.getServer(), actor, current).canView()) { current = ""; }
         return reply(r, result.ok, current, result.message);
     }
+    /** M31: the class of one man, from the screen of his army; the wand or the staff in hand, within reach. */
+    public static ArmyStaffCodec.Response executeDuty(EntityPlayerMP p, ArmyStaffCodec.DutyRequest r) {
+        ArmyActor actor = ArmyCommandService.actorFor(p.getServer(), p.getUniqueID());
+        String no = null;
+        Entity e = p.world.getEntityByID(r.npc);
+        if (!holding(p) && !(p.getHeldItemMainhand().getItem() == CustomItems.wand && actor.operator())) { no = "RWARMY hold the command staff"; }
+        else if (!(e instanceof EntityNPCInterface) || e.isDead || p.getDistanceSq(e) > 64) { no = "RWARMY NPC unavailable (reach 8)"; }
+        if (no != null) { return new ArmyStaffCodec.Response(r.id, false, r.npc, "", no); }
+        EntityNPCInterface npc = (EntityNPCInterface)e;
+        ArmyCommandService.Reply result = ArmyCommandService.duty(actor, p.getServer(), Collections.singletonList(npc), r.duty, r.look);
+        String current = npc.getRwArmy();
+        if (!current.isEmpty() && !ArmyCommandService.access(p.getServer(), actor, current).canView()) { current = ""; }
+        return new ArmyStaffCodec.Response(r.id, result.ok, r.npc, current, result.message + (result.ok && npc.getRwArmy().isEmpty() ? "\nHe serves in no army yet; a class works only in an army." : ""));
+    }
     /**
      * M11.8b Permissions tab: the same service calls as /rwarmy players/grants/grant/revoke with the live actor, so
      * a deop or revoke applies to the next click. A grant/revoke answer also carries the player's grants after it.

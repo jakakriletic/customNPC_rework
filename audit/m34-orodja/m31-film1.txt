@@ -1,0 +1,173 @@
+option size 1280 720
+option distance 8
+option scale 2
+wait 80
+cmd gamemode 1
+cmd time set 5000
+cmd weather clear 100000
+cmd tp @p 800 5 800 -90 0
+wait 30
+cmd kill @e[type=!player]
+wait 20
+cmd kill @e[type=!player]
+wait 10
+cmd rwarmy create elza faction:2
+cmd rwmount put WinterSoldier 2 1 815 768
+wait 3
+cmd rwarmy assign elza @e[type=customnpcs:customnpc,x=815,y=4,z=768,r=4]
+cmd rwarmy class elza pikeman all
+cmd rwarmy create viliam faction:2
+cmd rwmount put WinterSoldier 2 1 815 776
+wait 3
+cmd rwarmy assign viliam @e[type=customnpcs:customnpc,x=815,y=4,z=776,r=4]
+cmd rwarmy class viliam pikeman all
+cmd rwarmy create sani faction:2
+cmd rwmount put WinterSoldier 2 1 815 784
+wait 3
+cmd rwarmy assign sani @e[type=customnpcs:customnpc,x=815,y=4,z=784,r=4]
+cmd rwarmy class sani pikeman all
+cmd rwarmy create Garda faction:2
+cmd rwmount put WinterSoldier 2 1 815 792
+wait 3
+cmd rwarmy assign Garda @e[type=customnpcs:customnpc,x=815,y=4,z=792,r=4]
+cmd rwarmy class Garda pikeman all rwpike:royal
+cmd rwarmy create Crni faction:2
+cmd rwmount put WinterSoldier 2 1 815 800
+wait 3
+cmd rwarmy assign Crni @e[type=customnpcs:customnpc,x=815,y=4,z=800,r=4]
+cmd rwarmy class Crni pikeman all rwpike:black
+cmd rwarmy create Bron faction:2
+cmd rwmount put WinterSoldier 2 1 815 808
+wait 3
+cmd rwarmy assign Bron @e[type=customnpcs:customnpc,x=815,y=4,z=808,r=4]
+cmd rwarmy class Bron pikeman all rwpike:bronze
+cmd rwarmy create Kost faction:2
+cmd rwmount put WinterSoldier 2 1 815 816
+wait 3
+cmd rwarmy assign Kost @e[type=customnpcs:customnpc,x=815,y=4,z=816,r=4]
+cmd rwarmy class Kost pikeman all rwpike:bone
+cmd rwarmy create Kavelj faction:2
+cmd rwmount put WinterSoldier 2 1 815 824
+wait 3
+cmd rwarmy assign Kavelj @e[type=customnpcs:customnpc,x=815,y=4,z=824,r=4]
+cmd rwarmy class Kavelj pikeman all rwpike:hook
+cmd rwarmy create Loki faction:2
+cmd rwmount put WinterSoldier 2 1 815 832
+wait 3
+cmd rwarmy assign Loki @e[type=customnpcs:customnpc,x=815,y=4,z=832,r=4]
+cmd rwarmy class Loki pikeman all rwpike:classic
+wait 60
+option gui off
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=768,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-elza
+wait 2
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=776,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-viliam
+wait 2
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=784,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-sani
+wait 2
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=792,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-Garda
+wait 2
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=800,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-Crni
+wait 2
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=808,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-Bron
+wait 2
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=816,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-Kost
+wait 2
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=824,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-Kavelj
+wait 2
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=832,r=40,c=1]
+wait 4
+cmd tp @p ~2.6 ~4 ~ 90 12
+fly
+wait 7
+shot p-Loki
+wait 2
+option gui on
+cmd give @p customnpcs:npcwand
+slot 0
+cmd tp @p @e[type=customnpcs:customnpc,x=815,y=4,z=776,r=40,c=1]
+wait 4
+cmd tp @p ~-2 ~ ~ -90 5
+wait 10
+face Winter Soldier
+wait 4
+use
+wait 25
+click 327 200
+wait 15
+click 608 694
+wait 25
+shot g-army
+click 680 206
+wait 10
+shot g-class
+click 708 306
+wait 15
+shot g-pike
+click 498 506
+wait 20
+shot g-ice
+close
+cmd kill @e[type=!player]
+wait 10
+cmd rwmount put WinterSoldier 2 40 815 790
+wait 5
+cmd rwarmy create Zmaga faction:2
+cmd rwarmy assign Zmaga @e[type=customnpcs:customnpc,x=815,y=4,z=790,r=14]
+cmd rwarmy class Zmaga pikeman 10
+cmd rwarmy class Zmaga banner 1
+cmd rwarmy class Zmaga
+cmd give @p customnpcs:general_staff
+cmd tp @p 800 5 790 -90 0
+wait 20
+slot 1
+wait 5
+use
+wait 90
+press F1
+press 1
+wait 20
+shot s-1
+press K
+wait 15
+shot s-k
+quit

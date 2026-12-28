@@ -63,6 +63,7 @@ public final class GuiArmyStaff extends GuiScreen {
             buttonList.add(new GuiButton(34 + i, x + i * 101, y + 175, 97, 20, "Command: " + labels[i]));
         }
         buttonList.add(new GuiButton(37, x + 303, y + 150, 97, 20, "Revoke army"));
+        if (npc >= 0) { buttonList.add(new GuiButton(50, x + 230, y - 4, 170, 20, "")); }
         if (ticks == 0) {
             ArmyClient.request();
             if (npc >= 0) {
@@ -115,6 +116,7 @@ public final class GuiArmyStaff extends GuiScreen {
                 b.displayString = tab != 2 ? "Permissions" : armySelection ? "Players"
                         : "Select armies" + (selectedArmies.isEmpty() ? "" : " (" + selectedArmies.size() + ")");
             }
+            if (b.id == 50) { net.minecraft.entity.Entity e = mc.world.getEntityByID(npc); b.visible = e instanceof noppes.npcs.entity.EntityNPCInterface; if (b.visible) { b.displayString = "Class: " + ((noppes.npcs.entity.EntityNPCInterface) e).rwDuty.title + "..."; } continue; }
             if (b.id == 2) { b.displayString = tab == 2 && !armySelection ? "Find players" : "Refresh"; }
             if (b.id >= 5 && b.id <= 11 || b.id == 14) { b.visible = tab != 2; }
             if (b.id == 14) { b.enabled = Army.validName(name.getText().trim()) && !"all".equalsIgnoreCase(name.getText().trim()); }
@@ -198,6 +200,7 @@ public final class GuiArmyStaff extends GuiScreen {
     }
     @Override protected void actionPerformed(GuiButton b) throws IOException {
         chosen = name.getText().trim();
+        if (b.id == 50) { mc.displayGuiScreen(new GuiDuty(npc, this)); return; }
         if (tab == 2 && b.id >= 20 && b.id < 24) {
             if (armySelection) {
                 String army = rows.get(page * 4 + b.id - 20).name;
