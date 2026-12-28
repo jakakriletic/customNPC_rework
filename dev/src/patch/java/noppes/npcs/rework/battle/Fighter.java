@@ -56,6 +56,9 @@ final class Fighter extends Body {
     int headAt, tightUntil, cutSince = -1;
     /** Which side round he goes while he waits. */
     int drift;
+    /** What his shield arm still takes, 1 = fresh; beaten aside until when. */
+    double guard = 1;
+    int guardAt, openUntil = -1;
     /** Push still in his legs (blocks per tick), fades. */
     double shoveX, shoveZ;
     /** Out of the melee on horseback: where to. */

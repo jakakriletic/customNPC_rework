@@ -280,7 +280,65 @@ def make(base, name=None, *, hp=None, dmg=None, interval=None, speed=3, rng=None
     return doc
 
 
+# Shields of Middle-earth by army and man: the first word that is in the name of the clone wins. Romans carry curved scutums.
+SHIELD_ART = {
+    0: [("vojska", "corsair lamedon corsair ranger"), ("ščitonosec", "umbar"), ("zlata", "gulf"), ("Gorgon", "minas_morgul"), ("elite", "minas_morgul"), ("črna", "dorwinion_elf"),
+        ("konjenica", "umbar"), ("Magician", "dorwinion_elf"), ("gladiator", "harnedor moredain"), ("Suž", "half_troll gundabad dunland"), ("Svinjak", "gundabad"), ("", "corsair")],
+    17: [("centurion", "scutum_centurion"), ("elite", "scutum_praetorian"), ("pretorijanec", "scutum_praetorian"), ("Cato", "scutum_centurion"), ("konjenica", "harnedor"), ("vitez", "scutum_praetorian"), ("", "scutum_legion")],
+    18: [("Veliki", "harnedor"), ("pešak", "harnedor"), ("", "lossarnach")],
+    7: [("jezdec", "black_uruk"), ("ščitonosec", "mordor"), ("", "angmar")],
+    2: [("elitna", "high_elf"), ("Elite", "high_elf"), ("defend", "blackroot_vale"), ("sever", "dale"), ("Megavas", "ranger"), ("williams footman", "lebennin"), ("illiams", "dol_amroth"),
+        ("Janis kmet", "dunland"), ("Janis konjenica", "rhun"), ("Janis", "near_harad"), ("Barbarian", "half_troll"), ("", "uruk_hai")],
+    14: [("konjenica", "moredain"), ("Faraon", "tauredain"), ("", "gulf rhun")]}
+SHIELD_NAMES = [("jakavas", "rohan"), ("Jezdec", "rohan"), ("vojska", "bree dwarf corsair"), ("viking", "half_troll"), ("Barbar", "half_troll"), ("pehota", "dunland"), ("konradian", "ranger"),
+                ("King", "esgaroth"), ("Knight guard", "rivendell"), ("vitez guard", "lebennin"), ("Peasant", "dunland"), ("Svinjak", "gundabad"), ("Pušč", "moredain"), ("Skeleton", "minas_morgul"),
+                ("Zavezniki", "blue_mountains"), ("Skobenski", "dwarf"), ("Spartan", "harnedor"), ("Templarji", "lossarnach"), ("guzolis", "wood_elf"), ("Villager", "dunland"), ("diamond", "esgaroth"),
+                ("Cato", "scutum_centurion"), ("Aulus", "scutum_centurion"), ("Evil", "uruk_hai"), ("Barbarian", "half_troll")]
+SHIELD_WORDS = ("shield", "buckler", "targe", "pavis", "paves", "rondache", "tartsche", "scutum")
+
+
+def shield(doc, tab):
+    """Whoever carries a shield gets a proper one, and his arm is free to use it (rework/shield): old clones had it nailed forward by the puppet job."""
+    name, r = doc["appearance"]["name"], raw(doc)
+    kinds = SHIELD_NAMES if tab in (5, 7) or tab == 8 and r["FactionID"]["value"] not in SHIELD_ART else SHIELD_ART.get(r["FactionID"]["value"], SHIELD_NAMES)
+    art = next((a for word, a in kinds if word in name), "ranger").split()
+    ids = ["customnpcs:" + a if a.startswith("scutum") else LO + "shield_" + a for a in art]
+    has = False
+    for i in doc["inventory"].get("weapons", []):
+        if i["slot"] == 2 and any(w in i["item"] for w in SHIELD_WORDS):
+            i.update(item=ids[0], damage=0)
+            i.pop("_nbt", None)
+            has = True
+    for tab_ in doc["scripts"]["tabs"]:
+        for k, line in enumerate(tab_["sourceLines"]):
+            if line.startswith("var SKINS"):
+                head, _, old = line.partition("SHIELDS = ")
+                old = json.loads(old.rstrip().rstrip(";"))
+                if old:
+                    empty = old.count(MC + "air")
+                    tab_["sourceLines"][k] = head + "SHIELDS = " + json.dumps(ids + [MC + "air"] * min(empty, len(ids))) + ";"
+                    has = True
+    if has:
+        wardrobe = r.get("ForgeCaps", t("compound", {}))["value"].get("armourers_workshop:entity-skin-provider")
+        if wardrobe:
+            wardrobe["value"]["wardrobeContainer"]["value"].get("armourers:shield", t("compound", {}))["value"]["Items"] = {"type": "list", "elementType": "end", "value": []}
+        if r.get("NpcJob", {}).get("value") == 9:
+            r["NpcJob"] = t("int", 0)
+
+
+# The pike of each army in a battle (rework/battle/PikeStyle); Williams, Elza and Egypt get theirs by name.
+PIKES = {0: "royal", 17: "bronze", 18: "iron", 2: "iron", 7: "black", 14: "bronze"}
+
+
 def put(tab, doc, file=None):
+    if tab != 13:
+        shield(doc, tab)
+    held = [i["item"] for i in doc["inventory"].get("weapons", []) if i["slot"] == 0]
+    if tab != 13 and held and "pike" in held[0].replace("spike", ""):
+        name, faction = doc["appearance"]["name"], raw(doc)["FactionID"]["value"]
+        look = "wood" if name.startswith(("Su", "Svinjak", "Peasant")) else "hook" if name.startswith("Janis") else PIKES.get(faction)
+        if look:
+            raw(doc)["RwPikeLook"] = t("string", "rwpike:" + look)
     name = file or doc["appearance"]["name"]
     path = OUT / str(tab) / (name + ".json")
     assert (tab, name) not in written, (tab, name)
@@ -334,20 +392,20 @@ def empire():
 def albert():
     f = dict(faction=18)
     set_ = "4/Ablert army"
-    put(12, make(set_, helm="4/Ablertfootman", name="Albert vitez", hp=340, dmg=13, interval=46, resist=HEAVY, **f))
+    put(12, make(set_, helm="1/Ablertus port army elite", name="Albert vitez", hp=340, dmg=13, interval=46, resist=HEAVY, **f))
     put(12, make("4/Ablertfootman", "Albert pešak", hp=210, dmg=9, interval=44, rng=4, resist=SHIELDED,
                  script=variety(["kingdom_of_england4", "kingdom_of_england5", "baron4", "knight13", "knight14"]), **f))
     put(12, make("4/Albert bowman", "Albert lokostrelec", hp=130, dmg=7, resist=dict(melee=1.1, arrow=1.3, knock=1.3),
                  shot=arrows(24, 42, 56, effect=1, dur=3, glows=1, size=9, trail=1), **f))
-    put(12, make(set_, helm="4/Ablertfootman", name="Albert suličar", hp=280, dmg=11, interval=46, rng=5, arms=hold(MA + "steel_pike"), no_outfit=("shield",), resist=dict(melee=1.15, arrow=1.3, knock=1.8), **f))
-    put(12, make(set_, helm="4/Ablertfootman", name="Albert helebardir", hp=360, dmg=16, interval=48, rng=4, arms=hold(MA + "steel_concavehalberd"), no_outfit=("shield",), resist=HEAVY, **f))
-    put(12, make(set_, helm="4/Ablertfootman", name="Albert kladivar", hp=440, dmg=19, interval=56, size=6, knock=2, arms=hold(MA + "steel_heavywarhammer"), no_outfit=("shield",),
+    put(12, make(set_, helm="1/Ablertus port army elite", name="Albert suličar", hp=280, dmg=11, interval=46, rng=5, arms=hold(MA + "steel_pike"), no_outfit=("shield",), resist=dict(melee=1.15, arrow=1.3, knock=1.8), **f))
+    put(12, make(set_, helm="1/Ablertus port army elite", name="Albert helebardir", hp=360, dmg=16, interval=48, rng=4, arms=hold(MA + "steel_concavehalberd"), no_outfit=("shield",), resist=HEAVY, **f))
+    put(12, make(set_, helm="1/Ablertus port army elite", name="Albert kladivar", hp=440, dmg=19, interval=56, size=6, knock=2, arms=hold(MA + "steel_heavywarhammer"), no_outfit=("shield",),
                  resist=dict(melee=1.3, arrow=1.45, knock=2), script=rage(40, 5), **f))
-    put(12, make(set_, helm="4/Ablertfootman", name="Albert konjenica", hp=420, dmg=18, interval=44, rng=4, arms=hold(MA + "steel_chivalrylance", MA + "steel_heatershield"), cloak="crusader_cloak3",
+    put(12, make(set_, helm="1/Ablertus port army elite", name="Albert konjenica", hp=420, dmg=18, interval=44, rng=4, arms=hold(MA + "steel_chivalrylance", MA + "steel_heatershield"), cloak="crusader_cloak3",
                  resist=dict(melee=1.25, arrow=1.45, knock=2), horse=("albert_konj", 280, 18), **f))
-    put(12, make(set_, helm="4/Ablertfootman", name="Albert zastavonoša", hp=380, dmg=9, interval=40, cloak="crusader_cloak3", resist=HEAVY, no_outfit=("sword", "shield"),
+    put(12, make(set_, helm="1/Ablertus port army elite", name="Albert zastavonoša", hp=380, dmg=9, interval=40, cloak="crusader_cloak3", resist=HEAVY, no_outfit=("sword", "shield"),
                  arms=[banner(1, ("sc", 7), ("bo", 0), ("cbo", 7)), item(0, MA + "steel_bastardsword")], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.7), **f))
-    put(12, make(set_, helm="4/Ablertfootman", name="Albert Veliki", title="Gospodar vitezov", hp=1100, dmg=26, interval=46, size=6, rng=4, knock=2, cloak="crusader_cloak3",
+    put(12, make(set_, helm="1/Ablertus port army elite", name="Albert Veliki", title="Gospodar vitezov", hp=1100, dmg=26, interval=46, size=6, rng=4, knock=2, cloak="crusader_cloak3",
                  arms=hold(MA + "gold_heavywarhammer"), no_outfit=("shield",), boss=(2, 2), resist=dict(melee=1.35, arrow=1.55, knock=2), script=[leader(reach=16), rage(40, 8)], **f))
 
 
@@ -419,7 +477,7 @@ def hell():
     put(19, make(MAN, "Peklenski jezdec", hp=340, dmg=18, interval=42, rng=4, skin="skeleton_lord1", cloak="drake_blood_cloak1", arms=hold(VC + "demonic_spear", VC + "demonic_shield_round"),
                  resist=dict(melee=1.2, arrow=1.5, knock=2), horse=("pekel_konj", 260, 16), script=burn, **f))
     put(19, make(MAN, "Zlati okostnjak", hp=360, dmg=15, interval=42, size=6, skin="golden_skeleton3", cloak="royal_cloak1", arms=hold(MA + "gold_flamebladedsword"), resist=dict(melee=1.2, arrow=1.6, knock=1.7), script=burn, **f))
-    put(19, make(MAN, "Talilni demon", hp=600, dmg=26, interval=54, size=10, rng=4, knock=2, skin="smelter_demon2", arms=hold(VC + "demonic_mace"),
+    put(19, make(MAN, "Talilni demon", hp=600, dmg=26, interval=54, size=10, rng=4, knock=2, skin="chaos_space_marine1", arms=hold(VC + "demonic_mace"),
                  scale=dict(Head=(.8, .8, .8), Body=(1.3, 1, 1.3), Arms=(1.3, 1.1, 1.3), Legs=(1.1, 1, 1.1)), resist=dict(melee=1.2, arrow=1.5, knock=2, explosion=1.6), script=burn, **f))
     put(19, make("3/Witherskeleton šefe", "Stotnik pekla", hp=520, dmg=20, interval=42, rng=4, arms=hold(VC + "demonic_scythe"), resist=dict(melee=1.25, arrow=1.5, knock=1.9),
                  script=[burn, leader("fire resistance and strength", reach=14, sound="minecraft:entity.wither.ambient", pitch=0.8)], **f))
@@ -458,12 +516,12 @@ def williams():
     at("Janis Knight", hp=260, dmg=13, interval=38, rng=4, resist=dict(melee=1.15, arrow=1.3, knock=1.6), script=rage(45, 4))
     at("Janis archer", hp=120, dmg=7, arms=hold(LO + "gondor_bow", None, MC + "arrow"), resist=LIGHT, shot=arrows(15, 28, 56, speed=18, accuracy=88))
     at("Janis kmet", hp=85, dmg=7, interval=32, arms=hold(SW + "saber_iron", SS + "shield_basic_wood"), script=rage(50, 3))
-    sand = ["desert_warrior1", "desert_warrior2", "desert_warrior5", "desert_lancer"]
-    put(6, make("6/Janis Knight", "Janis ščitonosec", hp=240, dmg=10, interval=38, skin="desert_warrior2", arms=hold(LO + "scimitar_near_harad", LO + "shield_near_harad"), resist=SHIELDED, script=variety(sand), **f))
+    sand = ["desert_warrior1", "desert_warrior2", "desert_warrior6", "desert_lancer"]
+    put(6, make("6/Janis Knight", "Janis ščitonosec", hp=240, dmg=10, interval=38, skin="desert_warrior6", arms=hold(LO + "scimitar_near_harad", LO + "shield_near_harad"), resist=SHIELDED, script=variety(sand), **f))
     put(6, make("6/Janis Knight", "Janis suličar", hp=220, dmg=11, interval=44, rng=5, skin="desert_lancer", arms=hold(LO + "pike_near_harad"), resist=dict(arrow=1.2, knock=1.7), script=variety(sand), **f))
     put(6, make("6/Janis Knight", "Janis konjenica", hp=300, dmg=16, interval=36, rng=4, skin="desert_lancer", cloak="sentinel_cloak1", arms=hold(LO + "spear_near_harad", LO + "shield_near_harad"),
                 resist=dict(melee=1.15, arrow=1.35, knock=1.9), horse=("janis_konj", 220, 10), script=rage(45, 4), **f))
-    put(6, make("6/Janis Knight", "Janis poveljnik", title="Gospodar Janis", hp=1400, dmg=24, interval=36, size=6, rng=4, skin="desert_knight", cloak="royal_cloak1",
+    put(6, make("6/Janis Knight", "Janis poveljnik", title="Gospodar Janis", hp=1400, dmg=24, interval=36, size=6, rng=4, skin="desert_warrior2", cloak="royal_cloak1",
                 arms=hold(LO + "poleaxe_near_harad"), boss=(2, 2), resist=dict(melee=1.35, arrow=1.5, knock=2), script=[leader(reach=18), rage(40, 8)], **f))
 
 

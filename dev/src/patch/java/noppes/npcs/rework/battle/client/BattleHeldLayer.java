@@ -11,6 +11,13 @@ public final class BattleHeldLayer extends LayerHeldItem {
     /** A pikeman of an army has both hands on his pike ({@link Pikes}); the item itself is not drawn. */
     @Override
     public void doRenderLayer(net.minecraft.entity.EntityLivingBase e, float limbSwing, float limbSwingAmount, float partialTicks, float age, float yaw, float pitch, float scale) {
+        if (!(e instanceof noppes.npcs.entity.EntityNPCInterface) || !noppes.npcs.rework.shield.client.ShieldPose.faces((noppes.npcs.entity.EntityNPCInterface) e)) { layer(e, limbSwing, limbSwingAmount, partialTicks, age, yaw, pitch, scale); return; }
+        noppes.npcs.entity.EntityNPCInterface n = (noppes.npcs.entity.EntityNPCInterface) e;
+        n.rwShieldFaces = true;
+        try { layer(e, limbSwing, limbSwingAmount, partialTicks, age, yaw, pitch, scale); } finally { n.rwShieldFaces = false; }
+    }
+
+    private void layer(net.minecraft.entity.EntityLivingBase e, float limbSwing, float limbSwingAmount, float partialTicks, float age, float yaw, float pitch, float scale) {
         if (e instanceof noppes.npcs.entity.EntityNPCInterface) {
             noppes.npcs.entity.EntityNPCInterface npc = (noppes.npcs.entity.EntityNPCInterface) e;
             if (npc.rwClimbs()) { noppes.npcs.rework.climb.client.ClimbPose.slung((net.minecraft.client.model.ModelBiped) this.livingEntityRenderer.getMainModel(), npc); return; }

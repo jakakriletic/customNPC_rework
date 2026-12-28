@@ -750,7 +750,11 @@ public final class Battles {
             EntityNPCInterface npc = (EntityNPCInterface) f.owner;
             EntityLivingBase target = (EntityLivingBase) foe.owner;
             if (!npc.isEntityAlive() || !target.isEntityAlive() || !npc.canEntityBeSeen(target)) { return; }
-            if (warded) { happens(target, BattleNet.WARDED); return; }
+            if (warded) {
+                happens(target, BattleNet.WARDED);
+                if (foe instanceof Fighter && ((Fighter) foe).openUntil > battle.now + 40 && target instanceof EntityNPCInterface) { noppes.npcs.rework.shield.Shields.open((EntityNPCInterface) target, 46); }
+                return;
+            }
             dealing = true;
             boolean hit;
             try { hit = npc.attackEntityAsMob(target); } finally { dealing = false; }

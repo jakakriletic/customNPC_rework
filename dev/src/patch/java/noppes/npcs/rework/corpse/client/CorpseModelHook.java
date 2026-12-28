@@ -25,7 +25,7 @@ public final class CorpseModelHook {
         if (look == null) {
             noppes.npcs.rework.guns.client.GunThird.limbs(model, entity);
             noppes.npcs.rework.climb.client.ClimbPose.limbs(model, (EntityNPCInterface) entity);
-            if (((EntityNPCInterface) entity).rwAir() != 0) { noppes.npcs.rework.air.client.AirPose.limbs(model, (EntityNPCInterface) entity); }
+            if (((EntityNPCInterface) entity).rwAir() == 0) { noppes.npcs.rework.shield.client.ShieldPose.limbs(model, (EntityNPCInterface) entity); } else { noppes.npcs.rework.air.client.AirPose.limbs(model, (EntityNPCInterface) entity); }
             return;
         }
         float p = look.progress;
