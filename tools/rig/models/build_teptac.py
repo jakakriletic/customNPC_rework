@@ -1,5 +1,5 @@
 """Build the Teptac (trampler) after the owner's old skin: a huge human brute in a grated helmet with a blue plume,
-mail sleeves, bare forearms, riveted gauntlets, a blue belt with a gold buckle, and a spiked mace.
+mail sleeves, bare forearms, riveted gauntlets, a blue belt with a gold buckle, and a maul with two flat faces.
 
     py -3 tools/rig/models/build_teptac.py
 
@@ -23,21 +23,16 @@ JOINTS = {**PIV, "torso": (0, 13, 0), "head": (0, 25, -1),
 
 
 def mace():
-    """Spiked mace, held along z: a round iron head with studs, a blue band and a gold cap at each end of the shaft."""
-    y, z = 10, -29
-    out = [box((X - .8, y - .8, z + 9), (1.6, 1.6, 27), "wood", 1.0),
-           box((X - 1.1, y - 1.1, -4), (2.2, 2.2, 8), "leather", 1.0),
-           box((X - 1.4, y - 1.4, 7), (2.8, 2.8, 2), "gold", 1.0),
-           box((X - 1.5, y - 1.5, z + 10), (3, 3, 3), "band", 1.0),
-           box((X - 5, y - 5, z), (10, 10, 10), "iron", 1.0),
-           box((X - 6, y - 3.5, z + 1.5), (12, 7, 7), "iron", 1.0),
-           box((X - 3.5, y - 6, z + 1.5), (7, 12, 7), "iron", 1.0)]
-    for a in (-2.6, 1.2):
-        for b in (z + 2.4, z + 6.2):
-            out += [box((X + a, y + 6, b), (1.4, 2.4, 1.4), "steel", 1.0), box((X + a, y - 8.4, b), (1.4, 2.4, 1.4), "steel", 1.0),
-                    box((X + 6, y + a, b), (2.4, 1.4, 1.4), "steel", 1.0), box((X - 8.4, y + a, b), (2.4, 1.4, 1.4), "steel", 1.0)]
-        out += [box((X + a, y - 2.6, z - 2.2), (1.4, 1.4, 2.2), "steel", 1.0), box((X + a, y + 1.2, z - 2.2), (1.4, 1.4, 2.2), "steel", 1.0)]
-    return out
+    """Maul with two flat faces, held along z: an iron block across the shaft, a steel plate at each end, a blue band and a gold cap."""
+    y, z = 10, -27
+    return [box((X - .8, y - .8, z + 5), (1.6, 1.6, 29), "wood", 1.0),
+            box((X - 1.1, y - 1.1, -4), (2.2, 2.2, 8), "leather", 1.0),
+            box((X - 1.4, y - 1.4, 7), (2.8, 2.8, 2), "gold", 1.0),
+            box((X - 1.5, y - 1.5, z + 5), (3, 3, 3), "band", 1.0),
+            box((X - 4.6, y - 7.6, z - 4.6), (9.2, 15.2, 9.2), "iron", 1.0),
+            box((X - 5, y - 1.5, z - 5), (10, 3, 10), "band", 1.0),
+            box((X - 5.6, y + 7.4, z - 5.6), (11.2, 2.2, 11.2), "steel", 1.0),
+            box((X - 5.6, y - 9.6, z - 5.6), (11.2, 2.2, 11.2), "steel", 1.0)]
 
 
 def teptac():

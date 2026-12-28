@@ -99,7 +99,7 @@ public abstract class EntitySiegius extends EntityCustomNpc {
             // An attack is made standing (or by its own lunge) and turned to the enemy until it is released.
             getNavigator().clearPath();
             EntityLivingBase enemy = getAttackTarget();
-            if (enemy != null && rwRigPlayer.age() < TURN_TICKS && !isKilled()) { faceEntity(enemy, 40, 40); }
+            if (enemy != null && rwRigPlayer.age() < turnTicks() && !isKilled()) { faceEntity(enemy, 40, 40); }
         }
         if (!orbs.isEmpty() && world instanceof WorldServer) {
             orbs.removeIf(o -> !o.tick(this, (WorldServer) world));
@@ -117,6 +117,16 @@ public abstract class EntitySiegius extends EntityCustomNpc {
             if (e.type.equals("hit") || e.type.equals("magic_bolt")) { return true; }
         }
         return false;
+    }
+
+    /** With several balls in one clip it turns after its enemy until the last has left. */
+    private int turnTicks() {
+        int balls = 0;
+        float last = 0;
+        AnimClip clip = rwRig.library().clipOrNull(rwRigPlayer.clip());
+        if (clip == null) { return TURN_TICKS; }
+        for (AnimEvent e : clip.events) { if (e.type.equals("magic_bolt")) { balls++; last = Math.max(last, e.time); } }
+        return balls > 1 ? (int) (last * 20) : TURN_TICKS;
     }
 
     /** The attack against this enemy when scripts are off (with scripts on the pack's script.js decides). */
@@ -162,7 +172,7 @@ public abstract class EntitySiegius extends EntityCustomNpc {
 
     /** Casts a magic ball from the crystal at the target. */
     void launchOrb(EntityLivingBase target, float damage, float releaseTime, float splash) {
-        double[] tip = crystal(attack, releaseTime, rotationYaw);
+        double[] tip = crystal(rwRigPlayer.playing() ? rwRigPlayer.clip() : attack, releaseTime, rotationYaw);
         if (tip == null) {      // an older or custom pack: in front and above the right hand
             double k = rwRig.scale * display.getSize() / 5.0;
             double[] xz = RigEvents.local(this, .95 * k, .15 * k);

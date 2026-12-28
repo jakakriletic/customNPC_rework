@@ -593,3 +593,36 @@ t_kneel:
   base: death_kneel
   wrist_r.bend: -30
   leg_l.raise: 74
+
+pound_up:
+  opis: macola do višine glave, za hiter udarec
+  base: smash_up
+  torso.bend: -6
+  arm_r.raise: 138
+  arm_l.raise: 132
+  elbow_r.bend: 34
+  elbow_l.bend: 36
+  wrist_r.bend: -6
+  head.nod: -4
+  leg_r.raise: 18
+  leg_l.raise: -8
+  knee_r.bend: 24
+  knee_l.bend: 14
+
+quake_low:
+  opis: počep pred skokom na mestu, macola ob nogah
+  base: jump_low
+  leg_r.raise: 46
+  leg_l.raise: 46
+  arm_r.raise: 40
+  arm_l.raise: 40
+  arm_l.out: -10
+  elbow_l.bend: 30
+
+quake_down:
+  opis: z vso težo v tla tik pred sabo
+  base: smash_down
+  leg_l.raise: 30
+  leg_r.raise: 52
+  knee_r.bend: 88
+  knee_l.bend: 84
