@@ -605,6 +605,7 @@ Skins that pointed to novask.in no longer load (the site refuses them), so those
 
 **Teptač** (creature `teptac`, `RwAnimCore=1`) is a brute of a man in a closed helmet with a flat-faced maul. Most of his blows go into the ground:
 one heavy slam, three slams in a row, and a jump on the spot when enemies are all round him; besides those a sweep, a boot, a trample, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
+Men placed before M42 keep their saved script (with the removed whirl), so place them anew from the clone.
 
 **Shields (M36, server switch `RwShields`, default 1).** Any NPC (not smart ones) with a shield in the left hand uses it:
 down at his side in peace, raised when an enemy comes within 18 blocks or arrows fly, down again a moment after the fight.
