@@ -82,6 +82,8 @@ final class Tools {
         t("companions", "Calls up to 10 elite fighters of your own kind into your team. Only when the lord wants it.", "count:int");
         t("team_order", "Sends you and your team on an undertaking of your own with everything it takes: 'raid <name or x y z> <men>' = raise the army, muster, march or sail, attack; 'kill <name>' = assassinate; 'fight <name>'; 'gather <item> <n>'; 'guard x y z'; 'go x y z'; 'settle'; 'serve' = back to your lord's side. For a raid under way: 'war now', 'war retreat', 'war home', 'war ships on', 'war army <name>'.", "order:text");
         t("team", "How your team and its undertaking are doing.");
+        t("my_things", "What you carry and wear, and everything you can do with it. list = see it. wield = fight with this one from now on (what 'best' = your best again). wear = put on armour, a shield, or whatever belongs on the body or in the other hand. eat, drink = also potions. use = as with a right click: on the block at x y z (plant, light, till, pour, place, open a door, pull a lever with what 'hand'), or on somebody or at him (feed, tame, throw a potion or snowball). give = you walk to him and hand it over.",
+                "do:list|wield|wear|eat|drink|use|give", "what?:text:the thing, by its name", "count?:int:give: how many, default all", "who?:text:player or name of somebody near", "x?:int", "y?:int", "z?:int");
         t("quiet", "Say nothing this time; call it when no word is needed, and always when a <maybe> was not for you. It ends your turn: whoever wants to say anything does not call it. If the words were plainly for another character here, name him.", "why:text:to whom or about what the words were, in a few words: 'to his mother', 'to Marko', 'curses the game', 'small event'", "meant_for?:text:only another character of yours whom these words were for, e.g. Marija");
     }
 
@@ -211,6 +213,7 @@ final class Tools {
                 int n = s.p.companions(Math.max(1, Math.min(10, Mcp.num(a, "count", 1))));
                 return n == 0 ? "there are as many of your kind in the world as it can bear" : n + " joined you";
             }
+            case "my_things": return things(a, power);
             case "team_order": {
                 String t = Board.clean(Mcp.str(a, "order", ""), 120), l = t.toLowerCase(Locale.ROOT);
                 if (l.startsWith("war ")) { return s.p.war(t.substring(4)); }
@@ -294,6 +297,51 @@ final class Tools {
         double dx = x - me().getX(), dz = z - me().getZ();
         String[] d = {"south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"};
         return (int) Math.sqrt(dx * dx + dz * dz) + " blocks to the " + d[(int) Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 45 + 8) % 8];
+    }
+
+    private net.minecraft.entity.Entity body(String n) {
+        String k = Board.plain(n);
+        net.minecraft.entity.Entity best = null;
+        for (net.minecraft.entity.Entity e : w().getEntitiesWithinAABBExcludingEntity(s.p.npc(), s.p.npc().getEntityBoundingBox().grow(40, 20, 40))) { if (!k.isEmpty() && Board.plain(e.getName()).contains(k) && (best == null || e.getDistanceSq(s.p.npc()) < best.getDistanceSq(s.p.npc()))) { best = e; } }
+        return best;
+    }
+    /** M35: his own things. */
+    private String things(JsonObject a, int power) {
+        String how = Mcp.str(a, "do", "list"), what = Mcp.str(a, "what", "").trim();
+        if (how.equals("list")) { return s.p.things(); }
+        boolean bare = how.equals("use") && (what.isEmpty() || what.equalsIgnoreCase("hand"));
+        if (how.equals("wield") && (what.isEmpty() || what.equalsIgnoreCase("best"))) { s.p.favour(-1); return "you take your best weapon again"; }
+        final int i = bare ? -1 : s.p.find(what);
+        if (i < 0 && !bare) { throw no("you have no '" + what + "'; " + s.p.things()); }
+        final String name = bare ? "your hand" : s.p.pack().getStackInSlot(i).getDisplayName();
+        switch (how) {
+            case "wield": s.p.favour(i); return "from now on you fight with " + name;
+            case "wear": if (!s.p.wear(i)) { throw no(name + " is nothing one can put on"); } return "you put on " + name;
+            case "eat": case "drink": if (s.p.fights()) { throw no("not in the middle of a fight; there you take healing things by yourself"); } if (!s.p.consume(i)) { throw no(name + " is nothing to eat or drink"); } return "you have " + name + " now; it takes a moment";
+            case "give": {
+                net.minecraft.entity.Entity to = Mcp.str(a, "who", "").isEmpty() ? speaker() != null ? speaker() : s.lord() : body(Mcp.str(a, "who", ""));
+                if (to == null || to.world != w() || to.getDistance(s.p.npc()) > 48) { throw no("he is not near you"); }
+                s.p.go();
+                s.p.hand(i, Math.max(1, Math.min(64, Mcp.num(a, "count", 64))), to, new Puppet.Done() { @Override public void on(boolean ok) { if (!ok) { s.event("You could not hand over " + name + ".", true); } } });
+                return "you go over and give " + to.getName() + " " + name;
+            }
+            case "use": {
+                if (!Mcp.str(a, "who", "").isEmpty()) {
+                    net.minecraft.entity.Entity to = body(Mcp.str(a, "who", ""));
+                    if (to == null) { throw no("nobody called so is near you"); }
+                    if (!s.p.use(i, to)) { throw no("nothing happens; perhaps he must be nearer, or it is not for that"); }
+                    return "you use " + name + " on " + to.getName();
+                }
+                if (!a.has("x") || !a.has("z")) { throw no("on what? say x y z of the block, or who"); }
+                int x = Mcp.num(a, "x", 0), z = Mcp.num(a, "z", 0);
+                final BlockPos at = new BlockPos(x, a.has("y") ? Mcp.num(a, "y", 64) : spot(x, z).getY() - 1, z);
+                if (at.distanceSq(me()) > 64 * 64 || !w().isBlockLoaded(at)) { throw no("that is too far; go there first"); }
+                s.p.go();
+                s.p.use(i, at, new Puppet.Done() { @Override public void on(boolean ok) { s.event(ok ? "You used " + name + " at x " + at.getX() + " y " + at.getY() + " z " + at.getZ() + "." : "Using " + name + " there did nothing, or you could not get to it.", !ok); } });
+                return "you go there and use " + name + " on " + w().getBlockState(at).getBlock().getLocalizedName();
+            }
+            default: throw no("do what?");
+        }
     }
 
     private String move(JsonObject a) {

@@ -136,6 +136,8 @@ final class Leisure {
         bare = false;
         // Nobody stands about in the rain for his pleasure.
         if (m.npc.world.isRainingAt(m.feet().up()) && r.nextInt(5) > 0) { BlockPos q = roof(m); if (q != null) { to = q; does = Does.LOOK; left = 300 + r.nextInt(300); return; } }
+        // One thing after another, with a rest between.
+        if (calm(m) && was != Does.LOOK && r.nextInt(4) > 0) { does = Does.LOOK; there = true; left = 160 + r.nextInt(260); return; }
         int[] often = often(m, night);
         for (int i = 0; i < 9; i++) {
             int sum = 0;
@@ -146,6 +148,7 @@ final class Leisure {
             Does d = Does.values()[n];
             if (d == was && d != Does.STROLL || !begin(m, d, r, night, armed)) { often[n] = 0; continue; }
             does = d;
+            if (calm(m) && (d == Does.LOOK || d == Does.STROLL || d == Does.VIEW || d == Does.FIRE || d == Does.REST)) { left = left * 5 / 2; }
             last[n] = m.npc.ticksExisted;
             return;
         }
@@ -153,6 +156,8 @@ final class Leisure {
         there = true;
         left = 80 + r.nextInt(120);
     }
+
+    private static boolean calm(Mind m) { return m.role().temper == 0; }
 
     private int[] often(Mind m, boolean night) {
         java.util.Map<String, Integer> own = Puppet.voices == null ? null : Puppet.voices.pastimes(m.role().soul);
@@ -162,6 +167,7 @@ final class Leisure {
             int n = d.ordinal();
             Integer k = own == null ? null : own.get(d.name().toLowerCase(java.util.Locale.ROOT));
             if (k != null) { l[n] = k; }
+            if (d == Does.DRILL && calm(m)) { l[n] /= 2; }
             if (night) { l[n] = d == Does.FIRE ? l[n] * 3 : d == Does.DRILL || d == Does.STUDY || d == Does.VIEW ? l[n] / 4 : l[n]; if (d == Does.SLEEP && hour > 15000 && hour < 22500 && k == null) { l[n] = 40; } }
             else if (d == Does.SLEEP) { l[n] = 0; }
             // Exercises and meals have their time; and not everybody does the same at once.
@@ -403,7 +409,7 @@ final class Leisure {
         boolean speaks = t < 90;
         if (step % 540 > 480) { double a = m.npc.ticksExisted / 540 * 2.4; m.hands.look(m.npc.posX + Math.cos(a) * 20, m.npc.posY + 1, m.npc.posZ + Math.sin(a) * 20); }
         else { m.hands.look(mate.posX, mate.posY + mate.getEyeHeight() - (!speaks && t % 45 < 7 ? 0.7 : 0), mate.posZ); }
-        if (speaks && (t == 12 || t == 50 && m.npc.getRNG().nextInt(2) == 0)) { m.npc.swingArm(m.npc.getRNG().nextInt(3) == 0 ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND); }
+        if (speaks && (calm(m) ? t == 30 && m.npc.getRNG().nextInt(3) == 0 : t == 12 || t == 50 && m.npc.getRNG().nextInt(2) == 0)) { m.npc.swingArm(m.npc.getRNG().nextInt(3) == 0 ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND); }
         if (o == null && mate instanceof EntityNPCInterface) {
             EntityNPCInterface n = (EntityNPCInterface) mate;
             n.getLookHelper().setLookPosition(m.npc.posX, m.npc.posY + m.npc.getEyeHeight() - (speaks && t % 45 < 7 ? 0.7 : 0), m.npc.posZ, 30, 30);
@@ -452,8 +458,11 @@ final class Leisure {
 
     /** His eyes go to whoever is near, then over the land. */
     private void about(Mind m) {
-        if (step % 45 == 1) {
+        int k = m.role().temper;
+        if (--gaze <= 0 || step == 1) {
             java.util.Random r = m.npc.getRNG();
+            // At rest the eyes stay on a thing for a while.
+            gaze = k == 0 ? 130 + r.nextInt(190) : k == 1 ? 70 + r.nextInt(100) : 45;
             Entity e = null;
             if (r.nextInt(3) > 0) {
                 List<EntityLivingBase> l = m.npc.world.getEntitiesWithinAABB(EntityLivingBase.class, m.npc.getEntityBoundingBox().grow(10, 4, 10), x -> x != m.npc && (x instanceof EntityPlayer && !((EntityPlayer) x).isSpectator() || x instanceof EntityNPCInterface || x instanceof EntityAnimal));
@@ -461,10 +470,12 @@ final class Leisure {
                 if (e == null && !l.isEmpty()) { e = l.get(r.nextInt(l.size())); }
             }
             eyes = e;
-            double a = r.nextDouble() * Math.PI * 2;
+            // Mostly before him and only now and then behind his back.
+            double a = k > 1 || r.nextInt(6) == 0 ? r.nextDouble() * Math.PI * 2 : Math.toRadians(m.npc.rotationYaw + 90 + r.nextGaussian() * 35);
             lx = m.npc.posX + Math.cos(a) * 9; lz = m.npc.posZ + Math.sin(a) * 9; ly = m.npc.posY + 0.8 + r.nextDouble() * 1.4;
         }
         if (eyes != null && eyes.isEntityAlive()) { m.hands.look(eyes.posX, eyes.posY + eyes.getEyeHeight(), eyes.posZ); } else { m.hands.look(lx, ly, lz); }
     }
     private Entity eyes;
+    private int gaze;
 }

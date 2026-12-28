@@ -64,12 +64,34 @@ final class Hands {
     Vec3d eyes() { return new Vec3d(npc.posX, npc.posY + npc.getEyeHeight(), npc.posZ); }
 
     void look(double x, double y, double z) {
+        if (!m.role().soul.isEmpty() && !m.fight.busy()) { turn(x, y, z); return; }
         npc.getLookHelper().setLookPosition(x, y, z, 40, 40);
         double dx = x - npc.posX, dz = z - npc.posZ, dy = y - (npc.posY + npc.getEyeHeight());
         npc.rotationYawHead = (float) (MathHelper.atan2(dz, dx) * 57.29577951308232) - 90;
         npc.rotationPitch = (float) -(MathHelper.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 57.29577951308232);
         if (!m.body.moving()) { npc.renderYawOffset = npc.rotationYaw = npc.rotationYawHead; }
     }
+
+    /** As people turn: the head first and not with a jerk, the shoulders after it only when the neck would not do. */
+    private void turn(double x, double y, double z) {
+        double dx = x - npc.posX, dz = z - npc.posZ, dy = y - (npc.posY + npc.getEyeHeight());
+        int k = m.role().temper;
+        float most = k == 0 ? 11 : k == 1 ? 18 : 32;
+        float yaw = (float) (MathHelper.atan2(dz, dx) * 57.29577951308232) - 90, pitch = (float) -(MathHelper.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 57.29577951308232);
+        float a = MathHelper.wrapDegrees(yaw - npc.rotationYawHead), b = pitch - npc.rotationPitch;
+        float head = npc.rotationYawHead + (Math.abs(a) < 1 ? a : MathHelper.clamp(a * 0.3F + Math.signum(a) * 0.6F, -most, most)), nod = npc.rotationPitch + MathHelper.clamp(b * 0.3F, -most * 0.7F, most * 0.7F);
+        double r = Math.toRadians(head + 90), q = Math.toRadians(-nod);
+        npc.getLookHelper().setLookPosition(npc.posX + Math.cos(r) * Math.cos(q) * 8, npc.posY + npc.getEyeHeight() + Math.sin(q) * 8, npc.posZ + Math.sin(r) * Math.cos(q) * 8, most, most);
+        npc.rotationYawHead = head;
+        npc.rotationPitch = nod;
+        if (m.body != null && !m.body.moving()) {
+            float off = MathHelper.wrapDegrees(head - npc.rotationYaw), free = 28;
+            if (Math.abs(off) > free) { shoulders = true; } else if (Math.abs(off) < 4) { shoulders = false; }
+            if (shoulders) { npc.rotationYaw += MathHelper.clamp(off * 0.25F, -most, most); }
+            npc.renderYawOffset = npc.rotationYaw;
+        }
+    }
+    private boolean shoulders;
 
     /** Turns towards somebody as a hand turns a mouse, not at once and not quite steady. True when he is before the cross. */
     boolean aim(EntityLivingBase t) {
@@ -96,9 +118,10 @@ final class Hands {
 
     /** Shows a stack of the pack in the main hand. */
     void hold(ItemStack s) {
-        if (s == shown && !s.isEmpty()) { return; }
-        shown = s;
         ItemStack now = npc.getHeldItemMainhand();
+        // Something else may have emptied the hand meanwhile; then he would fight on with his fist.
+        if (s == shown && !s.isEmpty() && now.getItem() == s.getItem()) { return; }
+        shown = s;
         if (ItemStack.areItemsEqualIgnoreDurability(now, s) && now.isEmpty() == s.isEmpty()) { return; }
         ItemStack copy = s.copy();
         if (!copy.isEmpty()) { copy.setCount(1); }
@@ -246,6 +269,50 @@ final class Hands {
         return r == net.minecraft.util.EnumActionResult.SUCCESS;
     }
 
+    /**
+     * Uses what lies in this slot as a player's right click would, on a block, on somebody, or into the air towards a place; -1 = the bare hand. What comes of it
+     * goes into the pack. True when something happened.
+     */
+    boolean apply(int slot, BlockPos p, Entity to) {
+        ItemStack stack = slot < 0 ? ItemStack.EMPTY : m.pack.getStackInSlot(slot);
+        World w = npc.world;
+        ItemStack before = stack.copy();
+        hold(stack);
+        npc.swingArm(EnumHand.MAIN_HAND);
+        Ghost g = ghost().as(npc, stack);
+        double x = to != null ? to.posX : p.getX() + 0.5, y = to != null ? to.posY + to.height * 0.6 : p.getY() + 0.5, z = to != null ? to.posZ : p.getZ() + 0.5;
+        double dx = x - npc.posX, dz = z - npc.posZ, dy = y - npc.posY - npc.getEyeHeight(), flat = Math.sqrt(dx * dx + dz * dz);
+        // What is thrown falls on its way.
+        g.rotationYaw = g.rotationYawHead = (float) (MathHelper.atan2(dz, dx) * 57.29577951308232) - 90;
+        g.rotationPitch = (float) -(MathHelper.atan2(dy + (to != null ? flat * flat * 0.006 : 0), flat) * 57.29577951308232);
+        boolean done = false;
+        try {
+            if (to != null) { done = flat < 5 && g.interactOn(to, EnumHand.MAIN_HAND) == net.minecraft.util.EnumActionResult.SUCCESS; }
+            else {
+                IBlockState s = w.getBlockState(p);
+                EnumFacing side = w.isAirBlock(p.up()) ? EnumFacing.UP : EnumFacing.getFacingFromVector((float) -dx, 0, (float) -dz);
+                boolean special = !stack.isEmpty() && stack.getItem().onItemUseFirst(g, w, p, side, 0.5F, 0.5F, 0.5F, EnumHand.MAIN_HAND) == net.minecraft.util.EnumActionResult.SUCCESS;
+                done = special || s.getBlock().onBlockActivated(w, p, s, g, EnumHand.MAIN_HAND, side, 0.5F, 0.5F, 0.5F);
+                if (!done && !stack.isEmpty()) { done = stack.onItemUse(g, w, p, EnumHand.MAIN_HAND, side, 0.5F, 0.5F, 0.5F) == net.minecraft.util.EnumActionResult.SUCCESS; }
+            }
+            if (!done && !stack.isEmpty()) {
+                net.minecraft.util.ActionResult<ItemStack> r = stack.useItemRightClick(w, g, EnumHand.MAIN_HAND);
+                done = r.getType() == net.minecraft.util.EnumActionResult.SUCCESS;
+                if (g.getHeldItemMainhand() == stack) { g.setHeldItem(EnumHand.MAIN_HAND, r.getResult()); }
+            }
+        } catch (RuntimeException odd) { noppes.npcs.LogWriter.info("RWSMART " + npc.getName() + " cannot use " + before + ": " + odd); }
+        g.resetActiveHand();
+        if (g.openContainer != g.inventoryContainer) { g.closeContainer(); }
+        if (slot >= 0) { m.pack.setStackInSlot(slot, g.getHeldItemMainhand()); } else if (!g.getHeldItemMainhand().isEmpty()) { m.keep(g.getHeldItemMainhand().copy()); }
+        g.inventory.setInventorySlotContents(0, ItemStack.EMPTY);
+        for (int i = 1; i < g.inventory.getSizeInventory(); i++) { ItemStack got = g.inventory.removeStackFromSlot(i); if (!got.isEmpty()) { m.keep(got); } }
+        clean();
+        if (!done && !before.isEmpty() && !ItemStack.areItemStacksEqual(before, slot < 0 ? ItemStack.EMPTY : m.pack.getStackInSlot(slot))) { done = true; }
+        m.pack.version++;
+        hold(ItemStack.EMPTY);
+        return done;
+    }
+
     /** Empties a bucket at p. */
     boolean pour(BlockPos p, Item full) {
         if (!m.pack.has(s -> s.getItem() == full)) { return false; }
@@ -310,7 +377,7 @@ final class Hands {
             }
             if (crit) { world().getEntityTracker().sendToTrackingAndSelf(target, new net.minecraft.network.play.server.SPacketAnimation(target, 4)); }
             w.playSound(null, npc.posX, npc.posY, npc.posZ, crit ? SoundEvents.ENTITY_PLAYER_ATTACK_CRIT : SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1, 1);
-            if (!weapon.isEmpty() && weapon.isItemStackDamageable()) { weapon.damageItem(Pack.kind(weapon) == 3 ? 1 : 2, npc); clean(); m.pack.version++; }
+            if (!weapon.isEmpty() && weapon.isItemStackDamageable()) { String what = weapon.getDisplayName(); weapon.damageItem(Pack.kind(weapon) == 3 ? 1 : 2, npc); if (weapon.isEmpty()) { m.broke(what); } clean(); m.pack.version++; }
         } else {
             w.playSound(null, npc.posX, npc.posY, npc.posZ, SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE, SoundCategory.PLAYERS, 1, 1);
         }

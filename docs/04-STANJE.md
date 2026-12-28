@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M35 sprejet: okno pametnega lika.** Desni klik: celoten pogovor, pravi inventar (dano orodje zna uporabljati), takojšnji ukazi, spomin; mirnejša narava privzeto; lastna oprema se ne obrablja več, starim likom se enkrat vrne.
+JAR brez M4.11.1, SHA-256 `bd0cd011…`, vsebuje M34. [Preizkusi in meje](meritve/m35-okno-lika-2026-12-28.md).
+
 **28. 12. — M34 sprejet: razred vojaka določi lastnik, pike po vojskah, vlečenje vojske na mapi.** NPC wand → AI → Army... → **Class** (samodejno, mečevalec, ščit, dvoročno, sulica, pika, lok, zastava, lestev); isto `/rwarmy class` in tipka `K` v General Staffu.
 Razred nikoli ne spremeni orožja ali opreme. Devet pik, ki jih vojska dobi po imenu (Elza ledene, Viljem železne, Sani lesene …), in vsako dolgo orožje iz modov kot pika. Na Xaero mapi (0.1.19) in v General Staffu zastavico primeš z levim gumbom in spustiš na cilju, kolesce obrača.
 JAR brez M4.11.1, 1200 testov, SHA-256 `fee0c2dc…`; vsebuje tudi M31 in popravek mikrofona. **Nameščeno 28. 12. ob 03:03** na klientu in strežniku, z mostom 0.1.19 (`fc06d237…`); prejšnja JAR-a v `.overnight/razredi-kopija-20261228-030347`. [Zgradba, preizkusi in meje](meritve/m34-razredi-in-pike-2026-12-28.md).

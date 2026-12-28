@@ -100,6 +100,7 @@ final class Gossip {
             if (n.getRNG().nextInt(3) > 0) { n.swingArm(EnumHand.MAIN_HAND); }
             noppes.npcs.LogWriter.info("RWSOUL " + s.who.id + "'s man " + n.getName() + " -> " + text);
             n.saySurrounding(new Line(text));
+            s.written(Chronicle.MAN, n.getName(), "", text);
         } });
     }
 }

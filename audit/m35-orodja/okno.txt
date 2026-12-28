@@ -1,0 +1,54 @@
+option size 1280 800
+option scale 2
+wait 60
+cmd time set 3000
+cmd gamerule doMobSpawning false
+cmd gamerule doDaylightCycle false
+cmd tp @p -417 95 -334
+wait 20
+cmd fill -425 90 -342 -409 90 -326 minecraft:planks 1
+cmd fill -425 91 -342 -409 97 -342 minecraft:stonebrick
+cmd tp @p -417 91 -334 180 10
+wait 60
+cmd soul new gregor -417 91 -337
+cmd give @p minecraft:diamond_axe
+cmd give @p minecraft:bread 12
+cmd give @p minecraft:shield
+cmd give @p minecraft:iron_chestplate
+wait 60
+face Gregor
+wait 1
+use
+wait 30
+shot ok-prazno
+type Kdo si in kaj nosis s seboj? Povej na kratko.
+wait 3
+press RETURN
+wait 12
+shot ok-misli
+wait 240
+shot ok-pogovor
+click 528 267
+wait 10
+shot ok-oprema
+click 619 267
+wait 10
+shot ok-ukazi
+click 709 267
+wait 10
+shot ok-spomin
+click 437 267
+type Zapomni si, da sovrazim dez. Potem pojdi za mano in povej kaj o sebi, malo daljse.
+press RETURN
+wait 300
+shot ok-pogovor2
+click 885 303
+wait 10
+shot ok-dejanja
+click 709 267
+wait 10
+shot ok-spomin2
+option scale 3
+wait 10
+shot ok-scale3
+quit

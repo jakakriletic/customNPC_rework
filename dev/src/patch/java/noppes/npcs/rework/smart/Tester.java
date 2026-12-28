@@ -53,7 +53,7 @@ public final class Tester {
 
     /** What one NPC does, second by second, only what has changed. */
     private static final class Watch {
-        EntityNPCInterface n; int left, still, ticks, turns, near, faces, crowd; double way, x, z; float head; String was = "";
+        EntityNPCInterface n; int left, still, ticks, turns, rest, near, faces, crowd; double way, x, z; float head; String was = "";
     }
 
     private Tester(EntityPlayerMP p) { this.p = p; }
@@ -121,6 +121,13 @@ public final class Tester {
             }
             case "hit": { Entity e = find(p.world, a[3], p); if (e == null || e.getDistanceSq(p) > 25) { return "RWTEST out of reach"; } p.attackTargetEntityWithCurrentItem(e); p.swingArm(EnumHand.MAIN_HAND); return "RWTEST struck " + e.getName(); }
             case "hold": { Item i = Item.getByNameOrId(r); p.setHeldItem(EnumHand.MAIN_HAND, i == null ? ItemStack.EMPTY : new ItemStack(i)); return "RWTEST holds " + r; }
+            case "click": { Entity e = find(p.world, a[3], p); if (e == null || e.getDistanceSq(p) > 36) { return "RWTEST out of reach"; } e.processInitialInteract(p, EnumHand.MAIN_HAND); return "RWTEST window " + p.openContainer.getClass().getSimpleName() + " with " + p.openContainer.inventorySlots.size() + " slots"; }
+            case "own": { Item i = Item.getByNameOrId(a[3]); if (i == null) { return "RWTEST no such item"; } p.inventory.addItemStackToInventory(new ItemStack(i, a.length > 4 ? Integer.parseInt(a[4]) : 1, a.length > 5 ? Integer.parseInt(a[5]) : 0)); return "RWTEST has " + r; }
+            case "slots": { StringBuilder b = new StringBuilder("RWTEST slots"); for (net.minecraft.inventory.Slot q : p.openContainer.inventorySlots) { if (q.getHasStack()) { b.append(" ").append(q.slotNumber).append(":").append(q.getStack().getCount()).append("x").append(q.getStack().getItem().getRegistryName().getResourcePath()); } } return b.append(" cursor ").append(p.inventory.getItemStack()).toString(); }
+            case "shift": case "pick": p.openContainer.slotClick(Integer.parseInt(r), 0, v.equals("shift") ? net.minecraft.inventory.ClickType.QUICK_MOVE : net.minecraft.inventory.ClickType.PICKUP, p); return "RWTEST clicked " + r;
+            case "close": p.closeContainer(); return "RWTEST closed";
+            case "write": noppes.npcs.rework.soul.Window.act(p, noppes.npcs.rework.soul.Window.SAY, r); return "RWTEST written";
+            case "sign": noppes.npcs.rework.soul.Window.act(p, noppes.npcs.rework.soul.Window.ORDER, r, r); return "RWTEST sign " + r;
             case "where": return "RWTEST " + n + " at " + new BlockPos(p) + ", health " + p.getHealth() + ", on a ship: " + (Ships.under(p) != null);
             default: return "RWTEST ?";
         }
@@ -170,7 +177,9 @@ public final class Tester {
         double d = Math.hypot(n.posX - n.prevPosX, n.posZ - n.prevPosZ);
         w.way += d;
         if (d < 0.01) { w.still++; }
-        if (Math.abs(MathHelper.wrapDegrees(n.rotationYawHead - w.head)) > 12) { w.turns++; w.head = n.rotationYawHead; }
+        // A turn begins when the head has been at rest; how many degrees it takes does not matter.
+        if (Math.abs(MathHelper.wrapDegrees(n.rotationYawHead - w.head)) > 1.5) { if (w.rest > 4) { w.turns++; } w.rest = 0; } else { w.rest++; }
+        w.head = n.rotationYawHead;
         EntityPlayerMP q = null;
         for (Tester t : ALL.values()) { if (q == null || t.p.getDistanceSq(n) < q.getDistanceSq(n)) { q = t.p; } }
         double far = q == null ? -1 : q.getDistance(n);

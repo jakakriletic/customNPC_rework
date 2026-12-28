@@ -27,6 +27,8 @@ public final class RoleSmart extends RoleInterface {
     public boolean bare;
     /** How much harder than another man he strikes with the same weapon. */
     public double might;
+    /** M35: how restless one with a soul is: 0 calm, 1 as others, 2 lively. */
+    public int temper;
     /** M22.1: a man of the cavalry has a horse of his own, given to him; anybody else has to catch one. */
     public boolean cavalry;
     /** M22.2: with Start he becomes the general of the team, over this army if one is named. */
@@ -54,6 +56,7 @@ public final class RoleSmart extends RoleInterface {
         if (!soul.isEmpty()) { c.setString("RwSmartSoul", soul); }
         if (bare) { c.setBoolean("RwSmartBare", true); }
         if (might != 0) { c.setDouble("RwSmartMight", might); }
+        if (temper != 0) { c.setInteger("RwSmartTemper", temper); }
         c.setBoolean("RwSmartCavalry", cavalry);
         c.setBoolean("RwSmartGeneral", general);
         c.setString("RwSmartArmy", army);
@@ -82,6 +85,7 @@ public final class RoleSmart extends RoleInterface {
         soul = c.getString("RwSmartSoul");
         if (c.hasKey("RwSmartMight")) { might = c.getDouble("RwSmartMight"); }
         if (c.hasKey("RwSmartMind", 10) || c.hasKey("RwSmartBare")) { bare = c.getBoolean("RwSmartBare"); }
+        if (c.hasKey("RwSmartMind", 10) || c.hasKey("RwSmartTemper")) { temper = Math.max(0, Math.min(2, c.getInteger("RwSmartTemper"))); }
         cavalry = c.getBoolean("RwSmartCavalry");
         general = c.getBoolean("RwSmartGeneral");
         army = c.getString("RwSmartArmy");

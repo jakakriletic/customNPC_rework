@@ -429,7 +429,8 @@ public final class Mind {
         if (npc.ticksExisted % 20 == npc.getEntityId() % 20) { dress(); talk.idle(); }
         if (npc.isInWater() && npc.getAir() < 60 && !fight.busy()) { npc.getJumpHelper().setJumping(); }
         if (npc.ticksExisted % 100 == 0) {
-            for (ItemStack s : pack.tidy()) { throwAway(s); }
+            // What one with a soul was given he does not throw away.
+            for (ItemStack s : role.soul.isEmpty() ? pack.tidy() : pack.tidy(1, false)) { throwAway(s); }
             if (npc.ticksExisted % 2400 == 0) { long now = npc.world.getTotalWorldTime(); for (java.util.Iterator<Long> i = bans.values().iterator(); i.hasNext(); ) { if (i.next() < now) { i.remove(); } } }
         }
         if (npc.ticksExisted % 30 == 0 && !fight.busy() && npc.onGround && npc.posY < 56 && deck != null && !deck.aboard() && npc.world.getLightFromNeighbors(new BlockPos(npc)) < 4) {
@@ -480,7 +481,14 @@ public final class Mind {
             npc.world.playSound(null, npc.posX, npc.posY, npc.posZ, ((ItemArmor) on.getItem()).getArmorMaterial().getSoundEvent(), net.minecraft.util.SoundCategory.PLAYERS, 1, 1);
             if (!worn.isEmpty() && Pack.armour(worn) >= 2) { keep(worn.copy()); }
         }
-        if (!shield() && pack.shieldSlot() >= 0) { npc.setItemStackToSlot(EntityEquipmentSlot.OFFHAND, pack.extractItem(pack.shieldSlot(), 1, false)); }
+        if ((role.soul.isEmpty() ? !shield() : npc.getHeldItemOffhand().isEmpty()) && pack.shieldSlot() >= 0) { npc.setItemStackToSlot(EntityEquipmentSlot.OFFHAND, pack.extractItem(pack.shieldSlot(), 1, false)); }
+    }
+
+    /** A weapon went to pieces in his hand; one with a soul says so to his lord. */
+    void broke(String what) {
+        if (role.soul.isEmpty() || Puppet.souls == null) { return; }
+        int i = pack.slot(s -> Pack.damage(s) > 1.5);
+        Puppet.souls.broke(puppet(), what, i >= 0 ? pack.getStackInSlot(pack.weapon()).getDisplayName() : "");
     }
 
     boolean shield() { ItemStack s = npc.getHeldItemOffhand(); return !s.isEmpty() && s.getItem().isShield(s, npc); }

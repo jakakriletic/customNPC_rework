@@ -413,6 +413,7 @@ final class Acts {
     /** With a friend, a player or anyone. */
     static final class Follow extends Act {
         private final String who;
+        private boolean walks;
         Follow(String who) { this.who = who; }
         @Override String text() { return "sledim " + who; }
         @Override R tick(Mind m) {
@@ -423,7 +424,12 @@ final class Acts {
                 EntityLivingBase foe = ((EntityLivingBase) e).getLastAttackedEntity(), by = ((EntityLivingBase) e).getRevengeTarget();
                 for (EntityLivingBase x : new EntityLivingBase[] {by, foe}) { if (x != null && x != m.npc && x.isEntityAlive() && x.world == m.npc.world && m.npc.getDistanceSq(x) < 400 && !(x instanceof noppes.npcs.entity.EntityNPCInterface && Teams.friends(m.npc, (noppes.npcs.entity.EntityNPCInterface) x))) { m.fight.hunt(x); } }
             }
-            if (d > 5) { BlockPos p = new BlockPos(e); m.body.near(d > 16 ? new BlockPos(p.getX() & ~3, p.getY(), p.getZ() & ~3) : p, 3); }
+            boolean soul = !m.role().soul.isEmpty(), calm = soul && m.role().temper < 2;
+            // Not at his heels: he sets off when the other is some steps away, and strolls as long as nobody runs.
+            if (calm && !walks && d < 7.5) { if ((m.npc.ticksExisted + m.npc.getEntityId() * 31) % 220 < 80) { m.hands.look(e.posX, e.posY + 1.5, e.posZ); } age = 0; return R.RUN; }
+            walks = d > (calm ? 4 : 5);
+            if (calm && d < 11 && !e.isSprinting()) { m.body.easy(); }
+            if (d > (calm ? 4 : 5)) { BlockPos p = new BlockPos(e); m.body.near(d > 16 ? new BlockPos(p.getX() & ~3, p.getY(), p.getZ() & ~3) : p, 3); }
             else { m.hands.look(e.posX, e.posY + 1.5, e.posZ); }
             age = 0;
             return R.RUN;

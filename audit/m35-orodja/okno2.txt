@@ -1,0 +1,42 @@
+option size 1280 800
+option scale 2
+wait 60
+cmd time set 3000
+cmd gamerule doMobSpawning false
+cmd gamerule doDaylightCycle false
+cmd tp @p -417 95 -334
+wait 20
+cmd fill -425 90 -342 -409 90 -326 minecraft:planks 1
+cmd fill -425 91 -342 -409 97 -342 minecraft:stonebrick
+cmd tp @p -417 91 -334 180 10
+wait 60
+cmd soul new gregor -417 91 -337
+cmd give @p minecraft:diamond_axe
+cmd give @p minecraft:bread 12
+cmd give @p minecraft:shield
+cmd give @p minecraft:iron_chestplate
+wait 60
+face Gregor
+wait 1
+use
+wait 30
+wait 60
+click 528 267
+wait 10
+click 444 722
+wait 5
+click 444 362
+wait 25
+shot ok2-oprema
+click 437 267
+type Vzemi diamantno sekiro v roke in jo odslej uporabljaj.
+press RETURN
+wait 260
+shot ok2-pogovor
+click 712 310
+wait 10
+shot ok2-dejanja
+click 528 267
+wait 10
+shot ok2-oprema2
+quit

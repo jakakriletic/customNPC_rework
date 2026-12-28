@@ -62,8 +62,27 @@ final class Soul implements Mcp.Kit, Session.Ear {
     private String perhapsText = "";
     private boolean perhapsVoice;
     final ArrayDeque<String> log = new ArrayDeque<String>();
+    /** The whole talk with him, for his window. */
+    final Chronicle talk;
+    /** Words that may not have been for him come into it only when he takes them for his. */
+    private Chronicle.Line unsure;
+    /** Whether his own weapons have been looked after once. */
+    private boolean kit;
 
-    Soul(UUID id, Character who, Puppet p) { this.id = id; this.who = who; this.p = p; load(); }
+    Soul(UUID id, Character who, Puppet p) { this.id = id; this.who = who; this.p = p; load(); talk = new Chronicle(new File(file().getPath().replaceAll("\\.json$", ".talk.txt"))); }
+
+    void written(byte kind, String name, String to, String text) { Window.add(this, talk.add(kind, name, to, text)); }
+    private void sure() { if (unsure != null) { Chronicle.Line l = unsure; unsure = null; written(l.kind, l.who, l.to, l.text); } }
+    /** A sign from his window: done at once; he hears of it with the next thing. */
+    void order(EntityPlayerMP from, int rank, String tool, JsonObject a, String label) {
+        speaker = from.getUniqueID();
+        written(Chronicle.SAID, from.getName(), p.name(), "\u00bb " + label);
+        String r = tools.call(tool, a, rank).get(0).getAsJsonObject().get("text").getAsString();
+        p.attend(from, 20);
+        if (!tool.equals("my_men")) { p.go(); }
+        p.npc().swingArm(net.minecraft.util.EnumHand.MAIN_HAND);
+        event((from.getUniqueID().equals(p.lord()) ? "Your lord" : safe(from.getName())) + " gave you a sign with the hand and you obeyed at once (" + safe(label) + "): " + r, false, "");
+    }
 
     // ---- his papers
 
@@ -77,12 +96,14 @@ final class Soul implements Mcp.Kit, Session.Ear {
             if (!Mcp.str(o, "character", "").equals(who.id)) { return; }
             // Whoever learns another tongue would go on in the old one as long as he remembers the old talk.
             session = Mcp.str(o, "language", "").equals(who.language) ? Mcp.str(o, "session", "") : "";
+            kit = Mcp.yes(o, "kit", false);
             for (JsonElement e : o.getAsJsonArray("memory")) { memory.add(e.getAsString()); }
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("trusted").entrySet()) { trusted.put(UUID.fromString(e.getKey()), e.getValue().getAsString()); }
             if (o.has("alarms")) { for (JsonElement e : o.getAsJsonArray("alarms")) { JsonObject a = e.getAsJsonObject(); alarms.add(new long[] {a.get("at").getAsLong()}); alarmTexts.add(a.get("text").getAsString()); } }
         } catch (IOException | RuntimeException bad) { LogWriter.error("RWSOUL memory of " + who.id, bad); }
     }
     void save() {
+        talk.save();
         if (!dirty) { return; }
         dirty = false;
         JsonObject o = new JsonObject(), t = new JsonObject();
@@ -90,6 +111,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         o.addProperty("character", who.id);
         o.addProperty("session", session);
         o.addProperty("language", who.language);
+        o.addProperty("kit", kit);
         for (String x : memory) { m.add(x); }
         for (Map.Entry<UUID, String> e : trusted.entrySet()) { t.addProperty(e.getKey().toString(), e.getValue()); }
         for (int i = 0; i < alarms.size(); i++) { JsonObject q = new JsonObject(); q.addProperty("at", alarms.get(i)[0]); q.addProperty("text", alarmTexts.get(i)); a.add(q); }
@@ -142,6 +164,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         w.text = before + "<" + tag + " by=\"" + from.getName() + "\" rank=\"" + (from.getUniqueID().equals(p.lord()) ? "your lord" : w.power == LORD ? "operator" : w.power == TRUSTED ? "trusted" : "stranger") + "\" distance=\"" + (from.world == p.npc().world ? (int) from.getDistance(p.npc()) + "" : "another world") + "\"" + (voice ? " heard=\"by voice, words may be misheard\"" : "") + (w.perhaps ? how : "") + ">" + text + "</" + tag + ">";
         inbox.add(w);
         note(from.getName() + (w.perhaps ? " (perhaps to him): " : ": ") + text);
+        if (w.perhaps) { unsure = new Chronicle.Line(0, Chronicle.SAID, from.getName(), p.name(), text); } else { unsure = null; written(Chronicle.SAID, from.getName(), p.name(), text); }
         lastWord = System.currentTimeMillis();
         if (!w.perhaps && from.world == p.npc().world) { p.attend(from, 30 * 20); }
         flush();
@@ -177,6 +200,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         w.text = "<said by=\"" + from.p.name() + "\" rank=\"" + (w.power == TRUSTED ? "serves the same lord" : "stranger") + "\" who=\"" + safe(from.who.title) + "\" distance=\"" + (int) from.p.npc().getDistance(p.npc()) + "\"" + (last ? " hint=\"your talk has gone on long enough; close it with one sentence, and do not ask anything\"" : "") + ">" + safe(text) + "</said>";
         inbox.add(w);
         note(from.p.name() + " (another one with a soul): " + text);
+        written(Chronicle.SAID, from.p.name(), p.name(), text);
         p.attend(from.p.npc(), 20 * 20);
         flush();
     }
@@ -186,20 +210,23 @@ final class Soul implements Mcp.Kit, Session.Ear {
     long speaks;
 
     /** Something he should know. Not urgent: it only comes along with the next thing that wakes him. */
-    void event(String text, boolean wake) {
+    void event(String text, boolean wake) { event(text, wake, text); }
+    /** shown: the same in short for people, in their tongue; "" = nothing. */
+    void event(String text, boolean wake, String shown) {
         Word w = new Word();
         w.power = wake ? LORD : -1;
         w.text = "<event>" + text.replace("</", "< /") + "</event>";
         inbox.add(w);
         while (inbox.size() > 40) { inbox.poll(); }
         note("* " + text);
+        if (!shown.isEmpty()) { written(Chronicle.EVENT, "", "", shown); }
         if (wake) { flush(); }
     }
     void hurt(Puppet p, Entity by, String how) {
         long now = System.currentTimeMillis();
         if (now - hurtAt < 90000 || by == null) { return; }
         hurtAt = now;
-        event("You are being attacked by " + safe(by.getName()) + ". You defend yourself by yourself; your health is " + p.health() + " %.", true);
+        event("You are being attacked by " + safe(by.getName()).replaceAll("^\\[|\\]$", "") + ". You defend yourself by yourself; your health is " + p.health() + " %.", true, sl() ? "Napadel ga je " + safe(by.getName()) + "." : safe(by.getName()) + " attacked him.");
     }
     private void note(String t) { log.add(t); while (log.size() > 60) { log.poll(); } LogWriter.info("RWSOUL " + who.id + " <- " + t); }
 
@@ -312,6 +339,9 @@ final class Soul implements Mcp.Kit, Session.Ear {
         speaks = Math.max(speaks, now) + Gossip.length(t);
         spoke = true;
         log.add(p.name() + ": " + t);
+        sure();
+        EntityPlayerMP to = speaker == null || aside != null ? null : Souls.mc().getPlayerList().getPlayerByUUID(speaker);
+        written(Chronicle.SELF, p.name(), to == null ? "" : to.getName(), t);
         LogWriter.info("RWSOUL " + who.id + " -> " + acted);
         // Whoever speaks with him is answered aloud and not in the chat; whoever writes reads.
         final Set<UUID> ears = new HashSet<UUID>();
@@ -340,6 +370,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
             if (perhaps && !spoke && !acted) { if (speaker != null) { Address.missed(speaker); } note("(not for him)"); }
             else if (perhaps) { note("(it was for him)"); }
             perhaps = false;
+            unsure = null;
             lastText = "";
             save();
             flush();
@@ -375,12 +406,23 @@ final class Soul implements Mcp.Kit, Session.Ear {
     @Override public JsonArray call(final String tool, final JsonObject a) throws Exception {
         return Souls.sync(new java.util.concurrent.Callable<JsonArray>() { @Override public JsonArray call() {
             note("  " + tool + " " + Board.clean(a.toString(), 200));
+            if (!tool.equals("quiet")) { sure(); if (!tool.equals("man_says")) { StringBuilder d = new StringBuilder(deed(tool)).append(':'); for (Map.Entry<String, JsonElement> e : a.entrySet()) { if (e.getValue().isJsonPrimitive()) { d.append(' ').append(e.getValue().getAsString()); } } written(Chronicle.DEED, p.name(), "", Board.clean(d.toString(), 160)); } }
             if (!tool.equals("quiet")) { acted = true; } else { quiet = true; }
             JsonArray r = tools.call(tool, a, power);
             String more = meanwhile();
             if (!more.isEmpty()) { r.add(Mcp.word(more)); }
             return r;
         } });
+    }
+
+    /** What he does, for people. */
+    private static String deed(String tool) {
+        if (!sl()) { return tool.replace('_', ' '); }
+        String[] w = {"look", "ozre se", "map", "pogleda zemljevid", "move", "gre", "remember", "zapomni si", "forget", "pozabi", "remind_me", "misli na to", "trust", "zaupa", "design", "naroči načrt", "plans", "pregleda načrte", "plan", "načrt", "town", "naselje", "slaves", "pregleda sužnje", "recruit_slaves", "pokliče sužnje",
+                "assign_slaves", "razdeli delo", "place_chests", "postavi skrinje", "dig_mine", "določi rudnik", "scout", "razišče okolico", "fell_trees", "pošlje drvarje", "materials", "material", "my_men", "njegovi možje", "ship", "ladja", "army", "pregleda vojske", "army_order", "ukaže vojski", "soldiers", "pregleda vojake", "raise_army", "zbere vojsko",
+                "garrison", "postavi straže", "dismiss_soldiers", "odpusti vojake", "army_create", "ustanovi vojsko", "companions", "pokliče tovariše", "team_order", "gre na pohod", "team", "pogleda svojo četo", "my_things", "njegove stvari"};
+        for (int i = 0; i < w.length; i += 2) { if (w[i].equals(tool)) { return w[i + 1]; } }
+        return tool.replace('_', ' ');
     }
 
     // ---- time
@@ -392,6 +434,11 @@ final class Soul implements Mcp.Kit, Session.Ear {
         long now = System.currentTimeMillis();
         for (int i = alarms.size() - 1; i >= 0; i--) { if (alarms.get(i)[0] <= now) { String t = alarmTexts.remove(i); alarms.remove(i); dirty = true; event("You wanted to think of this now: " + t, true); } }
         tools.watch(now);
+        if (!kit && p.npc().ticksExisted > 60) {
+            kit = true; dirty = true;
+            int lost = p.refit(who.things());
+            if (lost > 0) { event("Your squire has brought your own gear in order: what was broken or lost of it is back with you, and it does not wear out any more. " + p.things(), false, sl() ? "Dobil je nazaj svojo opremo, ki se je zlomila ali izgubila; zdaj se ne obrabi več." : "He got his own broken or lost gear back; it does not wear out any more."); }
+        }
         if (busy() && !spoke && !perhaps && speaker != null && now - moodAt > 700) {
             moodAt = now;
             EntityPlayerMP q = Souls.mc().getPlayerList().getPlayerByUUID(speaker);
@@ -439,7 +486,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         if (now - stirred < 60000) { urge = now + 45000 + p.npc().getRNG().nextInt(90000); return; }
         stirred = now;
         // Not by the clock.
-        urge = now + (long) (who.lively * 60000L * (0.7 + p.npc().getRNG().nextDouble() * 0.7));
+        urge = now + (long) (who.lively * (p.temper() == 0 ? 120000L : p.temper() == 1 ? 60000L : 40000L) * (0.7 + p.npc().getRNG().nextDouble() * 0.7));
         Soul mate = null;
         for (Soul o : Gossip.near(this, 16)) { if (o.tongue().equals(tongue()) && o.p.idle() && !o.p.asleep() && !o.busy() && !Gossip.talks(o) && now - o.lastWord > 60000) { mate = o; } }
         if (mate != null) { urge = now + (urge - now) / 2; if (p.npc().getRNG().nextInt(3) == 0) { mate = null; } }

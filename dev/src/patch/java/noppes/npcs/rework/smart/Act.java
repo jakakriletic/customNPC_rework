@@ -39,5 +39,5 @@ abstract class Act {
     final R fail(String reason) { why = reason; return R.FAIL; }
 
     /** The whole chain: goal > iron_pickaxe > iron_ore > walking. */
-    final String chain() { return sub == null ? text() : text() + " > " + sub.chain(); }
+    final String chain() { String s = sub == null ? "" : sub.chain(); return s.isEmpty() ? text() : s.startsWith(text()) ? s : text() + " > " + s; }
 }

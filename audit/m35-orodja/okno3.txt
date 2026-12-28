@@ -1,0 +1,18 @@
+option scale 2
+wait 200
+close
+wait 5
+close
+face Gregor
+wait 1
+use
+wait 40
+shot ok3-pogovor
+click 528 242
+wait 15
+shot ok3-oprema
+click 619 242
+wait 10
+shot ok3-ukazi
+wait 20
+quit

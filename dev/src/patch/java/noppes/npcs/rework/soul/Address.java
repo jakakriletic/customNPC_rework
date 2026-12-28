@@ -178,6 +178,17 @@ final class Address {
         Voice.hush(q);
         if (!Souls.on() || !Souls.of(q).hear(q, p, text, voice, before(q, p))) { q.plain(p, without(text, q.name())); }
     }
+    /** Written in his window: it is for him and nobody else. */
+    static void written(EntityPlayerMP p, Puppet q, String text) {
+        long now = System.currentTimeMillis();
+        Talk t = talk(p.getUniqueID());
+        t.with = q.npc().getUniqueID(); t.voice = false; t.misses = 0; t.last = now; t.deaf = 0; t.until = now + TALK;
+        Voice.hush(q);
+        if (Souls.on() && Souls.of(q).hear(q, p, text, false, before(q, p))) { return; }
+        Soul s = Souls.of(q);
+        s.written(Chronicle.SAID, p.getName(), q.name(), text);
+        q.plain(p, text);
+    }
     /** He was not the one who was meant, and knows who was. */
     static boolean pass(String name, EntityPlayerMP p, String text, boolean voice) {
         for (Puppet q : Puppet.all()) { if (fold(q.name()).equals(fold(name.trim())) && Voice.reaches(p, q) && Souls.of(q) != null) { Talk t = talk(p.getUniqueID()); t.with = q.npc().getUniqueID(); t.voice = voice; t.misses = 0; t.last = System.currentTimeMillis(); t.until = t.last + TALK; give(q, p, text, voice); return true; } }
