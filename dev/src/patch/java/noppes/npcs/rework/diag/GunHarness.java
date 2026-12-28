@@ -31,6 +31,14 @@ public final class GunHarness {
 
     public static void install() { if (!FOLDER.isEmpty()) { MinecraftForge.EVENT_BUS.register(new GunHarness()); } }
 
+    /** The camera goes round the player: degrees, height, and how much farther away. Only with view 1. */
+    private float[] orbit;
+    @SubscribeEvent public void camera(net.minecraftforge.client.event.EntityViewRenderEvent.CameraSetup e) {
+        if (orbit == null || Minecraft.getMinecraft().gameSettings.thirdPersonView != 1) { return; }
+        net.minecraft.client.renderer.GlStateManager.translate(0, 0, -orbit[2]);
+        e.setYaw(e.getYaw() + orbit[0]); e.setPitch(orbit[1]);
+    }
+
     @SubscribeEvent public void frame(TickEvent.RenderTickEvent ev) {
         if (ev.phase != TickEvent.Phase.END || shot == null || System.nanoTime() * 1e-9 < shotAt) { return; }
         Minecraft mc = Minecraft.getMinecraft();
@@ -65,11 +73,14 @@ public final class GunHarness {
                 case "say": out.println("== " + a); break;
                 case "cmd": mc.player.sendChatMessage("/" + a); break;
                 case "quit": mc.shutdown(); return;
+                case "staff": out.println(noppes.npcs.rework.staffs.client.StaffClient.state()); break;
                 case "gui": mc.gameSettings.hideGUI = a.equals("off"); break;
                 case "state": out.println(GunClient.get().state() + "  health " + mc.player.getHealth()); break;
                 case "near": for (Entity e : mc.world.loadedEntityList) { if (e instanceof EntityLivingBase && e != mc.player && e.getDistance(mc.player) < 80) { out.println("  " + e.getName() + " " + ((EntityLivingBase) e).getHealth() + "/" + ((EntityLivingBase) e).getMaxHealth() + " at " + Math.round(e.getDistance(mc.player))); } } break;
                 case "look": { String[] v = a.split(" "); mc.player.rotationYaw = mc.player.prevRotationYaw = Float.parseFloat(v[0]); mc.player.rotationPitch = mc.player.prevRotationPitch = Float.parseFloat(v[1]); break; }
                 case "aim": aim(mc, a); break;
+                case "tip": for (String line : mc.player.getHeldItemMainhand().getTooltip(mc.player, net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL)) { out.println("  | " + net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(line)); } break;
+                case "orbit": { String[] v = a.split(" "); orbit = a.equals("off") ? null : new float[] {Float.parseFloat(v[0]), Float.parseFloat(v[1]), Float.parseFloat(v[2])}; break; }
                 case "slot": mc.player.inventory.currentItem = Integer.parseInt(a); break;
                 case "view": mc.gameSettings.thirdPersonView = Integer.parseInt(a); break;
                 case "fire": press(mc.gameSettings.keyBindAttack, a); break;

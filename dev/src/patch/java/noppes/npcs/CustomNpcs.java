@@ -537,9 +537,12 @@ public class CustomNpcs {
         }
         // M24: guns, part of Varied Commodities.
         noppes.npcs.rework.guns.Guns.install();
+        // M41: the staffs of Varied Commodities, each with a spell of its own.
+        noppes.npcs.rework.staffs.Staffs.install();
         if (ev.getSide().isClient()) {
             try {
                 Class.forName("noppes.npcs.rework.guns.client.GunClient").getMethod("install").invoke(null);
+                Class.forName("noppes.npcs.rework.staffs.client.StaffClient").getMethod("install").invoke(null);
                 Class.forName("noppes.npcs.rework.diag.GunHarness").getMethod("install").invoke(null);
                 Class.forName("noppes.npcs.rework.diag.SlaveHarness").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWGUNS client", e); }

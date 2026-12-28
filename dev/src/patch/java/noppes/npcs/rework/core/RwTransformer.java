@@ -75,6 +75,12 @@ public class RwTransformer implements IClassTransformer {
                 || CrowdPatch.CHUNK.equals(transformedName))) {
             return CrowdPatch.apply(transformedName, basicClass);
         }
+        if (basicClass != null && StaffPatch.TARGET_CLASS.equals(transformedName)) {
+            return StaffPatch.apply(basicClass);
+        }
+        if (basicClass != null && StaffPatch.MAGIC_CLASS.equals(transformedName)) {
+            return StaffPatch.quiet(basicClass);
+        }
         return basicClass;
     }
 
