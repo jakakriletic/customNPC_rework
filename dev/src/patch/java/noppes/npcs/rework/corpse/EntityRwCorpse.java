@@ -32,6 +32,10 @@ public class EntityRwCorpse extends Entity implements IEntityAdditionalSpawnData
     public float yaw;
     /** NPC size 1..30, kept outside the look for the render box. */
     public int size = 5;
+    /** How it comes down from the air; null: it fell where it stood. The entity itself is at the end of it on the server. */
+    public Fall fall;
+    /** Client: ticks since it began to fall; -1 before the first tick. */
+    private int falls = -1;
     /** Client: the stand-in NPC (created on first draw). */
     @SideOnly(Side.CLIENT)
     public Object standIn;
@@ -53,6 +57,40 @@ public class EntityRwCorpse extends Entity implements IEntityAdditionalSpawnData
         if (!this.world.isRemote && this.ticksExisted % 40 == 0 && expired(this.world.getTotalWorldTime(), CustomNpcs.RwCorpseSeconds)) {
             this.setDead();
         }
+        if (this.world.isRemote && this.fall != null) {
+            comeDown();
+        }
+    }
+
+    /** Client: one tick further down; at the bottom a thud and some dust. */
+    private void comeDown() {
+        if (this.falls >= this.fall.ticks) {
+            return;
+        }
+        this.falls = this.falls < 0 ? started() : this.falls + 1;
+        net.minecraft.util.math.Vec3d p = this.fall.at(this.falls);
+        this.setPosition(p.x, p.y, p.z);
+        if (this.falls < this.fall.ticks) {
+            return;
+        }
+        this.world.playSound(p.x, p.y, p.z, net.minecraft.init.SoundEvents.ENTITY_GENERIC_BIG_FALL, net.minecraft.util.SoundCategory.HOSTILE, 0.8F, 0.75F + this.rand.nextFloat() * 0.2F, false);
+        net.minecraft.block.state.IBlockState under = this.world.getBlockState(new net.minecraft.util.math.BlockPos(p.x, p.y - 0.2, p.z));
+        if (under.getMaterial() != net.minecraft.block.material.Material.AIR) {
+            for (int i = 0; i < 24; ++i) {
+                double a = this.rand.nextDouble() * Math.PI * 2, v = 0.05 + this.rand.nextDouble() * 0.15;
+                this.world.spawnParticle(net.minecraft.util.EnumParticleTypes.BLOCK_CRACK, p.x + Math.cos(a) * 0.4, p.y + 0.1, p.z + Math.sin(a) * 0.4,
+                        Math.cos(a) * v, 0.1 + this.rand.nextDouble() * 0.15, Math.sin(a) * v, net.minecraft.block.Block.getStateId(under));
+            }
+        }
+    }
+
+    private int started() {
+        return (int) Math.max(0, Math.min(this.fall.ticks, this.world.getTotalWorldTime() - this.born));
+    }
+
+    /** Client: ticks it has been falling, or -1 when it lies. */
+    public float falling(float partial) {
+        return this.fall == null || this.falls >= this.fall.ticks ? -1 : Math.max(0, this.falls - 1 + partial);
     }
 
     boolean expired(long now, int seconds) {
@@ -131,6 +169,10 @@ public class EntityRwCorpse extends Entity implements IEntityAdditionalSpawnData
     public void writeSpawnData(ByteBuf buffer) {
         NBTTagCompound tag = new NBTTagCompound();
         this.writeEntityToNBT(tag);
+        // Not saved with the chunk: only who sees it fresh sees it fall.
+        if (this.fall != null && this.world.getTotalWorldTime() - this.born < this.fall.ticks) {
+            tag.setTag("Fall", this.fall.write());
+        }
         ByteBufUtils.writeTag(buffer, tag);
     }
 
@@ -139,6 +181,11 @@ public class EntityRwCorpse extends Entity implements IEntityAdditionalSpawnData
         NBTTagCompound tag = ByteBufUtils.readTag(buffer);
         if (tag != null) {
             this.readEntityFromNBT(tag);
+            if (tag.hasKey("Fall", 10)) {
+                this.fall = Fall.read(tag.getCompoundTag("Fall"));
+                net.minecraft.util.math.Vec3d p = this.fall.at(started());
+                this.setLocationAndAngles(p.x, p.y, p.z, this.yaw, 0);
+            }
         }
     }
 
@@ -147,6 +194,9 @@ public class EntityRwCorpse extends Entity implements IEntityAdditionalSpawnData
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {
         double r = 2.1 * this.size / 5.0;
+        if (falling(0) >= 0) {
+            return new AxisAlignedBB(this.posX - r, this.posY - r, this.posZ - r, this.posX + r, this.posY + 2 * r, this.posZ + r);
+        }
         return new AxisAlignedBB(this.posX - r, this.posY - 0.2, this.posZ - r, this.posX + r, this.posY + 0.3 + r * 0.6, this.posZ + r);
     }
 

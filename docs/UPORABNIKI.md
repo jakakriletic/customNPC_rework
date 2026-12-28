@@ -31,7 +31,7 @@ script API and adds, behind settings:
 - Armies: for the snapshot set `RwArmies=1` on the server and on clients. A client with 1 on a server with
   0 gets no answer and stays connected; a client with 0 on a server with 1 was not tested.
 
-For Xaero army commands install `xaerofleetcommand-1.12.2-v0.1.19.jar` on both client and server;
+For Xaero army commands install `xaerofleetcommand-1.12.2-v0.1.20.jar` on both client and server;
 the client also needs Xaero's World Map. Enable `RwArmies` and formations on the server.
 Open the **Armies** map tab, click a flag to select only that group (double click: every flag of its
 army) and right-click a destination at any distance in the current
@@ -564,7 +564,7 @@ model parts, size, armour, held items; a rigged model in the last frame of its d
 into a random lying pose: on its back, face down or curled on its side, with spread arms and legs, head
 turned. It is not an NPC: no AI, no collision, no hitbox, never hurt or pushed, so it costs nearly nothing
 on the server; clients draw it up to 128 blocks away. In a readable clone the switch is
-`"RwDeadBody": {"type": "byte", "value": 1}` under `_nbt.raw`. Bodies are removed after `RwCorpseSeconds`
+`"RwDeadBody": {"type": "byte", "value": 1}` under `_nbt.raw`. Who dies more than 1.6 blocks above the ground falls down first. Bodies are removed after `RwCorpseSeconds`
 (default 600; 0 = never) and at most `RwCorpseMax` (default 300) stay loaded per world, the oldest go
 first. `/noppes slay body [range]` removes the bodies around you (default range 120), `/kill @e[type=customnpcs:corpse]` all loaded ones. This replaces the script bodies of
 "Črna armada" (a second NPC lying with the copied skin).
@@ -850,6 +850,8 @@ Any NPC can fly into battle. Editor → *Movement* → **Air**, or `/rwair <none
 | Winged | feathered wings: stays in the air, circles and dives; archers shoot in flight |
 | Wyvern | rides a small ice dragon (needs `RwAnimCore=1`). When the rider dies the wyvern dies too; when the wyvern is shot down he fights on on foot |
 
+Whoever is killed in the air falls down from there with the speed he had, tumbling, and his dead body stays where it lands.
+Men on the ground count him as an enemy: they do not cheer and no victory horn sounds while one is still flying.
 They look for archers first, do not get hurt by landing, and travel with their army by air. Archers are what they have to fear. `/rwair info` counts them.
 Movement type must be *Ground*: the old type *Flying* is something else and stays as it was.
 

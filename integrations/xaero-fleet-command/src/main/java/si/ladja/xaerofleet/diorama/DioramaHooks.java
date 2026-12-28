@@ -76,7 +76,8 @@ public final class DioramaHooks {
 
     /** z of a waypoint or player on the map: at its own height, or on the ground where it has none. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static double renderZ(MapElementReader reader, Object element, Object context, float partial) {
+    public static double renderZ(Object of, Object element, Object context, float partial) {
+        MapElementReader reader = (MapElementReader) of;
         double z = reader.getRenderZ(element, context, partial);
         if (!DioramaMap.showing()) return z;
         double y = height(element);
