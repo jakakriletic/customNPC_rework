@@ -432,27 +432,41 @@ Part of the bundled **Varied Commodities** (creative tab "Varied Commodities: Gu
 Ammunition is bullets, shells, rockets, grenades and energy cells; in creative mode none is needed. **NPCs:** put a gun in the right hand of an NPC, he then shoots with it
 by the ranged strength, accuracy, range and delays of his own stats, and needs no ammunition. [Checks and limits](meritve/2026-12-26-M24-orozje.md), [miniguns and lasers](meritve/m38-miniguni-in-laserji-2026-12-28.md).
 
-### Staffs (M41)
+### Staffs (M41, M44)
 
-The staffs of the bundled **Varied Commodities**. Hold the right button until the staff is ready, then let go. The **elemental staffs** (16 colours) are plain now: no magic, whichever mod gave it to them.
+The staffs of the bundled **Varied Commodities**. Each of the ten has **six spells**, from the first everybody can to the one of a master. Hold the right button until the staff is ready, then let go
+(Five Blades and Prism work while you hold). The **elemental staffs** (16 colours) are plain: no magic, whichever mod gave it to them.
 
-| Staff | Spell | What it does |
-|---|---|---|
-| Wooden | Briar Path | roots run along the ground, wound (6) and hold whoever they catch for two seconds; crops beside their way grow |
-| Stone | Uprooted Earth | tears a boulder out of the ground you stand on and throws it: 11, up to 7 around it |
-| Bronze | Forked Lightning | leaps from one enemy to the next (9, 6.5, 5, 4), further when they stand in water |
-| Iron | Five Blades | five swords wait about you and parry arrows; let go and they fly, 4 each |
-| Golden | Little Sun | a small sun rises where you look and burns enemies beneath it for four seconds, the undead most |
-| Diamond | Prism | hold it: a ray that breaks into colours in the one it strikes and reaches up to three more |
-| Emerald | Mirror Step | a step of up to 14 blocks; those who hunt you go for the image you left, and it bursts among them (8) |
-| Frost | Winter Bloom | a lance of ice (8, 4.5 around it) that blossoms where it strikes, freezes enemies, and water to walk on |
-| Mithril | Ithildin | a ring of moon letters that stops arrows and heals friends; lasts longer under the night sky |
-| Demonic | Reaping | a scythe of shadow goes through everyone in its way (9 each); up to four souls come back and heal you |
+| Key (staff in hand) | What it does |
+|---|---|
+| ← / → | the spell before / the next one |
+| sneak + mouse wheel | the same |
+| ↑ | opens the book of the staff: every spell, what it does, what it costs, from which level |
 
-- **Mana:** one Mana (item of Varied Commodities) a spell, for the diamond staff one for every two seconds; none in creative mode or with the enchantment Infinite. The enchantment Damage gives 20 % more a level.
-- **Who is spared:** you, your pets and horses, your team, your followers, your armies, friendly factions, and players you may not hurt; aim straight at one of them and he is hit all the same. No spell breaks blocks; the ice on water melts again.
+All three can be changed in the controls.
+
+| Staff | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| **Wooden** | **Splinters.** Three thorns, one after the other. | **Briar Path.** Roots race along the ground and hold whom they reach. Crops beside them grow. | **Hornets' Nest.** A swarm finds your enemies by itself and leaves its poison in them. | **Mother Blossom.** A great flower heals you and yours. Its pollen makes enemies slow and weak. | **Oaken Fist.** A fist of oak breaks out of the ground and throws whoever stands there. | **World Tree.** An ancient tree rises. It binds every enemy beneath it and heals those in its shade. |
+| **Stone** | **Skipping Stone.** Jumps over the ground from one to the next. | **Stone Fangs.** A row of teeth grows out of the ground. | **Uprooted Earth.** Tears a boulder out of the ground you stand on and hurls it. | **Bastion.** A wall stops enemies and arrows, then falls on those who stand before it. | **Fault Line.** The earth opens under your enemies, and closes again. | **Falling Mountain.** What was torn out of the ground long ago comes back. |
+| **Bronze** | **Spark.** Short, quick, never misses. | **Thunderclap.** Throws back everyone around you, arrows as well. | **Forked Lightning.** Leaps from enemy to enemy, farther when they are wet. | **Storm Rod.** A bronze rod that strikes at whoever comes near, for ten seconds. | **Stormstride.** For a moment you are the lightning and go through everyone in your way. | **Thunderhead.** A storm of your own hangs over the field and looks for your enemies. |
+| **Iron** | **Returning Blade.** Cuts on its way out and on its way back. | **Lodestone.** Pulls enemies together, and brings you what lies around. | **Five Blades.** Hold to forge up to five blades. While they wait each one stops an arrow. | **Shackles.** Chains hold up to six enemies and tear them together. | **Wheel of Swords.** Ten swords circle you. Nothing comes through, no arrow and no enemy. | **Sword of the Giant.** Somebody up there has dropped his sword. |
+| **Golden** | **Sunburst.** Hot light right before you. The undead fear it. | **Halo.** Fire does not harm you, wounds close, and who strikes you burns. | **Little Sun.** A sun rises where you look and burns enemies beneath it, the undead most of all. | **Touch of Midas.** Turns enemies into gold. Gold does not bend, it breaks. | **Phoenix.** A bird of fire flies where you look and comes back to heal you. | **High Noon.** A pillar of sunlight follows your eyes. |
+| **Diamond** | **Shard.** Goes through three of them. | **Facets.** Four diamonds circle you. Each takes one blow for you. | **Prism.** Hold for a ray that breaks into colours in the one it strikes. | **Crystal Garden.** Crystals break out of the ground and cut whoever walks among them. | **Starlight Lattice.** Five crystals and the light between them. Nobody gets out. | **The Brilliant.** The greatest of all diamonds. It breaks into splinters that know the way. |
+| **Emerald** | **Lucky Coin.** Springs from one to the next. Sometimes you are lucky. | **Mirror Step.** Step up to 14 blocks. The image you leave behind breaks into splinters. | **Fair Trade.** You change places with an enemy. His friends do not notice at once. | **Jade Whirlwind.** Goes where you look and takes everyone along, up and round. | **Mirror Troupe.** Four images fight at your side. Your enemies do not know who you are. | **Jade Dragon.** It comes through the gate, bites whom it finds, and goes home. |
+| **Frost** | **Icicles.** Five at once. The nearer the better. | **Winter Road.** Ice grows under your feet, over water too. You are fast, your enemies slip. | **Winter Bloom.** A lance of ice that blossoms where it strikes. Freezes enemies, and water to walk on. | **Avalanche.** Snow rolls over them and takes them along. | **Crown of Winter.** Ice closes round them from all sides. | **Absolute Zero.** Everything stands still. Then it breaks. |
+| **Mithril** | **Silver Arrow.** Flies far and straight, and marks whom it hits. Stronger at night. | **Starlit Veil.** Nobody sees you until you strike. That first blow is half as strong again. | **Ithildin.** Moon letters that stop arrows and heal friends. Under the night sky they last longer. | **Starfall.** Fifteen stars, and they know where to. | **White Stag.** It runs through your enemies and heals the friends it meets. | **Fall of the Moon.** She comes so near that they rise to her, and lets them go. |
+| **Demonic** | **Hex Skull.** Slow, but it follows. Its bite withers. | **Grasping Hands.** The dead below hold on to the living. | **Reaping.** A scythe of shadow goes through everyone. The souls it frees come to heal you. | **Soul Leash.** Binds up to four of them to you and drinks their life. | **The Maw.** A mouth opens under them, and shuts. The weak do not come out again. | **The Horned One.** He stands behind you and strikes where you look. |
+
+- **Heart of Wizard.** In survival a staff sleeps until you have eaten one: 4 Mana (item of Varied Commodities), 2 diamonds, an ender eye, blaze powder and a golden apple. From then on it beats on your figure in the inventory; point at it to see
+  level, mana and experience, click it for the book, and there **Take out the heart** gives it back as an item. Level and experience stay in the heart, also when you die or give it to somebody else.
+- **Levels 1 to 7.** A spell of place 1 needs level 1, of place 6 level 6. Every spell cast teaches as much as it costs in mana, and once more when it strikes an enemy. To the next level: 120, 400, 1200, 3000, 7000, 15,000. Level 7, Archmage, strikes 15 % harder.
+- **Mana** exists only with a heart. Spells cost 5, 12, 22, 36, 60 and 100 by their place; the most you hold grows with the level from 60 to 300, and it comes back by itself, 2 to 9 a second. Mana, the item, gives 40 at once with a right click. The enchantment Infinite halves the cost, Damage gives 20 % more a level.
+- **Creative mode** needs no heart: all six spells, no mana, short rests.
+- **Elixir of Wizardry** (creative tab only, no recipe): drink it and your heart is one level higher.
+- **Who is spared:** you, your pets and horses, your team, your followers, your armies, friendly factions, and players you may not hurt. Aim straight at one of them and he is hit all the same, except NPCs of a faction friendly to you, whom no player can wound. No spell breaks blocks; the ice on water melts again.
 - **Advantura Magic** (`advanturamagic`) gave the elemental staffs spells of its own. It may stay in `mods`, but does nothing any more; the setting is in this mod, its file is not changed.
-- An NPC may hold a staff, but does not cast with it. [Checks and limits](meritve/m41-carobne-palice-2026-12-28.md).
+- An NPC may hold a staff, but does not cast with it. [Checks and limits](meritve/m44-uroki-in-srce-2026-12-28.md), [the first ten](meritve/m41-carobne-palice-2026-12-28.md).
 
 ### Army Command Staff (M11.8a)
 

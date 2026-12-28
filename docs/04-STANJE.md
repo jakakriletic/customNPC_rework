@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M44 sprejet: šest urokov v vsaki palici, Heart of Wizard, mana in stopnje.** Deset palic po šest urokov (60), od iveri do Svetovnega drevesa, Padajoče gore, Žadastega zmaja in Rogatega; škoda, učinek in mana rastejo z mestom uroka. V preživetju palica spi, dokler ne poješ Heart of Wizard; ta utripa na liku v inventarju, klik odpre knjigo, tam ga vzameš ven (stopnja ostane v njem). Stopnje 1–7 odklepajo uroke, izkušnje daje čaranje. Ustvarjalni način srca ne rabi; Elixir of Wizardry (samo ustvarjalni) dvigne stopnjo. Puščici levo in desno menjata urok, gor odpre knjigo. [Zapis](meritve/m44-uroki-in-srce-2026-12-28.md), orodja `audit/m44-orodja`.
+JAR brez M4.11.1, SHA-256 `49d40be4…`, vsebuje M40.1, M42 in M43. Namestitev čaka na lastnikovo potrditev, nato na vrsto za M43 in na ugasnjena strežnik in igro (`audit/m44-orodja/namesti.py`, kopija v `.overnight/m44-cakajoci`).
+
 **28. 12. — M43 sprejet: vsak klik na mapi prime, brez lažne zmage pod letalci, truplo pade z višine.** Most 0.1.20 (samo odjemalec, protokol isti): v pravi igri pri 120 FPS desni klik 9/30 → 30/30, vlečenje 1/20 → 20/20, pravokotnik 3/20 → 20/20. Čuden zvok z lastnikovih posnetkov je bil krik množice ob zmagi, ki so jo vojaki razglasili, čeprav so sovražniki leteli nad njimi. [Zapis](meritve/m43-klik-zmaga-padec-2026-12-28.md).
 JAR brez M4.11.1, SHA-256 `f6c7b387…`, vsebuje M40.1 in M42. Most 0.1.20 je na klientu od 28. 12. ob 22:56; na strežnik gre ob prvi ugasnitvi. JAR Reworka čaka, da se za njim namesti M42 in da sta igra in strežnik ugasnjena (`.overnight/m43-namesti.py`, kopija v `audit/m43-orodja`).
 

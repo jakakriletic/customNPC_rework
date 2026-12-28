@@ -309,7 +309,8 @@ public final class Staffs {
         if (e.getControllingPassenger() instanceof EntityLivingBase && e.getControllingPassenger() != e) { return foe(by, e.getControllingPassenger()); }
         EntityLivingBase goal = e instanceof EntityLiving ? ((EntityLiving) e).getAttackTarget() : null;
         if (goal != null && friend(by, goal)) { return true; }
-        if (e instanceof EntityNPCInterface) { EntityNPCInterface n = (EntityNPCInterface) e; return !n.isKilled() && n.faction != null && by instanceof EntityPlayer && n.faction.isAggressiveToPlayer((EntityPlayer) by); }
+        // isAggressiveToPlayer says no to everybody in creative mode; the friendly ones are out already.
+        if (e instanceof EntityNPCInterface) { EntityNPCInterface n = (EntityNPCInterface) e; return !n.isKilled() && n.faction != null && by instanceof EntityPlayer && !n.faction.isNeutralToPlayer((EntityPlayer) by); }
         if (e instanceof EntityEnderman || e instanceof EntityPigZombie) { return goal != null; }
         return e instanceof IMob;
     }
