@@ -14,7 +14,7 @@ odprta vprašanja in odprti pojavi.
 
 **28. 12. — M34 sprejet: razred vojaka določi lastnik, pike po vojskah, vlečenje vojske na mapi.** NPC wand → AI → Army... → **Class** (samodejno, mečevalec, ščit, dvoročno, sulica, pika, lok, zastava, lestev); isto `/rwarmy class` in tipka `K` v General Staffu.
 Razred nikoli ne spremeni orožja ali opreme. Devet pik, ki jih vojska dobi po imenu (Elza ledene, Viljem železne, Sani lesene …), in vsako dolgo orožje iz modov kot pika. Na Xaero mapi (0.1.19) in v General Staffu zastavico primeš z levim gumbom in spustiš na cilju, kolesce obrača.
-[Zgradba, preizkusi in meje](meritve/m34-razredi-in-pike-2026-12-28.md).
+JAR brez M4.11.1, 1200 testov, SHA-256 `fee0c2dc…`; vsebuje tudi M31 in popravek mikrofona. Namestitev čaka, da se ugasneta igra in strežnik. [Zgradba, preizkusi in meje](meritve/m34-razredi-in-pike-2026-12-28.md).
 
 **28. 12. — M31 sprejet: Norman vkrca vojake na ladjo, liki živijo svoj dan.** Na besedo spravi moške na krov ladje, ki jo krmari igralec, in jih izkrca (`smart/Ferry`, orodje `ship`); med vožnjo ostanejo na svojih mestih, tudi po ponovnem zagonu.
 Liki se pogovarjajo med sabo, vojaki odgovarjajo s svojimi usti, vsak ima svoje navade, jedo, spijo in pozdravijo gospodarja, ko se vrne. Preizkušeno s kopijo pravega sveta in testnim igralcem brez zaslona (`/rwdiag player`, samo z `-Drework.diag.player=true`). SHA-256 `9c40f96c…` (s popravkom mikrofona po ponovnem priklopu slušalk). Namestitev čaka, da se ugasneta igra in strežnik. [Preizkusi in meje](meritve/m31-ziv-lik-in-ladja-2026-12-28.md).
