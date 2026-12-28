@@ -8,6 +8,7 @@
   "pitch": 1.0,
   "pace": 1,
   "skill": 3,
+  "pastimes": {"inspect": 24, "drill": 8, "whet": 7, "chat": 20, "study": 3, "rest": 4, "fire": 18},
   "health": 600,
   "strength": 5,
   "armour": 0.4,

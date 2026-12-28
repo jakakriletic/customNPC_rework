@@ -6,5 +6,6 @@
   "voice": "sl_SI-artur-medium",
   "pitch": 1.18,
   "skill": 2,
+  "pastimes": {"drill": 0, "whet": 0, "study": 34, "view": 14, "inspect": 0, "chat": 18},
   "gear": ["iron_axe", "iron_pickaxe", "iron_shovel", "leather_chestplate", "leather_boots", "bread 32"]
 }

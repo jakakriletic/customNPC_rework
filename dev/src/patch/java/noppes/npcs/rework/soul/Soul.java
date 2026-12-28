@@ -36,7 +36,7 @@ import noppes.npcs.rework.smart.Puppet;
 final class Soul implements Mcp.Kit, Session.Ear {
     /** How much somebody's word counts. */
     static final int STRANGER = 0, TRUSTED = 1, LORD = 2;
-    private static final class Word { int power; String text; UUID by; boolean perhaps; }
+    private static final class Word { int power; String text; UUID by; boolean perhaps; UUID from; }
 
     final UUID id;
     final Character who;
@@ -137,6 +137,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         if (text.length() > 1500) { text = text.substring(0, 1500); }
         w.perhaps = how != null;
         if (w.perhaps) { perhapsBy = from; perhapsText = text; perhapsVoice = voice; }
+        Gossip.stop(this);
         String tag = w.perhaps ? "maybe" : "said";
         w.text = before + "<" + tag + " by=\"" + from.getName() + "\" rank=\"" + (from.getUniqueID().equals(p.lord()) ? "your lord" : w.power == LORD ? "operator" : w.power == TRUSTED ? "trusted" : "stranger") + "\" distance=\"" + (from.world == p.npc().world ? (int) from.getDistance(p.npc()) + "" : "another world") + "\"" + (voice ? " heard=\"by voice, words may be misheard\"" : "") + (w.perhaps ? how : "") + ">" + text + "</" + tag + ">";
         inbox.add(w);
@@ -167,6 +168,23 @@ final class Soul implements Mcp.Kit, Session.Ear {
     /** Somebody starts to speak to him: he turns and opens his mind already. */
     void listen(Puppet p, EntityPlayerMP from) { this.p = p; p.attend(from, 15 * 20); if (s == null && starting == 0 && System.currentTimeMillis() > pause) { open("", 0); } }
 
+    /** Another character speaks to him. */
+    void told(Soul from, String text, boolean last) {
+        if (System.currentTimeMillis() < pause) { return; }
+        Word w = new Word();
+        w.power = p.lord() != null && p.lord().equals(from.p.lord()) ? TRUSTED : STRANGER;
+        w.from = from.id;
+        w.text = "<said by=\"" + from.p.name() + "\" rank=\"" + (w.power == TRUSTED ? "serves the same lord" : "stranger") + "\" who=\"" + safe(from.who.title) + "\" distance=\"" + (int) from.p.npc().getDistance(p.npc()) + "\"" + (last ? " hint=\"your talk has gone on long enough; close it with one sentence, and do not ask anything\"" : "") + ">" + safe(text) + "</said>";
+        inbox.add(w);
+        note(from.p.name() + " (another one with a soul): " + text);
+        p.attend(from.p.npc(), 20 * 20);
+        flush();
+    }
+    /** The character he answers just now, not a player; null otherwise. */
+    UUID aside;
+    /** Until when he, or one of his men, is still speaking. */
+    long speaks;
+
     /** Something he should know. Not urgent: it only comes along with the next thing that wakes him. */
     void event(String text, boolean wake) {
         Word w = new Word();
@@ -193,9 +211,12 @@ final class Soul implements Mcp.Kit, Session.Ear {
         if (first == null) { return; }
         if (!Souls.spend()) { pause = System.currentTimeMillis() + 60000; tell(TextFormatting.GRAY + p.name() + (sl() ? ": preveč misli za to uro, razumem le preproste ukaze" : ": too many thoughts for this hour, plain orders only")); inbox.clear(); return; }
         int k = first.power;
+        aside = null;
+        boolean player = false;
         perhaps = true; acted = false; quiet = false;
         StringBuilder b = new StringBuilder(now());
-        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == k || w.power < 0) { b.append('\n').append(w.text); if (w.power >= 0 && !w.perhaps) { perhaps = false; } if (w.by != null) { speaker = w.by; } i.remove(); } }
+        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == k || w.power < 0) { b.append('\n').append(w.text); if (w.power >= 0 && !w.perhaps) { perhaps = false; } if (w.by != null) { speaker = w.by; player = true; } if (w.from != null) { aside = w.from; } i.remove(); } }
+        if (player) { aside = null; }
         power = k;
         spoke = false;
         send(b.toString());
@@ -280,9 +301,15 @@ final class Soul implements Mcp.Kit, Session.Ear {
             say(t);
         } });
     }
+    /** Until when one of his men has the word. */
+    long man;
     void say(final String acted) {
         final String t = plain(acted);
         if (t.isEmpty()) { return; }
+        // One of his men has the word: he lets him finish.
+        final long now = System.currentTimeMillis();
+        if (man > now) { spoke = true; Gossip.at(man + 200, new Runnable() { @Override public void run() { say(acted); } }); return; }
+        speaks = Math.max(speaks, now) + Gossip.length(t);
         spoke = true;
         log.add(p.name() + ": " + t);
         LogWriter.info("RWSOUL " + who.id + " -> " + acted);
@@ -292,6 +319,8 @@ final class Soul implements Mcp.Kit, Session.Ear {
         p.say(t, ears);
         final String words = t;
         if (Souls.mouth != null) { Souls.mouth.say(p.npc(), who, acted, new Runnable() { @Override public void run() { for (UUID u : ears) { EntityPlayerMP x = Souls.mc() == null ? null : Souls.mc().getPlayerList().getPlayerByUUID(u); if (x != null && (u.equals(speaker) || u.equals(p.lord()) || x.world == p.npc().world && x.getDistanceSq(p.npc()) < 400)) { x.sendMessage(new TextComponentString(TextFormatting.GOLD + "[" + p.name() + "] " + TextFormatting.RESET + words)); } } } }); }
+        if (aside != null) { Address.spoke(p, null, t); Gossip.said(this, t); return; }
+        Gossip.said(this, t);
         // Whoever he talks with hears him from afar too.
         EntityPlayerMP q = speaker == null ? lord() : Souls.mc().getPlayerList().getPlayerByUUID(speaker);
         if (q == null) { q = lord(); }
@@ -368,21 +397,56 @@ final class Soul implements Mcp.Kit, Session.Ear {
             EntityPlayerMP q = Souls.mc().getPlayerList().getPlayerByUUID(speaker);
             if (q != null) { q.sendStatusMessage(new TextComponentString(TextFormatting.GRAY + p.name() + (sl() ? " razmišlja" : " is thinking") + "...".substring(0, 1 + (int) (now / 700 % 3))), true); }
         }
+        welcome(now);
         stir(now);
         flush();
         if (s != null && !busy() && now - lastWord > 600000 && inbox.isEmpty()) { close(); }
         if (dirty && seen % 600 < 10) { save(); }
     }
+    /** When his lord was last about, and when any of them greeted somebody. */
+    private long about;
+    private static long greeted, stirred;
+    private static final long AWAY = Long.getLong("rework.soul.away", 300) * 1000;
+    /** His lord comes back after a while: he looks up and greets him; when several stand there, one speaks and the others only raise a hand. */
+    private void welcome(long now) {
+        EntityPlayerMP l = lord();
+        if (l == null || l.world != p.npc().world || l.isSpectator()) { return; }
+        double d = l.getDistanceSq(p.npc());
+        if (d > 48 * 48) { return; }
+        if (now - about < AWAY) { about = now; return; }
+        if (d > 13 * 13 || !p.npc().canEntityBeSeen(l) || !p.idle() || p.asleep() || busy()) { return; }
+        boolean first = about == 0;
+        long gone = first ? 0 : (now - about) / 60000;
+        about = now;
+        if (s != null && now - lastWord < 60000) { return; }
+        p.attend(l, 8 * 20);
+        if (now - greeted < 25000) { p.npc().swingArm(net.minecraft.util.EnumHand.MAIN_HAND); return; }
+        greeted = now;
+        urge = Math.max(urge, now + 150000);
+        Word w = new Word();
+        w.power = TRUSTED;
+        w.text = "<event>Your lord comes up to you" + (gone > 0 ? " after " + gone + " minutes away" : "; you have not seen him for a while") + ". Just now you: " + p.status() + ". Greet him in one short sentence, as you would: with what you were doing, what happened or what you remember of him; no question about orders.</event>";
+        inbox.add(w);
+        note("* his lord comes back");
+    }
+
     /** Nobody has said anything for a while and his lord is near: he starts something himself. He has no more power then than one whom his lord trusts. */
     private void stir(long now) {
         if (who.lively == 0 || now < urge) { return; }
         EntityPlayerMP l = lord();
-        if (l == null || l.world != p.npc().world || l.isSpectator() || l.getDistanceSq(p.npc()) > 40 * 40 || !p.idle() || busy() || now - lastWord < 150000) { urge = now + 30000; return; }
+        if (l == null || l.world != p.npc().world || l.isSpectator() || l.getDistanceSq(p.npc()) > 40 * 40 || !p.idle() || p.asleep() || busy() || now - lastWord < 150000) { urge = now + 30000; return; }
+        // One at a time; the others wait until he has had his say and perhaps an answer.
+        if (now - stirred < 60000) { urge = now + 45000 + p.npc().getRNG().nextInt(90000); return; }
+        stirred = now;
         // Not by the clock.
         urge = now + (long) (who.lively * 60000L * (0.7 + p.npc().getRNG().nextDouble() * 0.7));
+        Soul mate = null;
+        for (Soul o : Gossip.near(this, 16)) { if (o.tongue().equals(tongue()) && o.p.idle() && !o.p.asleep() && !o.busy() && !Gossip.talks(o) && now - o.lastWord > 60000) { mate = o; } }
+        if (mate != null) { urge = now + (urge - now) / 2; if (p.npc().getRNG().nextInt(3) == 0) { mate = null; } }
+        int men = p.men(14).size();
         Word w = new Word();
         w.power = TRUSTED;
-        w.text = "<quiet_moment>Nobody has spoken to you for " + (now - lastWord) / 60000 + " minutes. Just now you: " + p.status() + ". Your lord is " + (int) l.getDistance(p.npc()) + " blocks away." + (p.npc().world.isRaining() ? " It rains." : "") + "</quiet_moment>";
+        w.text = "<quiet_moment>Nobody has spoken to you for " + (now - lastWord) / 60000 + " minutes. Just now you: " + p.status() + ". Your lord is " + (int) l.getDistance(p.npc()) + " blocks away." + (p.npc().world.isRaining() ? " It rains." : "") + (mate != null ? " " + mate.p.name() + " (" + safe(mate.who.title) + "), who serves here too, is " + (int) mate.p.npc().getDistance(p.npc()) + " blocks from you and has nothing to do either: this time say something to him or her, beginning with the name; you will hear the answer." : men > 0 && p.npc().getRNG().nextInt(2) == 0 ? " " + men + " of your men stand near: this time a few words between you and one of them, with man_says." : "") + "</quiet_moment>";
         inbox.add(w);
         note("* quiet moment");
     }

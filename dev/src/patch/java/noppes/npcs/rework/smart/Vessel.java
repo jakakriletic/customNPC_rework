@@ -172,8 +172,12 @@ final class Vessel {
         // Rather the beach before her bow than one a little nearer to the goal on the other side of a bay.
         final Vec3d c = at();
         Collections.sort(land, Comparator.comparingDouble(i -> Math.hypot(s.x(i) - near.getX(), s.z(i) - near.getZ()) + 1.5 * Math.hypot(s.x(i) - c.x, s.z(i) - c.z)));
-        for (int k = 0, tried = 0; k < land.size() && tried < (most > 38 ? 9 : 4); k += 1 + tried * 7, tried++) {
-            Shore.Flood f = s.flood(land.get(k));
+        // A wall, a hill or a pier may cut those places off from the water: then whatever land one gets to from her own side.
+        List<Integer> goals = new ArrayList<Integer>();
+        for (int k = 0, tried = 0; k < land.size() && tried < (most > 38 ? 9 : 4); k += 1 + tried * 7, tried++) { goals.add(land.get(k)); }
+        for (int k = 0, own = goals.size(); k <= goals.size(); k++) {
+            if (k >= own && k == goals.size()) { if (k > own || !fromHer(s, near, most, goals)) { break; } }
+            Shore.Flood f = s.flood(goals.get(k));
             List<Gate> l = new ArrayList<Gate>();
             for (Gate g : rails) { g.foot = foot(s, g); if (f.reaches(g.foot)) { l.add(g); } }
             if (l.isEmpty()) { continue; }
@@ -198,6 +202,42 @@ final class Vessel {
         }
         LogWriter.info("RWFLEET " + name() + " finds no land in reach near " + near + "; ways over the side " + rails.size() + ", land " + land.size());
         return false;
+    }
+
+    /** How far it is from the rail down to the land; a ship that flies has to come down for her men. */
+    int drop() { return gates.isEmpty() || quay == null ? 0 : (int) (Ships.world(ship, new Vec3d(gates.get(0).deck.getX() + 0.5, gates.get(0).deck.getY(), gates.get(0).deck.getZ() + 0.5)).y - quay.getY()); }
+    static final int HIGH = 24;
+
+    /** Land that can be reached from her side, not a mere rock; nearest to that place first. */
+    private boolean fromHer(Shore s, BlockPos near, int most, List<Integer> goals) {
+        int had = goals.size();
+        boolean[] seen = new boolean[s.kind.length];
+        List<double[]> found = new ArrayList<double[]>();
+        int floods = 0;
+        for (Gate g : rails) {
+            int foot = foot(s, g);
+            if (foot < 0 || seen[foot] || floods++ > 5) { continue; }
+            Shore.Flood f = s.flood(foot);
+            for (int i = 0; i < seen.length; i++) {
+                if (!f.reaches(i) || seen[i]) { continue; }
+                seen[i] = true;
+                if (s.kind[i] == Shore.LAND && f.cost[i] <= most && s.ground(i, 40) >= 40) { found.add(new double[] {f.cost[i] + 0.4 * Math.hypot(s.x(i) - near.getX(), s.z(i) - near.getZ()), i}); }
+            }
+        }
+        Collections.sort(found, Comparator.comparingDouble(a -> a[0]));
+        for (int k = 0; k < found.size() && goals.size() < had + 4; k += 1 + k * 3) { goals.add((int) found.get(k)[1]); }
+        if (fleet.trace) { draw(s); }
+        return goals.size() > had;
+    }
+
+    /** What is known about the land round her, for the tests. */
+    private void draw(Shore s) {
+        for (int z = 0; z < s.h; z += 2) {
+            StringBuilder b = new StringBuilder();
+            for (int x = 0; x < s.w; x += 2) { int i = z * s.w + x; boolean gate = false; for (Gate g : rails) { int k = foot(s, g); if (k == i || k == i + 1 || k == i + s.w) { gate = true; break; } } b.append(gate ? '@' : s.kind[i] == Shore.SHUT ? '#' : s.kind[i] == Shore.WATER ? '~' : (char) ('a' + Math.max(0, Math.min(25, s.feet[i] - 60)))); }
+            LogWriter.info("RWFLEET map z " + (s.z0 + z) + " " + b);
+        }
+        LogWriter.info("RWFLEET map x from " + s.x0 + ", two blocks a letter");
     }
 
     /** Out at sea: ways up her side for whoever comes swimming. */
@@ -225,14 +265,34 @@ final class Vessel {
         return -1;
     }
 
+    /** The ground under the sky; a wooden pier is ground too, only trees are not. */
+    private BlockPos quayside(int x, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, Math.min(250, world.getHeight(x, z) + 1), z);
+        while (p.getY() > 1) {
+            IBlockState s = world.getBlockState(p);
+            if (s.getMaterial().isLiquid()) { return p.up(); }
+            if (s.getMaterial() != Material.LEAVES && !s.getBlock().isWood(world, p)) {
+                AxisAlignedBB b = s.getCollisionBoundingBox(world, p);
+                // On a slab one stands in the block itself, not above it.
+                if (b != null) { return b.maxY <= 0.55 ? p.toImmutable() : p.up(); }
+            }
+            p.setY(p.getY() - 1);
+        }
+        return new BlockPos(x, 64, z);
+    }
+
     private void ground(Shore s, int i, AxisAlignedBB b) {
         int x = s.x(i), z = s.z(i);
         if (!world.isBlockLoaded(new BlockPos(x, 64, z))) { return; }
-        BlockPos p = Places.surface(world, x, z);
+        BlockPos p = quayside(x, z);
         IBlockState under = world.getBlockState(p.down());
         s.feet[i] = p.getY();
-        if (Deck.box(world, p) != null || Deck.box(world, p.up()) != null || world.getBlockState(p).getMaterial().isLiquid()) { return; }
+        AxisAlignedBB low = Deck.box(world, p);
+        if (low != null && low.maxY > 0.55 || Deck.box(world, p.up()) != null || world.getBlockState(p).getMaterial().isLiquid()) { return; }
         if (under.getMaterial() == Material.LAVA || under.getMaterial() == Material.FIRE || under.getMaterial() == Material.CACTUS) { return; }
+        // The top of a fence or a wall is no place for feet.
+        AxisAlignedBB sole = Deck.box(world, p.down());
+        if (sole != null && sole.maxY > 1.01) { return; }
         // Through her planks nobody swims.
         if (x + 1 > b.minX && x < b.maxX && z + 1 > b.minZ && z < b.maxZ) {
             for (double y : new double[] {-1.2, -0.3, 0.6}) { Vec3d v = Ships.local(ship, new Vec3d(x + 0.5, p.getY() + y, z + 0.5)); if (Deck.box(world, new BlockPos(v)) != null) { return; } }
@@ -340,6 +400,20 @@ final class Vessel {
     /** Whoever hangs at her side for too long is pulled up. */
     void haul() { for (int k = 0; k < moving.size(); k++) { Mover v = moving.get(k); if (!v.out) { end(v); moving.remove(k--); back(v.e); LogWriter.info("RWFLEET " + v.e.getName() + " is pulled aboard " + name() + ", step " + v.step + " of " + v.way.size()); fleet.arrived(this, v.e, false); } } }
 
+    /** She sails off: whoever climbs already is pulled up, whoever is still in the water or on land stays behind. */
+    void castOff() {
+        for (int k = 0; k < moving.size(); k++) {
+            Mover v = moving.get(k);
+            if (v.out) { continue; }
+            end(v);
+            moving.remove(k--);
+            if (v.step >= v.rail) { back(v.e); fleet.arrived(this, v.e, false); }
+        }
+    }
+
+    /** His place is free again. */
+    void vacate(UUID k) { BlockPos p = places.remove(k); in.remove(k); if (p != null) { room.add(p); } }
+
     private void begin(Mover v) {
         Vec3d s = new Vec3d(v.e.posX, v.e.posY, v.e.posZ);
         if (v.e.isRiding()) { v.e.dismountRidingEntity(); }
@@ -430,7 +504,7 @@ final class Vessel {
         if (!there()) { return; }
         move();
         // Again and again: a captain who comes back to life takes the wheel too.
-        if (stage != Stage.CREW && (!held || world.getTotalWorldTime() % 40 == 0)) { held = true; Ships.steer(world, id, bow, () -> { double[] a = steer(); asked = a; return a; }); }
+        if (fleet.wheels() && stage != Stage.CREW && (!held || world.getTotalWorldTime() % 40 == 0)) { held = true; Ships.steer(world, id, bow, () -> { double[] a = steer(); asked = a; return a; }); }
     }
     private boolean held;
     /** What was asked of her last, for the tests. */

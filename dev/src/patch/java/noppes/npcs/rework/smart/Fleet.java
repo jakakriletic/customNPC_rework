@@ -26,7 +26,7 @@ import noppes.npcs.LogWriter;
 import noppes.npcs.entity.EntityNPCInterface;
 
 /** M22.3: the ships of a general, from the first man who climbs aboard to the last who runs up the beach. The mod with the ships is not required: without it nothing here happens. */
-final class Fleet {
+class Fleet {
     /** Ships so far from the muster are his to take. */
     private static final int NEAR = 160;
 
@@ -120,7 +120,7 @@ final class Fleet {
         return null;
     }
 
-    private static double gap(Object s, Vec3d c) { AxisAlignedBB b = Ships.bounds(s); return b == null ? 1e9 : Math.hypot(Math.max(0, Math.max(b.minX - c.x, c.x - b.maxX)), Math.max(0, Math.max(b.minZ - c.z, c.z - b.maxZ))); }
+    static double gap(Object s, Vec3d c) { AxisAlignedBB b = Ships.bounds(s); return b == null ? 1e9 : Math.hypot(Math.max(0, Math.max(b.minX - c.x, c.x - b.maxX)), Math.max(0, Math.max(b.minZ - c.z, c.z - b.maxZ))); }
     private static boolean Smart(EntityLivingBase e) { return e instanceof EntityNPCInterface && RoleSmart.on((EntityNPCInterface) e); }
     /** A player stands at her wheel or walks her deck who is not the one we serve. */
     private boolean crewed(World w, Object s) {
@@ -299,6 +299,9 @@ final class Fleet {
     }
     void homeward() { late.clear(); lost.clear(); for (Vessel v : ships) { since.put(v, 0); } }
     void landing() { for (Vessel v : ships) { since.put(v, 0); } }
+
+    /** Whether one of ours takes her wheel. */
+    boolean wheels() { return true; }
 
     /** One has come to his place, or has firm ground under his feet. */
     void arrived(Vessel v, EntityLivingBase e, boolean out) {

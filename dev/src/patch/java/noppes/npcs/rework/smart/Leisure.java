@@ -19,6 +19,8 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import noppes.npcs.entity.EntityNPCInterface;
@@ -28,7 +30,9 @@ import noppes.npcs.entity.EntityNPCInterface;
  * walks along his men and looks them over, practises with his weapon, whets it, and sits down at a fire. No thought of Claude is spent on any of it.
  */
 final class Leisure {
-    enum Does { LOOK, STROLL, VIEW, FIRE, INSPECT, DRILL, WHET }
+    enum Does { LOOK, STROLL, VIEW, FIRE, INSPECT, DRILL, WHET, CHAT, STUDY, EAT, REST, SLEEP }
+    /** How often he does each of these, as long as his character says nothing else; those of the night come on top. */
+    private static final int[] USUAL = {12, 26, 9, 16, 14, 6, 5, 16, 5, 5, 8, 0};
 
     private final Puppet p;
     private Does does = Does.LOOK, was = Does.LOOK;
@@ -49,18 +53,34 @@ final class Leisure {
             case INSPECT: return "pregledujem svoje može";
             case DRILL: return "vadim z orožjem";
             case WHET: return "brusim orožje";
+            case CHAT: return mate == null ? "kramljam" : "kramljam z " + mate.getName();
+            case STUDY: return "ogledujem si zidovje";
+            case EAT: return "jem";
+            case REST: return "počivam";
+            case SLEEP: return "spim";
             default: return "imam mir";
         }
     }
 
     /** Somebody wants him: on his feet. */
     void end(Mind m) {
+        clear(m);
         up(m);
         if (does != Does.LOOK) { does = Does.LOOK; m.body.halt(); }
         to = face = null;
         men.clear();
+        mate = null;
         left = 40 + m.npc.getRNG().nextInt(60);
     }
+    /** Whether his hands are busy with something else than his weapon. */
+    boolean hands() { return there && (does == Does.STUDY || does == Does.EAT || does == Does.SLEEP || does == Does.CHAT && bare); }
+    boolean asleep() { return does == Does.SLEEP && there; }
+    private boolean bare;
+    /** Whom he stands with. */
+    private EntityLivingBase mate;
+    private final int[] last = new int[Does.values().length];
+    /** The food goes away before he does anything else. */
+    private void clear(Mind m) { if (does == Does.EAT && there && m.npc.getHeldItemMainhand().getItem() instanceof net.minecraft.item.ItemFood) { m.hands.hold(ItemStack.EMPTY); } }
     void up(Mind m) { if (sits) { sits = false; pose(m, 0); } }
     private static void pose(Mind m, int n) { m.npc.ais.animationType = n; if (m.npc.currentAnimation != n) { m.npc.setCurrentAnimation(n); m.npc.updateHitbox(); } }
 
@@ -81,6 +101,11 @@ final class Leisure {
             case INSPECT: inspect(m); break;
             case DRILL: drill(m); break;
             case WHET: whet(m, w); break;
+            case CHAT: chat(m); break;
+            case STUDY: study(m); break;
+            case EAT: eat(m, w); break;
+            case REST: if (step == 1) { pose(m, 1); } about(m); break;
+            case SLEEP: if (step == 1) { m.hands.hold(ItemStack.EMPTY); pose(m, 2); } if (w.isDaytime() && w.getWorldTime() % 24000 < 12000) { left = 0; } else if (left < 20) { left = 200; } break;
             case FIRE:
                 if (sits && step == 1) { pose(m, 1); }
                 if (face != null && step % 160 < 110) { m.hands.look(face); } else { about(m); }
@@ -96,6 +121,7 @@ final class Leisure {
     // ---- what next
 
     private void choose(Mind m) {
+        clear(m);
         up(m);
         m.body.halt();
         was = does;
@@ -106,16 +132,64 @@ final class Leisure {
         java.util.Random r = m.npc.getRNG();
         boolean night = m.night(), armed = m.pack.weapon() >= 0;
         if (m.npc.ticksExisted - looked > 1200) { looked = m.npc.ticksExisted; around(m); }
-        for (int i = 0; i < 8; i++) {
-            int k = r.nextInt(100);
-            Does d = k < 34 ? Does.STROLL : k < 48 ? Does.LOOK : k < (night ? 80 : 60) ? Does.FIRE : k < (night ? 88 : 76) ? Does.INSPECT : k < 88 ? Does.DRILL : k < 95 ? Does.WHET : Does.VIEW;
-            if (d == was && d != Does.STROLL || !begin(m, d, r, night, armed)) { continue; }
+        mate = null;
+        bare = false;
+        // Nobody stands about in the rain for his pleasure.
+        if (m.npc.world.isRainingAt(m.feet().up()) && r.nextInt(5) > 0) { BlockPos q = roof(m); if (q != null) { to = q; does = Does.LOOK; left = 300 + r.nextInt(300); return; } }
+        int[] often = often(m, night);
+        for (int i = 0; i < 9; i++) {
+            int sum = 0;
+            for (int k : often) { sum += k; }
+            if (sum == 0) { break; }
+            int k = r.nextInt(sum), n = 0;
+            while (k >= often[n]) { k -= often[n++]; }
+            Does d = Does.values()[n];
+            if (d == was && d != Does.STROLL || !begin(m, d, r, night, armed)) { often[n] = 0; continue; }
             does = d;
+            last[n] = m.npc.ticksExisted;
             return;
         }
         does = Does.LOOK;
         there = true;
         left = 80 + r.nextInt(120);
+    }
+
+    private int[] often(Mind m, boolean night) {
+        java.util.Map<String, Integer> own = Puppet.voices == null ? null : Puppet.voices.pastimes(m.role().soul);
+        int[] l = USUAL.clone();
+        long hour = m.npc.world.getWorldTime() % 24000;
+        for (Does d : Does.values()) {
+            int n = d.ordinal();
+            Integer k = own == null ? null : own.get(d.name().toLowerCase(java.util.Locale.ROOT));
+            if (k != null) { l[n] = k; }
+            if (night) { l[n] = d == Does.FIRE ? l[n] * 3 : d == Does.DRILL || d == Does.STUDY || d == Does.VIEW ? l[n] / 4 : l[n]; if (d == Does.SLEEP && hour > 15000 && hour < 22500 && k == null) { l[n] = 40; } }
+            else if (d == Does.SLEEP) { l[n] = 0; }
+            // Exercises and meals have their time; and not everybody does the same at once.
+            if ((d == Does.DRILL || d == Does.WHET || d == Does.EAT || d == Does.STUDY) && last[n] > 0 && m.npc.ticksExisted - last[n] < 5000) { l[n] = 0; }
+            if (d != Does.LOOK && d != Does.STROLL && d != Does.FIRE && d != Does.CHAT && d != Does.SLEEP) { for (Puppet q : Puppet.all()) { if (q != p && q.leisure.does == d && q.npc().world == m.npc.world && q.npc().getDistanceSq(m.npc) < 30 * 30) { l[n] = 0; } } }
+        }
+        return l;
+    }
+
+    /** The nearest dry place under a roof. */
+    private BlockPos roof(Mind m) {
+        World w = m.npc.world;
+        java.util.Random r = m.npc.getRNG();
+        BlockPos best = null;
+        for (int i = 0; i < 60; i++) {
+            BlockPos q = Places.stand(w, m.feet().add(r.nextInt(2 * p.range + 1) - p.range, r.nextInt(5) - 2, r.nextInt(2 * p.range + 1) - p.range), 1);
+            if (q != null && !w.canSeeSky(q.up()) && w.getBlockState(q).getMaterial() == net.minecraft.block.material.Material.AIR && (best == null || q.distanceSq(m.feet()) < best.distanceSq(m.feet()))) { best = q; }
+        }
+        return best;
+    }
+
+    /** Somebody comes to him for a chat: he stays and turns to him. */
+    private boolean joins(Mind m, EntityLivingBase who) {
+        if (!p.idle() || p.way != Serve.Way.FREE || does == Does.CHAT || does == Does.SLEEP || !p.errands.isEmpty()) { return false; }
+        up(m);
+        m.body.halt();
+        to = null; there = true; step = 0; left = 1200; does = Does.CHAT; mate = who; bare = false;
+        return true;
     }
 
     private boolean begin(Mind m, Does d, java.util.Random r, boolean night, boolean armed) {
@@ -146,6 +220,49 @@ final class Leisure {
                 men.sort(java.util.Comparator.comparingDouble(e -> e.getDistanceSq(one)));
                 while (men.size() > 3 + r.nextInt(4)) { men.remove(men.size() - 1); }
                 return next(m);
+            }
+            case CHAT: {
+                List<EntityLivingBase> l = new ArrayList<EntityLivingBase>();
+                for (EntityNPCInterface n : m.puppet().men(p.range + 8)) { if (!n.isAttacking() && n.getAttackTarget() == null && !n.isRiding()) { l.add(n); } }
+                while (l.size() > 3) { l.remove(r.nextInt(l.size())); }
+                for (Puppet q : Puppet.all()) { if (q != p && q.npc().world == w && q.npc().getDistanceSq(m.npc) < 30 * 30 && q.idle() && q.way == Serve.Way.FREE && q.leisure.does != Does.CHAT && q.leisure.does != Does.SLEEP) { l.add(q.npc()); l.add(q.npc()); } }
+                if (l.isEmpty()) { return false; }
+                mate = l.get(r.nextInt(l.size()));
+                to = beside(m, new BlockPos(mate), 1.6, 2.7);
+                left = 300 + r.nextInt(500); bare = false;
+                if (to == null) { return false; }
+                // The other one sees him coming and waits.
+                Mind o = Teams.mind((EntityNPCInterface) mate);
+                return o == null || o.puppet().leisure.joins(o, m.npc);
+            }
+            case STUDY: {
+                Vec3d eye = new Vec3d(m.npc.posX, m.npc.posY + 1.6, m.npc.posZ);
+                for (int i = 0; i < 16; i++) {
+                    double a = r.nextDouble() * Math.PI * 2;
+                    Vec3d dir = new Vec3d(Math.cos(a), 0, Math.sin(a));
+                    RayTraceResult h = w.rayTraceBlocks(eye, eye.add(dir.scale(22)), false, true, false);
+                    if (h == null || h.typeOfHit != RayTraceResult.Type.BLOCK || h.sideHit.getAxis() == net.minecraft.util.EnumFacing.Axis.Y || !built(w, h.getBlockPos()) || !built(w, h.getBlockPos().up(2))) { continue; }
+                    BlockPos q = h.getBlockPos().offset(h.sideHit, 4), s = Places.stand(w, new BlockPos(q.getX(), m.npc.posY, q.getZ()), 2);
+                    if (s == null) { continue; }
+                    to = s; face = h.getBlockPos(); lx = h.sideHit.getFrontOffsetX(); lz = h.sideHit.getFrontOffsetZ();
+                    left = 260 + r.nextInt(300);
+                    return true;
+                }
+                return false;
+            }
+            case EAT:
+                if (m.pack.bestSlot(s -> s.getItem() instanceof net.minecraft.item.ItemFood, s -> 1) < 0) { return false; }
+                there = true; sits = m.npc.onGround; left = 170;
+                return true;
+            case REST: to = spot(m, p.post, 3, Math.min(14, p.range)); sits = true; left = 300 + r.nextInt(500); return to != null;
+            case SLEEP: {
+                // Not under the eyes of whoever may want him.
+                if (w.getClosestPlayerToEntity(m.npc, 12) != null) { return false; }
+                BlockPos q = roof(m);
+                if (q == null && fire != null && burns(w, fire)) { q = beside(m, fire, 2.2, 3.4); }
+                if (q == null) { return false; }
+                to = q; sits = true; left = 2400;
+                return true;
             }
             case DRILL: {
                 if (!armed) { return false; }
@@ -266,6 +383,59 @@ final class Leisure {
         if (b == Blocks.AIR) { b = Blocks.PLANKS; }
         ((WorldServer) m.npc.world).spawnParticle(EnumParticleTypes.BLOCK_CRACK, f.getX() + 0.5, f.getY() + 0.6, f.getZ() + 0.5, 8, 0.25, 0.25, 0.25, 0.02, Block.getStateId(b.getDefaultState()));
         m.npc.world.playSound(null, f, b.getSoundType().getHitSound(), SoundCategory.NEUTRAL, 0.6F, 0.8F);
+    }
+
+    private static boolean built(World w, BlockPos q) {
+        net.minecraft.block.state.IBlockState s = w.getBlockState(q);
+        Block b = s.getBlock();
+        if (s.getMaterial() == net.minecraft.block.material.Material.WOOD) { return !b.isWood(w, q); }
+        return s.getMaterial() == net.minecraft.block.material.Material.ROCK && b != Blocks.STONE && b != Blocks.BEDROCK && b != Blocks.SANDSTONE && !(b instanceof net.minecraft.block.BlockOre);
+    }
+
+    private boolean comes() { Mind o = mate instanceof EntityNPCInterface ? Teams.mind((EntityNPCInterface) mate) : null; return o != null && o.puppet().leisure.does == Does.CHAT && o.puppet().leisure.mate == p.npc() && !o.puppet().leisure.there; }
+    /** Two stand together: they look at each other, one speaks with his hands, the other nods, and now and then both look at something. */
+    private void chat(Mind m) {
+        if (mate == null || !mate.isEntityAlive() || mate.world != m.npc.world || mate.getDistanceSq(m.npc) > 36 && !comes()) { left = 0; return; }
+        if (mate.getDistanceSq(m.npc) > 16 && comes()) { m.hands.look(mate.posX, mate.posY + mate.getEyeHeight(), mate.posZ); step = 0; return; }
+        Mind o = mate instanceof EntityNPCInterface ? Teams.mind((EntityNPCInterface) mate) : null;
+        if (o != null && step > 5 && o.puppet().leisure.mate != m.npc) { left = 0; return; }
+        int t = (step + (o != null && m.npc.getEntityId() > mate.getEntityId() ? 90 : 0)) % 180;
+        boolean speaks = t < 90;
+        if (step % 540 > 480) { double a = m.npc.ticksExisted / 540 * 2.4; m.hands.look(m.npc.posX + Math.cos(a) * 20, m.npc.posY + 1, m.npc.posZ + Math.sin(a) * 20); }
+        else { m.hands.look(mate.posX, mate.posY + mate.getEyeHeight() - (!speaks && t % 45 < 7 ? 0.7 : 0), mate.posZ); }
+        if (speaks && (t == 12 || t == 50 && m.npc.getRNG().nextInt(2) == 0)) { m.npc.swingArm(m.npc.getRNG().nextInt(3) == 0 ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND); }
+        if (o == null && mate instanceof EntityNPCInterface) {
+            EntityNPCInterface n = (EntityNPCInterface) mate;
+            n.getLookHelper().setLookPosition(m.npc.posX, m.npc.posY + m.npc.getEyeHeight() - (speaks && t % 45 < 7 ? 0.7 : 0), m.npc.posZ, 30, 30);
+            if (!speaks && t == 110) { n.swingArm(EnumHand.MAIN_HAND); }
+        }
+    }
+
+    /** Along the wall and up to its top, as builders and commanders look at one; then a step nearer and a knock on it. */
+    private void study(Mind m) {
+        if (step == 1) { m.hands.hold(ItemStack.EMPTY); }
+        int t = step % 240;
+        double along = t < 120 ? Math.sin(t / 120.0 * Math.PI * 2) * 5 : 0, up = t < 120 ? 1 : t < 190 ? (t - 120) / 70.0 * 6 : 0.5;
+        m.hands.look(face.getX() + 0.5 + lz * along, face.getY() + up, face.getZ() + 0.5 + lx * along);
+        if (t > 196 && t < 212 && m.npc.getDistanceSqToCenter(face) > 5) { m.body.keys(1, 0, false); }
+        if (t == 220 || t == 230) {
+            m.npc.swingArm(EnumHand.MAIN_HAND);
+            if (m.npc.getDistanceSqToCenter(face) < 7) { m.npc.world.playSound(null, face, m.npc.world.getBlockState(face).getBlock().getSoundType().getHitSound(), SoundCategory.NEUTRAL, 0.5F, 0.9F); }
+        }
+    }
+
+    /** A bite, a look round, another bite; it is taken from nothing he has. */
+    private void eat(Mind m, World w) {
+        if (step == 1) { pose(m, 1); int i = m.pack.bestSlot(s -> s.getItem() instanceof net.minecraft.item.ItemFood, s -> 1); if (i < 0) { left = 0; return; } m.hands.hold(m.pack.getStackInSlot(i)); }
+        about(m);
+        ItemStack s = m.npc.getHeldItemMainhand();
+        if (step % 60 < 32 && step % 4 == 0 && !s.isEmpty()) {
+            double a = Math.toRadians(m.npc.rotationYawHead);
+            w.playSound(null, m.npc.posX, m.npc.posY, m.npc.posZ, SoundEvents.ENTITY_GENERIC_EAT, SoundCategory.NEUTRAL, 0.45F, 0.9F + m.npc.getRNG().nextFloat() * 0.2F);
+            ((WorldServer) w).spawnParticle(EnumParticleTypes.ITEM_CRACK, m.npc.posX - Math.sin(a) * 0.35, m.npc.posY + 0.95, m.npc.posZ + Math.cos(a) * 0.35, 3, 0.05, 0.05, 0.05, 0.03, net.minecraft.item.Item.getIdFromItem(s.getItem()), s.getMetadata());
+            if (step % 12 == 0) { m.npc.swingArm(EnumHand.MAIN_HAND); }
+        }
+        if (left <= 1) { m.hands.hold(ItemStack.EMPTY); }
     }
 
     /** Sits with the blade over his knees. */
