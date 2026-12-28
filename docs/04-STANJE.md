@@ -22,7 +22,7 @@ JAR brez M4.11.1, SHA-256 `f6c7b387…`, vsebuje M40.1 in M42. Most 0.1.20 je na
 JAR brez M4.11.1, vsebuje M40.1 in M41. SHA-256 `85a11e33…`. Nameščeno na oba cilja (za M40.1) ob 23:33; prejšnje v `.overnight/m42-namestitev-20261228-233332`.
 
 **28. 12. — M40.1: uradna pot do gradu.** Datoteka zgodbe ima `roads` (točke ceste); lik poslan drugam gre po cesti, kadar bi bilo čez teren bolj strmo, gor in dol. Prva je »Castle road«: tržnica, stopnišče, zahodni most, obzidje, visoka cesta, dvorana. Celotna gradnja brez padlega testa, preizkus na sveži kopiji otoka: [zapis](meritve/2026-12-28-M40-zgodba-in-kraji.md).
-JAR brez M4.11.1, SHA-256 `45e19de1…`, vsebuje M41. Namestitev čaka, da sta igra in strežnik ugasnjena (`.overnight/m401-namesti.py`).
+JAR brez M4.11.1, SHA-256 `45e19de1…`, vsebuje M41. **Nameščeno 28. 12. ob 23:33** na klientu in strežniku, cesta vpisana v strežnikovo zgodbo; prejšnja JAR-a in zgodba v `.overnight/m35-kopija-20261228-233325`. Zasuto stopnišče pri tržnici je lastnik dovolil odpreti: 33 blokov, prejšnji v `.overnight/stopnisce-prej`.
 
 **28. 12. — M41 sprejet: čarobne palice.** Deset palic iz Varied Commodities ima vsaka svoj urok (korenine, skala, strela, pet mečev, sonce, mavrični žarek, zrcalni skok, ledeni cvet, lunin krog, kosa iz sence); en urok je ena mana. Elementarne palice so brez magije: dajal jim jo je mod Advantura Magic, ki je zdaj zanje ugasnjen, njegova datoteka je cela. 1223 testov, 0 padlih, paket preizkušen na namenskem strežniku in v kopiji klienta: [zapis](meritve/m41-carobne-palice-2026-12-28.md).
 JAR brez M4.11.1, SHA-256 `d3daba80…`, vsebuje M40. Nameščeno na oba cilja 28. 12. 2026 ob 21:42 z lastnikovo potrditvijo; prejšnji JAR (M40, `81620c98…`) je v `.overnight/m41-namestitev-20261228-214254`.
