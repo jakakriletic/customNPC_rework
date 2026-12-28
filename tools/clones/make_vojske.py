@@ -49,8 +49,8 @@ def hold(right, left=None, ammo=None):
 
 
 def banner(base, *patterns):
-    """A banner in the hand; colours as banner dye numbers (0 black, 1 red, 4 blue, 7 light grey, 11 yellow, 15 white)."""
-    return dict(item(0, MC + "banner", t("compound", {"BlockEntityTag": t("compound", {
+    """A banner in the left hand, which stands on the back of its bearer; colours as banner dye numbers (0 black, 1 red, 4 blue, 7 light grey, 11 yellow, 15 white)."""
+    return dict(item(2, MC + "banner", t("compound", {"BlockEntityTag": t("compound", {
         "Base": t("int", base), "Patterns": {"type": "list", "elementType": "compound", "value": [
             t("compound", {"Pattern": t("string", p), "Color": t("int", c)}) for p, c in patterns]}})})), damage=base)
 
@@ -199,7 +199,7 @@ def source(tab):
 
 def make(base, name=None, *, hp=None, dmg=None, interval=None, speed=3, rng=None, knock=None, size=None, faction=None,
          arms=None, armor=None, skin=None, cloak=None, title=None, script=None, keep=(), resist=None, shot=None, horse=None,
-         no_outfit=(), outfit=None, fire=False, scale=None, rig=None, boss=None, regen=None, frost=None):
+         no_outfit=(), outfit=None, helm=None, fire=False, scale=None, rig=None, boss=None, regen=None, frost=None):
     """A copy of the old clone `base` ("4/vojska") with the given changes; what is not given stays as it was."""
     doc = load(base)
     r, st, look = raw(doc), doc["stats"], doc["appearance"]
@@ -267,6 +267,9 @@ def make(base, name=None, *, hp=None, dmg=None, interval=None, speed=3, rng=None
         for part in no_outfit:                   # e.g. the painted sword, so that another weapon shows
             wardrobe["value"]["wardrobeContainer"]["value"].get("armourers:" + part, t("compound", {}))["value"]["Items"] = {
                 "type": "list", "elementType": "end", "value": []}
+    if helm:                                     # the painted helmet of another clone
+        parts = lambda d: raw(d)["ForgeCaps"]["value"]["armourers_workshop:entity-skin-provider"]["value"]["wardrobeContainer"]["value"]
+        parts(doc)["armourers:head"] = copy.deepcopy(parts(load(helm))["armourers:head"])
     if rig:
         doc["rig"] = rig
     if scale:                                    # (x, y, z) of head, body, arms, legs
@@ -321,7 +324,7 @@ def empire():
     put(10, make("4/zlata_armada", "zlata konjenica", hp=600, dmg=22, interval=44, rng=4, cloak="royal_cloak1", arms=hold(MA + "gold_concavehalberd"),
                  resist=dict(melee=1.3, arrow=1.5, knock=2), horse=("imperij_elita", 320, 18), **f))
     put(10, make(MAN, "cesarski zastavonoša", hp=350, dmg=9, interval=38, skin="imperial_soldier6", cloak="royal_cloak1", resist=HEAVY,
-                 arms=[banner(0, ("cre", 11), ("bo", 11), ("flo", 1)), item(2, SS + "shield_basic_gold")], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.9), **f))
+                 arms=[banner(0, ("cre", 11), ("bo", 11), ("flo", 1)), item(0, MA + "gold_bastardsword")], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.9), **f))
     put(10, make("4/Teptači", "Teptač", hp=900, dmg=22, interval=40, rng=4, size=9, knock=2, resist=dict(melee=1.25, arrow=1.45, knock=2, explosion=1.6),
                  arms=[], no_outfit=("sword", "shield"), rig={"model": "teptac", "texture": "", "scale": 1.0, "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"},
                  script=(PACK / "script.js").read_text(encoding="utf-8"), **f))
@@ -331,20 +334,20 @@ def empire():
 def albert():
     f = dict(faction=18)
     set_ = "4/Ablert army"
-    put(12, make(set_, "Albert vitez", hp=340, dmg=13, interval=46, resist=HEAVY, **f))
+    put(12, make(set_, helm="4/Ablertfootman", name="Albert vitez", hp=340, dmg=13, interval=46, resist=HEAVY, **f))
     put(12, make("4/Ablertfootman", "Albert pešak", hp=210, dmg=9, interval=44, rng=4, resist=SHIELDED,
                  script=variety(["kingdom_of_england4", "kingdom_of_england5", "baron4", "knight13", "knight14"]), **f))
     put(12, make("4/Albert bowman", "Albert lokostrelec", hp=130, dmg=7, resist=dict(melee=1.1, arrow=1.3, knock=1.3),
                  shot=arrows(24, 42, 56, effect=1, dur=3, glows=1, size=9, trail=1), **f))
-    put(12, make(set_, "Albert suličar", hp=280, dmg=11, interval=46, rng=5, arms=hold(MA + "steel_pike"), no_outfit=("shield",), resist=dict(melee=1.15, arrow=1.3, knock=1.8), **f))
-    put(12, make(set_, "Albert helebardir", hp=360, dmg=16, interval=48, rng=4, arms=hold(MA + "steel_concavehalberd"), no_outfit=("shield",), resist=HEAVY, **f))
-    put(12, make(set_, "Albert kladivar", hp=440, dmg=19, interval=56, size=6, knock=2, arms=hold(MA + "steel_heavywarhammer"), no_outfit=("shield",),
+    put(12, make(set_, helm="4/Ablertfootman", name="Albert suličar", hp=280, dmg=11, interval=46, rng=5, arms=hold(MA + "steel_pike"), no_outfit=("shield",), resist=dict(melee=1.15, arrow=1.3, knock=1.8), **f))
+    put(12, make(set_, helm="4/Ablertfootman", name="Albert helebardir", hp=360, dmg=16, interval=48, rng=4, arms=hold(MA + "steel_concavehalberd"), no_outfit=("shield",), resist=HEAVY, **f))
+    put(12, make(set_, helm="4/Ablertfootman", name="Albert kladivar", hp=440, dmg=19, interval=56, size=6, knock=2, arms=hold(MA + "steel_heavywarhammer"), no_outfit=("shield",),
                  resist=dict(melee=1.3, arrow=1.45, knock=2), script=rage(40, 5), **f))
-    put(12, make(set_, "Albert konjenica", hp=420, dmg=18, interval=44, rng=4, arms=hold(MA + "steel_chivalrylance", MA + "steel_heatershield"), cloak="crusader_cloak3",
+    put(12, make(set_, helm="4/Ablertfootman", name="Albert konjenica", hp=420, dmg=18, interval=44, rng=4, arms=hold(MA + "steel_chivalrylance", MA + "steel_heatershield"), cloak="crusader_cloak3",
                  resist=dict(melee=1.25, arrow=1.45, knock=2), horse=("albert_konj", 280, 18), **f))
-    put(12, make(set_, "Albert zastavonoša", hp=380, dmg=9, interval=40, cloak="crusader_cloak3", resist=HEAVY, no_outfit=("sword", "shield"),
-                 arms=[banner(1, ("sc", 7), ("bo", 0), ("cbo", 7))], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.7), **f))
-    put(12, make(set_, "Albert Veliki", title="Gospodar vitezov", hp=1100, dmg=26, interval=46, size=6, rng=4, knock=2, cloak="crusader_cloak3",
+    put(12, make(set_, helm="4/Ablertfootman", name="Albert zastavonoša", hp=380, dmg=9, interval=40, cloak="crusader_cloak3", resist=HEAVY, no_outfit=("sword", "shield"),
+                 arms=[banner(1, ("sc", 7), ("bo", 0), ("cbo", 7)), item(0, MA + "steel_bastardsword")], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.7), **f))
+    put(12, make(set_, helm="4/Ablertfootman", name="Albert Veliki", title="Gospodar vitezov", hp=1100, dmg=26, interval=46, size=6, rng=4, knock=2, cloak="crusader_cloak3",
                  arms=hold(MA + "gold_heavywarhammer"), no_outfit=("shield",), boss=(2, 2), resist=dict(melee=1.35, arrow=1.55, knock=2), script=[leader(reach=16), rage(40, 8)], **f))
 
 
@@ -364,7 +367,7 @@ def south():
     put(12, make("4/jug legionar elite", "Jug pretorijanec", hp=560, dmg=18, interval=44, rng=4, size=6, arms=hold(LO + "spear_gondor", MC + "shield"), no_outfit=("sword",),
                  cloak="royal_cloak1", resist=dict(melee=1.3, arrow=1.65, knock=1.9), script=rage(40, 4), **f))
     put(12, make("4/jug legionar elite", "Jug akvilifer", title="Orel legije", hp=420, dmg=9, interval=40, no_outfit=("sword", "shield"), cloak="sparta_cloak1", resist=HEAVY,
-                 arms=[banner(1, ("cre", 11), ("bts", 11), ("cbo", 11))], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.8), **f))
+                 arms=[banner(1, ("cre", 11), ("bts", 11), ("cbo", 11)), item(0, MC + "iron_sword")], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.8), **f))
     put(12, make("4/jug legionar elite", "Jug centurion", hp=700, dmg=20, interval=40, cloak="sparta_cloak1", resist=dict(melee=1.3, arrow=1.6, knock=2),
                  script=[leader(reach=12), rage(35, 5)], **f))
     put(12, make("8/Aulus Fabius Cato", "Aulus Fabius Cato", title="Legat Juga", hp=1200, dmg=24, interval=42, rng=4, arms=hold(LO + "spear_gondor", MC + "shield"), no_outfit=("sword",),
@@ -382,11 +385,11 @@ def slaves():
     f = dict(faction=0)
     wild = rage(60, 4)
     put(12, make("4/Suznji5", "Sužnji drhal", hp=95, dmg=7, interval=34, armor=[], arms=hold(MA + "pitchfork"), skin="rebel10", script=[variety(RAGS, JUNK, LIDS), wild], **f))
-    put(12, make("4/Suznji1", "Sužnji sulica", hp=120, dmg=9, interval=44, rng=4, arms=hold(SW + "pike_wood"), script=wild, **f))
-    put(12, make("4/Suznji2", "Sužnji sekira", hp=110, dmg=9, interval=38, arms=hold(MC + "stone_axe", VC + "wooden_shield_round"), script=wild, **f))
-    put(12, make("4/Suznji3", "Sužnji buzdovan", hp=125, dmg=9, interval=40, script=wild, **f))
+    put(12, make("4/Suznji1", "Sužnji sulica", hp=120, dmg=9, interval=44, rng=4, arms=hold(SW + "pike_wood"), script=[variety(RAGS[:12] + ["vandal2", "vandal3", "vandal4"]), wild], **f))
+    put(12, make("4/Suznji2", "Sužnji sekira", hp=110, dmg=9, interval=38, arms=hold(MC + "stone_axe", VC + "wooden_shield_round"), script=[variety(RAGS[:12] + ["vandal2", "vandal3", "vandal4"]), wild], **f))
+    put(12, make("4/Suznji3", "Sužnji buzdovan", hp=125, dmg=9, interval=40, script=[variety(RAGS[:12] + ["vandal2", "vandal3", "vandal4"]), wild], **f))
     put(12, make("4/Suznji4", "Sužnji lok", hp=75, dmg=6, interval=28, shot=arrows(11, 26, 46, accuracy=68, speed=13), script=rage(50, 3), **f))
-    put(12, make("4/Svinjak pehota", "Svinjak pehota", hp=115, dmg=8, interval=36, arms=hold(MC + "iron_axe", VC + "wooden_shield_round"), script=wild, **f))
+    put(12, make("4/Svinjak pehota", "Svinjak pehota", hp=115, dmg=8, interval=36, arms=hold(MC + "iron_axe", VC + "wooden_shield_round"), script=[variety(RAGS[:12] + ["vandal2", "vandal3", "vandal4"]), wild], **f))
     put(12, make("4/Svinjak pikeman", "Svinjak pikeman", hp=125, dmg=9, interval=44, rng=5, script=wild, **f))
     put(12, make("4/Svinjak heavy infantry", "Svinjak heavy infantry", hp=190, dmg=12, interval=42, arms=hold(MA + "iron_heavymace"), resist=dict(knock=1.5, arrow=1.25), script=wild, **f))
     pit = ["gladiator4", "gladiator6", "gladiator8", "gladiator9", "gladiator10", "gladiator5"]
@@ -451,7 +454,7 @@ def williams():
     put(6, make("6/Williams Elite", "Williams elitna konjenica", hp=560, dmg=24, interval=44, rng=4, arms=hold(LO + "lance_dol_amroth", MC + "shield"), no_outfit=("sword",), cloak="knight_cloak1",
                 resist=dict(melee=1.3, arrow=1.6, knock=2), horse=("williams_elita", 320, 18), **f))
     put(6, make("6/Williams sever vitez", "Williams zastavonoša", hp=360, dmg=9, interval=40, cloak="knight_cloak1", resist=HEAVY,
-                arms=[banner(4, ("cre", 15), ("bo", 7), ("ts", 15)), item(2, SS + "shield_basic_steel")], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.7), **f))
+                arms=[banner(4, ("cre", 15), ("bo", 7), ("ts", 15)), item(0, MA + "steel_bastardsword")], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.7), **f))
     at("Janis Knight", hp=260, dmg=13, interval=38, rng=4, resist=dict(melee=1.15, arrow=1.3, knock=1.6), script=rage(45, 4))
     at("Janis archer", hp=120, dmg=7, arms=hold(LO + "gondor_bow", None, MC + "arrow"), resist=LIGHT, shot=arrows(15, 28, 56, speed=18, accuracy=88))
     at("Janis kmet", hp=85, dmg=7, interval=32, arms=hold(SW + "saber_iron", SS + "shield_basic_wood"), script=rage(50, 3))
@@ -493,7 +496,7 @@ def jakava():
     at("Skobenski knight", hp=300, dmg=12, interval=42, resist=dict(melee=1.2, arrow=1.35, knock=1.6))
     at("Svinjak army", hp=140, dmg=9, interval=40, resist=dict(arrow=1.3, knock=1.4), script=rage(55, 4))
     at("trobljač", hp=120, dmg=7, resist=LIGHT, script=leader("speed", effect=1, sound="minecraft:entity.wither.spawn", pitch=2.0))
-    at("zastavcar", hp=180, dmg=7, resist=LIGHT, arms=[banner(4, ("ls", 15), ("bo", 11)), item(2, SS + "shield_basic_steel")], script=leader(sound="minecraft:entity.enderdragon.growl", pitch=1.7))
+    at("zastavcar", hp=180, dmg=7, resist=LIGHT, arms=[banner(4, ("ls", 15), ("bo", 11)), item(0, MA + "iron_bastardsword")], script=leader(sound="minecraft:entity.enderdragon.growl", pitch=1.7))
     at("assasin", hp=160, dmg=14, interval=22, speed=5, resist=dict(knock=1.3))
     at("viking", hp=230, dmg=12, interval=38, arms=hold(SW + "battleaxe_iron", VC + "wooden_shield_round"), resist=dict(knock=1.5), script=[variety(["viking1", "viking2", "viking3", "viking4"]), rage(60, 5)])
     at("pirate", hp=130, dmg=7, keep=["rangedLaunched"], script="")
@@ -536,7 +539,7 @@ def egypt():
     put(8, make("8/Egypt", "Egypt faraonova straža", hp=440, dmg=19, interval=42, rng=4, size=6, skin="desert_knight", cloak="royal_cloak1", arms=hold(VC + "golden_halberd"), resist=HEAVY, script=rage(40, 5), **f))
     put(8, make("8/Egypt", "Egypt svečenik", hp=200, dmg=8, skin="arab2", cloak="holy_cloak1", arms=hold(VC + "golden_staff", None, VC + "spell_holy"), resist=dict(arrow=1.2),
                 shot=dict(arrows(12, 50, 30, glows=1, size=10, sound="minecraft:entity.evocation_illager.cast_spell"), pPhysics=0, pRender3D=0), script=HEALER, **f))
-    put(8, make("8/Egypt", "Egypt zastavonoša", hp=300, dmg=8, skin="egyptian3", cloak="royal_cloak1", arms=[banner(11, ("cre", 4), ("bo", 4), ("mc", 1)), item(2, SS + "shield_basic_gold")],
+    put(8, make("8/Egypt", "Egypt zastavonoša", hp=300, dmg=8, skin="egyptian3", cloak="royal_cloak1", arms=[banner(11, ("cre", 4), ("bo", 4), ("mc", 1)), item(0, LO + "scimitar_near_harad")],
                 resist=SHIELDED, script=leader(sound="minecraft:entity.wither.spawn", pitch=2.0), **f))
     put(8, make("8/Egypt", "Faraon", title="Sin sonca", hp=1500, dmg=28, interval=38, rng=4, size=7, skin="tagmata", cloak="royal_cloak1", arms=hold(VC + "golden_glaive", SS + "shield_tower_gold"),
                 boss=(2, 4), resist=dict(melee=1.35, arrow=1.6, knock=2), script=[leader(reach=18, heal=8), rage(40, 8)], **f))

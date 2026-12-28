@@ -547,6 +547,27 @@ armour. Needs the LOTR gear in the JAR.
 skeleton), `Health` (float, default 60), `Armor` (double, default 8) and `Speed` (double, default 0.275);
 it drops nothing when it dies. **A clone horse always dies with its rider** (also when the rider is
 removed or despawned); a horse the rider mounted another way is not touched.
+**Rider and horse are one for a soulstone:** use an empty soulstone on the rider or on his horse and both go
+into the stone; let him out and he comes back in the saddle. The same holds when you save a rider with the cloner.
+
+**The armies (clone tabs 5, 6, 7, 8, 10, 12, 13, 19).** `py -3 tools/clones/make_vojske.py <copy of the old clones> <out>`
+writes them from a copy of the old clones and keeps their skins and Armourer's Workshop outfits.
+
+| Tab | Army | Faction |
+|---|---|---|
+| 5 | Jakava and the other soldiers, reworked in place | several |
+| 6 | Williams and Janis, with cavalry, standard bearers and leaders | 2 |
+| 7 | the old mixed tab, only tidied (health, lost skins) | several |
+| 8 | Egypt with cavalry, priest and Pharaoh; the bone army; the relics are untouched | 14, 2 |
+| 10 | the empire: vojska, zlata and črna armada, two kinds of cavalry, Teptač | 0 |
+| 12 | Albert's knights (18), the Romans of the South (17), the slave army (0) | |
+| 13 | Wall City, moved here from tab 8 | |
+| 19 | Peklenska garda: burning weapons, the General's ring of fire | 7 |
+
+Skins that pointed to novask.in no longer load (the site refuses them), so those men got an installed skin.
+
+**Teptač** (creature `teptac`, `RwAnimCore=1`) is a brute of a man in a closed helmet with a spiked mace: a blow into the ground,
+a sweep, a boot, a trample, a whirl, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
 
 ### Readable clone files (M16.6)
 
@@ -779,7 +800,7 @@ Any NPC can fly into battle. Editor → *Movement* → **Air**, or `/rwair <none
 
 | Kind | What he does |
 |---|---|
-| Wingsuit | shoots up into the sky, spreads the suit, glides over the enemy and kicks with his whole weight, or shoots from above; then he fights on foot and jumps again |
+| Wingsuit | shoots up into the sky, spreads the suit, glides over the enemy and kicks with his whole weight; then he fights on foot and jumps again. An archer stays aloft and shoots his bow while he glides |
 | Winged | feathered wings: stays in the air, circles and dives; archers shoot in flight |
 | Wyvern | rides a small ice dragon (needs `RwAnimCore=1`). When the rider dies the wyvern dies too; when the wyvern is shot down he fights on on foot |
 

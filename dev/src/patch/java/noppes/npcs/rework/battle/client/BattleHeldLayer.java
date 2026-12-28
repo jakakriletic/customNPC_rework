@@ -15,6 +15,11 @@ public final class BattleHeldLayer extends LayerHeldItem {
             noppes.npcs.entity.EntityNPCInterface npc = (noppes.npcs.entity.EntityNPCInterface) e;
             if (npc.rwClimbs()) { noppes.npcs.rework.climb.client.ClimbPose.slung((net.minecraft.client.model.ModelBiped) this.livingEntityRenderer.getMainModel(), npc); return; }
             if (npc.rwPike) { return; }
+            if (!noppes.npcs.rework.render.StandardLayer.of(npc).isEmpty()) {   // the banner itself stands on his back
+                if (!noppes.npcs.rework.render.StandardLayer.is(npc.getHeldItemMainhand())) { hold(npc, npc.getHeldItemMainhand(), EnumHandSide.RIGHT); }
+                if (!noppes.npcs.rework.render.StandardLayer.is(npc.getHeldItemOffhand())) { hold(npc, npc.getHeldItemOffhand(), EnumHandSide.LEFT); }
+                return;
+            }
             if (npc.rwLadder != 0 && npc.rwCorpseLook == null) {
                 // His ladder is drawn by itself; when it stands at the wall he draws his sword.
                 if (npc.rwLadder == 2) { hold(npc, SWORD, EnumHandSide.RIGHT); }
