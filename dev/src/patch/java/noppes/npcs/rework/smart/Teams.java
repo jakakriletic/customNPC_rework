@@ -154,6 +154,7 @@ public final class Teams extends WorldSavedData {
         long now = server.getTickCounter();
         for (Team t : all()) {
             t.war.fleet.tick();
+            t.ferry.tick();
             for (int i = t.live.size() - 1; i >= 0; i--) { if (t.live.get(i).lost()) { t.live.remove(i); } }
             if (now % 20 == 0) {
                 for (Mind m : t.live) {

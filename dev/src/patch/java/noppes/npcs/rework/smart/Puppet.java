@@ -151,6 +151,7 @@ public final class Puppet {
     public void stay(BlockPos at) { serve(); way = Serve.Way.STAY; post = at; postDim = m.npc.dimension; since = m.npc.world.getTotalWorldTime(); }
     /** Off duty round this place: he does as he likes. */
     public void free(BlockPos at, int range) { serve(); way = Serve.Way.FREE; post = at; postDim = m.npc.dimension; this.range = Math.max(6, Math.min(48, range)); }
+    public boolean asleep() { return leisure.asleep(); }
     public boolean idle() { return serves() && (way == Serve.Way.FREE || way == Serve.Way.STAY) && errands.isEmpty() && !m.fight.busy(); }
     public BlockPos post() { return post; }
     /** Enough talk: he goes about what he was told. */
@@ -203,6 +204,35 @@ public final class Puppet {
         m.company.order(how.equals("hold") ? Company.Order.HOLD : how.equals("line_up") ? Company.Order.LINE : Company.Order.AUTO, "", at);
         m.company.face(yaw);
     }
+    /** Aboard the ship on which this player stands, or the nearest one; said in English for him who thinks. An IllegalStateException says why not. */
+    public String board(EntityPlayerMP who, BlockPos near, List<EntityNPCInterface> men, java.util.function.Consumer<String> done) {
+        Object s = Ferry.meant(m.npc.world, who, near);
+        if (s == null) { s = Ferry.meant(m.npc.world, null, near != null ? near : new BlockPos(m.npc)); }
+        if (s == null) { throw new IllegalStateException(Ships.steers() ? "there is no ship " + (near != null ? "at that place" : "within 64 blocks") : "there are no ships in this world"); }
+        return m.team.ferry.board(m.npc.world, s, men, done);
+    }
+    public String ashore(EntityPlayerMP who, List<EntityNPCInterface> men, BlockPos to, java.util.function.Consumer<String> done) { return m.team.ferry.ashore(Ferry.meant(m.npc.world, who, null), men, to, done); }
+    public int aboard(List<EntityNPCInterface> men) { return m.team.ferry.aboard(men); }
+    public List<EntityNPCInterface> aboardMen() { return m.team.ferry.men(m.npc); }
+    public String aboardReport() { return m.team.ferry.report(); }
+    /** The ships in sight, nearest first, one line each. */
+    public String ships(EntityPlayerMP who, double r) {
+        StringBuilder b = new StringBuilder();
+        if (!Ships.steers()) { return ""; }
+        Object his = who == null || who.world != m.npc.world ? null : Ships.under(who);
+        List<Object> l = new ArrayList<Object>();
+        final net.minecraft.util.math.Vec3d c = m.npc.getPositionVector();
+        for (Object s : Ships.all(m.npc.world)) { if (Ships.sound(s) && Fleet.gap(s, c) < r) { l.add(s); } }
+        java.util.Collections.sort(l, java.util.Comparator.comparingDouble(s -> Fleet.gap(s, c)));
+        for (Object s : l) {
+            if (b.length() > 700) { break; }
+            net.minecraft.util.math.AxisAlignedBB x = Ships.bounds(s);
+            String k = Ships.captain(Ships.id(s));
+            b.append(b.length() == 0 ? "" : "; ").append((int) (x.maxX - x.minX)).append("x").append((int) (x.maxZ - x.minZ)).append(" blocks at x ").append((int) ((x.minX + x.maxX) / 2)).append(" z ").append((int) ((x.minZ + x.maxZ) / 2)).append(k.isEmpty() ? "" : k.equals("ALLY") ? ", allied" : ", hostile").append(s == his ? ", " + who.getName() + " stands on it" : "").append(Ships.under(m.npc) == s ? ", you are on it" : "");
+        }
+        return b.toString();
+    }
+    public List<EntityNPCInterface> companyHere() { return m.company.here(); }
     public int dismissCompany() { int k = m.company.size(); m.company.dismiss(); return k; }
 
     // ---- his team
@@ -256,7 +286,7 @@ public final class Puppet {
     }
 
     /** What the men of a character call out; set by the souls. */
-    public interface Voices { String[] cries(String soul); }
+    public interface Voices { String[] cries(String soul); java.util.Map<String, Integer> pastimes(String soul); }
     public static Voices voices;
     static String[] cries(String soul) { String[] w = voices == null ? null : voices.cries(soul); return w == null || w.length == 0 ? Talk.sl() ? new String[] {"Na ukaz!", "S teboj, poveljnik!", "Za nami!"} : new String[] {"At your command!", "With you, commander!"} : w; }
 

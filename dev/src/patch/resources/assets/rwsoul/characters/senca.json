@@ -7,5 +7,6 @@
   "pitch": 0.98,
   "pace": 0.93,
   "skill": 3,
+  "pastimes": {"view": 24, "whet": 12, "drill": 6, "chat": 4, "study": 0, "inspect": 0, "rest": 12},
   "gear": ["diamond_sword", "bow", "arrow 64", "leather_helmet", "chainmail_chestplate", "leather_leggings", "leather_boots", "ender_pearl 8", "golden_apple 4", "cooked_porkchop 16"]
 }

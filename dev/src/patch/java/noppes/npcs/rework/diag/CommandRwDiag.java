@@ -74,6 +74,10 @@ public class CommandRwDiag extends CommandBase {
             reply(sender, args.length < 4 ? Viewers.status() : Viewers.set(server, parseIntOr(args[1], 0), parseIntOr(args[2], 0), parseIntOr(args[3], 0), args.length > 4 ? parseIntOr(args[4], 40) : 40));
             return;
         }
+        if (action.equals("player")) {
+            reply(sender, noppes.npcs.rework.smart.Tester.command(server, args));
+            return;
+        }
         if (action.equals("status")) {
             DiagSnapshot snapshot = Diag.snapshot();
             reply(sender, "RWDIAG stanje=" + (DiagEventCollector.isEnabled() ? "on" : "off")

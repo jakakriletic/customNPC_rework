@@ -103,8 +103,22 @@ final class Body {
             return w;
         }
         w = go(want, goal);
+        if (w == Way.FAILED && wedged()) { return Way.MOVING; }
         if (w == Way.FAILED && npc.ticksExisted - toldAt > 200) { toldAt = npc.ticksExisted; LogWriter.info("RWSMART " + npc.getName() + " no way to " + want + " from " + new BlockPos(npc) + ": " + why); if (npc.isInWater() && !why.startsWith("stalled")) { m.snag(); } }
         return w;
+    }
+
+    /** Set down in a fence, or a block was put where he stood: from there no way leads anywhere, so he squeezes out to the nearest free place. */
+    private boolean wedged() {
+        BlockPos f = new BlockPos(npc.posX, npc.posY + 0.1, npc.posZ);
+        net.minecraft.util.math.AxisAlignedBB b = npc.world.getBlockState(f).getCollisionBoundingBox(npc.world, f);
+        if (b == null || b.maxY < 1 || npc.isRiding() || !npc.getEntityBoundingBox().shrink(0.05).intersects(b.offset(f))) { return false; }
+        BlockPos s = Places.stand(npc.world, f, 2);
+        if (s == null) { return false; }
+        LogWriter.info("RWSMART " + npc.getName() + " was wedged at " + f + ", steps out to " + s);
+        npc.setPositionAndUpdate(s.getX() + 0.5, s.getY(), s.getZ() + 0.5);
+        key = "";
+        return true;
     }
 
     private Way go(String want, Goal goal) {

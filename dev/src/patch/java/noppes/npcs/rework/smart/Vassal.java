@@ -27,6 +27,8 @@ public final class Vassal {
     double slack = 1.5, pace = 1;
     /** The way he faces at his post; NaN = as he likes. */
     float yaw = Float.NaN;
+    /** Aboard a ship or on the way to her: his company goes without him. */
+    boolean ship;
     /** How he moved and sat before he was called, for the day he is let go. */
     int move, pose;
     /** Ticks since his lord last spoke to him. */
@@ -93,7 +95,7 @@ public final class Vassal {
                 // Nobody has asked for him in ten minutes: he is his own man again.
                 if (l == null && v.alone > 12000) { free(npc); return false; }
             }
-            return v.post != null && npc.getAttackTarget() == null;
+            return !v.ship && v.post != null && npc.getAttackTarget() == null;
         }
 
         @Override public void resetTask() { if (going) { npc.getNavigator().clearPath(); npc.setSprinting(false); } going = false; wait = 0; }

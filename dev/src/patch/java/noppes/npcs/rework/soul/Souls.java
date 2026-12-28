@@ -54,7 +54,7 @@ public final class Souls implements Puppet.Souls {
         if (installed || CustomNpcs.RwSoul < 1) { return; }
         installed = true;
         Puppet.souls = ONE;
-        Puppet.voices = new Puppet.Voices() { @Override public String[] cries(String soul) { Character c = Character.get(soul); return c == null ? null : c.answers.toArray(new String[0]); } };
+        Puppet.voices = new Puppet.Voices() { @Override public Map<String, Integer> pastimes(String soul) { Character c = Character.get(soul); return c == null ? java.util.Collections.<String, Integer>emptyMap() : c.pastimes; } @Override public String[] cries(String soul) { Character c = Character.get(soul); return c == null ? null : c.answers.toArray(new String[0]); } };
         MinecraftForge.EVENT_BUS.register(ONE);
         Voice.install();
         Stage.install();
@@ -66,7 +66,7 @@ public final class Souls implements Puppet.Souls {
         Mcp.stop();
         Voice.stop();
     }
-    public static void stopped() { Stage.stopped(); Address.clear(); ALL.clear(); LATER.clear(); server = null; }
+    public static void stopped() { Stage.stopped(); Address.clear(); Gossip.clear(); ALL.clear(); LATER.clear(); server = null; }
 
     static boolean on() { return installed && CustomNpcs.RwSoul >= 1 && CustomNpcs.RwSmartClaude >= 1; }
     static MinecraftServer mc() { return FMLCommonHandler.instance().getMinecraftServerInstance(); }
@@ -93,6 +93,7 @@ public final class Souls implements Puppet.Souls {
         MinecraftServer s = mc();
         if (s == null || s.getTickCounter() % 10 != 0) { return; }
         Address.tick();
+        Gossip.tick();
         Voice.tick(s.getTickCounter());
         for (Puppet p : Puppet.all()) { if (p.ready()) { Soul q = of(p); if (q != null) { q.tick(p); } } }
         for (Iterator<Soul> i = ALL.values().iterator(); i.hasNext(); ) { Soul q = i.next(); if (q.gone(s.getTickCounter())) { q.save(); q.end(); i.remove(); } }
