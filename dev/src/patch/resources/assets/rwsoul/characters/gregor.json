@@ -7,5 +7,6 @@
   "pitch": 0.92,
   "pace": 0.97,
   "skill": 3,
+  "pastimes": {"inspect": 24, "study": 12, "drill": 2, "fire": 22, "rest": 12, "whet": 3},
   "gear": ["iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots", "diamond_sword", "shield", "bow", "arrow 64", "cooked_beef 32"]
 }

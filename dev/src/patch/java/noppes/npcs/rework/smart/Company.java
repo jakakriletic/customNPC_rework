@@ -239,7 +239,7 @@ public final class Company {
         for (int i = 0; i < n; i++) {
             EntityNPCInterface x = l.get(i);
             Vassal v = x.rwVassal;
-            if (v == null) { continue; }
+            if (v == null || v.ship) { continue; }
             double jx = ((x.getEntityId() * 31 & 15) - 7.5) * 0.06, jz = ((x.getEntityId() * 17 & 15) - 7.5) * 0.06, px, pz, py;
             v.yaw = Float.NaN;
             if (prey != null) { v.post = prey.getPositionVector(); v.slack = 3; v.pace = quick(x, 1.4); continue; }

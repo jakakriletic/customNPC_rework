@@ -70,6 +70,8 @@ final class Tools {
         t("fell_trees", "Sends the woodcutters to a wood at this place, up to 400 blocks from the chests; near = back to the trees around the chests.", "x?:int", "z?:int", "near?:bool");
         t("materials", "free=true: the slaves need no materials, as in creative. Only when the lord asks for it.", "free:bool");
         t("my_men", "Your own company: up to 40 soldiers who walk behind you and fight beside you. gather = you walk over to your men, wherever they stand near here, call them, and they fall in behind you (you are told when they have). call = new ones come out of nowhere. follow, hold (wait there), line_up (in ranks, facing whoever speaks to you, or front_yaw), attack = you lead them against somebody by name or against all enemies round x z, form up before them and charge; you are told how it ended. dismiss = they stay behind where they are. report = how they are.", "do:gather|call|follow|hold|line_up|attack|dismiss|report", "whom?:text:gather: only men whose name contains this; call: kinds and numbers as in raise_army, default your usual men; attack: name of the enemy, only if a certain one is meant", "count?:int:gather: at most so many", "x?:int", "z?:int", "front_yaw?:int:0 south 90 west 180 north 270 east");
+        t("man_says", "One of your own soldiers near you says this aloud, with his own mouth: an answer to you or to your lord, a joke, a grumble, a report. You know these men, so you lend them the words: short, plain, each with a nature of his own, never as polished as you. He speaks when you have finished your sentence, and you speak on when he has finished his. Two or three such lines make a scene; more than four are too many. Also when your lord speaks to the men himself.", "text:text", "who?:text:part of his name, default the one nearest to you");
+        t("ship", "Men aboard a ship and ashore again. The lord steers her himself; your men only stand on her deck at their posts and sail with her. board = they walk to her, climb over her side and take their posts, however high her deck is: never send men onto a ship with army_order or my_men, those know no ships. ashore = they climb down and gather on the beach. report = ships in sight and who is aboard. Without x z it is the ship the speaker stands on, else the nearest one, so there is no need to ask which. You are told by an event when all are aboard or ashore.", "do:board|ashore|report", "who?:text:which men: 'company' = those who follow you; the name of an army; 'free' = your men near here who follow nobody; 'all' = all of these together. Default your company, else your free men near; ashore: default everybody aboard", "only?:text:only some of them: names of soldiers with commas as in army and look, or 'melee' or 'shooters'", "except?:text:the same words; these stay", "count?:int:at most so many", "yourself?:bool:whether you go along; default yes with your company, otherwise no", "x?:int:where the ship lies; ashore: where they shall go on land", "z?:int");
         t("army", "Your lord's armies: men, where they stand, what they do.");
         t("army_order", "Commands an army like on the map. move = march there, attack = march there and fight whoever stands in the way, hold = stop and stand, stance = engage or passive.", "army:text", "do:move|attack|hold|stance", "x?:int", "z?:int", "stance?:engage|passive", "formation?:none|legion|ring|column", "front_yaw?:int:which way they face there, 0 south 90 west 180 north 270 east", "append?:bool:one more point after the present march");
         t("soldiers", "The kinds of soldiers you can call in this world, with their strength.", "name?:text:only those whose name contains this");
@@ -90,7 +92,7 @@ final class Tools {
 
     JsonArray call(String tool, JsonObject a, int power) {
         if (s.p.npc().isDead || s.p.npc().world == null) { throw no("you are not in the world just now"); }
-        boolean harmless = java.util.Arrays.asList("look", "map", "scout", "plans", "slaves", "army", "soldiers", "team", "quiet", "remember").contains(tool);
+        boolean harmless = java.util.Arrays.asList("look", "map", "scout", "plans", "slaves", "army", "soldiers", "team", "quiet", "remember", "man_says").contains(tool);
         if (power < Soul.TRUSTED && !harmless) { throw no("This stranger may not order you to do that. Your lord or somebody he trusts must ask."); }
         String r = run(tool, a, power);
         return Mcp.text(r);
@@ -195,6 +197,8 @@ final class Tools {
                 return on ? "the slaves need no materials now" : "the slaves have to earn every block again";
             }
             case "my_men": return men(mc, a, power);
+            case "man_says": return manSays(a);
+            case "ship": return ship(mc, a, power);
             case "army": return armies(mc);
             case "army_order": return armyOrder(mc, a);
             case "soldiers": return Barracks.list(w(), Mcp.str(a, "name", ""));
@@ -250,6 +254,10 @@ final class Tools {
             g[0]++; g[1] += (int) e.posX; g[2] += (int) e.posZ;
         }
         for (Map.Entry<String, int[]> e : groups.entrySet()) { int[] g = e.getValue(); b.append(e.getKey()).append(g[0] > 1 ? " x" + g[0] : "").append(" around x ").append(g[1] / g[0]).append(" z ").append(g[2] / g[0]).append('\n'); }
+        String sail = s.p.ships(speaker() != null ? speaker() : s.lord(), 160);
+        if (!sail.isEmpty()) { b.append("Ships: ").append(sail).append('\n'); }
+        sail = s.p.aboardReport();
+        if (!sail.isEmpty()) { b.append("Aboard: ").append(sail).append('\n'); }
         b.append("Biome ").append(n.world.getBiome(me()).getRegistryName().getResourcePath()).append(n.world.isDaytime() ? ", day" : ", night").append(n.world.isRaining() ? ", rain" : "");
         return b.toString();
     }
@@ -466,6 +474,8 @@ final class Tools {
             case "report": return s.p.followers() == 0 ? "nobody follows you; " + s.p.men(64).size() + " of your men stand near here on their own" : s.p.companyReport();
         }
         if (s.p.followers() == 0) { throw no("you have no company; my_men gather or call"); }
+        int sea = how.equals("dismiss") ? 0 : s.p.aboard(s.p.companyHere());
+        if (sea > 0 && sea >= s.p.companyHere().size()) { throw no("your " + sea + " men are aboard the ship and stay at their posts there wherever she sails. If they shall do that on land, first ship ashore; you are told when they are down"); }
         switch (how) {
             case "follow": s.p.lead("follow", null, 0); return "they follow you. " + s.p.companyReport();
             case "hold": s.p.lead("hold", at, 0); return "they wait at x " + at.getX() + " z " + at.getZ() + " and defend that place; you yourself go where you like";
@@ -542,6 +552,98 @@ final class Tools {
         return k;
     }
 
+    private final java.util.ArrayDeque<Integer> spoken = new java.util.ArrayDeque<Integer>();
+    private String manSays(JsonObject a) {
+        String text = Board.clean(Soul.plain(Mcp.str(a, "text", "")), 180), who = Board.plain(Mcp.str(a, "who", ""));
+        if (text.isEmpty()) { throw no("what does he say?"); }
+        List<EntityNPCInterface> l = s.p.men(18);
+        l.removeIf(n -> n.getAttackTarget() != null || !who.isEmpty() && !Board.plain(n.getName()).contains(who));
+        if (l.isEmpty()) { throw no("no man of yours" + (who.isEmpty() ? "" : " called so") + " is near enough to speak"); }
+        final EntityNPCInterface me = s.p.npc();
+        // Not always the same one, but he who has the word in a talk keeps it when he is asked for by name.
+        java.util.Collections.sort(l, java.util.Comparator.comparingDouble(n -> n.getDistanceSq(me) + (who.isEmpty() && spoken.contains(n.getEntityId()) ? 400 : 0)));
+        EntityNPCInterface n = l.get(0);
+        spoken.add(n.getEntityId());
+        while (spoken.size() > 4) { spoken.poll(); }
+        long from = Math.max(System.currentTimeMillis(), Math.max(s.speaks, s.man));
+        s.man = from + Gossip.length(text);
+        Gossip.man(s, n, text, from);
+        return n.getName() + " says it";
+    }
+
+    // ---- ships
+
+    private String ship(final MinecraftServer mc, JsonObject a, int power) {
+        final String how = Mcp.str(a, "do", "board"), who = Mcp.str(a, "who", "").trim(), w = Board.plain(who);
+        final EntityPlayerMP q = speaker() != null ? speaker() : s.lord();
+        if (how.equals("report")) { String b = s.p.aboardReport(), l = s.p.ships(q, 200); return (l.isEmpty() ? "no ship in sight" : "in sight: " + l) + "\n" + (b.isEmpty() ? "none of your men are aboard" : b); }
+        BlockPos at = a.has("x") && a.has("z") ? spot(Mcp.num(a, "x", 0), Mcp.num(a, "z", 0)) : null;
+        java.util.Set<EntityNPCInterface> l = new java.util.LinkedHashSet<EntityNPCInterface>();
+        boolean board = !how.equals("ashore"), all = w.equals("all") || w.equals("everybody"), company = all || w.equals("company") || w.isEmpty() && s.p.followers() > 0;
+        List<String> halt = new ArrayList<String>();
+        if (!board && w.isEmpty()) { l.addAll(s.p.aboardMen()); company = false; }
+        if (company) { l.addAll(s.p.companyHere()); }
+        if (all || w.equals("free") || w.isEmpty() && l.isEmpty()) { for (EntityNPCInterface n : free(mc, "", me(), power)) { if (n.getRwArmy() == null || n.getRwArmy().isEmpty()) { l.add(n); } } }
+        int far = 0;
+        if (all || !w.isEmpty() && !w.equals("company") && !w.equals("free")) {
+            boolean known = false;
+            for (Army x : ArmyCommandService.enabled() ? ArmyCommandService.list(mc, actor(mc)) : new ArrayList<Army>()) {
+                if (!all && !Board.plain(x.name()).equals(w)) { continue; }
+                known = true;
+                BlockPos c = q != null && q.world == w() ? new BlockPos(q) : me();
+                int k = 0;
+                for (EntityNPCInterface n : ArmyCommandService.members(mc, x.name())) { if (n.world != w() || board && n.getDistanceSq(at != null ? at : c) > 200 * 200) { far++; continue; } l.add(n); k++; }
+                if (k > 0) { halt.add(x.name()); }
+            }
+            if (!known && !all) {
+                List<EntityNPCInterface> named = free(mc, who, me(), power);
+                if (named.isEmpty()) { throw no("there is no army and there are no men near called " + who + "; see the tool army"); }
+                l.addAll(named);
+            }
+        }
+        String only = Mcp.str(a, "only", ""), except = Mcp.str(a, "except", "");
+        List<EntityNPCInterface> men = new ArrayList<EntityNPCInterface>();
+        Map<String, Integer> kinds = new TreeMap<String, Integer>(), stay = new TreeMap<String, Integer>();
+        int most = Math.max(1, Mcp.num(a, "count", 400));
+        for (EntityNPCInterface n : l) {
+            // Of so many of them those are taken who are not on a ship already.
+            boolean goes = men.size() < most && (!board || !a.has("count") || s.p.aboard(java.util.Collections.singletonList(n)) == 0) && (only.isEmpty() || sort(n, only)) && (except.isEmpty() || !sort(n, except));
+            if (!board && s.p.aboard(java.util.Collections.singletonList(n)) == 0) { continue; }
+            Map<String, Integer> k = goes ? kinds : stay;
+            Integer c = k.get(n.getName());
+            k.put(n.getName(), c == null ? 1 : c + 1);
+            if (goes) { men.add(n); }
+        }
+        java.util.function.Consumer<String> done = new java.util.function.Consumer<String>() { @Override public void accept(String t) { s.event(t, true); } };
+        try {
+            if (!board) { boolean every = w.isEmpty() && only.isEmpty() && except.isEmpty() && !a.has("count"); if (a.has("yourself") && a.get("yourself").getAsBoolean()) { men.add(s.p.npc()); } return s.p.ashore(q, every ? null : men, at, done) + ". They are: " + kinds + (stay.isEmpty() ? "" : "; aboard stay: " + stay) + ". You are told when all are down."; }
+            if (men.isEmpty()) { throw no((l.isEmpty() ? "no such men are near" : "none of them fit; there are " + stay) + (far > 0 ? "; " + far + " are more than 200 blocks away, bring them nearer first with army_order" : "")); }
+            for (String x : halt) { ArmyCommandService.Reply r = ArmyCommandService.cancel(mc, actor(mc), x); if (!r.ok) { throw no(r.message.replace("RWARMY ", "")); } }
+            boolean self = a.has("yourself") ? a.get("yourself").getAsBoolean() : company;
+            if (self) { men.add(s.p.npc()); task = ""; s.p.go(); }
+            final boolean with = self;
+            String r = s.p.board(q, at, men, new java.util.function.Consumer<String>() { @Override public void accept(String t) {
+                // Aboard he keeps to his lord, if the lord is there too.
+                if (with && q != null && q.isEntityAlive() && q.world == s.p.npc().world && q.getDistanceSq(s.p.npc()) < 40 * 40) { s.p.follow(q.getName()); }
+                s.event(t, true);
+            } });
+            return r + ". They are: " + kinds + (stay.isEmpty() ? "" : "; these stay: " + stay) + (far > 0 ? "; " + far + " more are over 200 blocks away and not called" : "") + ". You are told when they are aboard.";
+        } catch (IllegalStateException not) { throw no(not.getMessage()); }
+    }
+    /** Whether he is one of those meant: by a part of his name, or by how he fights. */
+    private static boolean sort(EntityNPCInterface n, String words) {
+        String name = Board.plain(n.getName());
+        boolean shoots = n.inventory.getProjectile() != null;
+        for (String k : words.split("[,;]| and ")) {
+            String t = Board.plain(k).trim();
+            if (t.isEmpty()) { continue; }
+            if (t.equals("shooters") || t.equals("archers") || t.equals("ranged")) { if (shoots) { return true; } continue; }
+            if (t.equals("melee") || t.equals("infantry")) { if (!shoots) { return true; } continue; }
+            if (name.contains(t) || t.length() > 4 && t.endsWith("s") && name.contains(t.substring(0, t.length() - 1))) { return true; }
+        }
+        return false;
+    }
+
     // ---- war
 
     /** He can do with an army what his lord can. */
@@ -582,8 +684,11 @@ final class Tools {
                 q.getChunkFromBlockCoords(new BlockPos(x, 64, z));
                 String form = Mcp.str(a, "formation", "none"), shape = form.equals("none") ? "freeforall" : "freeforall:" + form;
                 r = ArmyCommandService.submitMove(mc, who, n, q.provider.getDimension(), x + 0.5, Foreman.ground(q, x, z), z + 0.5, shape, 1, what.equals("attack") ? "engage" : Mcp.str(a, "stance", "engage"), a.has("front_yaw") ? Mcp.num(a, "front_yaw", 0) : Double.NaN, 0, Mcp.yes(a, "append", false));
+                int sea = s.p.aboard(m);
+                if (!r.ok && sea > 0) { throw no(sea + " of them are aboard a ship: ship ashore first"); }
                 if (r.ok) { armies.put(n.toLowerCase(Locale.ROOT), "MOVING"); }
                 if (r.ok && what.equals("attack")) { return r.message.replace("RWARMY ", "") + ". " + foes(q, x, z, m.isEmpty() ? s.p.npc() : m.get(0)); }
+                if (r.ok && sea > 0) { return r.message.replace("RWARMY ", "") + "; but " + sea + " of them are aboard a ship and stay there until ship ashore"; }
             }
         }
         if (!r.ok) { throw no(r.message.replace("RWARMY ", "")); }

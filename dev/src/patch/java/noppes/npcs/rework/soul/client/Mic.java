@@ -46,8 +46,8 @@ final class Mic {
             AudioFormat f = new AudioFormat(r, 16, ch, true, false);
             try {
                 DataLine.Info i = new DataLine.Info(TargetDataLine.class, f);
-                if (!AudioSystem.isLineSupported(i)) { continue; }
-                TargetDataLine l = (TargetDataLine) AudioSystem.getLine(i);
+                TargetDataLine l = source.line(i);
+                if (l == null) { continue; }
                 l.open(f, (int) (r * ch * 2) / 2);
                 line = l; format = f; wrong = "";
                 LogWriter.info("RWSOUL microphone " + f);
@@ -56,6 +56,39 @@ final class Mic {
         } }
         if (wrong.isEmpty()) { wrong = "ni ga"; }
         return false;
+    }
+
+    /** Where the line comes from; a test gives its own. */
+    interface Source { TargetDataLine line(DataLine.Info i) throws Exception; }
+    Source source = new Source() { @Override public TargetDataLine line(DataLine.Info i) throws Exception { return AudioSystem.isLineSupported(i) ? (TargetDataLine) AudioSystem.getLine(i) : null; } };
+
+    /** Tenths of a second without the least noise. A live microphone always hums a little; one that was pulled out and put in again gives pure nothing for ever. */
+    private int dead;
+    /** Reads the next tenth of a second, all channels but the first left out; a dead line is opened anew. Null when there is nothing to be had just now. */
+    private short[] next(boolean open) {
+        if (line == null) { if (!unlock()) { return null; } line.start(); }
+        TargetDataLine l = line;
+        int ch = format.getChannels(), rate = (int) format.getSampleRate();
+        byte[] b = new byte[rate / 10 * ch * 2];
+        int k = l.read(b, 0, b.length) / 2 / ch;
+        if (!on) { return k > 0 ? first(b, k, ch, rate) : null; }
+        boolean any = false;
+        for (int i = 0; i < k * ch * 2 && !any; i++) { any = b[i] != 0; }
+        dead = any ? 0 : dead + 1;
+        // Within the first half second, so that most of the sentence is saved; a muted one may be silent too, therefore not all the time.
+        if (dead == 4 || k <= 0 || open && dead > 0 && dead % 60 == 0) {
+            LogWriter.info("RWSOUL the microphone gives nothing, opened anew");
+            close(false);
+            if (!unlock()) { return null; }
+            line.start();
+            if (k <= 0) { try { Thread.sleep(100); } catch (InterruptedException e) { return null; } }
+        }
+        return k > 0 ? first(b, k, ch, rate) : new short[0];
+    }
+    private static short[] first(byte[] b, int k, int ch, int rate) {
+        short[] s = new short[k];
+        for (int i = 0; i < k; i++) { s[i] = (short) (b[i * ch * 2] & 255 | b[i * ch * 2 + 1] << 8); }
+        return down(s, rate);
     }
 
     void start() { start(false); }
@@ -81,22 +114,19 @@ final class Mic {
     }
     /** Open: frame after frame goes through the gate. */
     private void stay() {
-        TargetDataLine l = line;
-        int ch = format.getChannels(), rate = (int) format.getSampleRate(), n = rate / 10;
-        byte[] b = new byte[n * ch * 2];
-        l.flush();
-        l.start();
+        line.flush();
+        line.start();
+        dead = 0;
         gate = new Gate(); early.clear(); rest = new short[0]; half2 = null;
         while (on) {
-            int k = l.read(b, 0, b.length) / 2 / ch;
-            if (k <= 0) { break; }
-            short[] s = new short[k];
-            for (int i = 0; i < k; i++) { s[i] = (short) (b[i * ch * 2] & 255 | b[i * ch * 2 + 1] << 8); }
-            through(down(s, rate));
+            short[] s = next(true);
+            if (s == null) { if (!on) { break; } try { Thread.sleep(3000); } catch (InterruptedException e) { break; } continue; }
+            if (s.length > 0) { through(s); }
         }
         if (gate.on()) { out.add(NOTHING); }
         hears = false;
-        l.stop();
+        TargetDataLine l = line;
+        if (l != null) { l.stop(); }
     }
     private Gate gate;
     /** The last moments before a voice was noticed: the first sound of a word is soft. */
@@ -142,19 +172,19 @@ final class Mic {
     }
 
     private void listen() {
-        TargetDataLine l = line;
-        int ch = format.getChannels(), rate = (int) format.getSampleRate(), n = rate / 10;
-        byte[] b = new byte[n * ch * 2];
-        l.flush();
-        l.start();
+        line.flush();
+        line.start();
+        dead = 0;
         short[] half = null;
         while (on) {
-            int k = l.read(b, 0, b.length) / 2 / ch;
-            if (k <= 0) { break; }
-            short[] s = new short[k];
-            for (int i = 0; i < k; i++) { s[i] = (short) (b[i * ch * 2] & 255 | b[i * ch * 2 + 1] << 8); }
-            half = piece(down(s, rate), half);
+            short[] s = next(false);
+            if (s == null) { break; }
+            if (s.length > 0) { half = piece(s, half); }
         }
+        TargetDataLine l = line;
+        if (l == null) { if (half != null) { out.add(Adpcm.pack(half, 0, half.length)); } return; }
+        int ch = format.getChannels(), rate = (int) format.getSampleRate();
+        byte[] b = new byte[rate / 10 * ch * 2];
         // What the card still holds: the last syllable.
         int rest = Math.min(b.length, l.available()) / 2 / ch * 2 * ch;
         if (rest > 0) { int k = l.read(b, 0, rest) / 2 / ch; short[] s = new short[Math.max(0, k)]; for (int i = 0; i < k; i++) { s[i] = (short) (b[i * ch * 2] & 255 | b[i * ch * 2 + 1] << 8); } half = piece(down(s, rate), half); }
@@ -191,8 +221,16 @@ final class Mic {
         if (half != null) { out.add(Adpcm.pack(half, 0, half.length)); }
     }
 
-    void stop() { on = false; Thread t = thread; if (t != null) { try { t.join(350); } catch (InterruptedException gone) { /* what is there is sent */ } } }
-    synchronized void close() { on = false; if (line != null) { line.close(); line = null; } }
+    void stop() {
+        on = false;
+        Thread t = thread;
+        if (t == null) { return; }
+        try { t.join(350); } catch (InterruptedException gone) { /* what is there is sent */ }
+        // Waits for a sound that never comes: the device is gone. The next word opens it anew.
+        if (t.isAlive()) { final TargetDataLine l = line; line = null; if (l != null) { Thread c = new Thread("RwSoul microphone closes") { @Override public void run() { l.close(); } }; c.setDaemon(true); c.start(); } }
+    }
+    void close() { close(true); }
+    private synchronized void close(boolean end) { if (end) { on = false; } if (line != null) { line.close(); line = null; } }
     List<byte[]> pieces() { List<byte[]> l = new ArrayList<byte[]>(); for (byte[] b; (b = out.poll()) != null; ) { l.add(b); } return l; }
     /** How loud it was, i tenths of a second ago. */
     float level(int i) { return i > 120 ? 0 : levels[at - i & 127]; }

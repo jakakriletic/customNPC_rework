@@ -37,6 +37,8 @@ final class Character {
     /** Whom he calls his men: "Knight 12, Archer 6", and how they answer him. */
     String men = "";
     final List<String> answers = new ArrayList<String>();
+    /** What he likes to do when he is free, by the names of Leisure, 0 = never, more = more often. */
+    final Map<String, Integer> pastimes = new TreeMap<String, Integer>();
     /** What he shouts himself: charge, muster, victory. */
     final Map<String, List<String>> cries = new TreeMap<String, List<String>>();
 
@@ -44,6 +46,12 @@ final class Character {
     private static final String[] SHIPPED = {"gregor", "marija", "senca", "norman"};
 
     static File dir() { File f = new File(CustomNpcs.Dir, "characters"); f.mkdirs(); return f; }
+    /** Files written before a new word was known get it from the character they came from. */
+    private static JsonObject shipped(String s) {
+        try (InputStream in = Character.class.getResourceAsStream("/assets/rwsoul/characters/" + s + ".json")) {
+            return in == null ? new JsonObject() : new JsonParser().parse(new java.io.InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (IOException | RuntimeException bad) { return new JsonObject(); }
+    }
     static synchronized Character get(String id) { if (ALL.isEmpty()) { load(); } return ALL.get(id == null ? "" : id.toLowerCase(Locale.ROOT)); }
     static synchronized Collection<Character> all() { if (ALL.isEmpty()) { load(); } return new ArrayList<Character>(ALL.values()); }
 
@@ -80,6 +88,8 @@ final class Character {
                 if (o.has("pace")) { c.pace = Math.max(0.6, Math.min(1.6, o.get("pace").getAsDouble())); }
                 if (!c.model.matches("[A-Za-z0-9._\\[\\]-]*")) { c.model = ""; }
                 if (o.has("gear")) { for (JsonElement e : o.getAsJsonArray("gear")) { c.gear.add(e.getAsString()); } }
+                if (!o.has("pastimes") && shipped(c.id).has("pastimes")) { o.add("pastimes", shipped(c.id).get("pastimes")); }
+                if (o.has("pastimes")) { for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("pastimes").entrySet()) { c.pastimes.put(e.getKey().toLowerCase(Locale.ROOT), Math.max(0, Math.min(1000, e.getValue().getAsInt()))); } }
                 c.health = Math.max(1, Math.min(5000, Mcp.num(o, "health", 20)));
                 if (o.has("strength")) { c.strength = Math.max(0, Math.min(100, o.get("strength").getAsDouble())); }
                 if (o.has("armour")) { c.armour = Math.max(0, Math.min(0.9, o.get("armour").getAsDouble())); }

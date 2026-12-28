@@ -65,6 +65,7 @@ public final class Team {
     /** M22.3: "" = the general takes ships when there is a sea between, "on" always, "off" never. */
     String ships = "";
     final transient War war = new War(this);
+    final transient Ferry ferry = new Ferry(this);
     /** Whom somebody of the team has asked already. */
     final transient Set<UUID> said = new java.util.HashSet<UUID>();
     /** Members in the world right now. */
@@ -97,6 +98,7 @@ public final class Team {
         if (notes.hasKey("First")) { general = UUID.fromString(notes.getString("First")); }
         war.clear();
         notes = new NBTTagCompound();
+        ferry.save(notes);
         said.clear();
         for (Mind m : live) { m.newOrder(); }
         Teams.dirty();
@@ -183,6 +185,7 @@ public final class Team {
         }
         c.setTag("Own", o);
         if (!war.fleet.ships.isEmpty()) { war.fleet.save(notes); }
+        if (ferry.any()) { ferry.save(notes); }
         c.setTag("Notes", notes);
         return c;
     }

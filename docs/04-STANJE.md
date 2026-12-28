@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M31 sprejet: Norman vkrca vojake na ladjo, liki živijo svoj dan.** Na besedo spravi moške na krov ladje, ki jo krmari igralec, in jih izkrca (`smart/Ferry`, orodje `ship`); med vožnjo ostanejo na svojih mestih, tudi po ponovnem zagonu.
+Liki se pogovarjajo med sabo, vojaki odgovarjajo s svojimi usti, vsak ima svoje navade, jedo, spijo in pozdravijo gospodarja, ko se vrne. Preizkušeno s kopijo pravega sveta in testnim igralcem brez zaslona (`/rwdiag player`, samo z `-Drework.diag.player=true`). SHA-256 `9c40f96c…` (s popravkom mikrofona po ponovnem priklopu slušalk). Namestitev čaka, da se ugasneta igra in strežnik. [Preizkusi in meje](meritve/m31-ziv-lik-in-ladja-2026-12-28.md).
+
 **27. 12. — M30 sprejet: Norman in Črna armada.** `/soul stage` postavi tabor s 26 možmi, `/soul stage foes 15` upornike, `/soul stage clear` vse pospravi. Norman se v prostem času sprehaja, na besedo zbere četo,
 jo postroji, napade in pripelje nazaj; odgovarja v angleščini s čustvi (Chatterbox Turbo, `customnpcs/voice/feelings`). 1190 testov, preizkušeno v pravi igri. SHA-256 `5c942421…`. 28. 12. popravljeno: pametni NPC se po zagonu ne podvoji več (obnova »iz zadnjega shranjevanja« samo še po sesutju), ob zamenjavi jezika značaj začne nov pogovor. [Zgradba, preizkusi in meje](meritve/m30-norman-2026-12-27.md).
 

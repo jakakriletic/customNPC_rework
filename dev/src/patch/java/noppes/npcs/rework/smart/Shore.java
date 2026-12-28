@@ -48,6 +48,19 @@ final class Shore {
         return f;
     }
 
+    /** How much dry land hangs together there, counted up to so much. */
+    int ground(int from, int most) {
+        java.util.Set<Integer> seen = new java.util.HashSet<Integer>();
+        java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<Integer>();
+        seen.add(from);
+        open.add(from);
+        while (!open.isEmpty() && seen.size() < most) {
+            int i = open.poll();
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) { int j = at(x(i) + d[0], z(i) + d[1]); if (j >= 0 && kind[j] == LAND && step(i, j) && seen.add(j)) { open.add(j); } }
+        }
+        return seen.size();
+    }
+
     /** One block up or down; out of the water also onto a bank two high. */
     private boolean step(int a, int b) {
         if (b < 0 || kind[b] == SHUT || kind[a] == SHUT) { return false; }

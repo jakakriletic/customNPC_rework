@@ -47,7 +47,7 @@ final class Serve extends Act implements Mind.Patient {
     @Override void stop(Mind m) { super.stop(m); leisure.end(m); if (now != null) { now.done.on(false); now = null; } }
 
     /** His weapon is in his hand as long as he needs the hand for nothing else. */
-    private void armed(Mind m) { if (age % 20 == 0 || m.npc.ticksExisted % 20 == 0) { if (!p.busy && m.npc.getHeldItemMainhand().isEmpty()) { int i = m.pack.weapon(); if (i >= 0) { m.hands.hold(m.pack.getStackInSlot(i)); } } } }
+    private void armed(Mind m) { if (age % 20 == 0 || m.npc.ticksExisted % 20 == 0) { if (!p.busy && !leisure.hands() && m.npc.getHeldItemMainhand().isEmpty()) { int i = m.pack.weapon(); if (i >= 0) { m.hands.hold(m.pack.getStackInSlot(i)); } } } }
 
     private boolean stale(Puppet.Errand e) { return e.post != null && (p.way != Way.STAY || p.post != e.post); }
 
