@@ -1,4 +1,4 @@
-# M37 (miniguni, laserji): python -u namesti.py <sha novega> <sha prejsnjega (M36)> [vaja]. Pocaka, da je na OBEH mestih prejsnji JAR (M36 se namesca sam) in da sta igra in streznik
+# M38 (miniguni, laserji): python -u namesti.py <sha novega> <sha prejsnjega (M36)> [vaja]. Pocaka, da je na OBEH mestih prejsnji JAR (M36 se namesca sam) in da sta igra in streznik
 # ugasnjena, nato zamenja oba; oboje ali nic. Kopija v .overnight/m37-namestitev-<cas>. Caka lahko vec ur.
 import sys,time,shutil,hashlib
 from pathlib import Path

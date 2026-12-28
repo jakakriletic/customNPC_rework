@@ -1,4 +1,4 @@
-// M37: node igra.js <mapa klienta v .overnight> <keys.txt> [sekund] [vrata streznika]: kopija lastnikovega klienta z vsemi modi, nov raven svet; GunHarness odigra keys.txt (konec: quit), odgovori v qa/guns.txt, slike v screenshots/gun-*.png
+// M38: node igra.js <mapa klienta v .overnight> <keys.txt> [sekund] [vrata streznika]: kopija lastnikovega klienta z vsemi modi, nov raven svet; GunHarness odigra keys.txt (konec: quit), odgovori v qa/guns.txt, slike v screenshots/gun-*.png
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const R = path.resolve(__dirname, '..', '..', '..', '..').replace(/\\/g, '/'), K = R + '/.overnight/' + process.argv[2], I = 'C:/Users/jakak/curseforge/minecraft/Install', V = 'forge-14.23.5.2859';
 const read = v => JSON.parse(fs.readFileSync(`${I}/versions/${v}/${v}.json`)), f = read(V), m = read('1.12.2'), seen = new Set(), cp = [];

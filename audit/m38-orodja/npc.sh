@@ -1,5 +1,5 @@
-# M37: bash npc.sh : NPC-ji z minigunoma streljata na igralca, pogled od strani (namenski streznik m37-streznik, klient m37-klient)
-cd "$(dirname "$0")/../../.."; T=m37-gradnja/audit/m37-orodja
+# M38: bash npc.sh : NPC-ji z minigunoma streljata na igralca, pogled od strani (namenski streznik m37-streznik, klient m37-klient)
+cd "$(dirname "$0")/../../.."; T=m37-gradnja/audit/m38-orodja
 node -e "
 const fs=require('fs');
 const npc=(x,z,f,w,hp,name,a)=>{const e='cmd entitydata @e[type=customnpcs:customnpc,x='+x+',y=4,z='+z+',r=1] ';return ['cmd summon customnpcs:customnpc '+x+' 4 '+z,'wait 6',e+'{Name:\"'+name+'\",FactionID:'+f+',AttackOtherFactions:1b,MaxHealth:'+hp+',Health:'+hp+'f,AggroRange:30}','wait 3',e+'{Accuracy:95,minDelay:5,maxDelay:10,FireRate:5,ShotCount:4,MovementType:0,MaxFiringRange:30}','wait 3',...(w?[e+'{Weapons:[{Slot:0b,id:\"customnpcs:'+w+'\",Count:1b,Damage:0s}]}','wait 3']:[])]};

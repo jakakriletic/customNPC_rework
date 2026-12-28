@@ -419,6 +419,8 @@ Part of the bundled **Varied Commodities** (creative tab "Varied Commodities: Gu
 - **Nine of the Pixel Gun mod**, with their own look: Prototype, Laser Cannon, Anti-Hero Rifle, Freeze Ray Rifle, Predator, Automatic Peacemaker, Laser Minigun, Dragon Breath,
   Head Hunter Rifle. Once the old `PixelGun` JAR is taken out of `mods`, its items turn into these.
 - **Damage:** fast guns 2 to 7, sniper rifles 13 to 25, rockets and grenades 50 in the middle; less far away, more in the head. Explosions break no blocks.
+- **Lasers as in Pixel Gun:** the beams of the Prototype, the Anti-Hero Rifle and the Laser Minigun go through all blocks within range (65 % damage behind the first one, no block breaks),
+  hang in the air for half a second and are then gone at once. The three miniguns are carried at the hip, by players and by NPCs.
 - **Enchantment High Caliber I to V** (`customnpcs:high_caliber`): 15 % more damage a level.
 
 | Key | What it does |
@@ -428,7 +430,7 @@ Part of the bundled **Varied Commodities** (creative tab "Varied Commodities: Gu
 | R | reloads (can be changed in the controls) |
 
 Ammunition is bullets, shells, rockets, grenades and energy cells; in creative mode none is needed. **NPCs:** put a gun in the right hand of an NPC, he then shoots with it
-by the ranged strength, accuracy, range and delays of his own stats, and needs no ammunition. [Checks and limits](meritve/2026-12-26-M24-orozje.md).
+by the ranged strength, accuracy, range and delays of his own stats, and needs no ammunition. [Checks and limits](meritve/2026-12-26-M24-orozje.md), [miniguns and lasers](meritve/m38-miniguni-in-laserji-2026-12-28.md).
 
 ### Army Command Staff (M11.8a)
 
