@@ -19,6 +19,7 @@ public final class CorpseModelHook {
         noppes.npcs.rework.battle.client.BattlePose.limbs(model, entity);
         if (!(entity instanceof EntityNPCInterface)) {
             noppes.npcs.rework.guns.client.GunThird.limbs(model, entity);
+            noppes.npcs.rework.staffs.client.StaffThird.limbs(model, entity);
             return;
         }
         CorpseLook look = ((EntityNPCInterface) entity).rwCorpseLook;

@@ -82,6 +82,18 @@ public final class Frost {
         return true;
     }
 
+    /** Ice at once, from a staff: not for the biggest, and not again so soon. @return whether he is ice now */
+    public static boolean seize(Entity by, EntityLivingBase e, int ticks) {
+        if (e instanceof EntityIceDragon || !e.isNonBoss() || e.width > 2.4) { return false; }
+        Cold c = COLD.get(e);
+        if (c == null) { COLD.put(e, c = new Cold()); }
+        if (c.ice > 0 || c.safe > 0) { return false; }
+        c.by = by;
+        freeze(e, c, e instanceof EntityPlayer ? ticks * 2 / 3 : ticks);
+        return true;
+    }
+    public static void freezeWater(World w, Vec3d at, int r) { for (int i = 0; i < 3; i++) { ice(w, at, r); } }
+
     private static void freeze(EntityLivingBase e, Cold c, int ticks) {
         c.much = 0; c.ice = ticks; iced++;
         e.world.playSound(null, e.posX, e.posY, e.posZ, SoundEvents.BLOCK_GLASS_PLACE, SoundCategory.HOSTILE, 1.2F, .5F + e.getRNG().nextFloat() * .2F);

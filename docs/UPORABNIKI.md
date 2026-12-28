@@ -432,6 +432,28 @@ Part of the bundled **Varied Commodities** (creative tab "Varied Commodities: Gu
 Ammunition is bullets, shells, rockets, grenades and energy cells; in creative mode none is needed. **NPCs:** put a gun in the right hand of an NPC, he then shoots with it
 by the ranged strength, accuracy, range and delays of his own stats, and needs no ammunition. [Checks and limits](meritve/2026-12-26-M24-orozje.md), [miniguns and lasers](meritve/m38-miniguni-in-laserji-2026-12-28.md).
 
+### Staffs (M41)
+
+The staffs of the bundled **Varied Commodities**. Hold the right button until the staff is ready, then let go. The **elemental staffs** (16 colours) are plain now: no magic, whichever mod gave it to them.
+
+| Staff | Spell | What it does |
+|---|---|---|
+| Wooden | Briar Path | roots run along the ground, wound (6) and hold whoever they catch for two seconds; crops beside their way grow |
+| Stone | Uprooted Earth | tears a boulder out of the ground you stand on and throws it: 11, up to 7 around it |
+| Bronze | Forked Lightning | leaps from one enemy to the next (9, 6.5, 5, 4), further when they stand in water |
+| Iron | Five Blades | five swords wait about you and parry arrows; let go and they fly, 4 each |
+| Golden | Little Sun | a small sun rises where you look and burns enemies beneath it for four seconds, the undead most |
+| Diamond | Prism | hold it: a ray that breaks into colours in the one it strikes and reaches up to three more |
+| Emerald | Mirror Step | a step of up to 14 blocks; those who hunt you go for the image you left, and it bursts among them (8) |
+| Frost | Winter Bloom | a lance of ice (8, 4.5 around it) that blossoms where it strikes, freezes enemies, and water to walk on |
+| Mithril | Ithildin | a ring of moon letters that stops arrows and heals friends; lasts longer under the night sky |
+| Demonic | Reaping | a scythe of shadow goes through everyone in its way (9 each); up to four souls come back and heal you |
+
+- **Mana:** one Mana (item of Varied Commodities) a spell, for the diamond staff one for every two seconds; none in creative mode or with the enchantment Infinite. The enchantment Damage gives 20 % more a level.
+- **Who is spared:** you, your pets and horses, your team, your followers, your armies, friendly factions, and players you may not hurt; aim straight at one of them and he is hit all the same. No spell breaks blocks; the ice on water melts again.
+- **Advantura Magic** (`advanturamagic`) gave the elemental staffs spells of its own. It may stay in `mods`, but does nothing any more; the setting is in this mod, its file is not changed.
+- An NPC may hold a staff, but does not cast with it. [Checks and limits](meritve/m41-carobne-palice-2026-12-28.md).
+
 ### Army Command Staff (M11.8a)
 
 Set `RwArmies=1` on both sides. A dedicated server has the staff only with `RwArmies=1`, and an original
