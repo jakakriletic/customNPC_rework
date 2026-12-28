@@ -16,6 +16,9 @@ public final class GunThird {
     private static final class Look { boolean aim; long shot, reload, seen; float up, kick, busy; }
     private static final Map<Entity, Look> ALL = new WeakHashMap<Entity, Look>();
 
+    /** How far the arm that carries a minigun is lifted when the gun is level. */
+    static final float HIP = 0.45F;
+
     private GunThird() { }
 
     private static Look of(Entity e) { Look l = ALL.get(e); if (l == null) { ALL.put(e, l = new Look()); } return l; }
@@ -49,10 +52,15 @@ public final class GunThird {
         float breath = (float) Math.sin(t / 900.0) * 0.02F * (1 - k), stride = sprint ? (float) Math.sin(t / 95.0) * 0.12F : 0;
         float aimR = -half + px, aimYR = py - (pistol ? 0.06F : 0.02F), aimL = -half + px + (pistol ? 0.02F : heavy ? 0.12F : 0.06F), aimYL = py + (pistol ? 0.5F : 0.62F);
         float rx = lowR + (aimR - lowR) * k + breath + stride - l.kick * 0.09F, ry = lowYR + (aimYR - lowYR) * k, lx = lowL + (aimL - lowL) * k + breath + stride - l.kick * 0.07F, ly = lowYL + (aimYL - lowYL) * k;
+        if (heavy) {
+            // Low at the hip in both hands; it follows the eyes, not the shoulder.
+            float tilt = Math.max(-0.9F, Math.min(0.7F, px)) * k + 0.08F * (1 - k), sway = breath + stride * 0.5F - l.kick * 0.05F;
+            rx = -HIP + tilt + sway; ry = (py - 0.02F) * k; lx = -HIP - 0.5F + tilt * 0.8F + sway; ly = 0.5F + py * 0.6F * k;
+        }
         if (b > 0) {
             // Down to the belt and up to the gun again.
             float w = (float) Math.sin(t / 170.0) * 0.5F + 0.5F;
-            rx += (-1.0F - rx) * b; ry += (-0.35F - ry) * b;
+            rx += ((heavy ? -HIP - 0.12F : -1.0F) - rx) * b; ry += (-0.35F - ry) * b;
             lx += (-0.35F - 0.75F * w - lx) * b; ly += (0.15F + 0.45F * w - ly) * b;
         }
         m.bipedRightArm.rotateAngleX = rx; m.bipedRightArm.rotateAngleY = ry; m.bipedRightArm.rotateAngleZ = 0;

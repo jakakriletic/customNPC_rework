@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M38 sprejet: miniguna ob boku, laserji kot v Pixel Gun 3D.** Automatic Peacemaker in Laser Minigun se držita za ročaja nizko ob boku (tudi NPC-ji in M134 v tretji osebi). Žarki Prototype, Anti-Hero in Laser Miniguna gredo skozi vse bloke (za prvim 65 % škode), visijo pol sekunde v polni svetlosti in izginejo. Novi zvoki.
+JAR brez M4.11.1, SHA-256 `34af9838…`, vsebuje M36. **Nameščeno 28. 12. ob 13:23** na klientu in strežniku; prejšnja JAR-a v `.overnight/m37-namestitev-20261228-132326`. [Preizkusi in meje](meritve/m38-miniguni-in-laserji-2026-12-28.md).
+
 **28. 12. — M36 sprejet: nove vojske, ščiti, rimski scutum.** Zavihki 3–8 predelani po vojskah (173 klonov v 5–8, 10, 12, 13, 19). Ščit visi v miru ob boku, pred sovražnikom se dvigne in ustavlja strele in udarce, pod puščicami gre nad glavo, težko orožje ga odbije (`RwShields`, privzeto 1).
 Jezdec in konj gresta skupaj v soulstone, wingsuit lokostrelci streljajo med letom. JAR brez M4.11.1, SHA-256 `6199dc41…`, vsebuje M35. **Nameščeno 28. 12.** na klientu in strežniku, kloni na klientu; prejšnje stanje v `.overnight/m33-namestitev-*`. Popravek `/zmaj` (e0ddf74) pride z naslednjo izdajo. [Preizkusi in meje](meritve/m36-vojske-in-sciti-2026-12-28.md).
 

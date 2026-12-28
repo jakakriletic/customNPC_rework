@@ -64,6 +64,7 @@ const S = {
   aa12: { crack: [1400, 0.007, 0.9], body: [4000, 300, 0.042], thump: [145, 50, 0.07, 1.5], mech: [0.045, 1900, 0.32], tail: [0.75, 0.6, 1200], drive: 3 },
   m249: { crack: [2300, 0.005, 1.15], body: [6000, 560, 0.028], thump: [175, 66, 0.046, 1.15], mech: [0.026, 2500, 0.34], tail: [0.7, 0.58, 1700], drive: 2.7 },
   minigun: { crack: [2200, 0.004, 1], body: [5400, 640, 0.02], thump: [185, 72, 0.034, 1.1], mech: [0.018, 2900, 0.2], tail: [0.55, 0.5, 1600], drive: 2.7 },
+  peacemaker: { crack: [1900, 0.005, 1.15], body: [5200, 420, 0.03], thump: [170, 52, 0.055, 1.55], mech: [0.03, 2100, 0.3], tail: [0.6, 0.5, 1500], drive: 3.2, pipe: 620 },
   svd: { crack: [2400, 0.007, 1.4], body: [6600, 400, 0.046], thump: [155, 50, 0.075, 1.3], mech: [0.05, 2500, 0.17], tail: [1.5, 0.9, 1900], drive: 3 },
   awp: { crack: [1900, 0.01, 1.4], body: [5800, 300, 0.065], thump: [135, 40, 0.11, 1.7], tail: [2, 1.05, 1600], drive: 3.6 },
   barrett: { crack: [1500, 0.013, 1.35], body: [5000, 220, 0.09], thump: [115, 33, 0.15, 2.1], mech: [0.08, 1700, 0.18], tail: [2.3, 1.15, 1300], drive: 4.2 },
@@ -107,9 +108,33 @@ reseed('spin'); { const loop = (len, f) => { const n = Math.round(len * R), y = 
 mech('cell_out', () => mix(0.5, [click(2100, 0.9), 0], [gen(0.4, t => Math.sin(2 * Math.PI * (900 * t - 850 * t * t)) * Math.exp(-t / 0.12)), 0.02, 0.5], [filt(gen(0.3, t => noise() * Math.exp(-t / 0.09)), 'hp', 3000), 0.02, 0.35]));
 mech('cell_in', () => mix(0.8, [click(1700, 1.2, 1.4), 0], [gen(0.7, t => (Math.sin(2 * Math.PI * (300 * t + 620 * t * t)) + 0.4 * Math.sin(2 * Math.PI * (600 * t + 1240 * t * t))) * Math.sin(Math.PI * Math.min(1, t / 0.7)) ** 0.6), 0.05, 0.34], [click(3300, 0.5), 0.66]));
 
+// ---- Pixel Gun: laserji. Kot v igri: trd elektricni pok, ton, ki pade ("pju"), pod njim udarec; brez posnetkov iz igre.
+/** f: [hz0, hz1, s], n: visji toni, fm: hrapavost, sizzle: iskrenje, thump kot pri strelu, tail: odmev */
+function laser(p) {
+  const y = buf(p.f[2] * 6 + 0.05); let a = 0, h = 0;
+  add(y, gen(p.f[2] * 6, t => { a += 2 * Math.PI * (p.f[1] + (p.f[0] - p.f[1]) * Math.exp(-t / (p.f[2] * 0.45))) / R; const s = Math.sin(a + p.fm * Math.sin(a * 1.5)); return (0.62 * s + 0.38 * Math.sign(s) * Math.min(1, Math.abs(s) * 3) + 0.3 * Math.sin(2.01 * a)) * Math.exp(-t / p.f[2]) * Math.min(1, t / 0.0008); }), 0, 1);
+  add(y, filt(gen(0.06, t => noise() * Math.exp(-t / 0.0035)), 'hp', 2600), 0, 0.9);
+  add(y, filt(gen(p.f[2] * 4, t => noise() * (rnd() < 0.35 ? 1 : 0.25) * Math.exp(-t / (p.f[2] * 0.9))), 'bp', t => 1800 + 4200 * Math.exp(-t / p.f[2]), 0.9), 0, p.sizzle);
+  add(y, gen(p.thump[2] * 5, t => { h += 2 * Math.PI * (p.thump[1] + (p.thump[0] - p.thump[1]) * Math.exp(-t / (p.thump[2] * 0.35))) / R; return Math.sin(h) * Math.exp(-t / p.thump[2]) * Math.min(1, t / 0.001); }), 0, p.thump[3]);
+  return fade(norm(drive(outdoors(drive(y, p.drive || 1.7), p.tail[0], p.tail[1], p.tail[2]), 1.1)));
+}
+const Z = {
+  laser_minigun: { f: [2500, 210, 0.055], fm: 0.9, sizzle: 0.9, thump: [170, 62, 0.05, 0.9], tail: [0.35, 0.35, 2600] },
+  laser_cannon: { f: [1900, 420, 0.034], fm: 0.6, sizzle: 0.5, thump: [220, 90, 0.03, 0.7], tail: [0.28, 0.3, 2300] },
+  prototype: { f: [3300, 95, 0.15], fm: 1.4, sizzle: 1.3, thump: [150, 40, 0.13, 1.5], tail: [1.3, 0.75, 2000], drive: 2.3 },
+  antihero: { f: [2300, 70, 0.19], fm: 1.8, sizzle: 1.5, thump: [135, 34, 0.16, 1.8], tail: [1.6, 0.85, 1700], drive: 2.6 },
+};
+for (const [n, p] of Object.entries(Z)) for (let k = 1; k < 4; k++) { reseed(n + k); const v = 1 + (k - 2) * 0.03; put(n + '_' + k, laser({ ...p, f: [p.f[0] * v, p.f[1] * v, p.f[2]] })); }
+/** Zanka brez sivov: vsi toni imajo celo stevilo nihajev, sum se prelije sam vase. */
+const loop = (len, tone, nf, nq, ng, d = 1) => { const n = Math.round(len * R), h = filt(gen(len * 1.3, () => noise()), 'bp', nf, nq), c = Math.round(0.2 * R), y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = tone(i / R, f => 2 * Math.PI * Math.round(f * len) / len * i / R) + ng * (i < c ? h[i] * i / c + h[i + n] * (1 - i / c) : h[i]); return norm(drive(y, d), 0.78); };
+// cevi Peacemakerja: motor, zobniki in stiri cevi, ki udarjajo mimo; visino doda igra, ko se zavrtijo
+reseed('peacemaker_spin'); put('peacemaker_spin', loop(1, (t, w) => { const k = 0.5 + 0.5 * Math.cos(w(32)); return (0.7 * Math.sin(w(118)) + 0.45 * Math.sin(w(236)) + 0.3 * Math.sin(w(531)) + 0.16 * Math.sin(w(1062))) * (0.65 + 0.35 * k) + 0.7 * k ** 9 * Math.sin(w(860)); }, 2400, 0.8, 0.8, 1.1));
+// Laser Minigun nima motorja, le tok v kroglah
+reseed('laser_hum'); put('laser_hum', loop(1, (t, w) => 0.6 * Math.sin(w(110) + 0.8 * Math.sin(w(7))) + 0.4 * Math.sin(w(220)) + 0.22 * Math.sin(w(662) + 2 * Math.sin(w(9))) + 0.1 * Math.sin(w(1326)), 4200, 1.4, 0.3, 0.9));
+
 // ---- Pixel Gun: izvirni strel + nov udarec in odmev
 const pcm = f => { const o = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-ac', '1', '-ar', String(R), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(o.stdout.buffer.slice(o.stdout.byteOffset, o.stdout.byteOffset + (o.stdout.length & ~3))); };
-const P = { antihero: ['antihero_fire', { thump: [150, 38, 0.13, 1.5], tail: [1.5, 0.8, 1700], zap: [2600, 180, 0.16] }], prototype: ['prototype_fire', { thump: [170, 44, 0.11, 1.3], tail: [1.3, 0.75, 1900], zap: [3400, 260, 0.13] }], head_hunter: ['head_hunter_fire', { thump: [130, 40, 0.12, 1.5], tail: [1.7, 0.95, 1600], crack: 1 }], predator: ['predator_fire', { thump: [130, 42, 0.1, 1.6], tail: [1, 0.7, 1200], crack: 0.8 }], freeze_ray: ['freeze_ray_fire', { thump: [260, 120, 0.03, 0.4], tail: [0.35, 0.4, 3200], zap: [5200, 2400, 0.03] }], laser_cannon: ['laser_cannon_fire', { thump: [240, 80, 0.035, 0.8], tail: [0.35, 0.4, 2200], zap: [2400, 500, 0.035] }], laser_minigun: ['laser_minigun_fire', { thump: [180, 60, 0.06, 1], tail: [0.6, 0.5, 2000], zap: [3000, 400, 0.06] }], peacemaker: ['peacemaker_fire', { thump: [175, 60, 0.05, 1.2], tail: [0.55, 0.5, 1500], crack: 0.8 }] };
+const P = { head_hunter: ['head_hunter_fire', { thump: [130, 40, 0.12, 1.5], tail: [1.7, 0.95, 1600], crack: 1 }], predator: ['predator_fire', { thump: [130, 42, 0.1, 1.6], tail: [1, 0.7, 1200], crack: 0.8 }], freeze_ray: ['freeze_ray_fire', { thump: [260, 120, 0.03, 0.4], tail: [0.35, 0.4, 3200], zap: [5200, 2400, 0.03] }],  };
 for (const [n, [f, p]] of Object.entries(P)) for (let k = 1; k < 4; k++) {
   const file = [`${PG}/sounds/${f}_${k}.ogg`, `${PG}/sounds/${f}.ogg`].find(existsSync); if (!file || !file.includes('_' + k + '.') && k > 1) continue;
   reseed(n + k); const x = norm(pcm(file)), y = new Float32Array(x.length); add(y, x, 0, 1);
@@ -118,8 +143,8 @@ for (const [n, [f, p]] of Object.entries(P)) for (let k = 1; k < 4; k++) {
   if (p.zap) { let q = 0; add(y, gen(p.zap[2] * 5, t => { q += 2 * Math.PI * (p.zap[1] + (p.zap[0] - p.zap[1]) * Math.exp(-t / p.zap[2])) / R; return Math.sin(q + 0.8 * Math.sin(q * 0.5)) * Math.exp(-t / p.zap[2]); }), 0, 0.28); }
   put(n + '_' + k, fade(norm(drive(outdoors(drive(y, 1.3), p.tail[0], p.tail[1], p.tail[2]), 1.1))));
 }
-// zmajev dih: neprekinjen plamen
-reseed('dragon'); { const n = Math.round(1.5 * R), src = existsSync(`${PG}/sounds/dragon_breath_fire_1.ogg`) ? norm(pcm(`${PG}/sounds/dragon_breath_fire_1.ogg`)) : buf(0.1), a = filt(gen(2.4, () => noise()), 'bp', t => 620 + 160 * Math.sin(2 * Math.PI * 3 * t), 0.7), b = filt(gen(2.4, () => noise()), 'lp', 240), y = new Float32Array(n), c = Math.round(0.4 * R); for (let i = 0; i < n; i++) { const t = i / R, v = k => a[k] * 1.5 + b[k] * 2.4; y[i] = (i < c ? v(i) * i / c + v(i + n) * (1 - i / c) : v(i)) + 0.24 * Math.sin(2 * Math.PI * 96 * t) + 0.13 * Math.sin(2 * Math.PI * 192 * t + 2 * Math.sin(2 * Math.PI * 6 * t)); } put('dragon_breath_loop', norm(drive(y, 1.2), 0.8)); put('dragon_breath_1', fade(norm(outdoors(add(map(new Float32Array(Math.round(0.5 * R)), () => 0), src), 0.5, 0.5, 1800)))); }
+// zmajev dih: po igri brni kot motorna zaga (88 vzigov na sekundo), za njim plamen
+reseed('dragon'); { const n = Math.round(1.5 * R), src = existsSync(`${PG}/sounds/dragon_breath_fire_1.ogg`) ? norm(pcm(`${PG}/sounds/dragon_breath_fire_1.ogg`)) : buf(0.1), a = filt(gen(2.4, () => noise()), 'bp', t => 620 + 160 * Math.sin(2 * Math.PI * 3 * t), 0.7), b = filt(gen(2.4, () => noise()), 'lp', 240), y = new Float32Array(n), c = Math.round(0.4 * R), saw = t => { let s = 0; for (let k = 1; k < 14; k++) s += Math.sin(2 * Math.PI * 88 * k * t + 0.6 * Math.sin(2 * Math.PI * 22 * t) + k * k * 0.7) / k ** 0.75; return 0.55 * s * (0.8 + 0.2 * Math.sin(2 * Math.PI * 44 * t)); }; for (let i = 0; i < n; i++) { const t = i / R, v = k => a[k] * 1.5 + b[k] * 2.4; y[i] = (i < c ? v(i) * i / c + v(i + n) * (1 - i / c) : v(i)) + saw(t); } put('dragon_breath_loop', norm(drive(y, 1.2), 0.8)); put('dragon_breath_1', fade(norm(outdoors(add(map(new Float32Array(Math.round(0.5 * R)), () => 0), src), 0.5, 0.5, 1800)))); }
 
 // ---- zapis
 rmSync(OUT + '/sounds', { recursive: true, force: true }); mkdirSync(OUT + '/sounds', { recursive: true });
