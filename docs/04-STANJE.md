@@ -13,7 +13,7 @@ odprta vprašanja in odprti pojavi.
 ## Trenutno stanje
 
 **28. 12. — M41 sprejet: čarobne palice.** Deset palic iz Varied Commodities ima vsaka svoj urok (korenine, skala, strela, pet mečev, sonce, mavrični žarek, zrcalni skok, ledeni cvet, lunin krog, kosa iz sence); en urok je ena mana. Elementarne palice so brez magije: dajal jim jo je mod Advantura Magic, ki je zdaj zanje ugasnjen, njegova datoteka je cela. 1223 testov, 0 padlih, paket preizkušen na namenskem strežniku in v kopiji klienta: [zapis](meritve/m41-carobne-palice-2026-12-28.md).
-JAR brez M4.11.1, SHA-256 `d3daba80…`, vsebuje M40. **Še ni nameščeno**: JAR je v `.overnight/m41-cakajoci`, namestitev (`audit/m41-orodja/namesti.py`) še ni zagnana, čaka lastnikovo potrditev in M40.
+JAR brez M4.11.1, SHA-256 `d3daba80…`, vsebuje M40. Nameščeno na oba cilja 28. 12. 2026 ob 21:42 z lastnikovo potrditvijo; prejšnji JAR (M40, `81620c98…`) je v `.overnight/m41-namestitev-20261228-214254`.
 
 **28. 12. — M40 sprejet: zgodba kraljestva, kraji, možje, ladje, hoja.** Skupna datoteka `customnpcs/realm/story.json`, ki jo lik dopolnjuje, ko mu gospodar pove novico (`soul/Realm.java`, orodji `story` in `place`); kraje pozna po imenu z natančno višino. Norman ne prikliče vojakov (`"calls": false`), vzame imenovane ali najbližje; »ladja« je tista na vodi; liki hodijo, šprint samo v boju ali za gospodarjem, ki teče. 1166 testov, preizkus v živo na kopiji otoka: [zapis](meritve/2026-12-28-M40-zgodba-in-kraji.md).
 JAR brez M4.11.1, SHA-256 `81620c98…`. Namestitev čaka, da sta igra in strežnik ugasnjena.
