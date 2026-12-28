@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -30,6 +31,8 @@ final class Realm {
     final String id;
     final Map<String, String> story = new LinkedHashMap<String, String>();
     final Map<String, Place> places = new LinkedHashMap<String, Place>();
+    /** The made ways of the realm by name, each a row of points: over stairs, bridges and through gates, not over the hill. Written in the file by people. */
+    final Map<String, List<BlockPos>> roads = new LinkedHashMap<String, List<BlockPos>>();
     /** Every change since the start, in words; a character remembers how many of them he has heard. */
     final List<String> news = new ArrayList<String>();
     private File file;
@@ -56,17 +59,24 @@ final class Realm {
         Map<String, Place> p = new LinkedHashMap<String, Place>();
         if (o.has("story")) { for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("story").entrySet()) { s.put(e.getKey(), e.getValue().getAsString()); } }
         if (o.has("places")) { for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("places").entrySet()) { JsonObject q = e.getValue().getAsJsonObject(); Place a = new Place(); a.x = q.get("x").getAsInt(); a.y = q.get("y").getAsInt(); a.z = q.get("z").getAsInt(); a.about = Mcp.str(q, "about", ""); p.put(e.getKey(), a); } }
+        Map<String, List<BlockPos>> w = new LinkedHashMap<String, List<BlockPos>>();
+        if (o.has("roads")) { for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("roads").entrySet()) { List<BlockPos> l = new ArrayList<BlockPos>(); for (JsonElement q : e.getValue().getAsJsonArray()) { l.add(new BlockPos(q.getAsJsonArray().get(0).getAsInt(), q.getAsJsonArray().get(1).getAsInt(), q.getAsJsonArray().get(2).getAsInt())); } w.put(e.getKey(), l); } }
         for (String k : story.keySet()) { if (!s.containsKey(k)) { news.add("no longer true: " + k); } }
         for (Map.Entry<String, String> e : s.entrySet()) { if (!e.getValue().equals(story.get(e.getKey()))) { news.add(e.getKey() + ": " + e.getValue()); } }
         for (String k : places.keySet()) { if (!p.containsKey(k)) { news.add("no such place any more: " + k); } }
         for (Map.Entry<String, Place> e : p.entrySet()) { Place was = places.get(e.getKey()); if (was == null || !line(e.getKey(), was).equals(line(e.getKey(), e.getValue()))) { news.add("place " + line(e.getKey(), e.getValue())); } }
-        story.clear(); story.putAll(s); places.clear(); places.putAll(p);
+        story.clear(); story.putAll(s); places.clear(); places.putAll(p); roads.clear(); roads.putAll(w);
     }
     String write() {
         JsonObject o = new JsonObject(), s = new JsonObject(), p = new JsonObject();
         for (Map.Entry<String, String> e : story.entrySet()) { s.addProperty(e.getKey(), e.getValue()); }
         for (Map.Entry<String, Place> e : places.entrySet()) { JsonObject q = new JsonObject(); q.addProperty("x", e.getValue().x); q.addProperty("y", e.getValue().y); q.addProperty("z", e.getValue().z); q.addProperty("about", e.getValue().about); p.add(e.getKey(), q); }
         o.add("story", s); o.add("places", p);
+        if (!roads.isEmpty()) {
+            JsonObject w = new JsonObject();
+            for (Map.Entry<String, List<BlockPos>> e : roads.entrySet()) { JsonArray l = new JsonArray(); for (BlockPos b : e.getValue()) { JsonArray q = new JsonArray(); q.add(b.getX()); q.add(b.getY()); q.add(b.getZ()); l.add(q); } w.add(e.getKey(), l); }
+            o.add("roads", w);
+        }
         return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(o);
     }
     private void save() {
@@ -120,11 +130,35 @@ final class Realm {
     String name(String name) { return key(places, name); }
     String names() { return String.join(", ", places.keySet()); }
 
+    /** What it costs to go there across country: a slope counts far more than a way round, so nobody climbs a rock beside its stairs. */
+    private static double wild(BlockPos a, BlockPos b) { double x = a.getX() - b.getX(), y = a.getY() - b.getY(), z = a.getZ() - b.getZ(); return 4 * Math.sqrt(x * x + z * z) + 3 * y * y; }
+    /** The points of the best road between the two, in the order he comes to them, up or down; empty when it is better to go straight. */
+    List<BlockPos> way(BlockPos from, BlockPos to) {
+        double best = wild(from, to);
+        List<BlockPos> out = new ArrayList<BlockPos>();
+        for (List<BlockPos> r : roads.values()) {
+            for (int i = 0; i < r.size(); i++) { for (int step = -1; step < 2; step += 2) {
+                double c = wild(from, r.get(i));
+                for (int k = i + step; k >= 0 && k < r.size(); k += step) {
+                    c += Math.sqrt(r.get(k).distanceSq(r.get(k - step)));
+                    if (c + wild(r.get(k), to) < best) {
+                        best = c + wild(r.get(k), to); out.clear();
+                        for (int q = i; q != k + step; q += step) { out.add(r.get(q)); }
+                    }
+                }
+            } }
+        }
+        while (!out.isEmpty() && out.get(0).distanceSq(from) < 9) { out.remove(0); }
+        while (!out.isEmpty() && out.get(out.size() - 1).distanceSq(to) < 9) { out.remove(out.size() - 1); }
+        return out;
+    }
+
     String text() {
         if (story.isEmpty() && places.isEmpty()) { return "(nothing told yet)"; }
         StringBuilder b = new StringBuilder();
         for (Map.Entry<String, String> e : story.entrySet()) { b.append("- ").append(e.getKey()).append(": ").append(e.getValue()).append('\n'); }
         if (!places.isEmpty()) { b.append("PLACES (north is smaller z, east is larger x)\n"); for (Map.Entry<String, Place> e : places.entrySet()) { b.append("- ").append(line(e.getKey(), e.getValue())).append('\n'); } }
+        if (!roads.isEmpty()) { b.append("ROADS (`move` takes them by itself wherever they lead, up and down; never over the hill): ").append(String.join(", ", roads.keySet())).append('\n'); }
         return b.toString();
     }
 }
