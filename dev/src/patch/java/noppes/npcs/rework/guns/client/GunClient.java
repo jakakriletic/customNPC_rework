@@ -295,9 +295,10 @@ public final class GunClient {
         GunSpec g = GunItem.in(e);
         float[] m = g == null ? null : GunPose.of(g.id).point("muzzle"), q = g == null ? null : GunPose.of(g.id).point("grip");
         if (g != null && g.type.equals("heavy")) {
-            // At the hip, see GunThird.
+            // At the hip, see GunThird: the gun points where he looks, also when the shot goes to the feet of somebody near.
+            look = GunMath.look((float) Math.toDegrees(Math.atan2(-look.x, look.z)), Math.max(-52, Math.min(40, e.rotationPitch)));
             Vec3d side = new Vec3d(-Math.cos(y), 0, -Math.sin(y));
-            return new Vec3d(e.posX, e.posY + e.height * 0.43 + (m[1] - q[1]) * GunModel.THIRD, e.posZ).add(side.scale(0.36)).add(look.scale(0.3 + (m[2] - q[2]) * GunModel.THIRD));
+            return new Vec3d(e.posX, e.posY + e.height * 0.47 + (m[1] - q[1]) * GunModel.THIRD, e.posZ).add(side.scale(0.36)).add(look.scale(0.3 + (m[2] - q[2]) * GunModel.THIRD));
         }
         double l = 0.62 + (m == null ? 0.5 : (m[2] - q[2]) * GunModel.THIRD);
         return new Vec3d(e.posX - Math.cos(y) * 0.31, e.posY + e.height * 0.76 + (e.isSneaking() ? -0.2 : 0), e.posZ - Math.sin(y) * 0.31).add(look.scale(l));

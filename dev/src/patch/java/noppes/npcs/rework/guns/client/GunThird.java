@@ -54,7 +54,7 @@ public final class GunThird {
         float rx = lowR + (aimR - lowR) * k + breath + stride - l.kick * 0.09F, ry = lowYR + (aimYR - lowYR) * k, lx = lowL + (aimL - lowL) * k + breath + stride - l.kick * 0.07F, ly = lowYL + (aimYL - lowYL) * k;
         if (heavy) {
             // Low at the hip in both hands; it follows the eyes, not the shoulder.
-            float tilt = Math.max(-0.9F, Math.min(0.7F, px)) * k + 0.16F * (1 - k), sway = breath + stride * 0.5F - l.kick * 0.05F;
+            float tilt = Math.max(-0.9F, Math.min(0.7F, px)) * k + 0.08F * (1 - k), sway = breath + stride * 0.5F - l.kick * 0.05F;
             rx = -HIP + tilt + sway; ry = (py - 0.02F) * k; lx = -HIP - 0.5F + tilt * 0.8F + sway; ly = 0.5F + py * 0.6F * k;
         }
         if (b > 0) {

@@ -1,0 +1,67 @@
+wait 80
+cmd gamemode 1
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd time set 5000
+cmd kill @e[type=!player]
+cmd clear
+cmd tp @p 0 4 0 -90 0
+wait 10
+cmd effect @p resistance 1000 5 true
+cmd summon customnpcs:customnpc 1 4 4
+wait 6
+cmd entitydata @e[type=customnpcs:customnpc,x=1,y=4,z=4,r=1] {Name:"Laser",FactionID:2,AttackOtherFactions:1b,MaxHealth:400,Health:400f,AggroRange:30}
+wait 3
+cmd entitydata @e[type=customnpcs:customnpc,x=1,y=4,z=4,r=1] {Accuracy:95,minDelay:5,maxDelay:10,FireRate:5,ShotCount:4,MovementType:0,MaxFiringRange:30}
+wait 3
+cmd entitydata @e[type=customnpcs:customnpc,x=1,y=4,z=4,r=1] {Weapons:[{Slot:0b,id:"customnpcs:laser_minigun",Count:1b,Damage:0s}]}
+wait 3
+cmd summon customnpcs:customnpc 1 4 -4
+wait 6
+cmd entitydata @e[type=customnpcs:customnpc,x=1,y=4,z=-4,r=1] {Name:"Mir",FactionID:2,AttackOtherFactions:1b,MaxHealth:400,Health:400f,AggroRange:30}
+wait 3
+cmd entitydata @e[type=customnpcs:customnpc,x=1,y=4,z=-4,r=1] {Accuracy:95,minDelay:5,maxDelay:10,FireRate:5,ShotCount:4,MovementType:0,MaxFiringRange:30}
+wait 3
+cmd entitydata @e[type=customnpcs:customnpc,x=1,y=4,z=-4,r=1] {Weapons:[{Slot:0b,id:"customnpcs:automatic_peacemaker",Count:1b,Damage:0s}]}
+wait 3
+gui off
+view 1
+look -90 0
+wait 10
+shot npc00
+wait 5
+shot npc01
+cmd gamemode 0
+wait 8
+look -90 0
+shot npc02
+wait 9
+look -90 0
+shot npc03
+wait 9
+look -90 0
+shot npc10
+wait 9
+look -90 0
+shot npc11
+wait 9
+look -90 0
+shot npc12
+wait 9
+look -90 0
+shot npc13
+wait 9
+look -90 0
+shot npc20
+wait 9
+look -90 0
+shot npc21
+wait 9
+look -90 0
+shot npc22
+wait 9
+look -90 0
+shot npc23
+wait 9
+near
+quit

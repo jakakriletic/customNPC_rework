@@ -1,0 +1,142 @@
+wait 60
+cmd gamemode 1
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd time set 5000
+cmd weather clear 100000
+cmd kill @e[type=!player]
+cmd clear
+cmd tp @p 0 4 0 0 0
+cmd give @p customnpcs:automatic_peacemaker
+cmd give @p customnpcs:laser_minigun
+cmd give @p customnpcs:minigun
+cmd give @p customnpcs:prototype
+cmd give @p customnpcs:antihero_rifle
+cmd give @p customnpcs:dragon_breath
+cmd give @p customnpcs:freeze_ray_rifle
+cmd give @p customnpcs:laser_cannon
+wait 20
+cmd fill -4 4 12 4 9 14 stone
+cmd summon zombie 0 4 20 {NoAI:1,CustomName:"Tarca",Attributes:[{Name:"generic.maxHealth",Base:500}],Health:500f,PersistenceRequired:1}
+wait 20
+slot 0
+look 0 0
+wait 25
+shot 1-peace 
+wait 3
+fire on
+wait 30
+shot 1-peace-strel
+wait 3
+fire off
+wait 20
+slot 1
+wait 25
+shot 2-laser
+wait 3
+near
+fire on
+wait 16
+shot 2-laser-strel
+wait 14
+shot 2-laser-strel2
+wait 1
+fire off
+wait 4
+shot 2-laser-po4
+wait 3
+shot 2-laser-po8
+wait 12
+shot 2-laser-po20
+wait 1
+near
+slot 2
+wait 25
+shot 3-m134
+wait 2
+fire on
+wait 20
+fire off
+wait 5
+say m134 ne gre skozi 3 bloke
+near
+slot 3
+wait 25
+fire on
+wait 1
+fire off
+wait 2
+shot 4-proto
+wait 30
+near
+slot 4
+wait 25
+look 12 -8
+wait 2
+fire on
+wait 1
+fire off
+wait 6
+shot 5-antihero
+wait 20
+slot 5
+wait 25
+fire on
+wait 15
+shot 6-dragon
+wait 2
+fire off
+slot 6
+wait 25
+fire on
+wait 15
+shot 7-freeze
+wait 2
+fire off
+slot 7
+wait 25
+fire on
+wait 15
+shot 8-cannon
+wait 2
+fire off
+wait 5
+look 0 0
+slot 1
+wait 20
+use on
+wait 20
+shot 2-laser-meri
+wait 2
+use off
+reload
+wait 20
+shot 2-laser-polni
+wait 50
+view 1
+look 30 5
+wait 5
+slot 0
+wait 20
+shot 9-tretja-mirno
+wait 2
+view 2
+wait 2
+shot 9-tretja-spredaj
+wait 2
+fire on
+wait 20
+shot 9-tretja-strel
+wait 2
+slot 1
+wait 25
+shot 9-tretja-laser
+wait 2
+look 30 -35
+wait 10
+view 1
+wait 3
+shot 9-tretja-laser-gor
+wait 2
+fire off
+quit
