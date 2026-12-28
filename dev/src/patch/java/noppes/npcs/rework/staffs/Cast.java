@@ -19,10 +19,32 @@ abstract class Cast {
     EntityLivingBase meant;
     int age;
 
-    Cast(EntityLivingBase by, Spell spell, ItemStack stack) { this.by = by; this.w = by.world; this.spell = spell; this.stack = stack.copy(); this.power = Staffs.power(stack); }
+    Cast(EntityLivingBase by, Spell spell, ItemStack stack) { this.by = by; this.w = by.world; this.spell = spell; this.stack = stack.copy(); this.power = Staffs.power(by, stack); }
+
+    /** Whom it holds, and for how much longer. */
+    private final java.util.Map<EntityLivingBase, Integer> held = new java.util.HashMap<EntityLivingBase, Integer>();
+    private boolean taught;
+    /** Its work is done; it stays only as long as it holds somebody. */
+    boolean done;
 
     /** @return false when it is over */
     abstract boolean tick();
+
+    /** @return for how long he is held; 0 when he is too big for that */
+    int grip(EntityLivingBase e, int ticks) { int t = Staffs.hold(e, ticks); held.put(e, t); return t; }
+    void loosen() { held.clear(); }
+    boolean grips() {
+        boolean any = false;
+        for (java.util.Map.Entry<EntityLivingBase, Integer> e : held.entrySet()) { if (e.getValue() > 0 && e.getKey().isEntityAlive()) { Staffs.still(e.getKey()); any = true; } e.setValue(e.getValue() - 1); }
+        return any;
+    }
+
+    /** A spell that has struck an enemy teaches more. */
+    void strikes() { if (!taught && by instanceof net.minecraft.entity.player.EntityPlayer) { taught = true; Staffs.learns((net.minecraft.entity.player.EntityPlayer) by, Wizard.of((net.minecraft.entity.player.EntityPlayer) by), spell.mana); } }
+    /** He who cast it is struck, with so much; what is left of it. */
+    float suffers(net.minecraft.util.DamageSource by, float much) { return much; }
+    /** He who cast it strikes somebody. */
+    float strikes(EntityLivingBase e, float much) { return much; }
 
     PacketBuffer begin() { PacketBuffer b = Staffs.packet(Staffs.BEGIN); b.writeVarInt(id); b.writeByte(spell.ordinal()); b.writeVarInt(by.getEntityId()); return b; }
     PacketBuffer event(int kind) { PacketBuffer b = Staffs.packet(Staffs.EVENT); b.writeVarInt(id); b.writeByte(kind); return b; }

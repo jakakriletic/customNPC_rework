@@ -25,6 +25,7 @@ import net.minecraft.init.SoundEvents;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ActionResult;
@@ -43,10 +44,13 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.network.FMLEventChannel;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.internal.FMLProxyPacket;
 import noppes.npcs.entity.EntityNPCInterface;
@@ -55,106 +59,194 @@ import noppes.npcs.rework.army.ArmyWorldData;
 import noppes.npcs.rework.dragon.Frost;
 
 /**
- * M41: the staffs of Varied Commodities, each with a spell of its own. The staff is held and let go like a bow; the game itself tells both sides, so nothing
- * has to be asked of the server. The elemental staffs have no magic at all.
+ * M41, M44: the staffs of Varied Commodities, each with six spells of its own. The staff is held and let go like a bow; the game itself tells both sides, so
+ * only the choice of a spell has to be asked of the server. Who may cast what is up to {@link Wizard}. The elemental staffs have no magic at all.
  */
 public final class Staffs {
     public static final String CHANNEL = "rwstaffs";
-    public static final byte BEGIN = 1, EVENT = 2, FORGED = 3, FIZZLE = 4;
+    public static final byte BEGIN = 1, EVENT = 2, FORGED = 3, GATHER = 4, SELF = 5, NEWS = 6, PICK = 7, TAKE = 8;
+    public static final int NEW_HEART = 0, LEVEL = 1, NO_HEART = 2;
     /** How far a spell is seen. */
     private static final double SEEN = 112;
-    private static final ResourceLocation MANA = new ResourceLocation("variedcommodities", "mana");
+    static final ResourceLocation MANA = new ResourceLocation("variedcommodities", "mana");
     public static FMLEventChannel channel;
     private static final List<Cast> CASTS = new ArrayList<Cast>();
+
+    /** How much one mana of Varied Commodities gives back. */
+    private static final int DRAUGHT = 40;
+
+    /** What only the client knows. */
+    public interface Eyes { boolean me(EntityPlayer p); }
+    public static Eyes eyes;
 
     private Staffs() { }
 
     public static void install() {
         channel = NetworkRegistry.INSTANCE.newEventDrivenChannel(CHANNEL);
-        MinecraftForge.EVENT_BUS.register(new Staffs());
+        Staffs s = new Staffs();
+        channel.register(s);
+        MinecraftForge.EVENT_BUS.register(s);
+        MinecraftForge.EVENT_BUS.register(new Heart.Registration());
     }
 
     // ---- called by the staff itself (StaffPatch)
 
     public static ActionResult<ItemStack> click(World w, EntityPlayer p, EnumHand hand) {
         ItemStack s = p.getHeldItem(hand);
-        Spell k = Spell.of(s);
+        Staff k = Staff.of(s);
         if (k == null) { return new ActionResult<ItemStack>(EnumActionResult.PASS, s); }
-        if (!free(p, s) && mana(p).isEmpty()) {
+        Wizard z = Wizard.of(p);
+        Spell a = z == null ? null : z.chosen(k);
+        String no = z == null ? null : z.bars(p, a, s);
+        if (no != null) {
             if (!w.isRemote) {
-                p.sendStatusMessage(new TextComponentString("No mana left"), true);
-                sound(w, p.getPositionVector(), SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.35F, 1.7F);
-                p.getCooldownTracker().setCooldown(s.getItem(), 10);
+                p.sendStatusMessage(new TextComponentString(no), true);
+                if (!z.knows(p, a) || z.ready[a.ordinal()] <= w.getTotalWorldTime()) { sound(w, p.getPositionVector(), SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.25F, 1.7F); p.getCooldownTracker().setCooldown(s.getItem(), 12); }
             }
             return new ActionResult<ItemStack>(EnumActionResult.FAIL, s);
         }
         p.setActiveHand(hand);
         if (!w.isRemote && p.isHandActive()) {
-            if (k == Spell.IRON) { add(new Casts.Blades(p, s)); } else if (k == Spell.DIAMOND) { add(new Casts.Prism(p, s)); }
+            z.now = a;
+            PacketBuffer b = packet(GATHER); b.writeVarInt(p.getEntityId()); b.writeByte(a.ordinal());
+            tell(w, p.getPositionVector(), b);
+            if (a == Spell.BLADES) { add(new Casts.Blades(p, s)); } else if (a == Spell.PRISM) { add(new Casts.Prism(p, s)); }
         }
         return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, s);
     }
 
+    /** What he gathers right now, on the server. */
+    static Spell gathers(EntityLivingBase e) { return e instanceof EntityPlayer && e.isHandActive() && Staff.of(e.getActiveItemStack()) != null ? Wizard.of((EntityPlayer) e).now : null; }
+
     public static void using(ItemStack s, EntityLivingBase e, int left) {
-        Spell k = Spell.of(s);
-        if (k == null || e.world.isRemote) { return; }
-        SpellSounds.held(k, e, s.getMaxItemUseDuration() - left);
+        Staff k = Staff.of(s);
+        if (k == null || e.world.isRemote || !(e instanceof EntityPlayer)) { return; }
+        Spell a = gathers(e);
+        if (a != null && a.staff() == k) { SpellSounds.held(k, a, e, s.getMaxItemUseDuration() - left); }
     }
 
     public static void stopped(ItemStack s, World w, EntityLivingBase e, int left) {
-        Spell k = Spell.of(s);
+        Staff k = Staff.of(s);
         if (k == null || w.isRemote || !(e instanceof EntityPlayer)) { return; }
         int held = s.getMaxItemUseDuration() - left;
         EntityPlayer p = (EntityPlayer) e;
-        if (k == Spell.DIAMOND) { return; }
-        if (k == Spell.IRON) { for (Cast c : CASTS) { if (c.by == e && c instanceof Casts.Blades && ((Casts.Blades) c).release()) { pay(p, s, k.rest); } } return; }
-        if (held < k.charge) { return; }
-        if (!free(p, s) && mana(p).isEmpty()) { return; }
-        Cast c = Casts.of(k, p, s, look(p, 40, k == Spell.BRONZE ? 7 : 0));
-        if (c == null) { sound(w, p.getPositionVector(), SoundEvents.BLOCK_NOTE_SNARE, 0.4F, 0.6F); p.getCooldownTracker().setCooldown(s.getItem(), 8); return; }
+        Wizard z = Wizard.of(p);
+        Spell a = z.now;
+        if (a == null || a.staff() != k || a == Spell.PRISM) { return; }
+        if (a == Spell.BLADES) { for (Cast c : CASTS) { if (c.by == e && c instanceof Casts.Blades && ((Casts.Blades) c).release()) { spend(p, z, a, s); } } return; }
+        if (held < a.charge || z.bars(p, a, s) != null) { return; }
+        Cast c = Casts.of(a, p, s, look(p, 48, a == Spell.FORK ? 7 : a == Spell.SPARK || a == Spell.TRADE || a == Spell.LEASH ? 9 : 0));
+        if (c == null) {
+            p.sendStatusMessage(new TextComponentString(a == Spell.TRADE ? "There is nobody to trade with" : "There is no room"), true);
+            sound(w, p.getPositionVector(), SoundEvents.BLOCK_NOTE_SNARE, 0.4F, 0.6F); p.getCooldownTracker().setCooldown(s.getItem(), 8);
+            return;
+        }
         add(c);
-        pay(p, s, k.rest);
+        spend(p, z, a, s);
     }
+    private static void spend(EntityPlayer p, Wizard z, Spell a, ItemStack s) {
+        z.pay(p, Wizard.cost(a, s));
+        z.rests(p, a, a.rest);
+        p.getCooldownTracker().setCooldown(s.getItem(), 7);
+        learns(p, z, a.mana);
+    }
+    /** For what goes on as long as it is held. */
+    static boolean drain(EntityPlayer p, Spell a, ItemStack s, int part) {
+        Wizard z = Wizard.of(p);
+        int much = Math.max(1, Wizard.cost(a, s) / part);
+        if (!z.pay(p, much)) { return false; }
+        learns(p, z, much);
+        return true;
+    }
+    static void learns(EntityPlayer p, Wizard z, int much) {
+        if (Wizard.free(p) || !z.heart || much <= 0) { return; }
+        if (z.learn(much) > 0) { rises((EntityPlayerMP) p, z); }
+    }
+    static void rises(EntityPlayerMP p, Wizard z) {
+        z.store(p);
+        tellNews(p, LEVEL, z.level);
+        sound(p.world, p.getPositionVector(), SoundEvents.ENTITY_PLAYER_LEVELUP, 0.7F, 0.8F);
+        sound(p.world, p.getPositionVector(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.5F, 1.2F);
+    }
+    static void tellNews(EntityPlayerMP p, int what, int level) { PacketBuffer b = packet(NEWS); b.writeVarInt(p.getEntityId()); b.writeByte(what); b.writeByte(level); tell(p.world, p.getPositionVector(), b); }
 
     /** How the arms look is ours to say, not that of a bow. */
     public static EnumAction action(ItemStack s) { return EnumAction.NONE; }
 
-    // ---- mana
-
-    private static int level(String enchant, ItemStack s) {
+    static int level(String enchant, ItemStack s) {
         Enchantment e = Enchantment.getEnchantmentByLocation("variedcommodities:" + enchant);
         return e == null ? 0 : EnchantmentHelper.getEnchantmentLevel(e, s);
     }
-    static float power(ItemStack s) { return 1 + 0.2F * level("vc_damage", s); }
-    static boolean free(EntityPlayer p, ItemStack s) { return p.capabilities.isCreativeMode || level("vc_infinite", s) > 0; }
-    static ItemStack mana(EntityPlayer p) {
-        Item i = Item.REGISTRY.getObject(MANA);
-        if (i == null) { return ItemStack.EMPTY; }
-        for (EnumHand h : EnumHand.values()) { if (p.getHeldItem(h).getItem() == i) { return p.getHeldItem(h); } }
-        for (int k = 0; k < p.inventory.getSizeInventory(); k++) { ItemStack s = p.inventory.getStackInSlot(k); if (s.getItem() == i) { return s; } }
-        return ItemStack.EMPTY;
+    static float power(EntityLivingBase by, ItemStack s) { return (1 + 0.2F * level("vc_damage", s)) * (by instanceof EntityPlayer ? Wizard.of((EntityPlayer) by).power() : 1); }
+
+    // ---- wizards
+
+    @SubscribeEvent public void lives(TickEvent.PlayerTickEvent e) { if (e.phase == TickEvent.Phase.END && e.player instanceof EntityPlayerMP && ((EntityPlayerMP) e.player).connection != null) { Wizard.of(e.player).tick((EntityPlayerMP) e.player); } }
+
+    /** The mana of Varied Commodities is drunk by who has a heart for it. */
+    @SubscribeEvent public void drinks(PlayerInteractEvent.RightClickItem e) {
+        EntityPlayer p = e.getEntityPlayer();
+        ItemStack s = e.getItemStack();
+        if (s.isEmpty() || !MANA.equals(s.getItem().getRegistryName()) || Wizard.free(p)) { return; }
+        Wizard z = Wizard.of(p);
+        if (z == null || !z.heart || z.mana >= z.most() || p.getCooldownTracker().hasCooldown(s.getItem())) { return; }
+        e.setCanceled(true); e.setCancellationResult(EnumActionResult.SUCCESS);
+        if (p.world.isRemote) { return; }
+        s.shrink(1);
+        z.mana = Math.min(z.most(), z.mana + DRAUGHT); z.changed();
+        p.getCooldownTracker().setCooldown(Item.REGISTRY.getObject(MANA), 10);
+        sound(p.world, p.getPositionVector(), SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5F, 0.7F); sound(p.world, p.getPositionVector(), SoundEvents.ENTITY_GENERIC_DRINK, 0.4F, 1.4F);
     }
-    /** @return false when he has nothing to pay with */
-    static boolean pay(EntityPlayer p, ItemStack s, int rest) {
-        if (rest > 0) { p.getCooldownTracker().setCooldown(s.getItem(), rest); }
-        if (free(p, s)) { return true; }
-        ItemStack m = mana(p);
-        if (m.isEmpty()) { return false; }
-        m.shrink(1);
-        return true;
+
+    @SubscribeEvent public void asked(FMLNetworkEvent.ServerCustomPacketEvent ev) {
+        if (!(ev.getHandler() instanceof NetHandlerPlayServer)) { return; }
+        final EntityPlayerMP p = ((NetHandlerPlayServer) ev.getHandler()).player;
+        PacketBuffer b = new PacketBuffer(ev.getPacket().payload());
+        if (b.readableBytes() < 1) { return; }
+        final byte what = b.readByte();
+        final int k = b.readableBytes() > 0 ? b.readByte() : -1, i = b.readableBytes() > 0 ? b.readByte() : -1;
+        p.getServerWorld().addScheduledTask(new Runnable() { @Override public void run() {
+            if (!p.isEntityAlive() || p.isSpectator()) { return; }
+            Wizard z = Wizard.of(p);
+            if (what == PICK && Staff.of(k) != null && i >= 0 && i < Spell.TIERS) { if (z.knows(p, Staff.of(k).spell(i + 1))) { z.pick[k] = (byte) i; } z.changed(); }
+            else if (what == TAKE && z.heart) {
+                ItemStack s = z.takeOut(p);
+                if (!p.inventory.addItemStackToInventory(s)) { p.dropItem(s, false); }
+                p.inventoryContainer.detectAndSendChanges();
+                tellNews(p, NO_HEART, 0);
+                sound(p.world, p.getPositionVector(), SoundEvents.ENTITY_ILLAGER_PREPARE_BLINDNESS, 0.5F, 1.2F); sound(p.world, p.getPositionVector(), SoundEvents.ENTITY_ITEM_PICKUP, 0.6F, 0.7F);
+            }
+        } });
+    }
+
+    /** Spells that stand between him and a blow, and those that make his own heavier. */
+    @SubscribeEvent public void struck(LivingHurtEvent e) {
+        if (CASTS.isEmpty() || e.getEntityLiving().world.isRemote) { return; }
+        Entity who = e.getSource().getTrueSource();
+        for (Cast c : new ArrayList<Cast>(CASTS)) {
+            if (c.by == e.getEntityLiving()) { e.setAmount(c.suffers(e.getSource(), e.getAmount())); }
+            else if (c.by == who) { e.setAmount(c.strikes(e.getEntityLiving(), e.getAmount())); }
+        }
     }
 
     // ---- spells at work
 
     static void add(Cast c) { CASTS.add(c); }
     static List<Cast> casts() { return CASTS; }
+    /** NPCs that are things for a moment, and for how long. */
+    private static final java.util.Map<EntityNPCInterface, Integer> STONE = new java.util.HashMap<EntityNPCInterface, Integer>();
 
     @SubscribeEvent public void tick(TickEvent.WorldTickEvent ev) {
-        if (ev.phase != TickEvent.Phase.END || ev.world.isRemote || CASTS.isEmpty()) { return; }
+        if (ev.phase != TickEvent.Phase.END || ev.world.isRemote) { return; }
+        for (Iterator<java.util.Map.Entry<EntityNPCInterface, Integer>> i = STONE.entrySet().iterator(); i.hasNext(); ) {
+            java.util.Map.Entry<EntityNPCInterface, Integer> e = i.next();
+            if (e.getKey().world != ev.world) { continue; }
+            if (e.getValue() <= 0 || !e.getKey().isEntityAlive()) { e.getKey().rwFrozen = 0; i.remove(); } else { e.setValue(e.getValue() - 1); }
+        }
         for (Cast c : new ArrayList<Cast>(CASTS)) {
             if (c.w != ev.world) { continue; }
             boolean on;
-            try { on = c.by.world == c.w && c.tick(); } catch (RuntimeException e) { noppes.npcs.LogWriter.error("RWSTAFFS " + c.spell, e); on = false; }
+            try { if (!c.done) { c.done = c.by.world != c.w || !c.tick(); } on = c.grips() || !c.done; } catch (RuntimeException e) { noppes.npcs.LogWriter.error("RWSTAFFS " + c.spell, e); on = false; }
             c.age++;
             if (!on) { CASTS.remove(c); }
         }
@@ -170,6 +262,7 @@ public final class Staffs {
         }
         b.release();
     }
+    static void send(EntityPlayerMP p, PacketBuffer b) { channel.sendTo(new FMLProxyPacket(b, CHANNEL), p); }
     static void sound(World w, Vec3d at, SoundEvent s, float volume, float pitch) { w.playSound(null, at.x, at.y, at.z, s, SoundCategory.PLAYERS, volume, pitch * (0.96F + w.rand.nextFloat() * 0.08F)); }
 
     // ---- friend and foe
@@ -193,6 +286,19 @@ public final class Staffs {
         if (a == null || a.isEmpty() || p.getServer() == null) { return false; }
         Army army = ArmyWorldData.get(p.getServer()).registry().get(a);
         return army != null && army.ownerType() == Army.OwnerType.PLAYER && army.owner().equalsIgnoreCase(p.getUniqueID().toString());
+    }
+
+    /** Whom his healing reaches: a villager and a cow as well as his own. */
+    static boolean kin(EntityLivingBase by, Entity e) {
+        if (e == by) { return true; }
+        if (e instanceof EntityPlayer) { return by.isOnSameTeam(e) || by instanceof EntityPlayer && by.getRevengeTarget() != e && !(e.world.getMinecraftServer() != null && e.world.getMinecraftServer().isPVPEnabled() && ((EntityPlayer) e).getRevengeTarget() == by); }
+        return friend(by, e) || by instanceof EntityPlayer && (e instanceof net.minecraft.entity.passive.EntityAnimal || e instanceof net.minecraft.entity.INpc && !(e instanceof EntityNPCInterface));
+    }
+    /** The big ones of an army have more to heal. @return whether there was anything to heal */
+    static boolean heal(Cast c, EntityLivingBase e, float much, float part) {
+        if (!e.isEntityAlive() || e.isEntityUndead() || e.getHealth() >= e.getMaxHealth()) { return false; }
+        e.heal(Math.max(much, e.getMaxHealth() * part) * c.power);
+        return true;
     }
 
     /** Whom magic that looks for somebody by itself may take: those who fight him or his, and monsters that are awake. */
@@ -266,28 +372,30 @@ public final class Staffs {
         Source(Entity who, Spell k) { super("rwstaff", who, who); spell = k; }
         @Override public ITextComponent getDeathMessage(EntityLivingBase dead) {
             String how;
-            switch (spell) {
-                case WOOD: how = " was dragged under the briars of "; break;
-                case STONE: how = " was flattened by a boulder of "; break;
+            switch (spell.staff()) {
+                case WOOD: how = " was taken by the wood of "; break;
+                case STONE: how = " was flattened by the stones of "; break;
                 case BRONZE: how = " was struck by the lightning of "; break;
                 case IRON: how = " was run through by the blades of "; break;
                 case GOLD: how = " stood too long in the sun of "; break;
-                case DIAMOND: how = " was cut by the prism of "; break;
-                case EMERALD: how = " broke together with the image of "; break;
+                case DIAMOND: how = " was cut by the light of "; break;
+                case EMERALD: how = " came off badly in a bargain with "; break;
                 case FROST: how = " withered in the winter of "; break;
-                case DEMONIC: how = " was reaped by "; break;
+                case DEMONIC: how = " lost a soul to "; break;
+                case MITHRIL: how = " walked into the moonlight of "; break;
                 default: how = " fell to the magic of ";
             }
             return new TextComponentString("").appendSibling(dead.getDisplayName()).appendText(how).appendSibling(getTrueSource().getDisplayName());
         }
     }
-    static DamageSource source(Cast c) { DamageSource s = new Source(c.by, c.spell).setProjectile(); if (c.spell == Spell.GOLD) { s.setFireDamage(); } if (c.spell == Spell.FROST) { s.setMagicDamage(); } return s; }
+    static DamageSource source(Cast c) { DamageSource s = new Source(c.by, c.spell).setProjectile(); if (c.spell.staff() == Staff.GOLD) { s.setFireDamage(); } if (c.spell.staff() == Staff.FROST) { s.setMagicDamage(); } return s; }
 
     /** Every blow counts, without the half second of safety after the last; push and lift are in blocks a tick. */
     static boolean hurt(Cast c, EntityLivingBase v, float damage, Vec3d dir, double push, double lift) {
         double x = v.motionX, y = v.motionY, z = v.motionZ;
         v.hurtResistantTime = 0;
         if (!v.attackEntityFrom(source(c), damage * c.power)) { return false; }
+        c.strikes();
         double k = 1 - Math.min(1, v.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).getAttributeValue());
         v.motionX = x; v.motionY = y; v.motionZ = z;
         if (push > 0 || lift > 0) {
@@ -308,6 +416,13 @@ public final class Staffs {
         if (e instanceof EntityPlayer) { ticks = ticks * 2 / 3; }
         e.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, ticks, 6, false, false));
         return ticks;
+    }
+    /** Nothing of him moves any more, and he cannot strike: for a moment he is a thing. What is as big as a house is only slowed. @return whether he is */
+    static boolean petrify(EntityLivingBase e, int ticks) {
+        if (hold(e, ticks) == 0) { return false; }
+        e.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, ticks, 5, false, false)); e.addPotionEffect(new PotionEffect(MobEffects.MINING_FATIGUE, ticks, 3, false, false));
+        if (e instanceof EntityNPCInterface) { ((EntityNPCInterface) e).rwFrozen = Math.max(((EntityNPCInterface) e).rwFrozen, ticks); STONE.put((EntityNPCInterface) e, ticks); noppes.npcs.rework.battle.Battles.freeze((EntityNPCInterface) e, ticks); }
+        return true;
     }
     static void still(EntityLivingBase e) {
         e.motionX = e.motionZ = 0;

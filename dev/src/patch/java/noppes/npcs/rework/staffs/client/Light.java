@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.GlStateManager;
@@ -20,6 +21,7 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import noppes.npcs.rework.staffs.Casts;
 import noppes.npcs.rework.staffs.Spell;
+import noppes.npcs.rework.staffs.Staff;
 import noppes.npcs.rework.staffs.Staffs;
 import org.lwjgl.opengl.GL11;
 
@@ -121,7 +123,7 @@ final class Light {
         private final double high;
 
         Mirror(int id, Entity by, PacketBuffer b) {
-            super(id, Spell.EMERALD, by);
+            super(id, Spell.MIRROR, by);
             from = read(b); to = read(b);
             body = b.readFloat(); head = b.readFloat(); pitch = b.readFloat(); limb = b.readFloat(); swing = b.readFloat();
             high = by == null ? 1.8 : by.height;
@@ -153,49 +155,53 @@ final class Light {
         }
         /** The image itself: his own shape in glass. */
         @Override void solid(Paint p) {
-            if (age >= Casts.IMAGE || !(by instanceof AbstractClientPlayer)) { return; }
-            net.minecraft.client.renderer.entity.Render<?> r = mc.getRenderManager().getEntityRenderObject(by);
-            if (!(r instanceof RenderLivingBase) || !(((RenderLivingBase<?>) r).getMainModel() instanceof ModelBiped)) { return; }
-            ModelBiped m = (ModelBiped) ((RenderLivingBase<?>) r).getMainModel();
-            float a = age + p.t, shake = a > Casts.IMAGE - 5 ? (a - Casts.IMAGE + 5) * 0.012F : 0;
-            Vec3d v = pos(mc.getRenderViewEntity(), p.t);
-            float swung = m.swingProgress; boolean sneaks = m.isSneak, child = m.isChild, rides = m.isRiding;
-            GlStateManager.pushMatrix();
-            GlStateManager.translate(from.x - v.x + Motes.rnd(shake), from.y - v.y, from.z - v.z + Motes.rnd(shake));
-            GlStateManager.rotate(180 - body, 0, 1, 0);
-            GlStateManager.enableRescaleNormal();
-            GlStateManager.scale(-0.9375F, -0.9375F, 0.9375F);
-            GlStateManager.translate(0, -1.501F, 0);
-            GlStateManager.disableCull();
-            GlStateManager.disableLighting();
-            GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
-            try {
-                m.swingProgress = 0; m.isSneak = false; m.isChild = false; m.isRiding = false;
-                mc.getTextureManager().bindTexture(((AbstractClientPlayer) by).getLocationSkin());
-                GlStateManager.color(0.42F, 1, 0.62F, 0.82F);
-                float turn = MathHelper.wrapDegrees(head - body);
-                m.render(by, limb, swing, 0, turn, pitch, 0.0625F);
-                mc.getTextureManager().bindTexture(Paint.SHEET);
-                // A shine over it, from the white field of the sheet.
-                GlStateManager.disableTexture2D();
-                GlStateManager.depthFunc(GL11.GL_EQUAL);
-                GlStateManager.color(0.25F, 0.95F, 0.5F, 0.30F + 0.18F * (float) Math.sin(a * 0.9));
-                m.render(by, limb, swing, 0, turn, pitch, 0.0625F);
-            } catch (RuntimeException e) { noppes.npcs.LogWriter.error("RWSTAFFS image", e); }
-            finally {
-                GlStateManager.depthFunc(GL11.GL_LEQUAL);
-                GlStateManager.enableTexture2D();
-                m.swingProgress = swung; m.isSneak = sneaks; m.isChild = child; m.isRiding = rides;
-                GlStateManager.color(1, 1, 1, 1);
-                GlStateManager.disableBlend();
-                GlStateManager.enableCull();
-                GlStateManager.disableRescaleNormal();
-                GlStateManager.popMatrix();
-            }
+            float a = age + p.t;
+            if (age < Casts.IMAGE) { image(p, by, from, body, MathHelper.wrapDegrees(head - body), pitch, limb, swing, a > Casts.IMAGE - 5 ? (a - Casts.IMAGE + 5) * 0.012F : 0, 0x6BFF9E, 0.82F, 0x40F280, 0.30F + 0.18F * (float) Math.sin(a * 0.9)); }
         }
     }
+
+    /** His own shape in coloured glass, somewhere else: the skin tinted, and a shine over it. */
+    static void image(Paint p, EntityLivingBase by, Vec3d from, float body, float turn, float pitch, float limb, float swing, float shake, int tint, float alpha, int shine, float strong) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!(by instanceof AbstractClientPlayer)) { return; }
+        net.minecraft.client.renderer.entity.Render<?> r = mc.getRenderManager().getEntityRenderObject(by);
+        if (!(r instanceof RenderLivingBase) || !(((RenderLivingBase<?>) r).getMainModel() instanceof ModelBiped)) { return; }
+        ModelBiped m = (ModelBiped) ((RenderLivingBase<?>) r).getMainModel();
+        Vec3d v = Show.pos(mc.getRenderViewEntity(), p.t);
+        float swung = m.swingProgress; boolean sneaks = m.isSneak, child = m.isChild, rides = m.isRiding;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(from.x - v.x + Motes.rnd(shake), from.y - v.y, from.z - v.z + Motes.rnd(shake));
+        GlStateManager.rotate(180 - body, 0, 1, 0);
+        GlStateManager.enableRescaleNormal();
+        GlStateManager.scale(-0.9375F, -0.9375F, 0.9375F);
+        GlStateManager.translate(0, -1.501F, 0);
+        GlStateManager.disableCull();
+        GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
+        try {
+            m.swingProgress = 0; m.isSneak = false; m.isChild = false; m.isRiding = false;
+            mc.getTextureManager().bindTexture(((AbstractClientPlayer) by).getLocationSkin());
+            color(tint, alpha);
+            m.render(by, limb, swing, 0, turn, pitch, 0.0625F);
+            GlStateManager.disableTexture2D();
+            GlStateManager.depthFunc(GL11.GL_EQUAL);
+            color(shine, strong);
+            m.render(by, limb, swing, 0, turn, pitch, 0.0625F);
+        } catch (RuntimeException e) { noppes.npcs.LogWriter.error("RWSTAFFS image", e); }
+        finally {
+            GlStateManager.depthFunc(GL11.GL_LEQUAL);
+            GlStateManager.enableTexture2D();
+            m.swingProgress = swung; m.isSneak = sneaks; m.isChild = child; m.isRiding = rides;
+            GlStateManager.color(1, 1, 1, 1);
+            GlStateManager.disableBlend();
+            GlStateManager.enableCull();
+            GlStateManager.disableRescaleNormal();
+            GlStateManager.popMatrix();
+        }
+    }
+    private static void color(int rgb, float a) { GlStateManager.color((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, a); }
 
     // ---- mithril
 
@@ -210,7 +216,7 @@ final class Light {
         private final List<double[]> ripples = new ArrayList<double[]>();
 
         Ward(int id, Entity by, PacketBuffer b) {
-            super(id, Spell.MITHRIL, by);
+            super(id, Spell.WARD, by);
             at = read(b); life = b.readShort(); night = life > 200;
             mark = new Mark(w, "ward", at.x, at.y, at.z, Casts.WARD * 64 / 62);
             for (int i = 0; i < RINGS; i++) { double a = i * 2 * Math.PI / RINGS, g = Staffs.ground(w, at.x + Math.cos(a) * Casts.WARD, at.y + 1.4, at.z + Math.sin(a) * Casts.WARD, 3.4); feet[i] = Double.isNaN(g) ? at.y : g; }

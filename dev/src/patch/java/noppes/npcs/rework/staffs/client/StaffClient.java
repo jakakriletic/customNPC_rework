@@ -45,7 +45,9 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import noppes.npcs.rework.staffs.Casts;
 import noppes.npcs.rework.staffs.Spell;
+import noppes.npcs.rework.staffs.Staff;
 import noppes.npcs.rework.staffs.Staffs;
+import noppes.npcs.rework.staffs.Wizard;
 import org.lwjgl.opengl.GL11;
 
 /** M41, the player's side: what he and others see of the staffs. The server says what happens; everything here is only looks. */
@@ -55,8 +57,8 @@ public final class StaffClient {
     /** The stone in the head of each staff, in pixels of its picture. */
     private static final double[][] GEM = {{12, 4}, {12, 4}, {11, 5}, {12, 4}, {11, 5}, {11, 5}, {11, 5}, {13.5, 2.5}, {13, 3}, {12, 4}};
     /** How the staff is held in one's own eyes while the spell gathers, and when it leaves: right, up, back, and turns about these. */
-    private static final double[][] GATHER = {{-0.10, 0.03, -0.25, -13, 0, 0}, {-0.12, 0.08, -0.28, -6, 0, -5}, {-0.04, -0.03, -0.14, -9, 0, 0}, {0.02, -0.02, -0.25, -12, 0, 0}, {-0.14, 0, -0.28, -12, 0, 0}, {-0.12, 0.05, -0.18, -36, 8, 0}, {-0.14, 0, -0.22, -14, 0, 8}, {-0.04, -0.03, -0.14, -9, 0, 0}, {-0.22, 0.03, -0.30, -10, 0, 6}, {0.10, -0.02, -0.14, -9, -18, -22}};
-    private static final double[][] STRIKE = {{0, -0.30, -0.12, -22, 0, 0}, {0, -0.08, -0.30, -52, 0, 6}, {-0.10, 0.04, -0.34, -44, 6, 0}, {-0.16, 0.06, -0.30, -46, 0, -8}, {-0.16, 0.30, -0.06, -8, 0, 0}, {-0.12, 0.05, -0.18, -36, 8, 0}, {-0.16, 0.16, -0.10, -14, 0, 0}, {-0.12, 0.02, -0.36, -48, 6, 0}, {-0.20, -0.26, -0.10, -6, 0, 6}, {-0.62, -0.02, -0.22, -40, 30, 58}};
+    private static final double[][] GATHER = {{-0.10, 0.03, -0.25, -13, 0, 0}, {-0.12, 0.08, -0.28, -6, 0, -5}, {-0.04, -0.03, -0.14, -9, 0, 0}, {0.02, -0.02, -0.25, -12, 0, 0}, {-0.14, 0, -0.28, -12, 0, 0}, {-0.12, 0.05, -0.18, -36, 8, 0}, {-0.14, 0, -0.22, -14, 0, 8}, {-0.04, -0.03, -0.14, -9, 0, 0}, {-0.22, 0.03, -0.30, -10, 0, 6}, {0.10, -0.02, -0.14, -9, -18, -22}, {-0.18, 0.17, -0.34, 6, 0, 4}};
+    private static final double[][] STRIKE = {{0, -0.30, -0.12, -22, 0, 0}, {0, -0.08, -0.30, -52, 0, 6}, {-0.10, 0.04, -0.34, -44, 6, 0}, {-0.16, 0.06, -0.30, -46, 0, -8}, {-0.16, 0.30, -0.06, -8, 0, 0}, {-0.12, 0.05, -0.18, -36, 8, 0}, {-0.16, 0.16, -0.10, -14, 0, 0}, {-0.12, 0.02, -0.36, -48, 6, 0}, {-0.20, -0.26, -0.10, -6, 0, 6}, {-0.62, -0.02, -0.22, -40, 30, 58}, {-0.20, -0.30, -0.16, -20, 0, 4}};
 
     private final Minecraft mc = Minecraft.getMinecraft();
     final Motes motes = new Motes();
@@ -70,6 +72,8 @@ public final class StaffClient {
 
     public static void install() {
         it = new StaffClient();
+        Staffs.eyes = new Staffs.Eyes() { @Override public boolean me(EntityPlayer p) { return p == Minecraft.getMinecraft().player; } };
+        MinecraftForge.EVENT_BUS.register(new WizardHud());
         MinecraftForge.EVENT_BUS.register(it);
         Staffs.channel.register(it);
     }
@@ -77,8 +81,11 @@ public final class StaffClient {
     // ---- who holds what
 
     static boolean own(Entity e) { Minecraft m = Minecraft.getMinecraft(); return e == m.getRenderViewEntity() && m.gameSettings.thirdPersonView == 0; }
-    Hold hold(EntityLivingBase e) { Hold h = holds.get(e); if (h == null) { holds.put(e, h = new Hold(e)); } return h; }
+    /** Who has died comes back in a new body with the same number: the hold of the old one is not his. */
+    Hold hold(EntityLivingBase e) { Hold h = holds.get(e); if (h == null || h.e != e) { holds.remove(e); holds.put(e, h = new Hold(e)); } return h; }
     Hold held(Entity e) { return holds.get(e); }
+    void add(Show s) { shows.add(s); }
+    List<Show> shows() { return shows; }
 
     /** The head of his staff in the world. */
     static Vec3d gem(EntityLivingBase e, float t) {
@@ -108,11 +115,11 @@ public final class StaffClient {
 
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent ev) {
         if (ev.phase != TickEvent.Phase.END) { return; }
-        if (mc.world != world) { world = mc.world; shows.clear(); motes.clear(); holds.clear(); shake = 0; }
+        if (mc.world != world) { world = mc.world; if (world == null) { Wizard.mine = new Wizard(); } shows.clear(); motes.clear(); holds.clear(); shake = 0; }
         if (world == null || mc.isGamePaused()) { return; }
-        if (!layers) { layers = true; for (RenderPlayer r : mc.getRenderManager().getSkinMap().values()) { r.addLayer(new Head(r)); } }
+        if (!layers) { layers = true; for (RenderPlayer r : mc.getRenderManager().getSkinMap().values()) { r.addLayer(new Head(r)); } Glaze.install(mc.getRenderManager()); }
         shake *= 0.78F;
-        for (EntityPlayer p : world.playerEntities) { if (holds.containsKey(p) || Spell.of(p.getHeldItemMainhand()) != null || Spell.of(p.getHeldItemOffhand()) != null) { hold(p).tick(); } }
+        for (EntityPlayer p : world.playerEntities) { if (holds.containsKey(p) || Staff.of(p.getHeldItemMainhand()) != null || Staff.of(p.getHeldItemOffhand()) != null) { hold(p).tick(); } }
         motes.tick(world);
         for (Iterator<Show> i = shows.iterator(); i.hasNext(); ) {
             Show s = i.next();
@@ -131,7 +138,10 @@ public final class StaffClient {
     }
     private void read(PacketBuffer b) {
         byte what = b.readByte();
+        if (what == Staffs.SELF) { WizardHud.hear(b, world.getTotalWorldTime()); return; }
         int id = b.readVarInt();
+        if (what == Staffs.GATHER) { Entity e = world.getEntityByID(id); Spell g = Spell.of(b.readByte()); if (e instanceof EntityLivingBase && g != null) { Hold h = hold((EntityLivingBase) e); h.told = g; if (h.active && h.spell == g.staff()) { h.now = g; } } return; }
+        if (what == Staffs.NEWS) { Entity e = world.getEntityByID(id); if (e instanceof EntityLivingBase) { News.tell((EntityLivingBase) e, b.readByte(), b.readByte()); } return; }
         if (what == Staffs.FORGED) { Entity e = world.getEntityByID(id); if (e instanceof EntityLivingBase) { Hold h = hold((EntityLivingBase) e); h.ready = b.readByte(); h.forged = 0; } return; }
         if (what == Staffs.EVENT) {
             int kind = b.readByte();
@@ -145,20 +155,8 @@ public final class StaffClient {
         Hold h = e instanceof EntityLivingBase ? hold((EntityLivingBase) e) : null;
         if (k == null) { return; }
         int ready = h == null ? 1 : h.ready;
-        if (h != null) { h.loose = 0; h.thrown = k; }
-        Show s = null;
-        switch (k) {
-            case WOOD: s = new Earth.Roots(id, e, b); break;
-            case STONE: s = new Earth.Boulder(id, e, b); break;
-            case BRONZE: s = new Metal.Lightning(id, e, b); break;
-            case IRON: s = new Metal.Blades(id, e, ready); break;
-            case GOLD: s = new Metal.Sun(id, e, b); break;
-            case EMERALD: s = new Light.Mirror(id, e, b); break;
-            case FROST: s = new Dark.Lance(id, e, b); break;
-            case MITHRIL: s = new Light.Ward(id, e, b); break;
-            case DEMONIC: s = new Dark.Reaping(id, e, b); break;
-            default:
-        }
+        if (h != null) { h.loose = 0; h.thrown = k.staff(); h.cast = k; }
+        Show s = Shows.of(k, id, e, b, ready);
         if (s != null) { shows.add(s); }
     }
     private void mine(Entity e, int kind, PacketBuffer b) {
@@ -172,7 +170,7 @@ public final class StaffClient {
     private static final class Parry extends Show {
         private final Vec3d at;
         Parry(EntityLivingBase e, Vec3d at) {
-            super(0, Spell.IRON, e);
+            super(0, Spell.BLADES, e);
             this.at = at;
             for (int i = 0; i < 16; i++) { mote(Motes.CUBE, 0, at).color(0xFFF6D0, 0xE07A20).size(0.02, 0.01).speed(Motes.ball(0.14)).fall(0.03, true).spin(30).live(7, 9); }
             mote(Motes.FLAT, Paint.STAR, at).size(0.5, 0.05).live(5, 0);
@@ -199,7 +197,7 @@ public final class StaffClient {
         if (me == null || world == null || mc.world != world) { return; }
         drawing = false;
         boolean any = !shows.isEmpty() || motes.count() > 0;
-        for (Hold h : holds.values()) { any |= h.active || Spell.of(h.e.getHeldItemMainhand()) != null; }
+        for (Hold h : holds.values()) { any |= h.active || Staff.of(h.e.getHeldItemMainhand()) != null; }
         if (!any) { return; }
         worldScale = projection();
         float t = ev.getPartialTicks();
@@ -220,8 +218,8 @@ public final class StaffClient {
     // ---- in one's own eyes
 
     /** @return the pose at this moment: right, up, back, and turns about these */
-    static double[] pose(double[][] gather, double[][] strike, Hold h, Spell k, float t) {
-        double[] a = gather[k.ordinal()], b = strike[k.ordinal()], o = new double[a.length];
+    static double[] pose(double[][] gather, double[][] strike, Hold h, Staff k, float t) {
+        double[] a = gather[StaffThird.row(h, h.active)], b = strike[StaffThird.row(h, false)], o = new double[a.length];
         double c = h.raised(t), l = h.loose + t, s = h.thrown == k && l < 13 ? l < 2.6 ? Show.out(l / 2.6) : l < 5 ? 1 : 1 - Show.soft((l - 5) / 8) : 0, w = l < 2.6 ? 1 - s : 0;
         for (int i = 0; i < o.length; i++) { o[i] = s > 0 ? b[i] * s + a[i] * w : a[i] * c; }
         return o;
@@ -229,7 +227,7 @@ public final class StaffClient {
 
     @SubscribeEvent(priority = EventPriority.HIGH) public void hand(RenderSpecificHandEvent e) {
         ItemStack s = e.getItemStack();
-        Spell k = Spell.of(s);
+        Staff k = Staff.of(s);
         EntityPlayerSP p = mc.player;
         if (k == null || p == null) { return; }
         e.setCanceled(true);
@@ -239,7 +237,7 @@ public final class StaffClient {
         float t = e.getPartialTicks(), sw = used ? 0 : e.getSwingProgress(), root = (float) Math.sqrt(sw);
         double[] o = used || !h.active ? pose(GATHER, STRIKE, h, k, t) : new double[6];
         double time = mc.world.getTotalWorldTime() % 100000 + t, tremble = used ? h.far(t) : 0, breath = Math.sin(time * 0.09) * 0.006;
-        if (k == Spell.EMERALD && h.thrown == k && h.loose + t < 9) { o[5] += 360 * Show.soft((h.loose + t) / 9); }
+        if (h.cast == Spell.MIRROR && h.thrown == k && h.loose + t < 9) { o[5] += 360 * Show.soft((h.loose + t) / 9); }
         GlStateManager.pushMatrix();
         GlStateManager.translate(i * (0.56 + o[0] - 0.4 * Math.sin(root * Math.PI)) + Math.sin(time * 2.9) * 0.0035 * tremble, -0.52 - e.getEquipProgress() * 0.6 + o[1] + breath + 0.2 * Math.sin(root * Math.PI * 2) + Math.sin(time * 3.7) * 0.0035 * tremble, -0.72 + o[2] - 0.2 * Math.sin(sw * Math.PI));
         GlStateManager.rotate((float) o[3], 1, 0, 0); GlStateManager.rotate((float) (i * o[4]), 0, 1, 0); GlStateManager.rotate((float) (i * -o[5]), 0, 0, 1);
@@ -255,7 +253,7 @@ public final class StaffClient {
     }
 
     /** Where the head of the staff would be drawn now, as the eye sees it. */
-    private float[] head(ItemStack s, Spell k, EntityLivingBase e, ItemCameraTransforms.TransformType type, boolean left) {
+    private float[] head(ItemStack s, Staff k, EntityLivingBase e, ItemCameraTransforms.TransformType type, boolean left) {
         GlStateManager.pushMatrix();
         IBakedModel m = mc.getRenderItem().getItemModelWithOverrides(s, e.world, e);
         ForgeHooksClient.handleCameraTransforms(m, type, left);
@@ -291,7 +289,9 @@ public final class StaffClient {
 
     // ---- as others see him
 
-    @SubscribeEvent(priority = EventPriority.LOWEST) public void player(RenderPlayerEvent.Pre e) { view = drawing && (Spell.of(e.getEntityPlayer().getHeldItemMainhand()) != null || Spell.of(e.getEntityPlayer().getHeldItemOffhand()) != null) ? matrix() : null; }
+    /** Whom the stars hide, nobody draws. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST) public void veiled(RenderPlayerEvent.Pre e) { if (drawing && MoonShow.Veil.ON.containsKey(e.getEntityPlayer())) { e.setCanceled(true); } }
+    @SubscribeEvent(priority = EventPriority.LOWEST) public void player(RenderPlayerEvent.Pre e) { view = drawing && (Staff.of(e.getEntityPlayer().getHeldItemMainhand()) != null || Staff.of(e.getEntityPlayer().getHeldItemOffhand()) != null) ? matrix() : null; }
 
     /** Draws nothing: it only looks where the head of the staff is while the body is drawn. */
     private final class Head implements LayerRenderer<AbstractClientPlayer> {
@@ -299,9 +299,9 @@ public final class StaffClient {
         Head(RenderPlayer r) { of = r; }
         @Override public void doRenderLayer(AbstractClientPlayer e, float limb, float amount, float t, float age, float yaw, float pitch, float scale) {
             if (view == null || !drawing) { return; }
-            EnumHand hand = e.isHandActive() && Spell.of(e.getActiveItemStack()) != null ? e.getActiveHand() : Spell.of(e.getHeldItemMainhand()) != null ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
+            EnumHand hand = e.isHandActive() && Staff.of(e.getActiveItemStack()) != null ? e.getActiveHand() : Staff.of(e.getHeldItemMainhand()) != null ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
             ItemStack s = e.getHeldItem(hand);
-            Spell k = Spell.of(s);
+            Staff k = Staff.of(s);
             if (k == null) { return; }
             boolean left = hand == EnumHand.MAIN_HAND == (e.getPrimaryHand() == EnumHandSide.LEFT);
             GlStateManager.pushMatrix();
@@ -326,20 +326,26 @@ public final class StaffClient {
     /** Who gathers a spell walks slowly, but he walks: three fifths instead of one. */
     @SubscribeEvent public void walks(InputUpdateEvent e) {
         EntityPlayer p = e.getEntityPlayer();
-        if (p.isHandActive() && !p.isRiding() && Spell.of(p.getActiveItemStack()) != null) { e.getMovementInput().moveForward *= 3; e.getMovementInput().moveStrafe *= 3; }
+        if (p.isHandActive() && !p.isRiding() && Staff.of(p.getActiveItemStack()) != null) { e.getMovementInput().moveForward *= 3; e.getMovementInput().moveStrafe *= 3; }
     }
 
     @SubscribeEvent public void words(ItemTooltipEvent e) {
-        Spell k = Spell.of(e.getItemStack());
+        Staff k = Staff.of(e.getItemStack());
         if (k == null) { return; }
-        List<String> l = new ArrayList<String>();
-        l.add("\u00a7d" + k.title);
-        for (String s : k.words) { l.add("\u00a77" + s); }
-        l.add("\u00a79" + (k.ray() ? "Hold - 1 mana for two seconds" : "Hold and let go - 1 mana"));
+        List<String> l = WizardHud.words(k, e.getItemStack());
         e.getToolTip().addAll(Math.min(1, e.getToolTip().size()), l);
     }
     @SubscribeEvent public void textures(TextureStitchEvent.Post e) { Sword.forget(); }
 
+    /** For the scripted player of the tests: "pick 3", "left", "right", "book", "heart" (a click on it), "take"; says what the wizard has then. */
+    public static String test(String a) {
+        Staff k = Staff.of(WizardHud.staff());
+        if (a.startsWith("pick ") && k != null) { WizardHud.pick(k, Integer.parseInt(a.substring(5)) - 1); }
+        else if (a.equals("left")) { WizardHud.press(-1); } else if (a.equals("right")) { WizardHud.press(1); } else if (a.equals("book")) { WizardHud.press(2); }
+        else if (a.equals("heart")) { it.mc.displayGuiScreen(new GuiWizard(it.mc.currentScreen)); } else if (a.equals("take")) { WizardHud.take(); }
+        Wizard z = Wizard.mine;
+        return "wizard heart " + z.heart + " level " + z.level + " xp " + z.xp + " mana " + z.mana + "/" + z.most() + (k == null ? "" : " spell " + z.chosen(k));
+    }
     /** For the scripted player of the tests. */
     public static String state() {
         StringBuilder s = new StringBuilder("shows");

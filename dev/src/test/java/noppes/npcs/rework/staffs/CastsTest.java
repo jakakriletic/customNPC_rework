@@ -12,11 +12,27 @@ import org.junit.Test;
 
 /** M41: what both sides reckon with. */
 public class CastsTest {
-    @Test public void everyStaffHasASpellOfItsOwn() {
+    @Test public void everyStaffHasMagicOfItsOwn() {
         Set<Object> items = new HashSet<Object>(), titles = new HashSet<Object>();
-        for (Spell k : Spell.values()) { items.add(k.item); titles.add(k.title); assertTrue(k.charge >= 5 && k.charge <= 20 && k.rest >= 15); assertSame(k, Spell.of(k.ordinal())); }
+        for (Staff k : Staff.values()) { items.add(k.item); titles.add(k.title); assertSame(k, Staff.of(k.ordinal())); }
         assertEquals(10, items.size()); assertEquals(10, titles.size());
-        assertEquals(null, Spell.of(-1)); assertEquals(null, Spell.of(10));
+        assertEquals(null, Staff.of(-1)); assertEquals(null, Staff.of(10));
+    }
+
+    @Test public void sixSpellsToAStaffFromSimpleToGreat() {
+        Set<String> titles = new HashSet<String>();
+        assertEquals(60, Spell.count());
+        for (Staff k : Staff.values()) {
+            for (int t = 1; t <= Spell.TIERS; t++) {
+                Spell a = k.spell(t);
+                assertSame(k, a.staff()); assertEquals(t, a.tier()); assertTrue(a.title, titles.add(a.title)); assertTrue(a.title, a.words.length > 0 && a.words.length < 3);
+                assertTrue(a.title, a.charge >= 4 && a.charge <= 30 && a.rest >= 9 && a.rest <= 900);
+                if (t > 1) { assertTrue(a.title, a.mana > k.spell(t - 1).mana); }
+                // Who may cast it has the mana for it, too.
+                assertTrue(a.title, Wizard.most(t) >= a.mana);
+            }
+        }
+        assertEquals(null, Spell.of(-1)); assertEquals(null, Spell.of(60));
     }
 
     @Test public void aBladeBendsButKeepsItsSpeed() {

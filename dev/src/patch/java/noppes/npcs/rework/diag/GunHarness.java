@@ -31,6 +31,16 @@ public final class GunHarness {
 
     public static void install() { if (!FOLDER.isEmpty()) { MinecraftForge.EVENT_BUS.register(new GunHarness()); } }
 
+    /** The mouse for screens, without moving the real one: x and y from the middle of the screen. */
+    private int[] mouse;
+    private boolean inside;
+    @SubscribeEvent public void screen(net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent.Pre e) {
+        if (mouse == null || inside) { return; }
+        int x = e.getGui().width / 2 + mouse[0], y = e.getGui().height / 2 + mouse[1];
+        e.setCanceled(true); inside = true;
+        try { e.getGui().drawScreen(x, y, e.getRenderPartialTicks()); MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent.Post(e.getGui(), x, y, e.getRenderPartialTicks())); } finally { inside = false; }
+    }
+
     /** The camera goes round the player: degrees, height, and how much farther away. Only with view 1. */
     private float[] orbit;
     @SubscribeEvent public void camera(net.minecraftforge.client.event.EntityViewRenderEvent.CameraSetup e) {
@@ -58,7 +68,7 @@ public final class GunHarness {
         }
         if (mc.player == null) { return; }
         mc.gameSettings.pauseOnLostFocus = false;
-        if (mc.currentScreen != null && !(mc.currentScreen instanceof net.minecraft.client.gui.inventory.GuiContainer)) { mc.displayGuiScreen(null); }
+        if (mc.currentScreen != null && !(mc.currentScreen instanceof net.minecraft.client.gui.inventory.GuiContainer) && !(mc.currentScreen instanceof noppes.npcs.rework.staffs.client.GuiWizard)) { mc.displayGuiScreen(null); }
         if (mc.isGamePaused()) { return; }
         if (mc.player.getHealth() <= 0) { mc.player.respawnPlayer(); return; }
         if (out == null) { out = new PrintStream(new FileOutputStream(new File(FOLDER, "guns.txt")), true, "UTF-8"); }
@@ -74,6 +84,10 @@ public final class GunHarness {
                 case "cmd": mc.player.sendChatMessage("/" + a); break;
                 case "quit": mc.shutdown(); return;
                 case "staff": out.println(noppes.npcs.rework.staffs.client.StaffClient.state()); break;
+                case "wizard": out.println(noppes.npcs.rework.staffs.client.StaffClient.test(a)); break;
+                case "mouse": { String[] v = a.split(" "); mouse = a.equals("off") ? null : new int[] {Integer.parseInt(v[0]), Integer.parseInt(v[1])}; break; }
+                case "close": mc.player.closeScreen(); break;
+                case "back": press(mc.gameSettings.keyBindBack, a); break;
                 case "gui": mc.gameSettings.hideGUI = a.equals("off"); break;
                 case "state": out.println(GunClient.get().state() + "  health " + mc.player.getHealth()); break;
                 case "near": for (Entity e : mc.world.loadedEntityList) { if (e instanceof EntityLivingBase && e != mc.player && e.getDistance(mc.player) < 80) { out.println("  " + e.getName() + " " + ((EntityLivingBase) e).getHealth() + "/" + ((EntityLivingBase) e).getMaxHealth() + " at " + Math.round(e.getDistance(mc.player))); } } break;
@@ -91,7 +105,7 @@ public final class GunHarness {
                 case "left": press(mc.gameSettings.keyBindLeft, a); break;
                 case "sprint": mc.player.setSprinting(a.equals("on")); break;
                 case "reload": GunClient.get().pressReload(); break;
-                case "inventory": if (a.equals("off")) { mc.player.closeScreen(); } else { mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiContainerCreative(mc.player)); } break;
+                case "inventory": if (a.equals("off")) { mc.player.closeScreen(); } else if (a.equals("own")) { mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiInventory(mc.player)); } else { mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiContainerCreative(mc.player)); } break;
                 case "tab": try { net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(net.minecraft.client.gui.inventory.GuiContainerCreative.class, "setCurrentCreativeTab", "func_147050_b", net.minecraft.creativetab.CreativeTabs.class).invoke(mc.currentScreen, noppes.npcs.rework.guns.GunItems.gun("ak47").getCreativeTab()); } catch (ReflectiveOperationException e) { out.println(e); } break;
                 case "shot": { String[] v = a.split(" "); shot = v[0]; shotAt = System.nanoTime() * 1e-9 + (v.length > 1 ? Double.parseDouble(v[1]) : 0); break; }
                 default:

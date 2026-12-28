@@ -11,6 +11,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.Vec3d;
 import noppes.npcs.rework.staffs.Casts;
 import noppes.npcs.rework.staffs.Spell;
+import noppes.npcs.rework.staffs.Staff;
 
 /** Frost and the demons. */
 final class Dark {
@@ -27,7 +28,7 @@ final class Dark {
         private Mark mark;
         private final List<Spike> spikes = new ArrayList<Spike>();
 
-        Lance(int id, Entity by, PacketBuffer b) { super(id, Spell.FROST, by); at = was = read(b); v = way(b); }
+        Lance(int id, Entity by, PacketBuffer b) { super(id, Spell.LANCE, by); at = was = read(b); v = way(b); }
         @Override void event(int kind, PacketBuffer b) {
             if (kind != Casts.BLOOM || spot != null) { return; }
             EnumFacing side = EnumFacing.getFront(b.readByte());
@@ -111,7 +112,7 @@ final class Dark {
         private final List<Soul> souls = new ArrayList<Soul>();
         private final List<Object[]> cracks = new ArrayList<Object[]>();
 
-        Reaping(int id, Entity by, PacketBuffer b) { super(id, Spell.DEMONIC, by); at = was = read(b); d = way(b); }
+        Reaping(int id, Entity by, PacketBuffer b) { super(id, Spell.REAPING, by); at = was = read(b); d = way(b); }
         @Override void event(int kind, PacketBuffer b) {
             if (kind == Casts.STEP) { at = read(b); d = way(b); }
             else if (kind == Casts.END) { at = read(b); end(); }

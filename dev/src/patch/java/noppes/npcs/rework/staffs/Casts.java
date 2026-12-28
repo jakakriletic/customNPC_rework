@@ -2,7 +2,6 @@ package noppes.npcs.rework.staffs;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +37,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 import noppes.npcs.rework.dragon.Frost;
 
-/** M41: what the ten spells do in the world. Nothing of the land is broken; only water freezes for a while and crops grow. */
+/** M41: what the first ten spells do in the world, and the list of all. Nothing of the land is broken; only water freezes for a while and crops grow. */
 public final class Casts {
     // Numbers both sides use to fly the same way.
     public static final double BOULDER_FALL = 0.045, LANCE_FALL = 0.012, LANCE_SPEED = 2.1, BLADE_SPEED = 2.0, REAP_SPEED = 0.95, STEP_REACH = 14;
@@ -52,33 +51,80 @@ public final class Casts {
 
     /** @return null when it cannot be done from here */
     static Cast of(Spell k, EntityLivingBase by, ItemStack s, Staffs.Aim a) {
-        Cast c;
         switch (k) {
-            case WOOD: c = new Roots(by, s, a); break;
-            case STONE: c = new Boulder(by, s, a); break;
-            case BRONZE: c = new Lightning(by, s, a); break;
-            case GOLD: c = new Sun(by, s, a); break;
-            case EMERALD: { Vec3d to = step(by); if (to == null) { return null; } c = new Mirror(by, s, to); break; }
-            case FROST: c = new Lance(by, s, a); break;
-            case MITHRIL: c = new Ward(by, s); break;
-            case DEMONIC: c = new Reaping(by, s, a); break;
+            case BRIAR: return new Roots(by, s, a);
+            case BOULDER: return new Boulder(by, s, a);
+            case FORK: return new Lightning(by, s, a);
+            case SUN: return new Sun(by, s, a);
+            case MIRROR: { Vec3d to = step(by); return to == null ? null : new Mirror(by, s, to); }
+            case LANCE: return new Lance(by, s, a);
+            case WARD: return new Ward(by, s);
+            case REAPING: return new Reaping(by, s, a);
+            case SPLINTERS: return new WoodSpells.Splinters(by, s, a);
+            case HORNETS: return new WoodSpells.Hornets(by, s, a);
+            case BLOSSOM: return new WoodSpells.Blossom(by, s, a);
+            case FIST: return new WoodSpells.Fist(by, s, a);
+            case TREE: return new WoodSpells.Tree(by, s, a);
+            case SKIP: return new StoneSpells.Skip(by, s, a);
+            case FANGS: return new StoneSpells.Fangs(by, s, a);
+            case BASTION: return new StoneSpells.Bastion(by, s, a);
+            case FAULT: return new StoneSpells.Fault(by, s, a);
+            case MOUNTAIN: return new StoneSpells.Mountain(by, s, a);
+            case SPARK: return new StormSpells.Spark(by, s, a);
+            case CLAP: return new StormSpells.Clap(by, s, a);
+            case ROD: return new StormSpells.Rod(by, s, a);
+            case STRIDE: return StormSpells.stride(by, s, a);
+            case CLOUD: return new StormSpells.Cloud(by, s, a);
+            case RETURN: return new IronSpells.Return(by, s, a);
+            case LODESTONE: return new IronSpells.Lodestone(by, s, a);
+            case SHACKLES: return new IronSpells.Shackles(by, s, a);
+            case WHEEL: return new IronSpells.Wheel(by, s, a);
+            case GIANT: return new IronSpells.Giant(by, s, a);
+            case SUNBURST: return new SunSpells.Sunburst(by, s, a);
+            case HALO: return new SunSpells.Halo(by, s, a);
+            case MIDAS: return new SunSpells.Midas(by, s, a);
+            case PHOENIX: return new SunSpells.Phoenix(by, s, a);
+            case NOON: return new SunSpells.Noon(by, s, a);
+            case SHARD: return new LightSpells.Shard(by, s, a);
+            case FACETS: return new LightSpells.Facets(by, s, a);
+            case GARDEN: return new LightSpells.Garden(by, s, a);
+            case LATTICE: return new LightSpells.Lattice(by, s, a);
+            case BRILLIANT: return new LightSpells.Brilliant(by, s, a);
+            case COIN: return new JadeSpells.Coin(by, s, a);
+            case TRADE: return JadeSpells.trade(by, s, a);
+            case WHIRL: return new JadeSpells.Whirl(by, s, a);
+            case TROUPE: return new JadeSpells.Troupe(by, s, a);
+            case DRAGON: return new JadeSpells.Dragon(by, s, a);
+            case ICICLES: return new WinterSpells.Icicles(by, s, a);
+            case ROAD: return new WinterSpells.Road(by, s, a);
+            case AVALANCHE: return new WinterSpells.Avalanche(by, s, a);
+            case CROWN: return new WinterSpells.Crown(by, s, a);
+            case ZERO: return new WinterSpells.Zero(by, s, a);
+            case ARROW: return new MoonSpells.Arrow(by, s, a);
+            case VEIL: return new MoonSpells.Veil(by, s, a);
+            case STARS: return new MoonSpells.Stars(by, s, a);
+            case STAG: return new MoonSpells.Stag(by, s, a);
+            case MOON: return new MoonSpells.Moon(by, s, a);
+            case SKULL: return new ShadowSpells.Skull(by, s, a);
+            case HANDS: return new ShadowSpells.Hands(by, s, a);
+            case LEASH: return new ShadowSpells.Leash(by, s, a);
+            case MAW: return new ShadowSpells.Maw(by, s, a);
+            case HORNED: return new ShadowSpells.Horned(by, s, a);
             default: return null;
         }
-        return c;
     }
 
-    private static Vec3d hand(EntityLivingBase e) { double y = Math.toRadians(e.rotationYaw); return new Vec3d(e.posX - Math.cos(y) * 0.35, e.posY + e.height * 0.85, e.posZ - Math.sin(y) * 0.35).add(e.getLookVec().scale(0.6)); }
+    static Vec3d hand(EntityLivingBase e) { double y = Math.toRadians(e.rotationYaw); return new Vec3d(e.posX - Math.cos(y) * 0.35, e.posY + e.height * 0.85, e.posZ - Math.sin(y) * 0.35).add(e.getLookVec().scale(0.6)); }
 
     // ---- wood
 
     static final class Roots extends Cast {
         private double x, y, z, dx, dz;
         private int left = 18;
-        private final Map<EntityLivingBase, Integer> held = new HashMap<EntityLivingBase, Integer>();
         private final Set<BlockPos> grown = new HashSet<BlockPos>();
 
         Roots(EntityLivingBase by, ItemStack s, Staffs.Aim a) {
-            super(by, Spell.WOOD, s);
+            super(by, Spell.BRIAR, s);
             meant = a.on;
             Vec3d d = new Vec3d(a.at.x - by.posX, 0, a.at.z - by.posZ);
             if (d.lengthVector() < 0.3) { double r = Math.toRadians(by.rotationYaw); d = new Vec3d(-Math.sin(r), 0, Math.cos(r)); }
@@ -93,8 +139,7 @@ public final class Casts {
         }
 
         @Override boolean tick() {
-            for (Map.Entry<EntityLivingBase, Integer> e : held.entrySet()) { if (e.getValue() > 0 && e.getKey().isEntityAlive()) { Staffs.still(e.getKey()); } e.setValue(e.getValue() - 1); }
-            if (left <= 0) { for (Integer i : held.values()) { if (i > 0) { return true; } } return false; }
+            if (left <= 0) { return false; }
             left--;
             EntityLivingBase goal = meant != null && meant.isEntityAlive() ? meant : null;
             if (goal == null) { for (EntityLivingBase e : Staffs.foes(this, new Vec3d(x + dx * 2, y + 0.5, z + dz * 2), 4, 0)) { goal = e; break; } }
@@ -115,8 +160,7 @@ public final class Casts {
                 for (EntityLivingBase o : w.getEntitiesWithinAABB(EntityLivingBase.class, e.getEntityBoundingBox().grow(1.7, 0.8, 1.7))) {
                     if (spares(o) || !o.isEntityAlive() || !o.canBeCollidedWith()) { continue; }
                     if (Staffs.hurt(this, o, 6, Vec3d.ZERO, 0, 0) && o.isEntityAlive()) {
-                        int t = Staffs.hold(o, 45);
-                        held.put(o, t);
+                        int t = grip(o, 45);
                         PacketBuffer b = event(SNARE); b.writeVarInt(o.getEntityId()); b.writeShort(Math.max(t, 20));
                         tell(at, b);
                     }
@@ -145,7 +189,7 @@ public final class Casts {
         private Vec3d at, v;
 
         Boulder(EntityLivingBase by, ItemStack s, Staffs.Aim a) {
-            super(by, Spell.STONE, s);
+            super(by, Spell.BOULDER, s);
             meant = a.on;
             at = overhead(by);
             if (Staffs.wall(w, by.getPositionEyes(1), at) != null) { at = by.getPositionEyes(1); }
@@ -201,11 +245,13 @@ public final class Casts {
     }
 
     /** The first one a thing of some thickness meets on its way. */
-    private static EntityLivingBase first(Cast c, Vec3d a, Vec3d b, double thick) {
+    static EntityLivingBase first(Cast c, Vec3d a, Vec3d b, double thick) { return first(c, a, b, thick, null, false); }
+    /** @param not whom it went through already  @param picks only those who are hostile */
+    static EntityLivingBase first(Cast c, Vec3d a, Vec3d b, double thick, List<EntityLivingBase> not, boolean picks) {
         EntityLivingBase on = null;
         double best = Double.MAX_VALUE;
         for (EntityLivingBase e : c.w.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(a.x, a.y, a.z, b.x, b.y, b.z).grow(thick + 1))) {
-            if (!e.isEntityAlive() || !e.canBeCollidedWith() || c.spares(e)) { continue; }
+            if (!e.isEntityAlive() || !e.canBeCollidedWith() || c.spares(e) || not != null && not.contains(e) || picks && e != c.meant && !Staffs.foe(c.by, e)) { continue; }
             AxisAlignedBB box = e.getEntityBoundingBox().grow(thick);
             RayTraceResult h = box.calculateIntercept(a, b);
             if (h == null && !box.contains(a)) { continue; }
@@ -214,7 +260,7 @@ public final class Casts {
         }
         return on;
     }
-    private static Vec3d near(EntityLivingBase e, Vec3d a, Vec3d b) { RayTraceResult h = e.getEntityBoundingBox().grow(0.3).calculateIntercept(a, b); return h == null ? a : h.hitVec; }
+    static Vec3d near(EntityLivingBase e, Vec3d a, Vec3d b) { RayTraceResult h = e.getEntityBoundingBox().grow(0.3).calculateIntercept(a, b); return h == null ? a : h.hitVec; }
 
     // ---- bronze
 
@@ -222,7 +268,7 @@ public final class Casts {
         private static final float[] HARM = {9, 6.5F, 5, 4, 3, 3};
 
         Lightning(EntityLivingBase by, ItemStack s, Staffs.Aim a) {
-            super(by, Spell.BRONZE, s);
+            super(by, Spell.FORK, s);
             meant = a.on != null && a.at.distanceTo(a.eye) < 21 ? a.on : null;
             Vec3d end = meant != null ? a.at : a.eye.distanceTo(a.at) < 20 ? a.at : a.eye.add(a.dir.scale(20));
             List<EntityLivingBase> l = new ArrayList<EntityLivingBase>();
@@ -259,9 +305,9 @@ public final class Casts {
         private final Blade[] flying = new Blade[BLADES];
         private int ready, wait = 9, toFly = -1, thrown;
 
-        Blades(EntityLivingBase by, ItemStack s) { super(by, Spell.IRON, s); }
+        Blades(EntityLivingBase by, ItemStack s) { super(by, Spell.BLADES, s); }
 
-        private boolean holds() { return by.isHandActive() && Spell.of(by.getActiveItemStack()) == spell; }
+        private boolean holds() { return by.isHandActive() && Staffs.gathers(by) == spell; }
         /** @return whether there was anything to throw */
         boolean release() {
             if (toFly >= 0) { return false; }
@@ -344,6 +390,15 @@ public final class Casts {
         Vec3d n = v.normalize(), m = n.add(d.normalize().subtract(n).scale(0.3));
         return m.normalize().scale(BLADE_SPEED);
     }
+    /** The same for everything else that follows somebody: as fast as before, a part of the way round towards him. */
+    public static Vec3d bend(Vec3d at, Vec3d v, Vec3d goal, double k) {
+        if (goal == null || k <= 0) { return v; }
+        double l = v.lengthVector();
+        Vec3d d = goal.subtract(at);
+        if (l < 1e-6 || d.lengthSquared() < 0.01) { return v; }
+        Vec3d n = v.scale(1 / l).add(d.normalize().subtract(v.scale(1 / l)).scale(k));
+        return n.lengthSquared() < 1e-6 ? v : n.normalize().scale(l);
+    }
     static boolean shot(Entity e) {
         if (e.isDead) { return false; }
         if (e instanceof EntityArrow) { return e.motionX * e.motionX + e.motionY * e.motionY + e.motionZ * e.motionZ > 0.02; }
@@ -357,7 +412,7 @@ public final class Casts {
         private final Vec3d at;
 
         Sun(EntityLivingBase by, ItemStack s, Staffs.Aim a) {
-            super(by, Spell.GOLD, s);
+            super(by, Spell.SUN, s);
             Vec3d to = a.eye.distanceTo(a.at) < 24 ? a.at : a.eye.add(a.dir.scale(24));
             if (a.side != null) { to = to.add(new Vec3d(a.side.getDirectionVec()).scale(0.3)); }
             double g = Staffs.ground(w, to.x, to.y + 0.3, to.z, 12);
@@ -401,16 +456,16 @@ public final class Casts {
         private int used;
         private int[] split = {};
 
-        Prism(EntityLivingBase by, ItemStack s) { super(by, Spell.DIAMOND, s); }
+        Prism(EntityLivingBase by, ItemStack s) { super(by, Spell.PRISM, s); }
 
         @Override boolean tick() {
-            boolean on = by.isEntityAlive() && by.isHandActive() && Spell.of(by.getActiveItemStack()) == spell;
+            boolean on = by.isEntityAlive() && by.isHandActive() && Staffs.gathers(by) == spell;
             EntityPlayer p = by instanceof EntityPlayer ? (EntityPlayer) by : null;
-            if (on && age == RAY_START && p != null && !Staffs.pay(p, stack, 0)) { on = false; }
-            if (on && age > RAY_START && (age - RAY_START) % 40 == 0 && p != null && !Staffs.pay(p, stack, 0)) { on = false; }
+            if (on && age == RAY_START && p != null && !Staffs.drain(p, spell, stack, 2)) { on = false; }
+            if (on && age > RAY_START && (age - RAY_START) % 20 == 0 && p != null && !Staffs.drain(p, spell, stack, 2)) { on = false; }
             if (!on || age >= RAY_MOST) {
-                if (by.isHandActive() && Spell.of(by.getActiveItemStack()) == spell) { by.resetActiveHand(); }
-                if (used > 0 && p != null) { p.getCooldownTracker().setCooldown(stack.getItem(), spell.rest + used / 2); }
+                if (by.isHandActive() && Staffs.gathers(by) == spell) { by.resetActiveHand(); }
+                if (used > 0 && p != null) { Wizard.of(p).rests(p, spell, spell.rest + used / 2); p.getCooldownTracker().setCooldown(stack.getItem(), 7); }
                 return false;
             }
             if (age < RAY_START) { return true; }
@@ -440,11 +495,12 @@ public final class Casts {
     // ---- emerald
 
     /** Where a step takes him, null when there is no room. The client asks as well, to show the place. */
-    public static Vec3d step(EntityLivingBase e) {
+    public static Vec3d step(EntityLivingBase e) { return step(e, STEP_REACH); }
+    static Vec3d step(EntityLivingBase e, double reach) {
         World w = e.world;
-        Vec3d eye = e.getPositionEyes(1), d = e.getLookVec(), to = eye.add(d.scale(STEP_REACH));
+        Vec3d eye = e.getPositionEyes(1), d = e.getLookVec(), to = eye.add(d.scale(reach));
         RayTraceResult r = Staffs.wall(w, eye, to);
-        double far = STEP_REACH;
+        double far = reach;
         if (r != null) {
             far = r.hitVec.distanceTo(eye);
             if (r.sideHit == EnumFacing.UP) { if (free(e, r.hitVec)) { return far < 1.5 ? null : r.hitVec; } }
@@ -464,7 +520,7 @@ public final class Casts {
         }
         return null;
     }
-    private static boolean free(EntityLivingBase e, Vec3d p) {
+    static boolean free(EntityLivingBase e, Vec3d p) {
         AxisAlignedBB b = new AxisAlignedBB(p.x - e.width / 2, p.y + 0.01, p.z - e.width / 2, p.x + e.width / 2, p.y + e.height, p.z + e.width / 2);
         return p.y > 1 && e.world.isBlockLoaded(new BlockPos(p)) && e.world.getCollisionBoxes(e, b).isEmpty();
     }
@@ -475,7 +531,7 @@ public final class Casts {
         private final List<EntityLiving> fooled = new ArrayList<EntityLiving>();
 
         Mirror(EntityLivingBase by, ItemStack s, Vec3d to) {
-            super(by, Spell.EMERALD, s);
+            super(by, Spell.MIRROR, s);
             from = by.getPositionVector();
             EnderTeleportEvent ev = new EnderTeleportEvent(by, to.x, to.y, to.z, 0);
             if (MinecraftForge.EVENT_BUS.post(ev)) { from = null; return; }
@@ -517,7 +573,7 @@ public final class Casts {
         private Vec3d at, v;
 
         Lance(EntityLivingBase by, ItemStack s, Staffs.Aim a) {
-            super(by, Spell.FROST, s);
+            super(by, Spell.LANCE, s);
             meant = a.on;
             at = hand(by);
             if (Staffs.wall(w, by.getPositionEyes(1), at) != null) { at = by.getPositionEyes(1); }
@@ -566,7 +622,7 @@ public final class Casts {
         private final Map<Entity, Boolean> known = new java.util.WeakHashMap<Entity, Boolean>();
 
         Ward(EntityLivingBase by, ItemStack s) {
-            super(by, Spell.MITHRIL, s);
+            super(by, Spell.WARD, s);
             double g = Staffs.ground(w, by.posX, by.posY + 0.5, by.posZ, 4);
             at = new Vec3d(by.posX, Double.isNaN(g) ? by.posY : g, by.posZ);
             for (Cast c : Staffs.casts()) { if (c.by == by && c instanceof Ward) { ((Ward) c).age = 100000; tell(((Ward) c).at, c.event(END)); } }
@@ -586,7 +642,7 @@ public final class Casts {
                 if (known.containsKey(e) || !shot(e)) { continue; }
                 double x = e.posX - at.x, z = e.posZ - at.z, nx = x + e.motionX, nz = z + e.motionZ, r = WARD * WARD;
                 Entity o = owner(e);
-                if (o != null && friend(o)) { known.put(e, true); continue; }
+                if (o != null && Staffs.kin(by, o)) { known.put(e, true); continue; }
                 if (x * x + z * z < r) { if (x * x + z * z < (WARD - 1.5) * (WARD - 1.5)) { known.put(e, true); continue; } }
                 else if (nx * nx + nz * nz > r) { continue; }
                 known.put(e, true);
@@ -598,18 +654,14 @@ public final class Casts {
             if (age % 30 == 15) {
                 for (EntityLivingBase e : w.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(at.x - WARD, at.y - 1, at.z - WARD, at.x + WARD, at.y + 3, at.z + WARD))) {
                     double x = e.posX - at.x, z = e.posZ - at.z;
-                    if (x * x + z * z > WARD * WARD || !e.isEntityAlive() || !friend(e) || e.isEntityUndead() || e.getHealth() >= e.getMaxHealth()) { continue; }
-                    // The big ones of an army have more to heal.
-                    e.heal(Math.max(1, e.getMaxHealth() * 0.02F) * power);
+                    if (x * x + z * z > WARD * WARD || !e.isEntityAlive() || !Staffs.kin(by, e)) { continue; }
+                    if (!Staffs.heal(this, e, 1, 0.02F)) { continue; }
                     PacketBuffer b = event(SOUL); b.writeVarInt(e.getEntityId());
                     tell(at, b);
                 }
             }
             return true;
         }
-        private boolean friend(Entity e) { return e == by || e instanceof EntityPlayer ? e == by || by.isOnSameTeam(e) || by instanceof EntityPlayer && by.getRevengeTarget() != e && !(e.world.getMinecraftServer() != null && e.world.getMinecraftServer().isPVPEnabled() && ((EntityPlayer) e).getRevengeTarget() == by) : Staffs.friend(by, e) || by instanceof EntityPlayer && peaceful(e); }
-        /** A villager or a cow in the ring is welcome too. */
-        private boolean peaceful(Entity e) { return e instanceof net.minecraft.entity.passive.EntityAnimal || e instanceof net.minecraft.entity.INpc && !(e instanceof noppes.npcs.entity.EntityNPCInterface); }
     }
 
     // ---- demonic
@@ -622,7 +674,7 @@ public final class Casts {
         private boolean over;
 
         Reaping(EntityLivingBase by, ItemStack s, Staffs.Aim a) {
-            super(by, Spell.DEMONIC, s);
+            super(by, Spell.REAPING, s);
             meant = a.on;
             at = new Vec3d(by.posX, by.posY + by.height * 0.6, by.posZ);
             d = a.at.subtract(at);

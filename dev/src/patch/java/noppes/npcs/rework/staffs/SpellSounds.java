@@ -11,13 +11,16 @@ final class SpellSounds {
 
     private SpellSounds() { }
 
-    static void held(Spell k, EntityLivingBase e, int t) {
+    static void held(Staff k, Spell a, EntityLivingBase e, int t) {
         World w = e.world;
         Vec3d at = e.getPositionEyes(1);
-        if (t == k.charge && k != Spell.DIAMOND && k != Spell.IRON) { Staffs.sound(w, at, k == Spell.DEMONIC ? SoundEvents.BLOCK_NOTE_BASS : k == Spell.STONE ? SoundEvents.BLOCK_NOTE_BASEDRUM : SoundEvents.BLOCK_NOTE_CHIME, 0.5F, NOTE[k.ordinal()]); }
+        if (t == a.charge && !a.held()) { Staffs.sound(w, at, k == Staff.DEMONIC ? SoundEvents.BLOCK_NOTE_BASS : k == Staff.STONE ? SoundEvents.BLOCK_NOTE_BASEDRUM : SoundEvents.BLOCK_NOTE_CHIME, 0.5F, NOTE[k.ordinal()]); }
+        // Great spells announce themselves.
+        if (a.tier() >= 5 && t == 2) { Staffs.sound(w, at, SoundEvents.BLOCK_PORTAL_TRIGGER, a.tier() == 6 ? 0.35F : 0.2F, 1.9F); }
+        if (a.tier() == 6 && t == a.charge) { Staffs.sound(w, at, SoundEvents.BLOCK_END_PORTAL_FRAME_FILL, 1, 0.6F); }
         switch (k) {
             case WOOD: if (t == 1) { Staffs.sound(w, at, SoundEvents.BLOCK_CHORUS_FLOWER_GROW, 0.5F, 0.8F); } if (t % 5 == 2 && t < 30) { Staffs.sound(w, at, SoundEvents.BLOCK_GRASS_STEP, 0.5F, 0.7F); } break;
-            case STONE: if (t == 2) { Staffs.sound(w, at, SoundEvents.ENTITY_ZOMBIE_ATTACK_DOOR_WOOD, 0.12F, 0.5F); } if (t % 4 == 1 && t < k.charge) { Staffs.sound(w, at, SoundEvents.BLOCK_GRAVEL_BREAK, 0.7F, 0.55F + t * 0.015F); } break;
+            case STONE: if (t == 2) { Staffs.sound(w, at, SoundEvents.ENTITY_ZOMBIE_ATTACK_DOOR_WOOD, 0.12F, 0.5F); } if (t % 4 == 1 && t < a.charge) { Staffs.sound(w, at, SoundEvents.BLOCK_GRAVEL_BREAK, 0.7F, 0.55F + t * 0.015F); } break;
             case BRONZE: if (t % 5 == 0 && t < 60) { Staffs.sound(w, at, SoundEvents.ENTITY_FIREWORK_TWINKLE, 0.18F, 1.7F); } if (t == 1) { Staffs.sound(w, at, SoundEvents.BLOCK_LEVER_CLICK, 0.4F, 1.8F); } break;
             case GOLD: if (t == 1) { Staffs.sound(w, at, SoundEvents.ENTITY_ILLAGER_CAST_SPELL, 0.45F, 1.3F); } if (t % 6 == 3 && t < 40) { Staffs.sound(w, at, SoundEvents.BLOCK_FIRE_AMBIENT, 0.6F, 1.5F); } break;
             case DIAMOND: if (t == 1) { Staffs.sound(w, at, SoundEvents.BLOCK_NOTE_CHIME, 0.4F, 1.9F); } break;

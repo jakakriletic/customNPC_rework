@@ -119,6 +119,26 @@ S.save('sheet');
   for (let i = 0; i < 18; i++) { const t = (i + 0.5) / 18 * 2 * Math.PI, s = i % 2 ? 1 : -1; for (let k = 0; k < 4; k++) w.set(c + Math.cos(t + 0.02 * k) * (25 + s * (3 + k)), c + Math.sin(t + 0.02 * k) * (25 + s * (3 + k)), k > 2 ? '#d6ff9a' : '#86d94a'); }
   w.order((x, y) => (Math.atan2(y - c, x - c) + Math.PI) / (2 * Math.PI)).save('briar');
 }
+// ---- M44: krog in znak za visje uroke, bela; barvo dobita v igri
+{
+  const w = new Img(96), c = 47.5, hi = '#ffffff', mid = '#dcdcdc', lo = '#a8a8a8';
+  w.ring(c, c, 46, mid); w.ring(c, c, 45, lo); w.ring(c, c, 34, mid);
+  for (let i = 0; i < 18; i++) { const a = i / 18 * 2 * Math.PI; glyph(w, (i * 3 + (i >> 1)) % 10, c + Math.cos(a) * 39.5, c + Math.sin(a) * 39.5, a + Math.PI / 2, i % 6 === 0 ? hi : mid); }
+  for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 - Math.PI / 2, b = a + 2 * Math.PI / 3; w.line(c + Math.cos(a) * 33, c + Math.sin(a) * 33, c + Math.cos(b) * 33, c + Math.sin(b) * 33, hi); w.ring(c + Math.cos(a) * 33, c + Math.sin(a) * 33, 3.4, hi); }
+  w.ring(c, c, 16, mid); w.ring(c, c, 14, lo, 255, t => Math.floor(t * 9 / Math.PI) % 2 === 0);
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; w.line(c + Math.cos(a) * 16, c + Math.sin(a) * 16, c + Math.cos(a) * 21, c + Math.sin(a) * 21, mid); }
+  w.order((x, y) => (Math.atan2(y - c, x - c) + Math.PI * 2.5) % (Math.PI * 2) / (Math.PI * 2)).save('circle');
+}
+{
+  const w = new Img(160), c = 79.5, hi = '#ffffff', mid = '#dcdcdc', lo = '#a0a0a0';
+  for (const [r, k] of [[78, mid], [77, lo], [64, mid], [63, lo], [40, mid], [28, mid], [27, lo]]) w.ring(c, c, r, k);
+  for (let i = 0; i < 34; i++) { const a = i / 34 * 2 * Math.PI; glyph(w, (i * 7 + (i >> 2)) % 10, c + Math.cos(a) * 70.5, c + Math.sin(a) * 70.5, a + Math.PI / 2, i % 17 === 0 ? hi : mid); }
+  for (let i = 0; i < 7; i++) { const a = i * 2 * Math.PI / 7 - Math.PI / 2, b = a + 6 * Math.PI / 7; w.line(c + Math.cos(a) * 62, c + Math.sin(a) * 62, c + Math.cos(b) * 62, c + Math.sin(b) * 62, hi); w.ring(c + Math.cos(a) * 62, c + Math.sin(a) * 62, 4.6, hi); w.ring(c + Math.cos(a) * 62, c + Math.sin(a) * 62, 3.2, mid); glyph(w, i, c + Math.cos(a + 0.449) * 50, c + Math.sin(a + 0.449) * 50, a + 0.449 + Math.PI / 2, mid, 1.2); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * Math.PI; glyph(w, (i * 3) % 10, c + Math.cos(a) * 34, c + Math.sin(a) * 34, a + Math.PI / 2, mid, 0.9); }
+  for (let i = 0; i < 4; i++) for (const s of [0, Math.PI / 4]) { const a = s + i * Math.PI / 2, b = a + Math.PI / 2; w.line(c + Math.cos(a) * 26, c + Math.sin(a) * 26, c + Math.cos(b) * 26, c + Math.sin(b) * 26, s ? lo : mid); }
+  w.ring(c, c, 9, hi); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; w.line(c + Math.cos(a) * 3, c + Math.sin(a) * 3, c + Math.cos(a) * 8, c + Math.sin(a) * 8, hi); }
+  w.order((x, y) => { const r = Math.hypot(x - c, y - c), a = (Math.atan2(y - c, x - c) + Math.PI * 2.5) % (Math.PI * 2) / (Math.PI * 2); return r > 62.5 ? a * 0.6 : r > 41 ? 0.3 + a * 0.4 : 0.7 + 0.3 * r / 41; }).save('sigil');
+}
 for (const [n] of all) if (n !== 'sheet') writeFileSync(`${OUT}/${n}.png.mcmeta`, '{"texture":{"blur":false,"clamp":true}}\n');
 if (process.argv[2]) {
   const k = 4, W = 128 * k * 4, P = new Img(W, 128 * k * 2 + 0); P.p.fill(90);

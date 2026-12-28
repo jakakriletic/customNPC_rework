@@ -23,6 +23,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeColorHelper;
 import noppes.npcs.rework.staffs.Casts;
 import noppes.npcs.rework.staffs.Spell;
+import noppes.npcs.rework.staffs.Staff;
 import noppes.npcs.rework.staffs.Staffs;
 
 /** Wood and stone: what comes out of the ground. */
@@ -46,7 +47,7 @@ final class Earth {
         private int steps;
 
         Roots(int id, Entity by, PacketBuffer b) {
-            super(id, Spell.WOOD, by);
+            super(id, Spell.BRIAR, by);
             last = read(b);
             Vec3d d = way(b);
             // The first ones break out at his feet.
@@ -222,19 +223,17 @@ final class Earth {
     }
 
     static final class Boulder extends Show {
-        private static final class Piece { double x, y, z, px, py, pz, mx, my, mz, size, turn, spin; int life; IBlockState s; boolean lies; }
-        private static final class Wave { BlockPos p; IBlockState s; double far; }
         private Vec3d at, was, v, shown;
         private final Vec3d axis, feet;
         private final IBlockState[] stuff;
         private boolean burst;
         private int since;
         private Vec3d spot;
-        private final List<Piece> pieces = new ArrayList<Piece>();
-        private final List<Wave> wave = new ArrayList<Wave>();
+        private final Rubble pieces = new Rubble();
+        private Quake wave;
 
         Boulder(int id, Entity by, PacketBuffer b) {
-            super(id, Spell.STONE, by);
+            super(id, Spell.BOULDER, by);
             at = was = read(b); v = way(b);
             stuff = states(new int[] {b.readVarInt(), b.readVarInt(), b.readVarInt()});
             axis = new Vec3d(v.z, 0, -v.x).lengthSquared() < 1e-6 ? new Vec3d(1, 0, 0) : new Vec3d(v.z, 0, -v.x).normalize();
@@ -252,20 +251,7 @@ final class Earth {
                 return age < 100;
             }
             since++;
-            for (Iterator<Piece> i = pieces.iterator(); i.hasNext(); ) {
-                Piece q = i.next();
-                if (--q.life <= 0) { i.remove(); continue; }
-                q.px = q.x; q.py = q.y; q.pz = q.z;
-                if (q.lies) { continue; }
-                q.my -= 0.045; q.turn += q.spin;
-                if (q.my < 0) {
-                    double g = Staffs.ground(w, q.x + q.mx, q.y + 0.2, q.z + q.mz, 0.2 - q.my + q.size);
-                    if (!Double.isNaN(g)) { q.y = g + q.size * 0.9; if (q.my > -0.13) { q.lies = true; continue; } q.my *= -0.38; q.mx *= 0.55; q.mz *= 0.55; q.spin *= 0.5; }
-                }
-                if (Staffs.wall(w, new Vec3d(q.x, q.y, q.z), new Vec3d(q.x + q.mx, q.y, q.z + q.mz)) != null) { q.mx *= -0.3; q.mz *= -0.3; }
-                q.x += q.mx; q.y += q.my; q.z += q.mz;
-            }
-            return since < 12 || !pieces.isEmpty();
+            return pieces.tick(w) || since < 12;
         }
         private TextureAtlasSprite tex(int i) { return stuff[i].getMaterial() == Material.GRASS ? mc.getTextureMapBlocks().getAtlasSprite("minecraft:blocks/dirt") : mc.getBlockRendererDispatcher().getBlockModelShapes().getTexture(stuff[i]); }
         private int dust() { int c = (stuff[1].getMaterial() == Material.GRASS ? Blocks.DIRT.getDefaultState() : stuff[1]).getMapColor(w, new BlockPos(at)).colorValue; return Motes.mix(c, 0xE8E0D4, 0.45); }
@@ -276,32 +262,14 @@ final class Earth {
             spot = read(b);
             Vec3d d = v.normalize();
             for (int i = 0; i < 17; i++) {
-                Piece q = new Piece();
                 Vec3d o = Motes.ball(0.35);
-                q.x = q.px = spot.x + o.x; q.y = q.py = spot.y + 0.25 + Math.abs(o.y); q.z = q.pz = spot.z + o.z;
-                q.mx = o.x * 0.5 + d.x * 0.08 + Motes.rnd(0.06); q.my = 0.2 + Motes.R.nextDouble() * 0.26; q.mz = o.z * 0.5 + d.z * 0.08 + Motes.rnd(0.06);
-                q.size = i < 13 ? LUMPS[i][3] * 0.8 : 0.1; q.s = stuff[i < 13 ? (int) LUMPS[i][5] : 1]; q.spin = 14 + Motes.R.nextInt(22); q.turn = Motes.R.nextInt(360); q.life = 34 + Motes.R.nextInt(26);
-                pieces.add(q);
+                pieces.add(new Vec3d(spot.x + o.x, spot.y + 0.25 + Math.abs(o.y), spot.z + o.z), new Vec3d(o.x * 0.5 + d.x * 0.08 + Motes.rnd(0.06), 0.2 + Motes.R.nextDouble() * 0.26, o.z * 0.5 + d.z * 0.08 + Motes.rnd(0.06)), i < 13 ? LUMPS[i][3] * 0.8 : 0.1, stuff[i < 13 ? (int) LUMPS[i][5] : 1], 34 + Motes.R.nextInt(26));
             }
             for (int i = 0; i < 34; i++) { mote(Motes.CUBE, 0, spot.add(Motes.ball(0.4))).skin(tex(i % 3)).size(0.03 + Motes.R.nextDouble() * 0.07, -1).speed(Motes.rnd(0.24), 0.12 + Motes.R.nextDouble() * 0.36, Motes.rnd(0.24)).fall(0.04, true).spin(35).live(22, 26); }
             // A ring of dust along the ground, and a cloud.
             for (int i = 0; i < 16; i++) { double a = i * 0.3927; mote(Motes.FLAT, Paint.DUST, spot.addVector(Math.cos(a) * 0.5, 0.15, Math.sin(a) * 0.5)).color(dust(), -1).shaded(0).size(0.22, 0.6).alpha(0.4).speed(Math.cos(a) * 0.27, 0.015, Math.sin(a) * 0.27).drag(0.86).spin(5).live(14, 10); }
             for (int i = 0; i < 5; i++) { mote(Motes.FLAT, Paint.DUST, spot.add(Motes.ball(0.5)).addVector(0, 0.4, 0)).color(dust(), -1).shaded(0).size(0.4, 0.8).alpha(0.38).speed(Motes.rnd(0.04), 0.04 + Motes.R.nextDouble() * 0.04, Motes.rnd(0.04)).drag(0.92).spin(3).live(18, 14); }
-            int r = 4;
-            for (int x = -r; x <= r; x++) {
-                for (int z = -r; z <= r; z++) {
-                    double far = Math.sqrt(x * x + z * z);
-                    if (far > r + 0.3) { continue; }
-                    double g = Staffs.ground(w, Math.floor(spot.x) + x + 0.5, spot.y + 1.2, Math.floor(spot.z) + z + 0.5, 4.4);
-                    if (Double.isNaN(g)) { continue; }
-                    BlockPos q = new BlockPos(Math.floor(spot.x) + x + 0.5, g - 0.05, Math.floor(spot.z) + z + 0.5);
-                    IBlockState s = w.getBlockState(q);
-                    if (!s.isFullCube() || s.getRenderType() != EnumBlockRenderType.MODEL || !w.isAirBlock(q.up()) && w.getBlockState(q.up()).isFullCube()) { continue; }
-                    Wave c = new Wave();
-                    c.p = q; c.s = s.getActualState(w, q); c.far = far;
-                    wave.add(c);
-                }
-            }
+            wave = new Quake(w, spot, 4, 0.8);
             StaffClient.it.shake(spot, 1.1);
         }
 
@@ -311,19 +279,8 @@ final class Earth {
                 boulder(p, q, (age + p.t) * 17, axis, stuff, 1.4, feet, 0);
                 return;
             }
-            float a = since + p.t;
-            for (Wave c : wave) {
-                double k = (a - c.far * 1.35) / 6;
-                if (k <= 0 || k >= 1) { continue; }
-                double up = Math.sin(k * Math.PI) * (0.8 - c.far * 0.13), lean = Math.sin(k * Math.PI) * 13 / Math.max(1, c.far);
-                p.model(c.s, Frame.at(c.p.getX() + 0.5, c.p.getY() + 0.5 + up, c.p.getZ() + 0.5).turn((c.p.getZ() + 0.5 - spot.z) * lean, 0).turn((spot.x - c.p.getX() - 0.5) * lean, 2).size(0.999), c.p, p.light(c.p.getX() + 0.5, c.p.getY() + 1.2, c.p.getZ() + 0.5), 1);
-            }
-            for (Piece q : pieces) {
-                double k = Math.min(1, q.life / 9.0) * q.size * 2;
-                double t = q.lies ? 1 : p.t;
-                Frame f = Frame.at(q.px + (q.x - q.px) * t, q.py + (q.y - q.py) * t, q.pz + (q.z - q.pz) * t).turn(q.turn * 0.6, 1).turn(q.lies ? Math.round(q.turn / 90) * 90 : q.turn + q.spin * t, 0).size(k);
-                p.model(q.s, f, new BlockPos(spot), p.light(f.x, f.y + 0.3, f.z), 1);
-            }
+            wave.draw(p, since + p.t);
+            pieces.draw(p);
         }
     }
 }

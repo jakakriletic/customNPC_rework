@@ -11,6 +11,7 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 import noppes.npcs.rework.staffs.Casts;
 import noppes.npcs.rework.staffs.Spell;
+import noppes.npcs.rework.staffs.Staff;
 import noppes.npcs.rework.staffs.Staffs;
 
 /** Bronze, iron and gold: lightning, blades, a sun. */
@@ -28,7 +29,7 @@ final class Metal {
         private Mark scorch;
 
         Lightning(int id, Entity by, PacketBuffer b) {
-            super(id, Spell.BRONZE, by);
+            super(id, Spell.FORK, by);
             end = read(b);
             for (int n = b.readByte(); n > 0; n--) { on.add(w.getEntityByID(b.readVarInt())); at.add(read(b)); }
             if (at.isEmpty()) { sparks(end, 18); double g = Staffs.ground(w, end.x, end.y + 0.3, end.z, 0.8); if (!Double.isNaN(g)) { scorch = new Mark(w, "scorch", end.x, g, end.z, 1.1); } }
@@ -93,7 +94,7 @@ final class Metal {
         private final Blade[] all = new Blade[Casts.BLADES];
         private final int ready;
 
-        Blades(int id, Entity by, int ready) { super(id, Spell.IRON, by); this.ready = Math.max(1, ready); }
+        Blades(int id, Entity by, int ready) { super(id, Spell.BLADES, by); this.ready = Math.max(1, ready); }
         @Override void event(int kind, PacketBuffer b) {
             int i = b.readByte();
             if (i < 0 || i >= all.length) { return; }
@@ -160,7 +161,7 @@ final class Metal {
         private int rays = 99;
 
         Sun(int id, Entity by, PacketBuffer b) {
-            super(id, Spell.GOLD, by);
+            super(id, Spell.SUN, by);
             at = read(b); ground = b.readDouble();
             from = this.by == null ? at : StaffClient.gem(this.by, 1);
             mark = new Mark(w, "sun", at.x, ground, at.z, Casts.SUN * 48 / 46);

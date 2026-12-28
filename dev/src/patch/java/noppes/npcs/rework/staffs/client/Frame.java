@@ -15,6 +15,13 @@ final class Frame {
         f.ax = a.x; f.ay = a.y; f.az = a.z; f.bx = b.x; f.by = b.y; f.bz = b.z; f.cx = c.x; f.cy = c.y; f.cz = c.z;
         return roll == 0 ? f : f.turn(roll, 1);
     }
+    /** Its Z looks along dir, its Y as much upwards as it can; X is to the left of who looks that way. */
+    static Frame toward(Vec3d at, Vec3d dir) {
+        Vec3d c = dir.lengthSquared() < 1e-10 ? new Vec3d(0, 0, 1) : dir.normalize(), a = (Math.abs(c.y) > 0.98 ? new Vec3d(0, 0, 1) : new Vec3d(0, 1, 0)).crossProduct(c).normalize(), b = c.crossProduct(a);
+        Frame f = at(at);
+        f.ax = a.x; f.ay = a.y; f.az = a.z; f.bx = b.x; f.by = b.y; f.bz = b.z; f.cx = c.x; f.cy = c.y; f.cz = c.z;
+        return f;
+    }
     Frame copy() { Frame f = at(x, y, z); f.ax = ax; f.ay = ay; f.az = az; f.bx = bx; f.by = by; f.bz = bz; f.cx = cx; f.cy = cy; f.cz = cz; return f; }
     Frame move(double a, double b, double c) { double p = px(a, b, c), q = py(a, b, c), r = pz(a, b, c); x = p; y = q; z = r; return this; }
     /** Degrees about its own X (0), Y (1) or Z (2). */
