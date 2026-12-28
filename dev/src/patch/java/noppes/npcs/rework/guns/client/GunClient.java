@@ -187,7 +187,7 @@ public final class GunClient {
         if (g.spin > 0 || g.turn) {
             spin = clamp(spin + (down && rounds > 0 && reload == null ? dt / Math.max(0.12F, g.spin) : -dt / 0.9F));
             barrels += spin * dt * (g.pixel ? 720 : 1250);
-            if (spin > 0.05F && (spinning == null || spinning.isDonePlaying())) { (spinning = new GunSound.Loop("spin", p, 0.55F, g.pixel ? 0.85F : 1.05F, () -> gun != null && (gun.spin > 0 || gun.turn) ? spin * 0.45F : 0)).start(); }
+            if (spin > 0.05F && (spinning == null || spinning.isDonePlaying())) { (spinning = new GunSound.Loop(g.loop, p, 0.55F, g.pixel && g.spin > 0 ? 0.95F : 1.05F, () -> gun != null && (gun.spin > 0 || gun.turn) ? spin * 0.45F : 0)).start(); }
         } else { spin = 0; }
         reloading(g, p, stack, now);
         cycling(g);
@@ -252,7 +252,7 @@ public final class GunClient {
                 Vec3d end = eye.add(d.scale(far));
                 int what = 0;
                 RayTraceResult r = Guns.block(mc.world, eye, end);
-                if (r != null) { end = r.hitVec; what = 1; }
+                if (r != null) { if (g.through) { fx.struck(g, eye, r.hitVec, 1); } else { end = r.hitVec; what = 1; } }
                 for (Entity e : mc.world.getEntitiesWithinAABBExcludingEntity(p, new AxisAlignedBB(eye.x, eye.y, eye.z, end.x, end.y, end.z).grow(1))) {
                     if (!(e instanceof EntityLivingBase) || !e.isEntityAlive() || !e.canBeCollidedWith() || e.isRidingSameEntity(p)) { continue; }
                     RayTraceResult h = e.getEntityBoundingBox().grow(0.08).calculateIntercept(eye, end);
@@ -294,6 +294,11 @@ public final class GunClient {
         double y = Math.toRadians(e.rotationYaw);
         GunSpec g = GunItem.in(e);
         float[] m = g == null ? null : GunPose.of(g.id).point("muzzle"), q = g == null ? null : GunPose.of(g.id).point("grip");
+        if (g != null && g.type.equals("heavy")) {
+            // At the hip, see GunThird.
+            Vec3d side = new Vec3d(-Math.cos(y), 0, -Math.sin(y));
+            return new Vec3d(e.posX, e.posY + e.height * 0.43 + (m[1] - q[1]) * GunModel.THIRD, e.posZ).add(side.scale(0.36)).add(look.scale(0.3 + (m[2] - q[2]) * GunModel.THIRD));
+        }
         double l = 0.62 + (m == null ? 0.5 : (m[2] - q[2]) * GunModel.THIRD);
         return new Vec3d(e.posX - Math.cos(y) * 0.31, e.posY + e.height * 0.76 + (e.isSneaking() ? -0.2 : 0), e.posZ - Math.sin(y) * 0.31).add(look.scale(l));
     }
@@ -515,7 +520,7 @@ public final class GunClient {
             Vec3d end = new Vec3d(b.readFloat(), b.readFloat(), b.readFloat());
             int what = b.readByte();
             if (muzzle == null) { Vec3d d = end.subtract(eye).normalize(); muzzle = e instanceof EntityLivingBase ? hand((EntityLivingBase) e, d) : eye.add(d); fx.muzzle(g, muzzle, d, true); }
-            if (g.shot == null || g.shot.blast <= 0) { fx.way(g, muzzle, end, false); fx.struck(g, eye, end, what); }
+            if (g.shot == null || g.shot.blast <= 0) { fx.way(g, muzzle, end, false); fx.struck(g, eye, end, what); if (g.through) { RayTraceResult r = Guns.block(mc.world, eye, end); if (r != null) { fx.struck(g, eye, r.hitVec, 1); } } }
         }
         if (e != null) { GunThird.shot(e); }
         GunSound.shot(g, eye, false);

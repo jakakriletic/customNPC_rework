@@ -61,7 +61,9 @@ final class GunModel implements IBakedModel {
         }
         quads = Collections.unmodifiableList(out);
         float k = THIRD * 64;
-        at.put(TransformType.THIRD_PERSON_RIGHT_HAND, matrix(Mat.mul(Mat.move(0, 0.02F, 0.1F), Mat.scale(k))));
+        // A gun lies along the arm; a minigun is carried at the hip by an arm that hangs, so it stands off from it.
+        boolean hip = gun && GunSpec.of(id).type.equals("heavy");
+        at.put(TransformType.THIRD_PERSON_RIGHT_HAND, matrix(hip ? Mat.mul(Mat.move(0, 0.02F, 0.06F), Mat.turn(0, 90 - (float) Math.toDegrees(GunThird.HIP)), Mat.scale(k)) : Mat.mul(Mat.move(0, 0.02F, 0.1F), Mat.scale(k))));
         at.put(TransformType.THIRD_PERSON_LEFT_HAND, at.get(TransformType.THIRD_PERSON_RIGHT_HAND));
         at.put(TransformType.GUI, matrix(fit(Mat.mul(Mat.turn(0, 14), Mat.turn(2, gun ? 32 : 40), Mat.turn(1, -72)), lo, hi, gun ? 1.06F : 0.8F, 0, 0)));
         at.put(TransformType.FIXED, matrix(fit(Mat.mul(Mat.turn(1, 180), Mat.turn(1, -90)), lo, hi, gun ? 1.5F : 0.8F, 0, 0)));

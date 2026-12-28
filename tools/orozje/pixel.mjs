@@ -28,8 +28,8 @@ if (existsSync(ROOT)) {
   load('antihero_rifle', 1.65, { muzzle: [53.6, 0.4], grip: [-30, -11], support: [5, -8], sight: [-33, 14.7], mag: [-10.6, -13], eject: [-14, 4, 5], bolt: [0, 0] }, (l, y) => l > -18.6 && l < -3 && y < -7.4 ? 'mag' : null);
   load('freeze_ray_rifle', 1.45, { muzzle: [47.2, -1.4], grip: [-19.5, -13], support: [3, -12], sight: [-25, 22], mag: [-9, 14], eject: [0, 0], bolt: [0, 0] }, (l, y) => y > 8.3 && l > -25.6 && l < 7.6 ? 'mag' : null);
   load('predator', 1.5, { muzzle: [48.4, 9.3], grip: [-22.5, -5.5], support: [16, -6.5], sight: [5, 17.4], mag: [-1.5, -5], eject: [-6, 9, 4], bolt: [0, 0] }, (l, y, x) => l > -7.4 && l < 4.5 && (y < 3.6 || Math.abs(x) > 4.4) ? 'mag' : null);
-  load('automatic_peacemaker', 1.4, { muzzle: [45.4, 3.5], grip: [-41, 6], support: [8, -5], sight: [-14, 23], barrels: [20.3, 3.5], mag: [-17, -13], eject: [-12, 0, 7], bolt: [0, 0] }, (l, y) => y < (l < -20.8 ? -6.9 : -4.6) ? 'mag' : null, false);
-  load('laser_minigun', 1.35, { muzzle: [43.9, -1.7, -1], grip: [-26, -10], support: [-3, -17], sight: [-16, 19], barrels: [28.6, -1.9, -1.1], mag: [-3, 13], eject: [0, 0], bolt: [0, 0] });
+  load('automatic_peacemaker', 1.4, { muzzle: [45.4, 3.5], grip: [-43,4], support: [4,2,-9], sight: [-14, 40], barrels: [20.3, 3.5], mag: [-17, -13], eject: [-12, 0, 7], bolt: [0, 0] }, (l, y) => y < (l < -20.8 ? -6.9 : -4.6) ? 'mag' : null, false);
+  load('laser_minigun', 1.35, { muzzle: [43.9, -1.7, -1], grip: [-41,6,-1.4], support: [4,2,-13], sight: [-16, 38], barrels: [28.6, -1.9, -1.1], mag: [-3, 13], eject: [0, 0], bolt: [0, 0] });
   load('dragon_breath', 1.5, { muzzle: [49, 1.9], grip: [-26, -15], support: [6, -13], sight: [-10, 24], mag: [-42, 2], eject: [0, 0], bolt: [0, 0] }, l => l < -34.6 ? 'mag' : null);
   load('head_hunter_rifle', 1.6, { muzzle: [52.4, -0.4], grip: [-27, -9], support: [3, -7], sight: [-27.5, 8.6], mag: [-13, -8], eject: [-12, 0, 4], bolt: [0, 0] }, (l, y) => l > -19.2 && l < -7.2 && y < -5 ? 'mag' : null);
 }

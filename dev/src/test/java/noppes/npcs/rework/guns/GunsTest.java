@@ -34,7 +34,7 @@ public class GunsTest {
         for (GunSpec g : GunSpec.ALL) {
             JsonObject p = points.getAsJsonObject(g.id);
             assertTrue(g.id, p.has("grip") && p.has("support") && p.has("muzzle") && p.has("eject"));
-            assertTrue(g.id + " sound", sounds.has(g.sound));
+            assertTrue(g.id + " sound", sounds.has(g.sound) && sounds.has(g.loop));
             assertTrue(g.id, poses.getAsJsonObject("types").has(g.type));
             assertNotNull(g.id, GunsTest.class.getResource("/assets/rwguns/textures/guns/" + g.id + ".png"));
             try (DataInputStream in = new DataInputStream(GunsTest.class.getResourceAsStream("/assets/rwguns/meshes/" + g.id + ".mesh"))) { assertEquals(0x52574731, in.readInt()); }
@@ -46,7 +46,13 @@ public class GunsTest {
             }
             if (g.cycleAnim != null) { assertTrue(g.id + " is ready again in time", (g.cycleAnim.wait + g.cycleAnim.time) * 1000 < g.gap()); }
         }
-        for (String s : new String[] {"empty", "draw", "aim", "hit", "head", "kill", "casing", "blast", "far_small", "far_rifle", "far_shotgun", "far_sniper", "rocket_fly", "spin", "dragon_breath_loop"}) { assertTrue(s, sounds.has(s)); }
+        for (String s : new String[] {"empty", "draw", "aim", "hit", "head", "kill", "casing", "blast", "far_small", "far_rifle", "far_shotgun", "far_sniper", "rocket_fly", "dragon_breath_loop"}) { assertTrue(s, sounds.has(s)); }
+    }
+
+    /** Pixel Gun: these three shoot through blocks and their beam hangs in the air for half a second. */
+    @Test public void lasersGoThroughBlocksAndHangInTheAir() {
+        for (String id : new String[] {"prototype", "antihero_rifle", "laser_minigun"}) { GunSpec g = GunSpec.of(id); assertTrue(id, g.through && g.wall > 0 && g.wall < 1 && g.beam != null); assertEquals(id, 10, g.beamLife, 0); }
+        for (GunSpec g : GunSpec.ALL) { assertTrue(g.id, !g.through || g.pixel && g.beam != null); }
     }
 
     @Test public void roundsAreNeitherLostNorMade() {

@@ -162,7 +162,7 @@ public final class Guns {
 
     private static final class Struck { EntityLivingBase e; double d; Vec3d at; }
 
-    /** One pellet: through as many bodies as the gun goes through, and one wall where it does that. */
+    /** One pellet: through as many bodies as the gun goes through, and one thin wall, or all of them, where it does that. */
     private static void trace(EntityLivingBase who, Vec3d from, Vec3d dir, GunSpec g, float damage, float head, EntityLivingBase target, int ping, Map<EntityLivingBase, float[]> hurt, List<Vec3d> ends, List<Byte> what) {
         World w = who.world;
         double reach = Math.min(300, g.rangeEnd * 1.6), wall = Double.MAX_VALUE, end = reach;
@@ -170,7 +170,8 @@ public final class Guns {
         RayTraceResult r = block(w, from, from.add(dir.scale(reach)));
         if (r != null) {
             end = r.hitVec.distanceTo(from); last = 1;
-            if (g.wall > 0) {
+            if (g.through) { wall = end; end = reach; last = 0; }
+            else if (g.wall > 0) {
                 // Out on the other side when the wall is thin.
                 for (double t = 0.2; t < 1.7; t += 0.25) {
                     Vec3d q = r.hitVec.add(dir.scale(t));

@@ -25,10 +25,14 @@ public final class GunSpec {
     public final float damage, head, spreadHip, spreadAim, rangeFull, rangeEnd, rangeLeft, kickUp, kickSide, kickBack, zoom, aimTime, move, spin, wall;
     public final int rpm, magazine, pellets, pierce, slow, burn, perItem;
     public final boolean auto, pixel, ray, turn;
+    /** A beam that no block stops; behind the first one it does only "wall" of its damage. */
+    public final boolean through;
+    /** The sound of what turns or hums in it while the trigger is held. */
+    public final String loop;
     /** Seconds for the whole reload, for each round when they go in one by one. */
     public final float reload;
     public final Shot shot;
-    /** Beam: colour inside and outside, half width in blocks, ticks it stays; null for a bullet's streak. */
+    /** Beam: colour inside and outside, half width in blocks, ticks it stays (all of them in full light, then it is gone); null for a bullet's streak. */
     public final int[] beam;
     public final float beamWidth, beamLife;
     public final int flash;
@@ -43,7 +47,7 @@ public final class GunSpec {
         damage = num(o, "dmg", 1); head = num(o, "head", damage); rpm = (int) num(o, "rpm", 60); auto = flag(o, "auto"); magazine = (int) num(o, "mag", 1);
         reload = num(o, "reload", 2); pellets = (int) num(o, "pellets", 1); zoom = num(o, "zoom", 1); aimTime = num(o, "aim", 0.2F); move = num(o, "move", 1);
         spin = num(o, "spin", 0); wall = num(o, "wall", 0); pierce = (int) num(o, "pierce", 0); slow = (int) num(o, "slow", 0); burn = (int) num(o, "burn", 0);
-        pixel = flag(o, "pixel"); ray = flag(o, "ray"); turn = flag(o, "turn");
+        pixel = flag(o, "pixel"); ray = flag(o, "ray"); turn = flag(o, "turn"); through = flag(o, "through"); loop = text(o, "loop", "spin");
         JsonArray a = o.getAsJsonArray("spread"); spreadHip = a.get(0).getAsFloat(); spreadAim = a.get(1).getAsFloat();
         a = o.getAsJsonArray("range"); rangeFull = a.get(0).getAsFloat(); rangeEnd = a.get(1).getAsFloat(); rangeLeft = a.get(2).getAsFloat();
         a = o.getAsJsonArray("kick"); kickUp = a.get(0).getAsFloat(); kickSide = a.get(1).getAsFloat(); kickBack = a.get(2).getAsFloat();

@@ -32,7 +32,7 @@ final class GunFx {
     static final ResourceLocation FLASH = new ResourceLocation("rwguns", "textures/fx/flash.png"), GLOW = new ResourceLocation("rwguns", "textures/fx/glow.png"), HOLE = new ResourceLocation("rwguns", "textures/fx/hole.png"), SMOKE = new ResourceLocation("rwguns", "textures/fx/smoke.png");
     private static final Random R = new Random();
 
-    /** kind 0 a bullet's streak, 1 a bolt of light, 2 a beam that stays. */
+    /** kind 0 a bullet's streak, 1 a bolt of light, 2 a beam that stays a while. */
     private static final class Line { Vec3d a, b; int in, out, kind; float width, life, age, speed; double length; }
     private static final class Case { double x, y, z, px, py, pz, mx, my, mz; float turn, pturn, spin; int age; String model; boolean lies; }
     private static final class Hole { Vec3d at; EnumFacing side; int age; BlockPos pos; IBlockState block; float size; boolean glow; int color; }
@@ -238,10 +238,12 @@ final class GunFx {
                 float age = l.age + t;
                 Vec3d d = l.b.subtract(l.a).scale(1 / Math.max(0.01, l.length));
                 if (l.kind == 2) {
-                    float k = Math.max(0, 1 - age / l.life);
-                    ribbon(b, eye, l.a, l.b, l.width * (1.6F + k * 1.6F), l.out, 0.5F * k, 0.5F * k);
-                    ribbon(b, eye, l.a, l.b, l.width * (0.35F + k * 0.5F), l.in, k, k);
-                    if (l.life > 5) { helix(b, eye, l, d, k, age); }
+                    // It hangs in the air as bright as it was shot, and then it is gone: no fading.
+                    ribbon(b, eye, l.a, l.b, l.width * 3, l.out, 0.3F, 0.3F);
+                    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    band(b, eye, l.a, l.b, l.width, l.out, 0.92F);
+                    band(b, eye, l.a, l.b, l.width * 0.42F, l.in, 1);
+                    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
                 } else {
                     double e = Math.min(l.length, age * l.speed), s = Math.max(0, age * l.speed - (l.kind == 1 ? 1.1 : 7));
                     if (s >= l.length) { continue; }
@@ -288,16 +290,16 @@ final class GunFx {
         Tessellator.getInstance().draw();
     }
 
-    /** The coil round the beam of a rail gun, which opens and fades. */
-    private static void helix(BufferBuilder b, Vec3d eye, Line l, Vec3d d, float k, float age) {
-        Vec3d u = Math.abs(d.y) > 0.95 ? new Vec3d(1, 0, 0) : d.crossProduct(new Vec3d(0, 1, 0)).normalize(), v = u.crossProduct(d);
-        double n = Math.min(l.length, 48), r = 0.07 + age * 0.022;
-        Vec3d p = null;
-        for (double x = 0.6; x < n; x += 0.28) {
-            double a = x * 2.1 + age * 0.12;
-            Vec3d q = l.a.add(d.scale(x)).add(u.scale(Math.cos(a) * r)).add(v.scale(Math.sin(a) * r));
-            if (p != null) { float f = k * (float) (1 - x / n) * 0.8F; ribbon(b, eye, p, q, 0.022F, l.out, f, f); }
-            p = q;
-        }
+    /** A straight band with hard edges, as a laser of Pixel Gun is: nowhere thinner than one can see. */
+    private static void band(BufferBuilder b, Vec3d eye, Vec3d p, Vec3d q, float w, int rgb, float a) {
+        Vec3d s = q.subtract(p).crossProduct(eye.subtract(p));
+        if (s.lengthSquared() < 1e-8) { return; }
+        s = s.normalize();
+        Vec3d u = s.scale(w * Math.max(1, eye.distanceTo(p) * 0.045)), v = s.scale(w * Math.max(1, eye.distanceTo(q) * 0.045));
+        float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, l = (rgb & 255) / 255F;
+        b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+        b.pos(p.x - u.x, p.y - u.y, p.z - u.z).color(r, g, l, a).endVertex(); b.pos(q.x - v.x, q.y - v.y, q.z - v.z).color(r, g, l, a).endVertex();
+        b.pos(q.x + v.x, q.y + v.y, q.z + v.z).color(r, g, l, a).endVertex(); b.pos(p.x + u.x, p.y + u.y, p.z + u.z).color(r, g, l, a).endVertex();
+        Tessellator.getInstance().draw();
     }
 }
