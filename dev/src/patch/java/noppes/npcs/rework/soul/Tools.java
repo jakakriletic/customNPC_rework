@@ -438,20 +438,31 @@ final class Tools {
                 return "you follow " + q.getName() + " until you do something else";
             }
             case "rounds": rounds(f); s.p.go(); return "you walk your rounds among the sites";
-            case "free": s.p.free(named != null ? named : a.has("x") && a.has("z") ? spot(x, z) : me(), s.who.wander); return "you are off duty round x " + x + " z " + z + " and do as you like until somebody needs you";
-            case "guard": s.p.go(); s.p.guard(named != null ? named : spot(x, z)); return "you stand guard at x " + x + " z " + z;
+            case "free": { final BlockPos to = named != null ? named : a.has("x") && a.has("z") ? spot(x, z) : me(); by(Realm.of(s.who.realm).way(me(), to), to, new Runnable() { @Override public void run() { s.p.free(to, s.who.wander); } }); } return "you are off duty round x " + x + " z " + z + " and do as you like until somebody needs you";
+            case "guard": { final BlockPos to = named != null ? named : spot(x, z); s.p.go(); by(Realm.of(s.who.realm).way(me(), to), to, new Runnable() { @Override public void run() { s.p.guard(to); } }); } return "you stand guard at x " + x + " z " + z;
             case "goto": {
-                BlockPos to = named != null ? named : spot(x, z);
+                final BlockPos to = named != null ? named : spot(x, z);
                 s.p.go();
                 if (to.distanceSq(me()) < 100) { s.p.stay(to); return "you go to x " + x + " z " + z + " and stay there"; }
-                s.p.walk(to, "grem na x " + x + " z " + z, new Puppet.Done() { @Override public void on(boolean ok) {
+                List<BlockPos> way = Realm.of(s.who.realm).way(me(), to);
+                by(way, to, new Runnable() { @Override public void run() { s.p.walk(to, "grem na x " + px + " z " + pz, new Puppet.Done() { @Override public void on(boolean ok) {
                     if (ok) { s.event("You are there now, at x " + px + " z " + pz + ". If you came for a purpose, go on with it; otherwise be quiet.", true); }
                     else if (!s.p.npc().isKilled()) { s.event("You did not get to x " + px + " z " + pz + "; you are at " + me().getX() + " " + me().getZ() + ".", true); }
-                } });
-                return "you have set off for x " + x + " z " + z + ", " + (int) Math.sqrt(to.distanceSq(me())) + " blocks; you walk by yourself now and are told when you have come there" + (s.p.menStand() ? ". Your men stay where you put them; my_men follow if they are to come" : s.p.followers() > 0 ? ". Your men come with you" : "");
+                } }); } });
+                return "you have set off for x " + x + " z " + z + ", " + (int) Math.sqrt(to.distanceSq(me())) + " blocks" + (way.isEmpty() ? "" : " as the crow flies, by the made road") + "; you walk by yourself now and are told when you have come there" + (s.p.menStand() ? ". Your men stay where you put them; my_men follow if they are to come" : s.p.followers() > 0 ? ". Your men come with you" : "");
             }
             default: s.p.stay(me()); return "you stay here";
         }
+    }
+    /** Along the points of a road and then on. If the road is closed somewhere, he finds his own way from there. */
+    private void by(final List<BlockPos> way, final BlockPos to, final Runnable then) {
+        if (way.isEmpty()) { then.run(); return; }
+        final BlockPos p = way.get(0);
+        s.p.walk(p, "grem po cesti na x " + to.getX() + " z " + to.getZ(), new Puppet.Done() { @Override public void on(boolean ok) {
+            if (s.p.npc().isKilled()) { return; }
+            if (!ok) { noppes.npcs.LogWriter.info("RWSOUL " + s.who.id + " road closed at " + p); }
+            by(ok ? way.subList(1, way.size()) : java.util.Collections.<BlockPos>emptyList(), to, then);
+        } });
     }
     /** The place of the realm he was told by name; null when none was told. */
     private BlockPos place(JsonObject a) {

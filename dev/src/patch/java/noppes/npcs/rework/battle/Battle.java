@@ -140,6 +140,12 @@ final class Battle {
         go(f, f.wayX * v, f.wayZ * v, 0.05, k == Fighter.WAITS ? 0.8 : ROOM - 0.6);
     }
 
+    /** No living enemy of this side so near: neither on the ground nor above it, where a blade does not reach. */
+    boolean clear(int side, double x, double z, double r) {
+        for (Body b : bodies) { if (b.alive && Math.abs(b.x - x) < r && Math.abs(b.z - z) < r && world.hostile(side, b.side)) { return false; } }
+        return true;
+    }
+
     /** One of the ways to be glad. */
     Move cheer(Fighter f) {
         if (rnd.nextInt(12) != 0) { return null; }
@@ -218,7 +224,7 @@ final class Battle {
         if (pick.nearest == null) {
             leave(f);
             if (f.lostAt < 0) { f.lostAt = now; }
-            state(f, now - f.lostAt > 25 + (f.id & 31) ? Fighter.State.CHEER : Fighter.State.IDLE);
+            state(f, now - f.lostAt > 25 + (f.id & 31) && clear(f.side, f.x, f.z, 96) ? Fighter.State.CHEER : Fighter.State.IDLE);
             return;
         }
         f.lostAt = -1;

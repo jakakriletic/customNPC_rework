@@ -116,6 +116,20 @@ public class BattleTest {
         for (Fighter f : s.battle.fighters) { if (f.alive) { assertFalse(f.state == Fighter.State.DUEL || f.state == Fighter.State.CHARGE); } }
     }
 
+    /** Men under flying archers have won nothing yet: no cheering until the last one is down too. */
+    @Test public void nobodyCheersUnderAnEnemyInTheAir() {
+        BattleSim s = new BattleSim(BattleSim.moves(), 3);
+        for (int i = 0; i < 12; i++) { s.man(0, Arms.SHIELD, -8, i * 1.6, false); }
+        Fighter flyer = s.man(1, Arms.BOW, 4, 8, false);
+        s.battle.fighters.remove(flyer);
+        flyer.aloft = true; flyer.y = 22;
+        for (int t = 0; t < 400; t++) { s.tick(); assertEquals("at " + t, 0, s.count(Fighter.State.CHEER)); }
+        flyer.alive = false;
+        int most = 0;
+        for (int t = 0; t < 200; t++) { s.tick(); most = Math.max(most, s.count(Fighter.State.CHEER)); }
+        assertTrue("" + most, most > 6);
+    }
+
     @Test public void cheapEnoughForAThousand() {
         BattleSim s = new BattleSim(BattleSim.moves(), 1);
         s.armies(500, 30);

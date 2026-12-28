@@ -44,6 +44,7 @@ public class SiegiusPackTest {
                     assertTrue(each, model.clips.clipOrNull(each).samplePosition("orb_tip", 0, tip));
                 }
                 assertFalse(clip.samplePosition("missing", 0, tip));
+                assertEquals("three balls in a row", 3, model.clips.clipOrNull("cast_volley").events.stream().filter(e -> e.type.equals("magic_bolt")).count());
             }
             int impacts = 0;
             for (AnimEvent e : clip.events) {
@@ -111,9 +112,10 @@ public class SiegiusPackTest {
                 + "Animators={of:function(n){return {getClip:function(){return active;},play:function(v){active=v;plays.push(v);}};}};"
                 + "var e={npc:npc,target:target,setCanceled:function(v){canceled++;}};";
         javax.script.ScriptEngine mage = script("mysterious_man");
-        mage.eval(world + "meleeAttack(e); meleeAttack(e); active=''; distance=9; meleeAttack(e);");
-        assertEquals("staff_whirl,cast_bolt", mage.eval("plays.join()"));
-        assertEquals("vanilla melee is always cancelled", 3, ((Number) mage.eval("canceled")).intValue());
+        mage.eval(world + "var roll=.9; Math.random=function(){return roll;}; meleeAttack(e); meleeAttack(e); active=''; distance=9; meleeAttack(e);"
+                + "active=''; roll=.1; meleeAttack(e); active=''; distance=1; roll=.9; now+=239; meleeAttack(e); active=''; now+=1; meleeAttack(e);");
+        assertEquals("whirls only against somebody right beside him and seldom", "staff_whirl,cast_bolt,cast_volley,cast_bolt,staff_whirl", mage.eval("plays.join()"));
+        assertEquals("vanilla melee is always cancelled", 6, ((Number) mage.eval("canceled")).intValue());
         javax.script.ScriptEngine rider = script("mace_rider");
         rider.eval(world + "tick(e); distance=7; sees=false; tick(e); sees=true; tick(e); active=''; tick(e); now+=119; tick(e); now+=1; tick(e);"
                 + "active=''; distance=3; meleeAttack(e); meleeAttack(e);");

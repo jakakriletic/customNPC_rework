@@ -12,6 +12,15 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M43 sprejet: vsak klik na mapi prime, brez lažne zmage pod letalci, truplo pade z višine.** Most 0.1.20 (samo odjemalec, protokol isti): v pravi igri pri 120 FPS desni klik 9/30 → 30/30, vlečenje 1/20 → 20/20, pravokotnik 3/20 → 20/20. Čuden zvok z lastnikovih posnetkov je bil krik množice ob zmagi, ki so jo vojaki razglasili, čeprav so sovražniki leteli nad njimi. [Zapis](meritve/m43-klik-zmaga-padec-2026-12-28.md).
+JAR brez M4.11.1, SHA-256 `f6c7b387…`, vsebuje M40.1 in M42. Most 0.1.20 je na klientu od 28. 12. ob 22:56; na strežnik gre ob prvi ugasnitvi. JAR Reworka čaka, da se za njim namesti M42 in da sta igra in strežnik ugasnjena (`.overnight/m43-namesti.py`, kopija v `audit/m43-orodja`).
+
+**28. 12. — M42 sprejet: Teptač in Mysterious Man.** Teptač ima ploščato macolo (drugo na njem je staro), nič več vrtenja, 19 od 25 udarcev gre ob tla; Mysterious Man strelja (tudi po tri krogle), vrti se največ enkrat na 12 s. Lastnik je nov videz telesa zavrnil: [zapis](meritve/m42-teptac-2026-12-28.md).
+JAR brez M4.11.1, vsebuje M40.1 in M41. SHA-256 `85a11e33…`. Namestitev na oba cilja čaka, da se ugasneta strežnik in igra in da se prej namesti M40.1 (`audit/m42-orodja/namesti.py`).
+
+**28. 12. — M40.1: uradna pot do gradu.** Datoteka zgodbe ima `roads` (točke ceste); lik poslan drugam gre po cesti, kadar bi bilo čez teren bolj strmo, gor in dol. Prva je »Castle road«: tržnica, stopnišče, zahodni most, obzidje, visoka cesta, dvorana. Celotna gradnja brez padlega testa, preizkus na sveži kopiji otoka: [zapis](meritve/2026-12-28-M40-zgodba-in-kraji.md).
+JAR brez M4.11.1, SHA-256 `45e19de1…`, vsebuje M41. Namestitev čaka, da sta igra in strežnik ugasnjena (`.overnight/m401-namesti.py`).
+
 **28. 12. — M41 sprejet: čarobne palice.** Deset palic iz Varied Commodities ima vsaka svoj urok (korenine, skala, strela, pet mečev, sonce, mavrični žarek, zrcalni skok, ledeni cvet, lunin krog, kosa iz sence); en urok je ena mana. Elementarne palice so brez magije: dajal jim jo je mod Advantura Magic, ki je zdaj zanje ugasnjen, njegova datoteka je cela. 1223 testov, 0 padlih, paket preizkušen na namenskem strežniku in v kopiji klienta: [zapis](meritve/m41-carobne-palice-2026-12-28.md).
 JAR brez M4.11.1, SHA-256 `d3daba80…`, vsebuje M40. Nameščeno na oba cilja 28. 12. 2026 ob 21:42 z lastnikovo potrditvijo; prejšnji JAR (M40, `81620c98…`) je v `.overnight/m41-namestitev-20261228-214254`.
 

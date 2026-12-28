@@ -212,7 +212,7 @@ extends RenderLiving<T> {
             return;
         }
         // Dead body: the fallen NPC is replaced by its corpse at once (no vanilla fall, no body until respawn).
-        if (((EntityNPCInterface)((Object)npc)).stats.rwDeadBody && ((EntityNPCInterface)((Object)npc)).rwCorpseLook == null
+        if ((((EntityNPCInterface)((Object)npc)).stats.rwDeadBody || ((EntityNPCInterface)((Object)npc)).rwBodyLeft) && ((EntityNPCInterface)((Object)npc)).rwCorpseLook == null
                 && (((EntityNPCInterface)((Object)npc)).getHealth() <= 0.0f || ((EntityNPCInterface)((Object)npc)).isKilled())) {
             return;
         }

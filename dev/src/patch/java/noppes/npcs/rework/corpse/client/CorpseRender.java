@@ -45,7 +45,11 @@ public class CorpseRender extends Render<EntityRwCorpse> {
         }
         long age = body.world.getTotalWorldTime() - body.born;
         float time = Math.max(0, age + partialTicks);
-        npc.rwCorpseLook.progress = CorpseLook.fall(time / FALL_TICKS);
+        float falling = body.falling(partialTicks);
+        CorpseLook look = npc.rwCorpseLook;
+        look.progress = body.fall != null && body.fall.flat ? 1 : CorpseLook.fall(time / FALL_TICKS);
+        look.turned = falling < 0 ? 0 : body.fall.turned(falling);
+        look.flail = falling < 0 ? 0 : falling + 1;
         npc.posX = npc.prevPosX = npc.lastTickPosX = body.posX;
         npc.posY = npc.prevPosY = npc.lastTickPosY = body.posY;
         npc.posZ = npc.prevPosZ = npc.lastTickPosZ = body.posZ;
@@ -57,7 +61,7 @@ public class CorpseRender extends Render<EntityRwCorpse> {
         npc.ticksExisted = body.ticksExisted;
         npc.hurtTime = 0;
         // A rig lies by its death clip (held at its end); the vanilla model must not get the red death tint.
-        npc.deathTime = RigClient.active(npc) ? (int) Math.min(4000, age + 1) : 0;
+        npc.deathTime = RigClient.active(npc) ? (int) Math.min(4000, falling >= 0 ? 1 : age + 1) : 0;
         Render<Entity> render = this.renderManager.getEntityRenderObject(npc);
         if (render == null) {
             return;
@@ -164,6 +168,12 @@ public class CorpseRender extends Render<EntityRwCorpse> {
         GlStateManager.translate(0.0F, look.lift / 16.0F * scale * p, 0.0F);
         GlStateManager.rotate(look.lay * p, 1.0F, 0.0F, 0.0F);
         GlStateManager.rotate(look.roll * p, 0.0F, 1.0F, 0.0F);
+        if (look.turned != 0) {
+            // Falling: head over heels about the middle of the body.
+            GlStateManager.translate(0.0F, 0.95F * scale, 0.0F);
+            GlStateManager.rotate(look.turned, 1.0F, 0.0F, 0.25F);
+            GlStateManager.translate(0.0F, -0.95F * scale, 0.0F);
+        }
     }
 
     @Override

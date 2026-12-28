@@ -1,17 +1,17 @@
 {
     "package": "M11.12",
     "project": "../advantura_estetika_mod/xaero-winter-storm",
-    "artifact": "xaerofleetcommand-1.12.2-v0.1.17.jar",
+    "artifact": "xaerofleetcommand-1.12.2-v0.1.20.jar",
     "wire": "0.6.3-armies",
     "files": [
         {
             "path": "ARMY-MAP.md",
-            "sha256": "F7BF433EE6881B25C7978CEEB83FC1BDB06465F37E7AC1B524AA0007A5D35AED",
+            "sha256": "C6C7B9274CFB809DA806176A3DAC8B8692A584084807B583537C6CB456EE8250",
             "sourceCopy": true
         },
         {
             "path": "build.gradle",
-            "sha256": "9DDD9CB205285956C730BBDFE952ACE0FB006D7B50D20AEDACEE6A71C3FCE04F",
+            "sha256": "9640F1AFCFFF6A006089482364B685C91ABA1BF7B41A6F4378F3C51F8B8A1800",
             "sourceCopy": true
         },
         {
@@ -41,7 +41,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyMapLayer.java",
-            "sha256": "D2AFA2A66B02B8318EB86232391BF86B017F68AF2483BDBA3BC7887B31156DF3",
+            "sha256": "3288F4D131780F6BE2599BC0FFA81055797047646F3610281451F8401E7EB369",
             "sourceCopy": true
         },
         {
@@ -281,12 +281,12 @@
         },
         {
             "path": "src/qa/java/si/ladja/xaerofleet/qa/ArmyQa.java",
-            "sha256": "B35A99C791B2D800622BD4CB2F77369BF7A12E6E6933B9350F9F9DE621A01857",
+            "sha256": "D6DD7B5ED1143C7FB7C25817CA4B7CBD0F8F45D0C92814C78483070008C78CB5",
             "sourceCopy": true
         },
         {
             "path": "src/qa/java/si/ladja/xaerofleet/qa/QaCinema.java",
-            "sha256": "47EA81BCEDE07C5F6E6D102FA772D95F619C4FBEC28B4A3A3C1BFD0EE924F75E",
+            "sha256": "68E5E49A469D78C1438A467AD748CDABAD08A539D96A384DFF1BF11CD815DE58",
             "sourceCopy": true
         },
         {
@@ -381,7 +381,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/client/ArmyPlan.java",
-            "sha256": "211E49B19D5C10BDEBE3F73218B70D6EAE45638AC335152E5B604DCAEAD352AF",
+            "sha256": "0FFEE23B1D571273C6CC6CA46760C7ADF9A81030D39CFB4B9066CF819229B097",
             "sourceCopy": true
         },
         {
@@ -391,7 +391,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/core/DioramaTransformer.java",
-            "sha256": "7B29A0B80C895F5D9A194D3E8788E7B627DB7A93716D02A5A70890FE1E999E54",
+            "sha256": "1A007DC6EB91E3DEC476161E17D1EAFA35E53AE4D9F23670E35AC490D96C60D1",
             "sourceCopy": true
         },
         {
@@ -416,7 +416,7 @@
         },
         {
             "path": "src/main/java/si/ladja/xaerofleet/diorama/DioramaHooks.java",
-            "sha256": "32BB0D13FC5E3C7BCE06BABD1453F53CB5DA9F3C441FD1FB21359813C1BAFC55",
+            "sha256": "500701C127A67D0CB3B3D02D90866EE103199AAB3AE9A7F1DFA32C506EB25F3A",
             "sourceCopy": true
         },
         {
@@ -521,7 +521,7 @@
         },
         {
             "path": "src/test/java/si/ladja/xaerofleet/client/ArmyPlanTest.java",
-            "sha256": "CF3CD87E34E199542D671790E679B51E841F9134096AA164ECD0A970A13C49F8",
+            "sha256": "E0B93ECF84314140EE2A924C7EFF3BEA386ECA3C04FE294C3DC00D2EBF03CABC",
             "sourceCopy": true
         },
         {
@@ -531,7 +531,7 @@
         },
         {
             "path": "src/test/java/si/ladja/xaerofleet/core/DioramaTransformerTest.java",
-            "sha256": "C39D07C8F5D94BD9D188580F8622B99E6EE1FF1220CE2968DF6AAFC466F6AC67",
+            "sha256": "B75158D496A8F878273851413924DC5042406E16F2077D291C50128361DFD477",
             "sourceCopy": true
         },
         {
@@ -593,6 +593,21 @@
             "path": "libs/XaerosWorldMap_1.37.8_Forge_1.12.jar",
             "sha256": "7FCE3BD3AE8EF1FE7337AD8CF6F0441D6A7DEE1348F9BF3E23F9EDC97163220B",
             "sourceCopy": false
+        },
+        {
+            "path": "src/main/java/si/ladja/xaerofleet/client/LostRelease.java",
+            "sha256": "422FD0AD3C34972041F4153A216348912673F211530C62D8834284071D1CD8D2",
+            "sourceCopy": true
+        },
+        {
+            "path": "src/qa/java/si/ladja/xaerofleet/qa/MouseRobot.java",
+            "sha256": "425030B3696C89D96225D0512D8B376C3683CE3490D0AA221896ED7A09D7CFC8",
+            "sourceCopy": true
+        },
+        {
+            "path": "src/test/java/si/ladja/xaerofleet/client/LostReleaseTest.java",
+            "sha256": "817508249A3FD388CE9980CEB7074F42478B36699568D45C638F18E448B1C862",
+            "sourceCopy": true
         }
     ]
 }

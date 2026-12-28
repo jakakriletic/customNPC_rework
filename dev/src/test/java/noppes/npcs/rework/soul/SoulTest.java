@@ -216,4 +216,20 @@ public class SoulTest {
         assertEquals(n + 2, q.news.size());
         assertTrue(q.text().contains("Castle gate") && !q.text().contains("peace"));
     }
+    @Test public void aRoadIsTakenUpAndDownButNotForAStroll() {
+        Realm r = new Realm("test");
+        r.read("{\"roads\":{\"Castle road\":[[670,77,292],[659,97,298],[620,108,260],[700,104,272],[745,106,271],[747,96,290]]}}");
+        BlockPos market = new BlockPos(685, 77, 285), hall = new BlockPos(750, 96, 295), camps = new BlockPos(782, 79, 270);
+        assertEquals("from the market by the stairs, not up the rock", 6, r.way(market, hall).size());
+        assertEquals(new BlockPos(670, 77, 292), r.way(market, hall).get(0));
+        assertEquals("and down again", new BlockPos(670, 77, 292), r.way(hall, market).get(5));
+        assertEquals("under the high road he does not jump onto it", new BlockPos(670, 77, 292), r.way(new BlockPos(700, 77, 271), hall).get(0));
+        assertEquals("on the high road he goes on ahead", new BlockPos(745, 106, 271), r.way(new BlockPos(705, 104, 272), hall).get(1));
+        assertTrue(r.way(market, new BlockPos(700, 76, 266)).isEmpty());
+        assertTrue(r.way(market, camps).isEmpty());
+        Realm q = new Realm("copy");
+        q.read(r.write());
+        assertEquals("a character who writes keeps the roads", r.roads, q.roads);
+        assertTrue(new Realm("none").way(market, hall).isEmpty());
+    }
 }

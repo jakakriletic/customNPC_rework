@@ -71,11 +71,18 @@ public final class Corpses {
             take(body.look, lost);
             ResourceLocation type = EntityList.getKey(npc);
             body.type = type == null ? "customnpcs:customnpc" : type.toString();
+            body.of = npc.getEntityId();
             body.seed = world.rand.nextInt();
             body.born = world.getTotalWorldTime();
             body.yaw = npc.renderYawOffset + (world.rand.nextFloat() - 0.5F) * 50F;
             body.size = Math.max(1, Math.min(30, npc.display.getSize()));
-            body.setLocationAndAngles(npc.posX, ground(world, npc), npc.posZ, body.yaw, 0);
+            Fall fall = fall(world, npc);
+            if (fall != null) {
+                body.fall = fall;
+                body.setLocationAndAngles(fall.restX, fall.restY, fall.restZ, body.yaw, 0);
+            } else {
+                body.setLocationAndAngles(npc.posX, ground(world, npc), npc.posZ, body.yaw, 0);
+            }
             makeRoom(world, CustomNpcs.RwCorpseMax);
             world.spawnEntity(body);
             return body;
@@ -106,6 +113,16 @@ public final class Corpses {
         } catch (RuntimeException e) {
             LogWriter.error("Body of a horse could not be left", e);
         }
+    }
+
+    /** Dies in the air (a flyer, somebody thrown off a wall): how it comes down. Null: he stands, rides or just hops. */
+    static Fall fall(World world, EntityNPCInterface npc) {
+        if (npc.onGround && !npc.rwAloft || npc.isRiding() && !npc.rwAloft || npc.isInWater()) { return null; }
+        double[] v = npc.rwAloft && npc.rwFlyer != null ? npc.rwFlyer.speed() : new double[] {npc.motionX, npc.motionY, npc.motionZ};
+        Fall f = Fall.plan(Fall.of(world), npc.posX, npc.posY, npc.posZ, v[0], v[1], v[2]);
+        if (f == null || npc.posY - f.restY < 1.6) { return null; }
+        f.flat = npc.rwAloft;
+        return f;
     }
 
     /** Height the body lies at: the NPC's own on the ground, else the first solid top below it. */

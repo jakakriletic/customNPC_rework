@@ -1,0 +1,14 @@
+# Skoči na mestu in z vso težo udari v tla: krog okoli njega odleti. Kadar so vsi okoli njega.
+name: quake
+length: 1.70
+beats:
+  - {t: 0.00, pose: t_stand}
+  - {t: 0.32, pose: quake_low, ease: out}
+  - {t: 0.62, pose: jump_high, ease: out, airborne: true, add: {body.y: 9}}
+  - {t: 0.90, pose: quake_down, ease: strike, hold: 0.26}
+  - {t: 1.70, pose: t_stand, ease: smooth}
+events:
+  - {t: 0.10, type: sound, sound: troll.angry, volume: 1.4, pitch: 0.75}
+  - {t: 0.90, type: hit, id: quake, shape: circle, forward: 0.5, radius: 2.7, damage: 1.2, falloff: 0.5, knockback: 2.4, lift: 0.6}
+  - {t: 0.90, type: sound, sound: troll.ground_pound, volume: 1.9}
+  - {t: 0.90, type: camera_shake, forward: 1, strength: 2.8, radius: 20, duration: 0.6}

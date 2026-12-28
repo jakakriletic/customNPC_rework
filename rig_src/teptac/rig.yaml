@@ -1,4 +1,4 @@
-# Teptač: velikan cesarstva z bodičasto macolo. Človeško okostje (humanoid), svoj model in svoji udarci.
+# Teptač: velikan cesarstva v rogati čeladi, s ploščato macolo. Človeško okostje (humanoid), svoj model in svoji udarci.
 # Model:  py -3 tools/rig/models/build_teptac.py     Klipi:  py -3 tools/rig/anim/compile.py teptac
 geo: rig_src/examples/creatures/teptac/model.geo.json
 texture: rig_src/examples/creatures/teptac/texture.png
@@ -7,7 +7,7 @@ output: rig_src/examples/creatures/teptac/animations.json
 feet: [shinR, shinL]
 
 tips:
-  sword:  {bone: weapon, at: [-12.6, 10, -27]}    # glava macole
+  sword:  {bone: weapon, at: [-12.6, 0.4, -27]}    # spodnja ploskev macole
   hand_r: {bone: handR, at: [-5.75, 11, 0]}
   hand_l: {bone: handL, at: [5.75, 11, 0]}
   foot_r: {bone: shinR, at: [-2, 0, -2]}

@@ -89,14 +89,17 @@ public final class ArmyPlan {
     }
 
     /** A plain click: one army simply goes there; several stand side by side facing the way they go, in two lines or more when they are many. */
-    static void point(List<Unit> units,int shape,double x,double z){
-        if(units.size()==1){Unit u=units.get(0);u.goalX=x;u.goalZ=z;u.yaw=Double.NaN;u.front=0;return;}
+    static void point(List<Unit> units,int shape,double x,double z){point(units,shape,x,z,Double.NaN);}
+    /** The same with the way they shall face there (NaN = the way they go). */
+    static void point(List<Unit> units,int shape,double x,double z,double face){
+        if(units.size()==1){Unit u=units.get(0);u.goalX=x;u.goalZ=z;u.yaw=face;u.front=0;return;}
         double cx=0,cz=0;int men=0;
         for(Unit u:units){cx+=u.x*u.men;cz+=u.z*u.men;men+=u.men;}
         if(men==0)return;
         cx/=men;cz/=men;
         double d=Math.hypot(x-cx,z-cz);
-        final double fx=d<1?0:(x-cx)/d,fz=d<1?-1:(z-cz)/d,rx=-fz,rz=fx;
+        boolean own=!Double.isNaN(face);
+        final double fx=own?-Math.sin(Math.toRadians(face)):d<1?0:(x-cx)/d,fz=own?Math.cos(Math.toRadians(face)):d<1?-1:(z-cz)/d,rx=-fz,rz=fx;
         double yaw=yaw(fx,fz);
         List<Unit> row=new ArrayList<>(units);
         row.sort(Comparator.comparingDouble(u->-(u.x*fx+u.z*fz)));   // those in front take the first line

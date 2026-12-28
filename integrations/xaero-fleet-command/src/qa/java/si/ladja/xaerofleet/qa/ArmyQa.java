@@ -49,7 +49,13 @@ public final class ArmyQa {
                 StandardOpenOption.CREATE,StandardOpenOption.APPEND);}catch(IOException ignored){}
     }
     // Kdo dela na istem racunalniku: njegova tipka med snemanjem ne odpre okna cez sliko.
-    @SubscribeEvent public void window(net.minecraftforge.client.event.GuiOpenEvent e){if(e.getGui()!=null&&QaCinema.recording())e.setCanceled(true);}
+    @SubscribeEvent public void window(net.minecraftforge.client.event.GuiOpenEvent e){if(e.getGui()!=null&&(QaCinema.recording()||QaCinema.filming()))e.setCanceled(true);}
+    // Padci NPC-jev (M20): koliko jih je padlo in koliko skode so dobili od zadnjega !falls.
+    private static int falls;private static float fallen;private static final java.util.Map<String,Integer> WHO=new java.util.TreeMap<>();
+    @SubscribeEvent public void hurt(net.minecraftforge.event.entity.living.LivingHurtEvent e){
+        if(e.getEntity().world.isRemote||e.getSource()!=net.minecraft.util.DamageSource.FALL||!e.getEntity().getClass().getName().contains("npc"))return;
+        synchronized(WHO){falls++;fallen+=e.getAmount();WHO.merge(e.getEntity().getName()+" "+(int)e.getAmount(),1,Integer::sum);}
+    }
     @SubscribeEvent public void chat(ClientChatReceivedEvent e){out("CHAT "+e.getMessage().getUnformattedText());}
 
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
@@ -64,6 +70,7 @@ public final class ArmyQa {
             }
         }
         if(wait>0){wait--;return;}
+        if(MouseRobot.busy())return;   // the next line waits for the robot to finish
         for(int i=0;i<many;i++){
             String line=queue.poll();if(line==null)return;
             try{run(line);}catch(RuntimeException ex){out("ERR "+line+" -> "+ex);}
@@ -77,15 +84,21 @@ public final class ArmyQa {
     private static void frame(){
         long n=System.nanoTime();if(measured!=null&&lastFrame!=0)frames.add((int)((n-lastFrame)/1000));lastFrame=n;
     }
+    // Processor time of the client and of the server thread: other programs on the computer do not change it much.
+    private static long cpuFrame,cpuTick,measuredTick;
+    private static long cpu(boolean server){
+        java.lang.management.ThreadMXBean m=java.lang.management.ManagementFactory.getThreadMXBean();if(!server)return m.getCurrentThreadCpuTime();
+        for(Thread t:Thread.getAllStackTraces().keySet())if(t.getName().equals("Server thread"))return m.getThreadCpuTime(t.getId());return 0;
+    }
     private static void measure(String name){
         if(measured!=null&&!frames.isEmpty()){
             double s=(System.nanoTime()-measuredAt)/1e9;int c=frames.size();java.util.Collections.sort(frames);
             net.minecraft.server.integrated.IntegratedServer srv=Minecraft.getMinecraft().getIntegratedServer();
             double tick=0;if(srv!=null){for(long t:srv.tickTimeArray)tick+=t;tick/=srv.tickTimeArray.length*1e6;}
-            out(String.format(java.util.Locale.ROOT,"MEASURE %s s=%.1f fps=%.1f p50=%.2f p95=%.2f p99=%.2f max=%.1f ms serverTick=%.2f ms",measured,s,c/s,
-                    frames.get(c/2)/1e3,frames.get(c*95/100)/1e3,frames.get(c*99/100)/1e3,frames.get(c-1)/1e3,tick));
+            out(String.format(java.util.Locale.ROOT,"MEASURE %s s=%.1f fps=%.1f p50=%.2f p95=%.2f p99=%.2f max=%.1f ms serverTick=%.2f ms cpu frame=%.2f tick=%.2f ms",measured,s,c/s,
+                    frames.get(c/2)/1e3,frames.get(c*95/100)/1e3,frames.get(c*99/100)/1e3,frames.get(c-1)/1e3,tick,(cpu(false)-cpuFrame)/1e6/c,(cpu(true)-cpuTick)/1e6/Math.max(1,Minecraft.getMinecraft().world.getTotalWorldTime()-measuredTick)));
         }
-        measured=name.isEmpty()?null:name;measuredAt=System.nanoTime();frames.clear();lastFrame=0;
+        measured=name.isEmpty()?null:name;measuredAt=System.nanoTime();frames.clear();lastFrame=0;cpuFrame=cpu(false);cpuTick=cpu(true);measuredTick=Minecraft.getMinecraft().world==null?0:Minecraft.getMinecraft().world.getTotalWorldTime();
     }
     private void run(String line){
         Minecraft mc=Minecraft.getMinecraft();
@@ -106,7 +119,11 @@ public final class ArmyQa {
         }
         switch(p[0]){
             case "!wait": wait=Integer.parseInt(arg.trim());return;
+            case "!falls": synchronized(WHO){out("FALLS "+falls+" damage="+(int)fallen+" "+(WHO.size()>12?WHO.size()+" kinds":WHO.toString()));falls=0;fallen=0;WHO.clear();}return;
             case "!echo": out("ECHO "+arg);return;
+            case "!cfg": { // a switch of CustomNPCs for this run: name value
+                try{String[] v=arg.trim().split("\\s+");java.lang.reflect.Field f=Class.forName("noppes.npcs.CustomNpcs").getField(v[0]);f.setInt(null,Integer.parseInt(v[1]));out("CFG "+v[0]+"="+f.getInt(null));}catch(ReflectiveOperationException e){out("ERR cfg "+e);}return;
+            }
             case "!pikes": pikes();return; // who holds a pike and what each side knows of it
             case "!fast": many=Math.max(1,Integer.parseInt(arg.trim()));return;
             case "!measure": measure(arg.trim());return;
@@ -143,7 +160,7 @@ public final class ArmyQa {
             case "!screen": out("SCREEN "+(mc.currentScreen==null?"none":mc.currentScreen.getClass().getName()));return;
             case "!quit":
                 out("OK quit");
-                if(mc.world!=null){mc.world.sendQuittingDisconnectingPacket();mc.loadWorld(null);mc.displayGuiScreen(new net.minecraft.client.gui.GuiMainMenu());}
+                if(mc.world!=null){if(mc.getIntegratedServer()==null)mc.world.sendQuittingDisconnectingPacket();mc.loadWorld(null);/* own server: told to stop while it still runs, or the client waits for it for ever */mc.displayGuiScreen(new net.minecraft.client.gui.GuiMainMenu());}
                 mc.shutdown();return;
             case "!shot": shot=(arg.isEmpty()?"qa":arg)+".png";return;
             case "!centre": {
@@ -188,6 +205,20 @@ public final class ArmyQa {
                 }catch(ReflectiveOperationException ex){out("ERR rmb "+ex);}
                 return;
             }
+            case "!left": { // down x z [hold: as if the button stayed down] | wheel n | up x z | drag x z x z: the left button through the map's own mouse handler
+                String[] c=arg.trim().split("\\s+");MapViewTransform v=MapViewTransform.read((GuiMap)mc.currentScreen);
+                try{
+                    if(c[0].equals("drag")){run("!left down "+c[1]+" "+c[2]);run("!left up "+c[3]+" "+c[4]);return;}
+                    boolean turn=c[0].equals("wheel");
+                    set("eventButton",turn?-1:0);set("eventState",c[0].equals("down"));set("event_dwheel",turn?120*Integer.parseInt(c[1]):0);
+                    if(!turn){set("event_x",(int)v.realX(Double.parseDouble(c[1])));set("event_y",mc.displayHeight-1-(int)v.realY(si.ladja.xaerofleet.diorama.DioramaMap.groundV(Double.parseDouble(c[1]),Double.parseDouble(c[2]))));}
+                    boolean taken=MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre(mc.currentScreen));
+                    if(c[0].equals("down") && c.length>3)si.ladja.xaerofleet.client.ArmyMapLayer.qaCarry();
+                    out("OK left "+arg+" taken="+taken);
+                }catch(ReflectiveOperationException ex){out("ERR left "+ex);}
+                return;
+            }
+            case "!clicks": case "!drags": case "!boxes": out(MouseRobot.start(p[0],arg));return;   // a mouse below LWJGL: see MouseRobot
             case "!mouse": { // move the cursor to window pixels x y (from the top left), e.g. off the flags before a shot
                 String[] c=arg.trim().split("\\s+");
                 org.lwjgl.input.Mouse.setCursorPosition(Integer.parseInt(c[0]),mc.displayHeight-1-Integer.parseInt(c[1]));
@@ -255,6 +286,7 @@ public final class ArmyQa {
     @SubscribeEvent public void render(TickEvent.RenderTickEvent e){
         if(e.phase==TickEvent.Phase.START){QaCinema.frameStart();return;}
         QaCinema.frameEnd();frame();
+        String played=MouseRobot.frame();if(played!=null)out(played);
         if(shot==null)return;
         Minecraft mc=Minecraft.getMinecraft();
         ScreenShotHelper.saveScreenshot(new File(".").getAbsoluteFile(),shot,mc.displayWidth,mc.displayHeight,mc.getFramebuffer());

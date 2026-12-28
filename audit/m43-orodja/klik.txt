@@ -1,0 +1,40 @@
+# Klik na zemljevidu vojsk (v0.1.20): ena vojska z 9 mozmi; robot pod LWJGL klika, vlece zastavico in rise pravokotnik.
+# Pricakovano: ROBOT ... wanted = done = right pri vsakem FPS. Pred v0.1.20 je pri 120 FPS prisel skozi le vsak nekajti klik.
+/kill @e[type=customnpcs:customnpc]
+/rwarmy remove rdeci
+/rwarmy remove modri
+/rwarmy remove rezerva
+/rwarmy remove klik
+/time set 1000
+/gamerule doMobSpawning false
+/spreadplayers -202 367 0 1 false @p
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/summon customnpcs:customnpc ~ ~ ~
+/rwarmy create klik
+!wait 10
+/rwarmy assign klik @e[type=customnpcs:customnpc,r=8]
+!wait 60
+!map
+!mode 3
+!wait 40
+!zoom 7
+!wait 10
+!select klik
+!clicks 30 80 350 -190 358 -214 376
+!shot klik-konec
+!wait 20
+!dump
+!select klik
+!drags 20 160 500 -190 358 -214 376
+!wait 20
+!dump
+!boxes 20 160 500 -226 345 -180 390
+!wait 10
+!quit

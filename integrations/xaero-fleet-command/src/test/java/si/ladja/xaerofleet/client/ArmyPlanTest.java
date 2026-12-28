@@ -48,6 +48,15 @@ public class ArmyPlanTest {
         // Whoever stands more to one side stays there.
         assertTrue(many.get(0).goalX<many.get(3).goalX);
     }
+    @Test public void carriedArmiesFaceWhereTheWheelTurnedThem(){
+        ArmyPlan.Unit one=unit("a",0,0,40);ArmyPlan.point(Collections.singletonList(one),0,100,30,-90);
+        assertEquals(100,one.goalX,1e-9);assertEquals(30,one.goalZ,1e-9);assertEquals(-90,one.yaw,1e-9);
+        // Facing east two armies stand beside each other from north to south.
+        List<ArmyPlan.Unit> two=new ArrayList<>(Arrays.asList(unit("a",0,-20,40),unit("b",0,20,40)));
+        ArmyPlan.point(two,0,200,0,-90);
+        for(ArmyPlan.Unit u:two)assertEquals(-90,u.yaw,1);
+        assertTrue(Math.abs(two.get(0).goalZ-two.get(1).goalZ)>Math.abs(two.get(0).goalX-two.get(1).goalX));
+    }
     @Test public void soldiersGlideBetweenTwoAnswers(){
         ArmyField.clear();
         ArmyField.update(0,Collections.singletonMap("a",new int[]{7,0,0,1, 8,1000,0,0}),Collections.<String,double[]>emptyMap(),10000);

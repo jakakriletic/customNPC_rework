@@ -31,7 +31,7 @@ script API and adds, behind settings:
 - Armies: for the snapshot set `RwArmies=1` on the server and on clients. A client with 1 on a server with
   0 gets no answer and stays connected; a client with 0 on a server with 1 was not tested.
 
-For Xaero army commands install `xaerofleetcommand-1.12.2-v0.1.19.jar` on both client and server;
+For Xaero army commands install `xaerofleetcommand-1.12.2-v0.1.20.jar` on both client and server;
 the client also needs Xaero's World Map. Enable `RwArmies` and formations on the server.
 Open the **Armies** map tab, click a flag to select only that group (double click: every flag of its
 army) and right-click a destination at any distance in the current
@@ -564,7 +564,7 @@ model parts, size, armour, held items; a rigged model in the last frame of its d
 into a random lying pose: on its back, face down or curled on its side, with spread arms and legs, head
 turned. It is not an NPC: no AI, no collision, no hitbox, never hurt or pushed, so it costs nearly nothing
 on the server; clients draw it up to 128 blocks away. In a readable clone the switch is
-`"RwDeadBody": {"type": "byte", "value": 1}` under `_nbt.raw`. Bodies are removed after `RwCorpseSeconds`
+`"RwDeadBody": {"type": "byte", "value": 1}` under `_nbt.raw`. Who dies more than 1.6 blocks above the ground falls down first. Bodies are removed after `RwCorpseSeconds`
 (default 600; 0 = never) and at most `RwCorpseMax` (default 300) stay loaded per world, the oldest go
 first. `/noppes slay body [range]` removes the bodies around you (default range 120), `/kill @e[type=customnpcs:corpse]` all loaded ones. This replaces the script bodies of
 "Črna armada" (a second NPC lying with the copied skin).
@@ -603,8 +603,9 @@ writes them from a copy of the old clones and keeps their skins and Armourer's W
 
 Skins that pointed to novask.in no longer load (the site refuses them), so those men got an installed skin.
 
-**Teptač** (creature `teptac`, `RwAnimCore=1`) is a brute of a man in a closed helmet with a spiked mace: a blow into the ground,
-a sweep, a boot, a trample, a whirl, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
+**Teptač** (creature `teptac`, `RwAnimCore=1`) is a brute of a man in a closed helmet with a flat-faced maul. Most of his blows go into the ground:
+one heavy slam, three slams in a row, and a jump on the spot when enemies are all round him; besides those a sweep, a boot, a trample, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
+Men placed before M42 keep their saved script (with the removed whirl), so place them anew from the clone.
 
 **Shields (M36, server switch `RwShields`, default 1).** Any NPC (not smart ones) with a shield in the left hand uses it:
 down at his side in peace, raised when an enemy comes within 18 blocks or arrows fly, down again a moment after the fight.
@@ -817,8 +818,8 @@ stopped) to get the new model.
 **Mysterious Man and Mace Rider (Siegius).** `/rwcreature spawn mysterious_man` and
 `/rwcreature spawn mace_rider` (or `/rwcreature egg …`). The Mysterious Man casts a glowing blue
 ball from his staff at up to 16 blocks: it follows its target, bursts on contact or on a wall and
-deals half damage to enemies within 2.2 blocks. Enemies closer than about 3 blocks are thrown back
-by a whirl of the staff. The Mace Rider whirls his chain mace over his head all the time, strikes in
+deals half damage to enemies within 2.2 blocks. About two casts in five are three weaker balls in
+a row. He whirls his staff only at an enemy within 2 blocks, and at most once in 12 seconds. The Mace Rider whirls his chain mace over his head all the time, strikes in
 a line up close, and from 5 to 9 blocks away charges with the boar's tusks (at most every 6 seconds).
 The choice of attack is in each pack's `script.js`. NPCs placed before 22. 12. get the new look but
 keep their saved script, so spawn new ones for the new attacks. As with Behemoth, an older copy in
@@ -849,6 +850,8 @@ Any NPC can fly into battle. Editor → *Movement* → **Air**, or `/rwair <none
 | Winged | feathered wings: stays in the air, circles and dives; archers shoot in flight |
 | Wyvern | rides a small ice dragon (needs `RwAnimCore=1`). When the rider dies the wyvern dies too; when the wyvern is shot down he fights on on foot |
 
+Whoever is killed in the air falls down from there with the speed he had, tumbling, and his dead body stays where it lands.
+Men on the ground count him as an enemy: they do not cheer and no victory horn sounds while one is still flying.
 They look for archers first, do not get hurt by landing, and travel with their army by air. Archers are what they have to fear. `/rwair info` counts them.
 Movement type must be *Ground*: the old type *Flying* is something else and stays as it was.
 
@@ -927,6 +930,7 @@ People of the world who really think: each one is a Claude session of its own th
 - **Norman and the Black Army (M30).** `/soul new norman` puts the commander alone beside you. `/soul stage [soldiers]` builds his camp near you with 26 men (knights, shield-bearers, halberdiers, crossbowmen, a standard-bearer) and gives you a book with what to say; `/soul stage foes 15` puts a camp of rebels about 80 blocks away, `/soul stage clear` takes all of it away and puts every block back.
   Left alone he strolls about, sits down, trains, inspects his men. *"Norman, get your men"*, *"line them up before me"*, *"attack the rebels, then bring them back"*, *"follow me"*, *"hold this place"*. He leads up to 40 men, forms up before the enemy and charges. His soldiers are clones in tab 13. He makes no men out of nowhere: he leads those who stand there already, also other soldiers when you name them (`"calls": false` in the file of a character; without it a character may call soldiers, up to `RwSoulSoldiers`).
 - **The story of the realm (M40).** All characters share one story and one list of places in `customnpcs/realm/story.json` (`"story": {topic: text}`, `"places": {name: x y z about}`; another file per character with `"realm": "name"`). Tell it as you play: *"Norman, Williams has sent an envoy, we have a truce"*, *"this here is our armoury"*; he writes it down and every character knows it, also after a restart. By name he finds places under roofs and bridges: *"go to the castle"*, *"send them to the army camps"*. Only the lord and operators change the story. `/soul story` shows it, `/soul reload` reads the file again; `story.json.old` is one step back.
+- **Made roads (M40.1).** `"roads": {name: [[x,y,z], ...]}` in the same file: the points of a road over stairs, bridges and through gates, about 10 to 40 blocks apart. Sent somewhere (`goto`, `guard`, `free`), a character takes the road by himself wherever climbing across country would be steeper, up and down, and joins it where he stands. If a point cannot be reached he finds his own way from there. Following his lord and the marches of armies do not use roads. Roads are written by hand; characters keep them, but cannot make one.
 - **At a walk (M40).** One with a soul walks as a player walks, about 4 blocks a second. He runs only in a fight, after a lord who sprints or is far ahead, or when his temper is *lively*.
 - **Which men (M40).** Those you name; if you name none, he takes the nearest of your soldiers for a small errand and asks for a bigger one. Taken men leave the army they were in. Men hired as your own followers stay yours.
 - **Aboard and ashore (M31).** You steer, he brings the men. *"Norman, gather all our troops and put them on this ship"*, *"only the heavy infantry, no archers; wait until I say I am ready"*, *"ten men ashore, the rest stay with the ship"*, *"everybody off"*. It is the ship you stand on, or the nearest within 160 blocks that lies on the water or the ground; airships only when you say so. If several lie close together he asks which. She has to lie on the ground or the water, not higher than 24 blocks up, and within about 90 blocks of swimming from land. The men stay at their posts while she sails and after a restart of the server. An army that is taken aboard loses the orders it had.
