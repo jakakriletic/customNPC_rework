@@ -13,7 +13,7 @@ odprta vprašanja in odprti pojavi.
 ## Trenutno stanje
 
 **28. 12. — M36 sprejet: nove vojske, ščiti, rimski scutum.** Zavihki 3–8 predelani po vojskah (173 klonov v 5–8, 10, 12, 13, 19). Ščit visi v miru ob boku, pred sovražnikom se dvigne in ustavlja strele in udarce, pod puščicami gre nad glavo, težko orožje ga odbije (`RwShields`, privzeto 1).
-Jezdec in konj gresta skupaj v soulstone, wingsuit lokostrelci streljajo med letom. JAR brez M4.11.1, SHA-256 `6199dc41…`, vsebuje M35. **Namestitev čaka, da sta igra in strežnik ugasnjena.** [Preizkusi in meje](meritve/m36-vojske-in-sciti-2026-12-28.md).
+Jezdec in konj gresta skupaj v soulstone, wingsuit lokostrelci streljajo med letom. JAR brez M4.11.1, SHA-256 `6199dc41…`, vsebuje M35. **Nameščeno 28. 12.** na klientu in strežniku, kloni na klientu; prejšnje stanje v `.overnight/m33-namestitev-*`. Popravek `/zmaj` (e0ddf74) pride z naslednjo izdajo. [Preizkusi in meje](meritve/m36-vojske-in-sciti-2026-12-28.md).
 
 **28. 12. — M35 sprejet: okno pametnega lika.** Desni klik: celoten pogovor, pravi inventar (dano orodje zna uporabljati), takojšnji ukazi, spomin; mirnejša narava privzeto; lastna oprema se ne obrablja več, starim likom se enkrat vrne.
 JAR brez M4.11.1, SHA-256 `bd0cd011…`, vsebuje M34. [Preizkusi in meje](meritve/m35-okno-lika-2026-12-28.md).
