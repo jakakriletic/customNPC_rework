@@ -132,13 +132,36 @@ public final class Know {
     /** The thing by name: a group, a full registry name or a short one. Null when nobody knows how to get it. */
     static Thing thing(String name) {
         init();
-        name = name.toLowerCase(java.util.Locale.ROOT).trim();
+        name = name.toLowerCase(java.util.Locale.ROOT).trim().replaceFirst("^minecraft:", "");
+        if (!Item.REGISTRY.containsKey(new ResourceLocation(name)) && !THINGS.containsKey(name)) { name = plain(name); }
         Thing t = THINGS.get(name);
         if (t == null) { t = THINGS.get("minecraft:" + name); }
         if (t == null && name.equals("grappling_hook") && noppes.npcs.rework.hook.HookItem.item != null) { return of(noppes.npcs.rework.hook.HookItem.item); }
         if (t != null) { return t; }
         Item i = Item.REGISTRY.getObject(new ResourceLocation(name));
         return i == null || i == Items.AIR ? null : of(i);
+    }
+
+    /** Names of newer games and of plain speech. */
+    static String plain(String n) {
+        String s = n.replaceFirst("^(oak|spruce|birch|jungle|acacia|dark_oak)_(log|planks|sapling)s?$", "$2");
+        switch (s) {
+            case "wood": case "logs": case "tree": case "trees": return "log";
+            case "plank": return "planks";
+            case "cobble": case "stones": return "cobblestone";
+            case "meat": case "raw_meat": return "rawmeat";
+            case "steak": return "cooked_beef";
+            case "seeds": case "wheat_seed": return "wheat_seeds";
+            case "iron": return "iron_ingot";
+            case "gold": return "gold_ingot";
+            case "workbench": return "crafting_table";
+            case "sugar_cane": return "reeds";
+            case "white_wool": return "wool";
+            case "door": case "oak_door": return "wooden_door";
+            case "oak_fence": return "fence";
+            default: break;
+        }
+        return s.endsWith("s") && (Item.REGISTRY.containsKey(new ResourceLocation(s.substring(0, s.length() - 1))) || THINGS.containsKey(s.substring(0, s.length() - 1))) ? s.substring(0, s.length() - 1) : s;
     }
 
     static Thing of(Item i) {

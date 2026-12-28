@@ -64,7 +64,9 @@ final class Fight {
     /** The act wants this one dead. Goes on until he is, or it is hopeless. */
     void hunt(EntityLivingBase e) { if (prey != e) { prey = e; preyHit = npc.ticksExisted; } }
     /** A blow that went home. */
-    void hit(EntityLivingBase t) { preyHit = blowAt = npc.ticksExisted; if (!t.isEntityAlive() || t.getHealth() <= 0) { m.talk.on("kill", t.getName()); } }
+    /** How many he has brought down himself since he woke. */
+    int kills;
+    void hit(EntityLivingBase t) { preyHit = blowAt = npc.ticksExisted; if (!t.isEntityAlive() || t.getHealth() <= 0) { kills++; m.talk.on("kill", t.getName()); } }
     boolean hunting(EntityLivingBase e) { return prey == e && e != null; }
     void leave() { prey = null; }
     /** Called away: whoever is not at his throat is let go. */
@@ -287,7 +289,7 @@ final class Fight {
         if (rest <= 0 && on && gap <= 2.95 && (npc.onGround || falling || npc.isInWater()) && !(leap && npc.onGround && now - jumpAt < 3)) {
             m.hands.guard(false);
             if (falling) { npc.setSprinting(false); }
-            if (m.hands.strike(t)) { preyHit = blowAt = now; if (!t.isEntityAlive() || t.getHealth() <= 0) { m.talk.on("kill", t.getName()); } }
+            if (m.hands.strike(t)) { preyHit = blowAt = now; if (!t.isEntityAlive() || t.getHealth() <= 0) { kills++; m.talk.on("kill", t.getName()); } }
             late = skill == 1 ? npc.getRNG().nextInt(8) : skill == 2 ? npc.getRNG().nextInt(3) : 0;
             // Lets go of the key for a moment, so that the next run counts as a run again.
             letGo = now + 2 + npc.getRNG().nextInt(3);

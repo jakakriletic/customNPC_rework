@@ -169,6 +169,16 @@ final class Saddle {
         return true;
     }
 
+    /** Told to ride this one: it is his from now on, and he stays up until he is told to get off. */
+    boolean adopt(AbstractHorse h) {
+        if (!h.isTame() || !h.isHorseSaddled()) { return false; }
+        UUID was = id;
+        mine(h);
+        if (!up(h)) { id = was; own = null; return false; }
+        return stay = true;
+    }
+    void leave() { stay = false; down("told to"); if (!m.role().cavalry) { id = null; own = null; } }
+
     void down(String why) {
         AbstractHorse h = mount();
         if (h == null) { return; }

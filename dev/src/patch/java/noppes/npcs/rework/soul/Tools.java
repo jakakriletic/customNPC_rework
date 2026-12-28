@@ -80,10 +80,19 @@ final class Tools {
         t("dismiss_soldiers", "Sends soldiers you have called home for good. Only on your lord's word.", "army?:text:default all, the guards too");
         t("army_create", "Founds an army of soldiers who stand near you and are in none yet.", "name:text:letters and digits only", "soldiers_called:text:part of the names of the soldiers to take", "radius?:int:up to 64");
         t("companions", "Calls up to 10 elite fighters of your own kind into your team. Only when the lord wants it.", "count:int");
-        t("team_order", "Sends you and your team on an undertaking of your own with everything it takes: 'raid <name or x y z> <men>' = raise the army, muster, march or sail, attack; 'kill <name>' = assassinate; 'fight <name>'; 'gather <item> <n>'; 'guard x y z'; 'go x y z'; 'settle'; 'serve' = back to your lord's side. For a raid under way: 'war now', 'war retreat', 'war home', 'war ships on', 'war army <name>'.", "order:text");
+        t("team_order", "Sends you and your team on an undertaking of your own with everything it takes: 'raid <name or x y z> <men>' = raise the army, muster, march or sail, attack; 'kill <name>' = assassinate; 'fight <name>'; 'gather <item> <n>' = with your whole team (what you fetch yourself: work); 'guard x y z'; 'go x y z'; 'settle'; 'serve' = back to your lord's side. For a raid under way: 'war now', 'war retreat', 'war home', 'war ships on', 'war army <name>'.", "order:text");
         t("team", "How your team and its undertaking are doing.");
         t("my_things", "What you carry and wear, and everything you can do with it. list = see it. wield = fight with this one from now on (what 'best' = your best again). wear = put on armour, a shield, or whatever belongs on the body or in the other hand. eat, drink = also potions. use = as with a right click: on the block at x y z (plant, light, till, pour, place, open a door, pull a lever with what 'hand'), or on somebody or at him (feed, tame, throw a potion or snowball). give = you walk to him and hand it over.",
                 "do:list|wield|wear|eat|drink|use|give", "what?:text:the thing, by its name", "count?:int:give: how many, default all", "who?:text:player or name of somebody near", "x?:int", "y?:int", "z?:int");
+        t("work", "Your own hands: everything a player can do himself. Give the whole list of jobs at once, separated by ';'; you do them one after another and are told at the end what came of each; if one fails, the rest is left. It takes the place of what you were doing. Use it for all small and middle work you do yourself; design and slaves are for real buildings. Coordinates: from look. Every y may be written g = the first free block over the ground there, g-1 = the ground block itself, g+1 = one above g.\n"
+                + "get <item> [n]: until you carry n: from the ground, trees, beasts, table, furnace, with every step before that.\n"
+                + "give <item|all|food> [n] [to <name>]: walk there and hand it over; default whoever speaks to you.\n"
+                + "open [x y z]: look into a chest. take <item|all|food> [n] [from x y z], put <item|all|food> [n] [into x y z]: any chest, default the nearest that suits.\n"
+                + "build <block> x y z [x2 y2 z2]: fill that box with blocks (a wall, a floor, a pillar, one torch). dig x y z [x2 y2 z2]: take everything out of that box (pit, tunnel, trench, levelling, tearing down). At most 600 blocks each. For stone in plain talk use cobblestone (stone itself must be smelted).\n"
+                + "field <wheat|carrot|potato|beetroot_seeds> x g z x2 g z2: till and sow; water within 4 blocks is best. harvest [radius]: reap what is ripe and sow again.\n"
+                + "hunt <cow|sheep|zombie|monsters> [n]: kill beasts or monsters within 64 and pick up what they leave. use <item|hand> on <animal or person> [n]: shear, milk, feed, breed, dye, heal. use <item|hand> at x y z: like a right click on that block. pickup [radius].\n"
+                + "ride [horse|boat]: mount a tame one near. dismount. sleep [x y z]: lie down in a bed. go x z. wait <seconds>.\n"
+                + "Example: 'get log 8; give log 8' or 'take gold_ingot all from 4 65 3; give gold_ingot' or 'build torch 5 g 5; build torch 9 g 5'.", "jobs:text");
         t("quiet", "Say nothing this time; call it when no word is needed, and always when a <maybe> was not for you. It ends your turn: whoever wants to say anything does not call it. If the words were plainly for another character here, name him.", "why:text:to whom or about what the words were, in a few words: 'to his mother', 'to Marko', 'curses the game', 'small event'", "meant_for?:text:only another character of yours whom these words were for, e.g. Marija");
     }
 
@@ -108,6 +117,13 @@ final class Tools {
             case "look": return look(Math.max(8, Math.min(96, Mcp.num(a, "radius", 40))));
             case "map": return map(Mcp.num(a, "x", me().getX()), Mcp.num(a, "z", me().getZ()), Math.max(8, Math.min(80, Mcp.num(a, "radius", 40))));
             case "move": return move(a);
+            case "work": {
+                final EntityPlayerMP q = speaker() != null ? speaker() : s.lord();
+                String bad = s.p.work(Mcp.str(a, "jobs", ""), q == null ? "" : q.getName(), power >= Soul.LORD, (ok, text) -> s.event((ok ? "Your work is done: " : "Your work stopped: ") + text + ".", true));
+                if (bad != null) { throw no(bad); }
+                s.p.go();
+                return "you begin; you are told when it is done, so say nothing of the result yet";
+            }
             case "remember": {
                 String t = Board.clean(Mcp.str(a, "fact", ""), 400);
                 if (t.isEmpty()) { throw no("what?"); }
@@ -234,7 +250,7 @@ final class Tools {
     private String look(int r) {
         EntityNPCInterface n = s.p.npc();
         StringBuilder b = new StringBuilder();
-        b.append("You: ").append(s.p.status()).append(", health ").append(s.p.health()).append(" %").append(s.p.fights() ? ", FIGHTING" : "").append(s.p.trouble().isEmpty() ? "" : ", trouble: " + s.p.trouble()).append(". You carry: ").append(s.p.carries()).append('\n');
+        b.append("You at x ").append(me().getX()).append(" y ").append(me().getY()).append(" z ").append(me().getZ()).append(": ").append(s.p.status()).append(s.p.working().isEmpty() ? "" : ", at work: " + s.p.working()).append(", health ").append(s.p.health()).append(" %").append(s.p.fights() ? ", FIGHTING" : "").append(s.p.trouble().isEmpty() ? "" : ", trouble: " + s.p.trouble()).append(". You carry: ").append(s.p.carries()).append('\n');
         TreeMap<String, int[]> groups = new TreeMap<String, int[]>();
         AxisAlignedBB q = n.getEntityBoundingBox().grow(r, 40, r);
         for (EntityLivingBase e : n.world.getEntitiesWithinAABB(EntityLivingBase.class, q)) {
@@ -253,16 +269,42 @@ final class Tools {
                 k = Puppet.smart(o) ? "Smart NPC " + o.getName() : "NPC " + o.getName() + (army == null || army.isEmpty() ? "" : " of the army " + army) + (o.getFaction() == null ? "" : " [" + o.getFaction().name + "]") + (n.getFaction() != null && o.getFaction() != null && o.getFaction().isAggressiveToNpc(n) ? " HOSTILE" : "");
             } else { k = (e instanceof net.minecraft.entity.monster.IMob ? "Monster " : "Animal ") + e.getName(); }
             int[] g = groups.get(k);
-            if (g == null) { if (groups.size() > 60) { continue; } groups.put(k, g = new int[] {0, 0, 0}); }
+            if (g == null) { if (groups.size() > 60) { continue; } groups.put(k, g = new int[] {0, 0, 0, 0, 0, 0, 99999}); }
             g[0]++; g[1] += (int) e.posX; g[2] += (int) e.posZ;
+            int d = (int) e.getDistanceSq(n);
+            if (d < g[6]) { g[6] = d; g[3] = net.minecraft.util.math.MathHelper.floor(e.posX); g[4] = net.minecraft.util.math.MathHelper.floor(e.posY); g[5] = net.minecraft.util.math.MathHelper.floor(e.posZ); }
         }
-        for (Map.Entry<String, int[]> e : groups.entrySet()) { int[] g = e.getValue(); b.append(e.getKey()).append(g[0] > 1 ? " x" + g[0] : "").append(" around x ").append(g[1] / g[0]).append(" z ").append(g[2] / g[0]).append('\n'); }
+        for (Map.Entry<String, int[]> e : groups.entrySet()) { int[] g = e.getValue(); b.append(e.getKey()).append(g[0] > 1 ? " x" + g[0] : "").append(" around x ").append(g[1] / g[0]).append(" z ").append(g[2] / g[0]).append(g[0] > 1 ? ", the nearest at x " + g[3] + " y " + g[4] + " z " + g[5] : "").append('\n'); }
+        things(b, Math.min(r, 20));
         String sail = s.p.ships(speaker() != null ? speaker() : s.lord(), 160);
         if (!sail.isEmpty()) { b.append("Ships: ").append(sail).append('\n'); }
         sail = s.p.aboardReport();
         if (!sail.isEmpty()) { b.append("Aboard: ").append(sail).append('\n'); }
         b.append("Biome ").append(n.world.getBiome(me()).getRegistryName().getResourcePath()).append(n.world.isDaytime() ? ", day" : ", night").append(n.world.isRaining() ? ", rain" : "");
         return b.toString();
+    }
+    /** What stands about that one can use, as a player sees it at a glance: how many and where the nearest is. */
+    private void things(StringBuilder b, int r) {
+        TreeMap<String, int[]> had = new TreeMap<String, int[]>();
+        BlockPos c = me();
+        for (BlockPos p : BlockPos.getAllInBoxMutable(c.add(-r, -5, -r), c.add(r, 7, r))) {
+            if (!w().isBlockLoaded(p)) { continue; }
+            net.minecraft.block.state.IBlockState o = w().getBlockState(p);
+            net.minecraft.block.Block k = o.getBlock();
+            String t = k == net.minecraft.init.Blocks.AIR ? null : w().getTileEntity(p) instanceof net.minecraft.inventory.IInventory || k == net.minecraft.init.Blocks.CRAFTING_TABLE || k == net.minecraft.init.Blocks.ANVIL || k instanceof net.minecraft.block.BlockLever || k instanceof net.minecraft.block.BlockButton ? k.getRegistryName().getResourcePath()
+                    : k instanceof net.minecraft.block.BlockBed ? o.getValue(net.minecraft.block.BlockBed.PART) == net.minecraft.block.BlockBed.EnumPartType.FOOT ? "bed" : null : k instanceof net.minecraft.block.BlockDoor ? o.getValue(net.minecraft.block.BlockDoor.HALF) == net.minecraft.block.BlockDoor.EnumDoorHalf.LOWER ? "door" : null
+                    : k instanceof net.minecraft.block.BlockLog ? "tree trunk" : o.getMaterial() == net.minecraft.block.material.Material.WATER ? "water" : o.getMaterial() == net.minecraft.block.material.Material.LAVA ? "LAVA" : k instanceof net.minecraft.block.BlockCrops ? ((net.minecraft.block.BlockCrops) k).isMaxAge(o) ? "ripe " + k.getRegistryName().getResourcePath() : "young " + k.getRegistryName().getResourcePath() : null;
+            if (t == null) { continue; }
+            int d = (int) p.distanceSq(c);
+            int[] g = had.get(t);
+            if (g == null) { had.put(t, g = new int[] {0, 0, 0, 0, 99999}); }
+            g[0]++;
+            if (d < g[4]) { g[4] = d; g[1] = p.getX(); g[2] = p.getY(); g[3] = p.getZ(); }
+        }
+        if (!had.isEmpty()) { b.append("Within ").append(r).append(" blocks: "); }
+        for (Map.Entry<String, int[]> e : had.entrySet()) { int[] g = e.getValue(); b.append(e.getKey()).append(g[0] > 1 ? " x" + g[0] + ", nearest" : "").append(" at ").append(g[1]).append(' ').append(g[2]).append(' ').append(g[3]).append("; "); }
+        if (!had.isEmpty()) { b.append('\n'); }
+        for (net.minecraft.entity.item.EntityItem e : w().getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class, s.p.npc().getEntityBoundingBox().grow(12, 5, 12))) { b.append("On the ground lies ").append(e.getItem().getCount()).append("x ").append(e.getItem().getDisplayName()).append('\n'); if (b.length() > 6000) { break; } }
     }
     private String map(int x, int z, int r) {
         if (!w().isBlockLoaded(new BlockPos(x, 64, z))) { throw no("too far off to see; go there first"); }
@@ -345,6 +387,7 @@ final class Tools {
     }
 
     private String move(JsonObject a) {
+        s.p.dropWork();
         String how = Mcp.str(a, "how", "stay");
         int x = Mcp.num(a, "x", me().getX()), z = Mcp.num(a, "z", me().getZ());
         final Foreman f = s.foreman();

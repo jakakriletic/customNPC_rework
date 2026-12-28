@@ -81,6 +81,13 @@ public final class Tester {
         for (int i = 3; i < a.length; i++) { rest.append(i > 3 ? " " : "").append(a[i]); }
         String r = rest.toString();
         if (v.equals("watch")) { Entity e = find(mc.getWorld(0), n, null); if (!(e instanceof EntityNPCInterface)) { return "RWTEST nobody called " + n; } Watch w = new Watch(); w.n = (EntityNPCInterface) e; w.left = Integer.parseInt(r) * 20; w.x = e.posX; w.z = e.posZ; WATCHES.put(e.getUniqueID(), w); return "RWTEST watching " + n; }
+        if (v.equals("ground")) { mc.getWorld(0).getChunkFromBlockCoords(new BlockPos(Integer.parseInt(a[3]), 64, Integer.parseInt(a[4]))); BlockPos g = Places.surface(mc.getWorld(0), Integer.parseInt(a[3]), Integer.parseInt(a[4])); return "RWTEST ground " + g.getY() + " " + mc.getWorld(0).getBlockState(g.down()).getBlock().getRegistryName().getResourcePath() + " " + mc.getWorld(0).getBiome(g).getRegistryName().getResourcePath(); }
+        if (v.equals("state") || v.equals("own") && !ALL.containsKey(n)) { // of an NPC
+            Entity e = find(mc.getWorld(0), n, null); Puppet q = e instanceof EntityNPCInterface ? Puppet.of((EntityNPCInterface) e) : null;
+            if (q == null) { return "RWTEST nobody called " + n; }
+            if (v.equals("own")) { q.give(new ItemStack(Item.getByNameOrId(a[3]), a.length > 4 ? Integer.parseInt(a[4]) : 1)); return "RWTEST has " + r; }
+            return "RWTEST state " + n + " " + new BlockPos(e) + " riding=" + (e.getRidingEntity() == null ? "none" : String.valueOf(net.minecraft.entity.EntityList.getKey(e.getRidingEntity()))) + " asleep=" + q.asleep() + " " + q.status() + " trouble=" + q.trouble() + " carries " + q.carries();
+        }
         Tester t = ALL.get(n);
         if (v.equals("join")) {
             if (t != null) { return "RWTEST is here"; }
@@ -128,6 +135,10 @@ public final class Tester {
             case "close": p.closeContainer(); return "RWTEST closed";
             case "write": noppes.npcs.rework.soul.Window.act(p, noppes.npcs.rework.soul.Window.SAY, r); return "RWTEST written";
             case "sign": noppes.npcs.rework.soul.Window.act(p, noppes.npcs.rework.soul.Window.ORDER, r, r); return "RWTEST sign " + r;
+            case "blocks": { String[] w = r.split(" "); int k = 0, R = Integer.parseInt(w[1]); for (BlockPos b : BlockPos.getAllInBoxMutable(new BlockPos(p).add(-R, -6, -R), new BlockPos(p).add(R, 8, R))) { if (String.valueOf(p.world.getBlockState(b).getBlock().getRegistryName()).endsWith(":" + w[0])) { k++; } } return "RWTEST blocks " + k; }
+            case "pit": { // how much air lies below the land round about
+                int k = 0, R = Integer.parseInt(r); for (int i = -R; i <= R; i++) { for (int j = -R; j <= R; j++) { BlockPos s = new BlockPos(p).add(i, 0, j); int y = Places.surface(p.world, s.getX(), s.getZ()).getY(), top = 0;
+                    for (int q = -2; q <= 2; q++) { top = Math.max(top, Math.min(Places.surface(p.world, s.getX() + 4, s.getZ() + q).getY(), Places.surface(p.world, s.getX() - 4, s.getZ() + q).getY())); } if (top - y >= 2 && top - y < 5) { k += top - y; } } } return "RWTEST pit " + k; }
             case "where": return "RWTEST " + n + " at " + new BlockPos(p) + ", health " + p.getHealth() + ", on a ship: " + (Ships.under(p) != null);
             default: return "RWTEST ?";
         }

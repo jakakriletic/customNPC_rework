@@ -8,6 +8,9 @@ import noppes.npcs.entity.EntityNPCInterface;
 
 /** M27: how one with a soul spends his day between two orders: at his post, behind his lord, or on his rounds among the men at work. He turns to whoever speaks to him. */
 final class Serve extends Act implements Mind.Patient {
+    /** At work he may well be stuck. */
+    @Override public boolean waiting() { return p.chores == null; }
+    private Chores at;
     enum Way { STAY, FOLLOW, ROUNDS, GUARD, FREE }
 
     private final Puppet p;
@@ -22,7 +25,7 @@ final class Serve extends Act implements Mind.Patient {
 
     Serve(Puppet p) { this.p = p; leisure = p.leisure; }
 
-    @Override String text() { return now != null ? now.text : p.way == Way.FOLLOW ? "sledim " + p.whom : p.way == Way.ROUNDS ? "nadziram delo" : p.way == Way.GUARD ? "stražim" : p.way == Way.FREE ? leisure.text() : "sem na svojem mestu"; }
+    @Override String text() { return now != null ? now.text : p.chores != null ? p.chores.chain() : p.way == Way.FOLLOW ? "sledim " + p.whom : p.way == Way.ROUNDS ? "nadziram delo" : p.way == Way.GUARD ? "stražim" : p.way == Way.FREE ? leisure.text() : "sem na svojem mestu"; }
 
     @Override R tick(Mind m) {
         age = 0;
@@ -31,6 +34,12 @@ final class Serve extends Act implements Mind.Patient {
         if (now == null && !p.errands.isEmpty() && !listening(m, 3)) { now = p.errands.poll(); since = 0; tries = 0; if (sub != null) { sub.stop(m); sub = null; } }
         if (now != null) { leisure.end(m); errand(m); return R.RUN; }
         if (listening(m, 4)) { leisure.end(m); armed(m); return R.RUN; }
+        if (p.chores != null) {
+            if (at != p.chores) { at = p.chores; leisure.end(m); if (sub != null) { sub.stop(m); sub = null; } }
+            if (at.step(m) != R.RUN && p.chores == at) { p.chores = null; }
+            return R.RUN;
+        }
+        at = null;
         if (was != p.way) { was = p.way; leisure.end(m); step = null; rest = 20; if (sub != null) { sub.stop(m); sub = null; } }
         if (busy(m)) { return R.RUN; }
         if (p.post == null || p.postDim != m.npc.dimension) { p.post = m.feet(); p.postDim = m.npc.dimension; }
@@ -44,7 +53,7 @@ final class Serve extends Act implements Mind.Patient {
             default: stay(m); return R.RUN;
         }
     }
-    @Override void stop(Mind m) { super.stop(m); leisure.end(m); if (now != null) { now.done.on(false); now = null; } }
+    @Override void stop(Mind m) { super.stop(m); if (p.chores != null) { p.chores.stop(m); } leisure.end(m); if (now != null) { now.done.on(false); now = null; } }
 
     /** His weapon is in his hand as long as he needs the hand for nothing else. */
     private void armed(Mind m) { if (age % 20 == 0 || m.npc.ticksExisted % 20 == 0) { if (!p.busy && !leisure.hands() && m.npc.getHeldItemMainhand().isEmpty()) { int i = m.pack.weapon(); if (i >= 0) { m.hands.hold(m.pack.getStackInSlot(i)); } } } }
@@ -79,6 +88,8 @@ final class Serve extends Act implements Mind.Patient {
         if (e.isDead || e.world != m.npc.world) { p.attend = null; return false; }
         double d = m.npc.getDistance(e);
         if (d > 48) { return false; }
+        // At work he looks up for a moment and works on while he answers.
+        if (p.chores != null && (d > 6 || m.npc.world.getTotalWorldTime() - p.attendSince > 50)) { return false; }
         // Whoever only calls something after him in passing is not chased.
         if (d > close + 2 && p.way != Way.GUARD || d > 14) { if (d < 16 && m.role().temper < 2) { m.body.easy(); } m.body.near(new BlockPos(e), (int) close - 1); }
         else { if (m.body.moving()) { m.body.halt(); } m.hands.look(e.posX, e.posY + e.getEyeHeight(), e.posZ); }

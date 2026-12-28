@@ -324,7 +324,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
             String t = text.replaceAll("\\*[^*\\n]{1,80}\\*", " ").replaceAll("[*_#`]", "").replaceAll("\\s+", " ").trim();
             if (plain(t).isEmpty() || plain(t).matches("[.… ]+|[(\\[].*[)\\]]") || t.startsWith("<")) { return; }
             // He has decided that it was not for him; what still slips out is not said.
-            if (perhaps && quiet) { note("(keeps to himself: " + t + ")"); return; }
+            if (quiet) { note("(keeps to himself: " + t + ")"); return; }
             say(t);
         } });
     }

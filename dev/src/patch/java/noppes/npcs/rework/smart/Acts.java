@@ -175,7 +175,9 @@ final class Acts {
     /** Digs one block away, wherever it is. */
     static final class Remove extends Act {
         private final BlockPos p;
-        private int fails;
+        private int fails, still;
+        private boolean loose;
+        private double x, y, z;
         Remove(BlockPos p) { this.p = p; }
         @Override String text() { return "podiram"; }
         @Override R tick(Mind m) {
@@ -183,7 +185,12 @@ final class Acts {
             if (m.at(p).getMaterial() == net.minecraft.block.material.Material.AIR) { return R.DONE; }
             if (age > 2400) { return fail("too long"); }
             if (m.hands.distance(p) <= Hands.REACH) { if (m.body.moving()) { m.body.halt(); } if (m.hands.digTo(p)) { return R.DONE; } if (m.hands.walled) { m.ban(p, 2400); return fail("walled in"); } return R.RUN; }
-            if (m.body.nextTo(p) == Body.Way.FAILED) { return ++fails > 3 ? fail("cannot reach it") : begin(new Wander(6)); }
+            // High up on a pillar there is no place beside it: near enough will do.
+            if (m.npc.getDistanceSq(x, y, z) > 0.04) { still = 0; } else if (++still > 60) { still = -200; loose = !loose; m.body.halt(); return R.RUN; }
+            x = m.npc.posX; y = m.npc.posY; z = m.npc.posZ;
+            Body.Way w = loose ? m.body.near(p, 3) : m.body.nextTo(p);
+            if (loose && w == Body.Way.THERE) { loose = false; }
+            if (w == Body.Way.FAILED) { loose = !loose; return ++fails > 3 ? fail("cannot reach it") : loose ? R.RUN : begin(new Wander(6)); }
             return R.RUN;
         }
     }

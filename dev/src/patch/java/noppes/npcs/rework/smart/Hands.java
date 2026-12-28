@@ -544,8 +544,11 @@ final class Hands {
         EntityItem e = new EntityItem(npc.world, npc.posX, npc.posY + npc.getEyeHeight() - 0.3, npc.posZ, s);
         double x = to.posX - npc.posX, z = to.posZ - npc.posZ, d = Math.max(0.5, Math.sqrt(x * x + z * z));
         e.motionX = x / d * 0.3; e.motionY = 0.2; e.motionZ = z / d * 0.3;
+        // Into the hands of a player, who else would have to look for it in the grass or down a hole.
+        if (to instanceof net.minecraft.entity.player.EntityPlayer && d < 5) { e.setPosition(to.posX, to.posY + 0.6, to.posZ); e.motionX = e.motionZ = 0; }
         e.setPickupDelay(10);
         npc.world.spawnEntity(e);
+        m.gave(e);
         npc.swingArm(EnumHand.MAIN_HAND);
     }
 }

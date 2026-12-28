@@ -39,6 +39,8 @@ final class Leisure {
     private BlockPos to, face;
     private int left = 60, step, phase, looked = -9999;
     private boolean there, sits;
+    /** Sent to bed by day he sleeps a while all the same. */
+    private int nap;
     private final List<EntityNPCInterface> men = new ArrayList<EntityNPCInterface>();
     private BlockPos fire, dummy;
     private double lx, ly, lz;
@@ -66,6 +68,7 @@ final class Leisure {
     void end(Mind m) {
         clear(m);
         up(m);
+        nap = 0;
         if (does != Does.LOOK) { does = Does.LOOK; m.body.halt(); }
         to = face = null;
         men.clear();
@@ -86,6 +89,18 @@ final class Leisure {
 
     void tick(Mind m) {
         World w = m.npc.world;
+        if (p.bed != null) {
+            BlockPos b = p.bed;
+            p.bed = null;
+            clear(m);
+            m.body.halt();
+            double a = Math.toRadians(p.bedYaw + 90);
+            m.npc.setPositionAndUpdate(b.getX() + 0.5 - Math.cos(a) * 0.35, b.getY() + 0.5625, b.getZ() + 0.5 - Math.sin(a) * 0.35);
+            // The same angles as for a player in a bed: south 90, west 0, north 270, east 180.
+            m.npc.ais.orientation = (int) (450 - p.bedYaw) % 360;
+            m.npc.updateClient = true;
+            does = Does.SLEEP; to = face = null; there = sits = true; step = 0; nap = m.npc.ticksExisted + 3600; left = 200;
+        }
         if (to != null && !there) {
             up(m);
             m.body.easy();
@@ -105,7 +120,7 @@ final class Leisure {
             case STUDY: study(m); break;
             case EAT: eat(m, w); break;
             case REST: if (step == 1) { pose(m, 1); } about(m); break;
-            case SLEEP: if (step == 1) { m.hands.hold(ItemStack.EMPTY); pose(m, 2); } if (w.isDaytime() && w.getWorldTime() % 24000 < 12000) { left = 0; } else if (left < 20) { left = 200; } break;
+            case SLEEP: if (step == 1) { m.hands.hold(ItemStack.EMPTY); pose(m, 2); } if (w.isDaytime() && w.getWorldTime() % 24000 < 12000 && m.npc.ticksExisted > nap) { left = 0; } else if (left < 20) { left = 200; } break;
             case FIRE:
                 if (sits && step == 1) { pose(m, 1); }
                 if (face != null && step % 160 < 110) { m.hands.look(face); } else { about(m); }

@@ -212,4 +212,21 @@ public class SmartTest {
         assertEquals("home", War.words("gremo domov"));
         assertNull(War.words("ladja je lepa"));
     }
+
+    @Test public void heightsCountFromTheGround() {
+        assertEquals(64, Chores.height("g", 64));
+        assertEquals(66, Chores.height("g+2", 64));
+        assertEquals(62, Chores.height("g-2", 64));
+        assertEquals(12, Chores.height("12", 64));
+    }
+
+    @Test public void knowsNewerAndPlainNames() {
+        for (String[] w : new String[][] {{"oak_log", "log"}, {"wood", "log"}, {"birch_planks", "planks"}, {"minecraft:cobble", "cobblestone"}, {"iron", "iron_ingot"}}) { assertSame(w[0], Know.thing(w[1]), Know.thing(w[0])); assertNotNull(w[0], Know.thing(w[0])); }
+        assertSame(Know.thing("torch"), Know.thing("torches".replace("es", "s")));
+        assertEquals("minecraft:wheat_seeds", Know.thing("seeds").name);
+        assertTrue(Chores.what("food").test(new ItemStack(Items.BREAD)));
+        assertFalse(Chores.what("food").test(new ItemStack(Items.IRON_INGOT)));
+        assertTrue(Chores.what("iron_ingot").test(new ItemStack(Items.IRON_INGOT)));
+        assertFalse(Chores.what("all").test(ItemStack.EMPTY));
+    }
 }

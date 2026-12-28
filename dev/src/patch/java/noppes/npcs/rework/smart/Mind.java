@@ -456,6 +456,8 @@ public final class Mind {
         @Override protected boolean removeEldestEntry(Map.Entry<Integer, Boolean> e) { return size() > 100; }
     };
 
+    /** Given away: he does not pick it up again. */
+    void gave(EntityItem e) { thrown.put(e.getEntityId(), true); }
     void throwAway(ItemStack s) {
         EntityItem e = new EntityItem(npc.world, npc.posX, npc.posY + 1.2, npc.posZ, s);
         float a = npc.rotationYawHead * 0.017453292F;

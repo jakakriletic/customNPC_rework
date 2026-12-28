@@ -53,6 +53,23 @@ public final class Puppet {
     int range = 22;
     long since;
     final Leisure leisure = new Leisure(this);
+    /** What he does with his own hands, one job after the other; it outlasts a fight, a talk and a death. */
+    Chores chores;
+    BlockPos bed;
+    float bedYaw;
+    void lie(BlockPos at, float yaw) { free(at, 6); bed = at; bedYaw = yaw; }
+    /** The list as a character writes it; null = begun, otherwise what is wrong with it. */
+    public String work(String list, String speaker, boolean lord, final java.util.function.BiConsumer<Boolean, String> told) {
+        try {
+            Chores c = Chores.read(m, list, speaker, lord, (ok, text) -> { chores = null; told.accept(ok, text); });
+            serve();
+            dropWork();
+            chores = c;
+            return null;
+        } catch (Chores.Bad b) { return b.getMessage(); }
+    }
+    public String working() { return chores == null ? "" : chores.left(); }
+    public void dropWork() { if (chores != null) { chores.stop(m); chores = null; m.body.halt(); } }
     /** Head over a drawing: he stays where he is. */
     public boolean busy;
     Entity attend;
@@ -160,7 +177,8 @@ public final class Puppet {
     public boolean serves() { return m.team != null && m.team.task.kind == Task.Kind.SERVE; }
 
     /** Turns to him for so long. */
-    public void attend(Entity e, int ticks) { attend = e; attendUntil = m.npc.world.getTotalWorldTime() + ticks; }
+    long attendSince;
+    public void attend(Entity e, int ticks) { attendSince = m.npc.world.getTotalWorldTime(); attend = e; attendUntil = m.npc.world.getTotalWorldTime() + ticks; }
 
     private void serve() { if (m.team != null && !serves()) { m.team.order(new Task(Task.Kind.SERVE, "", 0), null); } }
     public void stay(BlockPos at) { serve(); way = Serve.Way.STAY; post = at; postDim = m.npc.dimension; since = m.npc.world.getTotalWorldTime(); }
@@ -345,6 +363,8 @@ public final class Puppet {
     public String order(String text) {
         Task t = Task.parse(text);
         if (t == null) { return "unknown order"; }
+        if (t.kind == Task.Kind.GATHER && !t.arg.isEmpty()) { Know.Thing k = Know.thing(t.arg.replace(' ', '_')); if (k == null || k.sources.isEmpty()) { return "nobody knows how to get '" + t.arg + "'; use the names of Minecraft 1.12 items"; } }
+        dropWork();
         if ((t.kind == Task.Kind.KILL || t.kind == Task.Kind.RAID || t.kind == Task.Kind.GATHER || t.kind == Task.Kind.FIGHT) && t.arg.isEmpty()) { return "say whom or what"; }
         m.team.order(t, m.team.giver);
         return null;
