@@ -29,7 +29,7 @@ Premori urokov, ki zdravijo ali varujejo, so na svojem mestu najdaljši. V ustva
 | Kaj | Izid |
 |---|---|
 | vseh 60 urokov, podnevi iz oči; izbrani še ponoči in od zunaj | vsi se vidijo in delajo; slike pregledane |
-| šesti uroki proti huskom z 200 življenja | Gora 28, Meč velikana 26, Luna 24, Zlati steber in Absolutna ničla 22, Briljant do 28, drevo 14 in drži |
+| šesti uroki proti huskom z 200 življenja | Gora 28, Meč velikana 26, Luna 24, Absolutna ničla 22, Briljant do 28, drevo 14 in drži |
 | stopnice, robovi, zid (9 urokov) | razpoka, led, plaz, zobje in obzidje sledijo tlom |
 | streha pet blokov nad glavo (8 urokov) | Luna, diamant, drevo in oblak se znižajo pod njo; škoda enaka |
 | ukročen volk in vaščan sredi Gore | nepoškodovana, huski okoli njiju zadeti |
@@ -37,7 +37,13 @@ Premori urokov, ki zdravijo ali varujejo, so na svojem mestu najdaljši. V ustva
 | Zimska pot čez vodo | po ledu tečeš, voda se potem vrne |
 | pot čarovnika v preživetju | brez srca palica spi; srce, mana, izkušnje, odklepanje, zaklenjeni uroki, premalo mane, knjiga, srce ven in nazaj, smrt, napitek |
 
-Popravljeno med preizkusom: po smrti se palica v rokah ni več risala (napaka že v M41); Bastion je zakril pogled; Gora in Luna sta padali izven kadra; Briljant je zgrešil;
+## Paket
+
+Gradnja z vsemi testi: 1233, brez padca; `verify-package` PASS; razlika proti paketu M43 so samo razredi in slike palic ter testno orodje `GunHarness`.
+SHA-256 `6ed4e5f9134a70f12fac4acb415b60f393747bf3e8dbffc76a58fc18b0ca6fd2`. Na namenskem strežniku z vsemi modi: vseh 60 urokov brez napake v dnevniku in cela pot srca.
+Po popravku za ustvarjalni način še uroki 4 do 6 vseh desetih palic proti dvema sovražnima NPC-jema: ranjena sta oba, ne le tisti, v katerega meriš.
+
+Popravljeno med preizkusom: v ustvarjalnem načinu so skupinski uroki spregledali sovražne NPC-je (CustomNPCs tam nobenega nima za sovražnika); po smrti se palica v rokah ni več risala (napaka že v M41); Bastion je zakril pogled; Gora in Luna sta padali izven kadra; Briljant je zgrešil;
 sled krempljev Rogatega je bila oglata; ustvarjalni način je imel predolge premore.
 
 Orodje: `hitro.sh` je mešal stare in nove razrede iz `net/minecraft`, zato se je testni klient sesul ob prvem NPC-ju. Popravljeno; paketi se gradijo v celoti in tega niso imeli.

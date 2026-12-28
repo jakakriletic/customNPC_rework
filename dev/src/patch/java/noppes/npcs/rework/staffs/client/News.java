@@ -20,7 +20,7 @@ final class News extends Show {
         Minecraft mc = Minecraft.getMinecraft();
         if (e != mc.player || what == Staffs.NO_HEART) { return; }
         mc.ingameGUI.displayTitle(null, null, 8, 52, 16);
-        String more = what == Staffs.NEW_HEART ? "A new heart beats in your breast" : level <= Spell.TIERS ? "Level " + level + ": ten new spells, one for each staff" : "Level " + level + ": your magic strikes harder";
+        String more = what == Staffs.NEW_HEART ? "A new heart beats in you" : level <= Spell.TIERS ? "Level " + level + ": ten new spells" : "Level " + level + ": stronger magic";
         mc.ingameGUI.displayTitle(null, TextFormatting.LIGHT_PURPLE + more, -1, -1, -1);
         mc.ingameGUI.displayTitle(TextFormatting.WHITE + Wizard.rank(level), null, -1, -1, -1);
         WizardHud.show();
