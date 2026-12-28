@@ -603,8 +603,8 @@ writes them from a copy of the old clones and keeps their skins and Armourer's W
 
 Skins that pointed to novask.in no longer load (the site refuses them), so those men got an installed skin.
 
-**Teptač** (creature `teptac`, `RwAnimCore=1`) is a brute of a man in a closed helmet with a spiked mace: a blow into the ground,
-a sweep, a boot, a trample, a whirl, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
+**Teptač** (creature `teptac`, `RwAnimCore=1`) is a brute of a man in a closed helmet with a flat-faced maul. Most of his blows go into the ground:
+one heavy slam, three slams in a row, and a jump on the spot when enemies are all round him; besides those a sweep, a boot, a trample, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
 
 **Shields (M36, server switch `RwShields`, default 1).** Any NPC (not smart ones) with a shield in the left hand uses it:
 down at his side in peace, raised when an enemy comes within 18 blocks or arrows fly, down again a moment after the fight.
@@ -817,8 +817,8 @@ stopped) to get the new model.
 **Mysterious Man and Mace Rider (Siegius).** `/rwcreature spawn mysterious_man` and
 `/rwcreature spawn mace_rider` (or `/rwcreature egg …`). The Mysterious Man casts a glowing blue
 ball from his staff at up to 16 blocks: it follows its target, bursts on contact or on a wall and
-deals half damage to enemies within 2.2 blocks. Enemies closer than about 3 blocks are thrown back
-by a whirl of the staff. The Mace Rider whirls his chain mace over his head all the time, strikes in
+deals half damage to enemies within 2.2 blocks. About two casts in five are three weaker balls in
+a row. He whirls his staff only at an enemy within 2 blocks, and at most once in 12 seconds. The Mace Rider whirls his chain mace over his head all the time, strikes in
 a line up close, and from 5 to 9 blocks away charges with the boar's tusks (at most every 6 seconds).
 The choice of attack is in each pack's `script.js`. NPCs placed before 22. 12. get the new look but
 keep their saved script, so spawn new ones for the new attacks. As with Behemoth, an older copy in

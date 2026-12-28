@@ -3,7 +3,7 @@
 var Animators = Java.type('noppes.npcs.rework.anim.Animators');
 var NEAR = 4.5, LEAP_FROM = 5.5, LEAP_TO = 13, LEAP_EVERY = 130;    // blocks, ticks
 var LANDS = { smash: [15], pound: [10, 21, 33], quake: [18], trample: [13], leap: [23] };    // ticks of the clip in which the ground is struck
-var nextLeap = 0, last = '', waves = [], reach = 0;
+var nextLeap = 0, last = '', waves = [], reach = 0, slams = 0;
 
 function init(e) {
     var npc = e.npc;
@@ -13,7 +13,7 @@ function init(e) {
         npc.getDisplay().setSize(9);
         npc.getStats().getMelee().setStrength(22);
         npc.getStats().getMelee().setRange(4);
-        npc.getStats().getMelee().setDelay(24);
+        npc.getStats().getMelee().setDelay(16);
         npc.getAi().setWalkingSpeed(3);
         npc.updateClient();
     }
@@ -54,11 +54,14 @@ function meleeAttack(e) {
     var npc = e.npc;
     if (Animators.of(npc).getClip() != '') { return; }
     var c = crowd(npc), blows;
-    if (c.aside > 1) { blows = ['quake', 'quake', 'trample', 'pound']; }    // they are all round him
-    else if (c.all > 2) { blows = ['pound', 'smash', 'pound', 'quake', 'sweep']; }
-    else { blows = ['smash', 'pound', 'smash', 'pound', 'trample', 'boot']; }
+    if (slams > 1 && Math.random() < .5) {                                      // after two slams or more, something else for a change
+        slams = 0;
+        blows = c.all > 2 ? ['sweep', 'trample'] : ['boot', 'trample', 'sweep'];
+    } else {
+        slams++;
+        blows = c.aside > 1 ? ['quake', 'quake', 'pound'] : c.all > 2 ? ['pound', 'smash', 'quake'] : ['smash', 'pound'];
+    }
     var pick = blows[Math.floor(Math.random() * blows.length)];
-    if (pick == last) { pick = blows[(blows.indexOf(pick) + 1) % blows.length]; }
     strike(npc, pick);
 }
 
