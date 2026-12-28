@@ -279,7 +279,7 @@ public class CustomNpcs {
     public static int RwBattleSound = 100;
     @ConfigProp(info="Rework M19: one man in this many of an army carries a banner in the colour and with the arms of his faction, on the march and in battle; it falls with him. The server chooses the men, the client draws the banners. 0 = no banners. Default 24")
     public static int RwBattleBanners = 24;
-    @ConfigProp(info="Rework M35 (server): NPCs use the shield in their left hand: down in peace, raised before an enemy, over the head under arrows; it stops shots and blows from the front until heavy weapons beat it aside. 0 = a shield is only for looks, as in the original. Default 1")
+    @ConfigProp(info="Rework M36 (server): NPCs use the shield in their left hand: down in peace, raised before an enemy, over the head under arrows; it stops shots and blows from the front until heavy weapons beat it aside. 0 = a shield is only for looks, as in the original. Default 1")
     public static int RwShields = 1;
     @ConfigProp(info="Rework M19: arrows shot in a battle of armies that stay visible in the ground for two minutes. They are pictures drawn together, no entities (they cannot be picked up; NPC arrows never can). The server needs a value above 0 to send them, the client keeps this many. 0 = arrows stay entities for a minute as in the original. Default 1500")
     public static int RwBattleArrows = 1500;

@@ -249,7 +249,7 @@ IAnimals {
     /** M28: soldier of the air: kind and what he does ({@link noppes.npcs.rework.air.Flyer}). */
     private static final DataParameter<Byte> RwAir = EntityDataManager.createKey(EntityNPCInterface.class, DataSerializers.BYTE);
     private static final DataParameter<Byte> RwShield = EntityDataManager.createKey(EntityNPCInterface.class, DataSerializers.BYTE);
-    /** M35: rework.shield.Shields. Client: how far the arm is, and whether the item is drawn turned to the enemy now. */
+    /** M36: rework.shield.Shields. Client: how far the arm is, and whether the item is drawn turned to the enemy now. */
     public noppes.npcs.rework.shield.Shields.Arm rwShieldArm;
     private int rwShield;
     public float rwShieldLift, rwShieldAt;

@@ -14,7 +14,7 @@ import noppes.npcs.CustomNpcs;
 import noppes.npcs.entity.EntityNPCInterface;
 
 /**
- * M35: NPCs use the shield in their left hand. In peace it hangs at his side; with an enemy near he raises it, and it stops arrows and blows from the
+ * M36: NPCs use the shield in their left hand. In peace it hangs at his side; with an enemy near he raises it, and it stops arrows and blows from the
  * front; under a rain of arrows men who stand close hold them over their heads. A shield takes only so much at a time: axes and heavy weapons beat
  * it aside. Blows between two men of a battle of armies are parried there (battle.Battle.ward), all other damage comes here.
  */
