@@ -13,9 +13,9 @@ import org.objectweb.asm.tree.MethodNode;
 
 import static org.junit.Assert.*;
 
-/** The hooks land in both Xaero versions this mod is used with. */
+/** The hooks land in every Xaero version this mod is used with. */
 public class DioramaTransformerTest {
-    private static final String[] JARS = {"libs/XaerosWorldMap_1.34.1_Forge_1.12.jar", "libs/XaerosWorldMap_1.37.8_Forge_1.12.jar"};
+    private static final String[] JARS = {"libs/XaerosWorldMap_1.34.1_Forge_1.12.jar", "libs/XaerosWorldMap_1.37.8_Forge_1.12.jar", "libs/XaerosWorldMap_1.39.12_Forge_1.12.jar"};
 
     private static byte[] read(String jar, String type) throws Exception {
         try (ZipFile z = new ZipFile(new File(jar)); InputStream in = z.getInputStream(z.getEntry(type.replace('.', '/') + ".class"))) {
@@ -36,7 +36,7 @@ public class DioramaTransformerTest {
         return n;
     }
 
-    @Test public void bothVersions() throws Exception {
+    @Test public void everyVersion() throws Exception {
         DioramaTransformer t = new DioramaTransformer();
         for (String jar : JARS) {
             byte[] gui = read(jar, "xaero.map.gui.GuiMap");
@@ -46,7 +46,7 @@ public class DioramaTransformerTest {
             assertEquals(jar, 1, hooks(out, "draw"));
             assertEquals(jar, 1, hooks(out, "arrowZ"));
             assertEquals(jar, 1, hooks(out, "dotZ"));
-            String reader = "xaero.map.element.MapElementReader", handler = "xaero.map.element.MapElementRenderHandler";
+            String reader = jar.contains("1.39") ? "xaero.map.element.render.ElementReader" : "xaero.map.element.MapElementReader", handler = "xaero.map.element.MapElementRenderHandler";
             assertTrue(jar, hooks(t.transform(reader, reader, read(jar, reader)), "renderZ") >= 2);
             assertTrue(jar, hooks(t.transform(handler, handler, read(jar, handler)), "renderZ") >= 1);
         }

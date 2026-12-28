@@ -207,7 +207,7 @@ public final class Battles {
     /** He has fallen. True: his body stays on the field (a battle leaves its dead). */
     public static boolean fell(EntityNPCInterface npc) {
         Ref r = (Ref) npc.rwFighter;
-        if (r == null) { return false; }
+        if (r == null) { return npc.rwAloft && CustomNpcs.RwBattleBodies == 1 && on(npc); }
         Entity horse = npc.getRidingEntity();
         if (horse instanceof net.minecraft.entity.passive.AbstractHorse && r.fighter.foe != null && r.fighter.foe.owner instanceof EntityLivingBase) {
             ((EntityLivingBase) horse).setRevengeTarget((EntityLivingBase) r.fighter.foe.owner); // it bolts
@@ -507,7 +507,7 @@ public final class Battles {
                 double x = s.x / s.living, y = s.y / s.living, z = s.z / s.living;
                 if (s.horn == 0) { s.horn = 1; horn(BattleNet.CHARGE, x, y, z); }
                 else if (s.horn == 1 && s.living * 100 < s.most * 45 && s.living >= 4) { s.horn = 2; horn(BattleNet.RETREAT, x, y, z); }
-                else if (s.horn < 3 && battle.now > 200 && !against(s.index)) { s.horn = 3; horn(BattleNet.VICTORY, x, y, z); }
+                else if (s.horn < 3 && battle.now > 200 && battle.clear(s.index, x, z, 1e9)) { s.horn = 3; horn(BattleNet.VICTORY, x, y, z); }
             }
         }
         private void horn(int kind, double x, double y, double z) {

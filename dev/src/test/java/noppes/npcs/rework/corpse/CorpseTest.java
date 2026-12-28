@@ -27,6 +27,41 @@ public class CorpseTest {
         }
     }
 
+    /** Flat ground at 4, and a wall from x 10 on. */
+    private static final Fall.Ground FIELD = (a, b) -> {
+        if (b.x > 10 && b.y < 30) { return new net.minecraft.util.math.RayTraceResult(net.minecraft.util.math.RayTraceResult.Type.BLOCK, a, net.minecraft.util.EnumFacing.WEST, net.minecraft.util.math.BlockPos.ORIGIN); }
+        if (b.y >= 4) { return null; }
+        double k = (a.y - 4) / (a.y - b.y);
+        return new net.minecraft.util.math.RayTraceResult(net.minecraft.util.math.RayTraceResult.Type.BLOCK, new net.minecraft.util.math.Vec3d(a.x + (b.x - a.x) * k, 4, a.z + (b.z - a.z) * k),
+                net.minecraft.util.EnumFacing.UP, net.minecraft.util.math.BlockPos.ORIGIN);
+    };
+
+    @Test
+    public void aFlyerFallsFromWhereHeDied() {
+        Fall f = Fall.read(Fall.plan(FIELD, 0, 64, 0, -0.9, 0.2, 0.3).write()); // as the client gets it
+        assertEquals(4, f.restY, 1e-9);
+        assertTrue("" + f.ticks, f.ticks > 30 && f.ticks < 70);
+        assertEquals(64, f.at(0).y, 0);
+        assertTrue(f.restX < -15 && f.restZ > 5); // carried on by its speed
+        net.minecraft.util.math.Vec3d was = f.at(0);
+        for (int t = 1; t <= f.ticks; ++t) {
+            net.minecraft.util.math.Vec3d p = f.at(t);
+            assertTrue("jumps at " + t, p.distanceTo(was) < 4 && p.y >= 4 - 1e-9 && (t < 5 || p.y < was.y));
+            was = p;
+        }
+        assertEquals(f.restX, was.x, 0);
+        assertEquals(0, f.turned(f.ticks) % 360, 0);
+    }
+
+    @Test
+    public void atAWallItDropsStraightDown() {
+        Fall f = Fall.plan(FIELD, 0, 28, 0, 1.2, 0, 0);
+        assertEquals(4, f.restY, 1e-9);
+        assertTrue(f.wall < f.ticks && f.restX <= 10 && f.restX > 6);
+        assertEquals(f.restX, f.at(f.ticks - 1).x, 1e-9);
+        assertEquals(null, Fall.plan((a, b) -> null, 0, 64, 0, 0, 0, 0)); // the void
+    }
+
     @Test
     public void sameSeedSameBodyOnEveryClient() {
         for (int seed = -50; seed < 50; ++seed) {

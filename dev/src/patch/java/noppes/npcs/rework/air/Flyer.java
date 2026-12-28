@@ -60,6 +60,8 @@ public final class Flyer {
         npc.rwFlyer.move();
         return true;
     }
+    /** How fast he flies, per tick. */
+    public double[] speed() { return state == GROUND ? new double[] {me.motionX, me.motionY, me.motionZ} : new double[] {vx, vy, vz}; }
     /** No harm from a landing. */
     public static boolean soft(EntityNPCInterface npc) { return npc.rwFlyer != null && (npc.rwAloft || npc.ticksExisted < npc.rwFlyer.softUntil); }
 

@@ -40,6 +40,11 @@ public final class ArmyMapLayer {
     /** The right button is held on the map: a short click sends the army there, a drawn line is the front it takes. */
     private boolean aiming;
     private double aimX,aimY;
+    /** v0.1.19: a flag is held with the left button; moved, it carries the selection to where it is let go. The wheel turns the front. */
+    private boolean holding,carrying;
+    private double carryYaw=Double.NaN;
+    /** A held flag that was selected already: only a click without a drag makes it the whole selection. */
+    private UUID pick;
     private int liveTicks;
     /** Rings that spread where an order was given or a fight began: x, z, time, colour. */
     private final List<double[]> pings=new ArrayList<>();
@@ -76,7 +81,10 @@ public final class ArmyMapLayer {
         if(instance==null || instance.view==null)return false;
         instance.aiming=instance.qaHeld=hold;instance.aimX=instance.view.screenX(ax);instance.aimY=instance.view.screenY(DioramaMap.groundV(ax,az));return true;
     }
+    /** QA console only: the flag pressed with !left down is carried as if the button stayed down, till the release. */
+    public static void qaCarry(){if(instance!=null && instance.holding)instance.carrying=instance.qaHeld=true;}
     private boolean qaHeld;
+    private final LostRelease release=new LostRelease();
 
     // ------------------------------------------------------------------ lifecycle
     @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
@@ -93,7 +101,9 @@ public final class ArmyMapLayer {
             FleetNetwork.CHANNEL.sendToServer(new ArmyLiveRequest((int)Math.round(view.cameraX*view.coordinateScale),(int)Math.round(view.cameraZ*view.coordinateScale),reach));
         }
         if(open && active())news();
-        if(!MapMode.isArmyMap()){boxing=tookPress=tookRight=emptyPress=aiming=false;naming=false;}
+        // The release itself is handled in mouse(); this only lets go of what no event will end any more.
+        if(release.tick((aiming || holding || boxing) && !qaHeld,Mouse.isButtonDown(aiming?1:0)))boxing=aiming=holding=carrying=false;
+        if(!MapMode.isArmyMap()){boxing=tookPress=tookRight=emptyPress=aiming=holding=carrying=false;naming=false;}
         // A march target goes when its army stops marching (some time after the order, so a late snapshot does not clear it).
         long now=System.currentTimeMillis();
         for(Iterator<Map.Entry<String,double[]>> it=targets.entrySet().iterator();it.hasNext();){
@@ -109,7 +119,7 @@ public final class ArmyMapLayer {
         if(!pendingArmy.isEmpty())for(ArmyMarker m:ArmyClient.markers())if(m.name.equalsIgnoreCase(pendingArmy)){pendingArmy="";break;}
     }
     @SubscribeEvent public void open(GuiOpenEvent e){
-        view=null;flagAt.clear();boxing=tookPress=tookRight=emptyPress=aiming=false;naming=false;pings.clear();lastState.clear();
+        view=null;flagAt.clear();boxing=tookPress=tookRight=emptyPress=aiming=holding=carrying=false;naming=false;pings.clear();lastState.clear();
         if(e.getGui() instanceof GuiMap)ticks=40;     // ask for armies on the first tick, not after a second
         else MapPause.reset();                        // closing the map never leaves the game paused
     }
@@ -216,13 +226,15 @@ public final class ArmyMapLayer {
         // Aim preview: where a right click would send the selection.
         drawSoldiers(now);
         drawPings(now);
-        if(aiming)drawAim(font,mx,my);
+        if(holding && !carrying && !qaHeld && Mouse.isButtonDown(0) && Math.hypot(mx-aimX,my-aimY)*view.guiScale>=6)carrying=true;
+        if(aiming || carrying)drawAim(font,mx,my);
         else if(!ArmyClient.selection().isEmpty() && !overPanel && my>28 && !boxing){
             double cx=0,cz=0;int n=0;
             for(ArmyMarker m:ArmyClient.selectedFlags())if(m.dimension==view.dimension){cx+=mapX(m);cz+=mapZ(m);n++;}
             if(n>0){
                 MapDraw.line(view.screenX(cx/n),view.screenY(cz/n),mx,my,(float)view.guiScale,0x70FFFFFF,3,0);
                 MapDraw.ring(mx,my,6,(float)view.guiScale,0xA0FFFFFF);
+                if(hit(mx,my)==null)font.drawStringWithShadow("right click: go here",(float)mx+9,(float)my+5,0xB0FFFFFF);
             }
         }
 
@@ -302,8 +314,7 @@ public final class ArmyMapLayer {
         ArmyMarker hover=overPanel?null:hit(mx,my);
 
         if(boxing){
-            if(!Mouse.isButtonDown(0))boxing=false;
-            else {MapDraw.rect(boxX,boxY,mx,my,0x20FFD54A);MapDraw.frame(boxX,boxY,mx,my,1,GOLD);}
+            MapDraw.rect(boxX,boxY,mx,my,0x20FFD54A);MapDraw.frame(boxX,boxY,mx,my,1,GOLD);
         }
         if(MapPause.paused()){
             String p="PAUSED  -  P to resume";int w=font.getStringWidth(p);
@@ -394,8 +405,7 @@ public final class ArmyMapLayer {
     }
     /** The right button is held: ghosts of the men where they will stand, and the way they will face. */
     private void drawAim(FontRenderer font,double mx,double my){
-        if(!qaHeld && !Mouse.isButtonDown(1)){aiming=false;return;}
-        boolean line=drawn(mx,my);
+        boolean line=!carrying && drawn(mx,my);
         List<ArmyPlan.Unit> units=plan(worldX(aimX),worldZ(aimX,aimY),worldX(mx),worldZ(mx,my),line,GuiScreen.isShiftKeyDown());
         if(units.isEmpty())return;
         double half=Math.max(1.5,Math.min(4,view.pixelsPerBlock*0.42))/view.guiScale;
@@ -415,6 +425,10 @@ public final class ArmyMapLayer {
             MapDraw.line(aimX,aimY,mx,my,(float)view.guiScale*1.5F,0xE0FFD54A,0,0);
             String s=Math.round(Math.hypot(worldX(mx)-worldX(aimX),worldZ(mx,my)-worldZ(aimX,aimY)))+" m";
             font.drawStringWithShadow(s,(float)mx+8,(float)my-10,GOLD);
+        }
+        if(carrying){
+            String say=panel(mx,my)?"let go: stay":routes()?"let go: march here, wheel: turn":"let go: march here";
+            font.drawStringWithShadow(say,(float)Math.min(mx+8,view.centreX*2/view.guiScale-font.getStringWidth(say)-28),(float)my+12,GOLD);
         }
         if(GuiScreen.isShiftKeyDown())font.drawStringWithShadow("next point",(float)mx+8,(float)my+2,TEXT);
     }
@@ -442,7 +456,7 @@ public final class ArmyMapLayer {
             if(men>0 && ahead!=null)units.add(new ArmyPlan.Unit(name,ahead[ahead.length-2],ahead[ahead.length-1],men,Double.NaN,Double.NaN));
             else if(men>0)units.add(new ArmyPlan.Unit(name,x/men,z/men,men,Double.NaN,Double.NaN));
         }
-        if(line)ArmyPlan.line(units,form(),ax,az,bx,bz);else ArmyPlan.point(units,form(),bx,bz);
+        if(line)ArmyPlan.line(units,form(),ax,az,bx,bz);else ArmyPlan.point(units,form(),bx,bz,carrying?carryYaw:Double.NaN);
         return units;
     }
 
@@ -578,9 +592,10 @@ public final class ArmyMapLayer {
             tips.put(44,"Remove the selected army (its NPCs stay, without an army). Click twice.");
         }
         y+=18;
-        font.drawStringWithShadow(routes()?"RMB go, drag = line, Shift = next":"RMB move | 2x run | Ctrl+drag",x0,y,DIM);
+        font.drawStringWithShadow(routes()?"Drag flag or RMB, hover for help":"Drag flag | RMB move | 2x run",x0,y,DIM);
         if(mx>=x0 && mx<x0+w && my>=y-1 && my<y+10){
-            List<String> help=new ArrayList<>(Arrays.asList("Right click: march there, twice: run"));
+            List<String> help=new ArrayList<>(Arrays.asList("Drag a flag with the left button: carry it to its place","Right click: march there, twice: run"));
+            if(routes())help.add(1,"  turn the wheel while you hold it: which way they face");
             if(routes())help.addAll(Arrays.asList("Right drag: draw the front line; the army faces","  away to the left of the line you draw","Shift + right click: one more point of the route"));
             help.addAll(Arrays.asList("Click a flag: that group, double click: its army","Ctrl + drag: select in a box, Ctrl + A: all","Ctrl + 1-9: save a group, 1-9: call it","X: stop, Space: centre, P: pause"));
             net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(help,(int)mx,(int)my,map.width,map.height,280,font);
@@ -638,6 +653,24 @@ public final class ArmyMapLayer {
             double d=entry.getValue().distance(x*scale,y*scale);
             if(d<best){found=m;best=d;}
         }
+        return found==null?amongMen(x,y):found;
+    }
+    /** v0.1.19: his soldiers count for the flag too: whoever takes hold of the men on the map means their army. */
+    private ArmyMarker amongMen(double x,double y){
+        if(!routes() || view.pixelsPerBlock<SOLDIERS_FROM)return null;
+        long now=System.currentTimeMillis(),step=ArmyField.step();
+        double near=Math.max(8,view.pixelsPerBlock*1.8)/view.guiScale,mx=0,mz=0;String army=null;
+        for(Map.Entry<String,Map<Integer,ArmyField.Man>> e:ArmyField.men(view.dimension,now).entrySet())for(ArmyField.Man m:e.getValue().values()){
+            double wx=m.atX(now,step),wz=m.atZ(now,step),d=Math.hypot(view.realX(wx)/view.guiScale-x,view.realY(DioramaMap.groundV(wx,wz))/view.guiScale-y);
+            if(d<near){near=d;army=e.getKey();mx=wx;mz=wz;}
+        }
+        if(army==null)return null;
+        ArmyMarker found=null;double best=Double.POSITIVE_INFINITY;
+        for(UUID id:flagAt.keySet()){
+            ArmyMarker m=ArmyClient.flag(id);
+            if(m==null || m.dimension!=view.dimension || !m.name.equalsIgnoreCase(army))continue;
+            double d=Math.hypot(m.x-mx,m.z-mz);if(d<best){best=d;found=m;}
+        }
         return found;
     }
     private void select(Collection<UUID> ids,SelectionModel.Mode mode){
@@ -653,8 +686,31 @@ public final class ArmyMapLayer {
         Minecraft mc=Minecraft.getMinecraft();double x=Mouse.getEventX()/view.guiScale,y=(mc.displayHeight-Mouse.getEventY()-1)/view.guiScale;
         int b=Mouse.getEventButton();boolean down=Mouse.getEventButtonState();
         int wheel=Mouse.getEventDWheel();
+        if(wheel!=0 && carrying){
+            if(routes()){
+                if(Double.isNaN(carryYaw))for(ArmyPlan.Unit u:plan(0,0,worldX(x),worldZ(x,y),false,GuiScreen.isShiftKeyDown())){
+                    carryYaw=Double.isNaN(u.yaw)?ArmyPlan.yaw(u.goalX-u.x,u.goalZ-u.z):u.yaw;break;
+                }
+                carryYaw=(carryYaw+(wheel>0?15:-15))%360;
+            }
+            e.setCanceled(true);return;   // the map does not zoom meanwhile
+        }
         if(wheel!=0 && panel(x,y)){scroll+=wheel<0?1:-1;e.setCanceled(true);return;}
-        if(b==0 && !down && tookPress){tookPress=false;e.setCanceled(true);return;}
+        if(b==0 && !down && tookPress){
+            tookPress=false;e.setCanceled(true);
+            if(holding){
+                boolean go=carrying || Math.hypot(x-aimX,y-aimY)*view.guiScale>=6;
+                if(go && !panel(x,y) && y>=28){
+                    carrying=true;   // also when he was quicker than a frame
+                    double wx=worldX(x),wz=worldZ(x,y);boolean append=GuiScreen.isShiftKeyDown();
+                    move(plan(wx,wz,wx,wz,false,append),append,wx,wz);
+                    lastMove=null;       // a second drop on the spot is no double click
+                }else if(!go && pick!=null)select(Collections.singleton(pick),SelectionModel.Mode.REPLACE);
+                holding=carrying=false;
+            }
+            return;
+        }
+        if(holding && b==1 && down){holding=carrying=false;tookRight=true;e.setCanceled(true);return;}   // the right button leaves them where they are
         if(b==1 && !down && tookRight){
             tookRight=false;e.setCanceled(true);
             if(aiming){
@@ -696,9 +752,12 @@ public final class ArmyMapLayer {
             if(m!=null && m.commandable){
                 UUID id=ArmyClient.flagId(m);long now=System.currentTimeMillis();
                 List<UUID> ids=new ArrayList<>();ids.add(id);
-                if(id.equals(lastClick) && now-lastClickAt<350)ids.addAll(ArmyClient.armyFlags(m.name));
-                select(new LinkedHashSet<>(ids),GuiScreen.isShiftKeyDown()?SelectionModel.Mode.TOGGLE:SelectionModel.Mode.REPLACE);
+                boolean twice=id.equals(lastClick) && now-lastClickAt<350,shift=GuiScreen.isShiftKeyDown();
+                if(twice)ids.addAll(ArmyClient.armyFlags(m.name));
+                pick=!twice && !shift && ArmyClient.selection().contains(id)?id:null;
+                if(pick==null)select(new LinkedHashSet<>(ids),shift?SelectionModel.Mode.TOGGLE:SelectionModel.Mode.REPLACE);
                 lastClick=id;lastClickAt=now;tookPress=true;e.setCanceled(true);
+                holding=ArmyClient.selection().contains(id) && !ArmyText.absent(m.kind);carrying=false;qaHeld=false;carryYaw=Double.NaN;aimX=x;aimY=y;
             }else{
                 emptyPress=true;pressX=x;pressY=y;
             }
@@ -864,7 +923,7 @@ public final class ArmyMapLayer {
             e.setCanceled(true);return;
         }
         SelectionModel selection=ArmyClient.selection();boolean ctrl=GuiScreen.isCtrlKeyDown();
-        if(key==Keyboard.KEY_ESCAPE && aiming){aiming=false;e.setCanceled(true);return;}
+        if(key==Keyboard.KEY_ESCAPE && (aiming || holding)){aiming=holding=carrying=false;e.setCanceled(true);return;}
         if(key==Keyboard.KEY_ESCAPE && (!selection.isEmpty() || boxing)){selection.clear();boxing=false;e.setCanceled(true);}
         if(key==Keyboard.KEY_A && ctrl){select(ArmyClient.living(),SelectionModel.Mode.REPLACE);e.setCanceled(true);}
         if(key==Keyboard.KEY_X && !selection.isEmpty()){send(ArmyAction.CANCEL,0,0);e.setCanceled(true);}

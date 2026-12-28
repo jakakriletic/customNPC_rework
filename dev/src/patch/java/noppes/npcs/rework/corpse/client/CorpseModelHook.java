@@ -36,6 +36,14 @@ public final class CorpseModelHook {
         pose(model.bipedLeftArm, look.leftArm, p);
         pose(model.bipedRightLeg, look.rightLeg, p);
         pose(model.bipedLeftLeg, look.leftLeg, p);
+        if (look.flail > 0) {
+            // Limp limbs in the wind, each at its own time.
+            float t = look.flail, a = Math.min(1, t / 8);
+            model.bipedRightArm.rotateAngleX += net.minecraft.util.math.MathHelper.sin(t * 0.55F) * 0.6F * a;
+            model.bipedLeftArm.rotateAngleX += net.minecraft.util.math.MathHelper.sin(t * 0.47F + 2) * 0.6F * a;
+            model.bipedRightLeg.rotateAngleX += net.minecraft.util.math.MathHelper.sin(t * 0.42F + 1) * 0.35F * a;
+            model.bipedLeftLeg.rotateAngleX += net.minecraft.util.math.MathHelper.sin(t * 0.5F + 4) * 0.35F * a;
+        }
         model.bipedBody.rotateAngleX = model.bipedBody.rotateAngleY = model.bipedBody.rotateAngleZ = 0;
         ModelBiped.copyModelAngles(model.bipedHead, model.bipedHeadwear);
     }

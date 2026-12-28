@@ -105,6 +105,8 @@ final class QaCinema {
     }
     private static long recStart;
 
+    /** The camera is ours: somebody's key press must not open a window over the picture. */
+    static boolean filming() { return kind != Kind.NONE; }
     static boolean recording() { return ffmpeg != null; }
 
     static void tick() {

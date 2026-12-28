@@ -1,6 +1,14 @@
-# Armies on Xaero's World Map — v0.1.17
+# Armies on Xaero's World Map — v0.1.20
 
-Install the same `xaerofleetcommand-1.12.2-v0.1.17.jar` on client and server.
+Install the same `xaerofleetcommand-1.12.2-v0.1.20.jar` on client and server.
+
+v0.1.20 (28. 12. 2026): **every click counts.** A right click, a dragged flag and a Ctrl+drag box were lost whenever a frame was drawn
+between the release of the button and the next game tick: most of the time at 60 frames a second and more. The drawing no longer takes
+back an order; only a release that never arrives (let go outside the window) is dropped, after two ticks. Client only, same wire version.
+
+v0.1.19 (28. 12. 2026): **drag a flag with the left button** and let go: the army (or everything selected) marches there. While you
+hold it the map shows the place of every soldier; the wheel turns the way they will face (the map does not zoom meanwhile), Shift adds the
+place to the march, Esc or the right button leaves them where they are. A click without a drag selects, as before.
 
 v0.1.17 (24. 12. 2026) is made for the march in which every soldier walks his own way (CNPC M11.12):
 

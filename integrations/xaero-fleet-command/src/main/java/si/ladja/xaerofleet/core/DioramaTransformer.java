@@ -20,7 +20,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  */
 public final class DioramaTransformer implements IClassTransformer {
     private static final String GUI = "xaero/map/gui/GuiMap", HOOKS = "si/ladja/xaerofleet/diorama/DioramaHooks";
-    private static final String READER = "xaero/map/element/MapElementReader";
+    /** Xaero 1.39 moved the drawing code of the map elements from the first class to the second. */
+    private static final String READER = "xaero/map/element/MapElementReader", BASE_READER = "xaero/map/element/render/ElementReader";
     private static final String PLAYERS = "xaero/map/radar/tracker/PlayerTrackerMapElementRenderer";
     private static final String HIGHLIGHT = "(IIIIIIFFFFFFFF)V", RENDER_Z = "(Ljava/lang/Object;Ljava/lang/Object;F)D";
 
@@ -29,6 +30,7 @@ public final class DioramaTransformer implements IClassTransformer {
         if (bytes == null) return null;
         boolean gui = "xaero.map.gui.GuiMap".equals(transformedName);
         if (!gui && !"xaero.map.element.MapElementReader".equals(transformedName)
+                && !"xaero.map.element.render.ElementReader".equals(transformedName)
                 && !"xaero.map.element.MapElementRenderHandler".equals(transformedName)) return bytes;
         try {
             ClassNode node = new ClassNode();
@@ -98,8 +100,8 @@ public final class DioramaTransformer implements IClassTransformer {
         for (MethodNode m : node.methods) for (AbstractInsnNode i : m.instructions.toArray()) {
             if (!(i instanceof MethodInsnNode)) continue;
             MethodInsnNode call = (MethodInsnNode) i;
-            if (call.getOpcode() != Opcodes.INVOKEVIRTUAL || !call.owner.equals(READER) || !call.name.equals("getRenderZ") || !call.desc.equals(RENDER_Z)) continue;
-            m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "renderZ", "(L" + READER + ";" + RENDER_Z.substring(1), false));
+            if (call.getOpcode() != Opcodes.INVOKEVIRTUAL || !(call.owner.equals(READER) || call.owner.equals(BASE_READER)) || !call.name.equals("getRenderZ") || !call.desc.equals(RENDER_Z)) continue;
+            m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "renderZ", "(Ljava/lang/Object;" + RENDER_Z.substring(1), false));
             done++;
         }
         return done;

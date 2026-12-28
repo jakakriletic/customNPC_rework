@@ -24,6 +24,8 @@ public final class CorpseLook {
     public final float[] head, rightArm, leftArm, rightLeg, leftLeg;
     /** Client only: fall progress of this frame, 0..1. */
     public float progress = 1;
+    /** Client only: degrees it has turned head over heels in the air, and ticks it has been falling (0: it lies). */
+    public float turned, flail;
 
     private CorpseLook(int kind, float lay, float roll, float lift, float[] head, float[] rightArm, float[] leftArm,
             float[] rightLeg, float[] leftLeg) {
