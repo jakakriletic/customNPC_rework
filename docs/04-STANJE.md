@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M43 sprejet: vsak klik na mapi prime, brez lažne zmage pod letalci, truplo pade z višine.** Most 0.1.20 (samo odjemalec, protokol isti): v pravi igri pri 120 FPS desni klik 9/30 → 30/30, vlečenje 1/20 → 20/20, pravokotnik 3/20 → 20/20. Čuden zvok z lastnikovih posnetkov je bil krik množice ob zmagi, ki so jo vojaki razglasili, čeprav so sovražniki leteli nad njimi. [Zapis](meritve/m43-klik-zmaga-padec-2026-12-28.md).
+JAR brez M4.11.1, SHA-256 `f6c7b387…`, vsebuje M40.1 in M42. Most 0.1.20 je na klientu od 28. 12. ob 22:56; na strežnik gre ob prvi ugasnitvi. JAR Reworka čaka, da se za njim namesti M42 in da sta igra in strežnik ugasnjena (`.overnight/m43-namesti.py`, kopija v `audit/m43-orodja`).
+
 **28. 12. — M42 sprejet: Teptač in Mysterious Man.** Teptač ima ploščato macolo (drugo na njem je staro), nič več vrtenja, 19 od 25 udarcev gre ob tla; Mysterious Man strelja (tudi po tri krogle), vrti se največ enkrat na 12 s. Lastnik je nov videz telesa zavrnil: [zapis](meritve/m42-teptac-2026-12-28.md).
 JAR brez M4.11.1, vsebuje M40.1 in M41. SHA-256 `85a11e33…`. Namestitev na oba cilja čaka, da se ugasneta strežnik in igra in da se prej namesti M40.1 (`audit/m42-orodja/namesti.py`).
 

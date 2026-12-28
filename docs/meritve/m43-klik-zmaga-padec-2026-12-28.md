@@ -18,3 +18,8 @@ Povod: lastnikovi posnetki 22:18, 22:26:18 in 22:26:56.
 
 Bitka 20 pešcev proti 10 wingsuit lokostrelcem: v 50 s boja nobenega vzklika množice, rog zmage in vzklik enkrat ob smrti zadnjega letalca.
 Orodja: `!clicks`, `!drags`, `!boxes` v QA konzoli mostu (`MouseRobot`).
+
+Ko so vsi preostali letalci v zraku, 20 pešcev miruje (`IDLE=20 CHEER=0`), prej so slavili. Umirajoči vojak se ob svojem padajočem truplu ne riše več.
+Izdaja vsebuje M40.1, M42 in M43: 1227 testov, 0 padlih, JAR brez M4.11.1, SHA-256 `f6c7b387…`; glede na M42 (`85a11e33…`) se razlikujejo samo razredi tega paketa.
+
+Paket preizkušen na namenskem strežniku in v kopiji klienta z vsemi modi: padec, pristanek, truplo obleži. Orodja: `audit/m43-orodja` (`beli.mjs` poišče znan zvok v posnetku).
