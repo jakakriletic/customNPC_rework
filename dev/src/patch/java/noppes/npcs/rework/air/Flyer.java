@@ -23,14 +23,18 @@ import noppes.npcs.rework.dragon.Frost;
 
 /**
  * M28: soldiers of the air. On the ground they are soldiers like all others; from there they go up by themselves. A man in a wingsuit is thrown high by a
- * charge of cold, sails over the lines and comes down with both feet on somebody behind them, first of all on those who shoot. A winged one stays up, circles
+ * charge of cold, sails over the lines and comes down with both feet on somebody behind them, first of all on those who shoot. With a bow he does not come
+ * down: he sails round his prey, draws and shoots on the wing, and one charge after the other takes him up again. A winged one stays up, circles
  * and swoops. A wyvern rider brings his beast. Server only; the clients see {@link EntityNPCInterface#rwAir()}.
  */
 public final class Flyer {
     public static final int NONE = 0, WINGSUIT = 1, WINGED = 2, WYVERN = 3;
     public static final String[] KINDS = {"none", "wingsuit", "winged", "wyvern"};
     /** What the clients see. */
-    public static final int GROUND = 0, RISES = 1, GLIDES = 2, DIVES = 3, FLIES = 4, LANDS = 5;
+    public static final int GROUND = 0, RISES = 1, GLIDES = 2, DIVES = 3, FLIES = 4, LANDS = 5, AIMS = 6;
+    /** M32, archers in wingsuits: how wide they circle, from how low the next charge takes them up, how many charges they have, ticks of drawing the bow. */
+    static final double ROUND = 17, LOW = 10;
+    static final int CHARGES = 5, DRAW = 12;
 
     private final EntityNPCInterface me;
     private final Random rnd;
@@ -39,7 +43,8 @@ public final class Flyer {
     private float yaw, pitch;
     private EntityLivingBase prey;
     private Vec3d goal;
-    private int hand;
+    private int hand, charges, lost;
+    private boolean looses;
 
     private Flyer(EntityNPCInterface me) { this.me = me; rnd = me.getRNG(); ready = me.ticksExisted + 20 + rnd.nextInt(30); hand = rnd.nextBoolean() ? 1 : -1; }
 
@@ -59,7 +64,10 @@ public final class Flyer {
     public static boolean soft(EntityNPCInterface npc) { return npc.rwFlyer != null && (npc.rwAloft || npc.ticksExisted < npc.rwFlyer.softUntil); }
 
     public String text() { return KINDS[me.rwAirKind] + " state " + state + " for " + (now - since) + " ready in " + Math.max(0, ready - now) + " prey " + (prey == null ? "-" : prey.getName() + String.format(java.util.Locale.ROOT, " %.0f", me.getDistance(prey))) + " swoops " + swoops; }
-    public static int jumps, kicks, hits;
+    public static int jumps, kicks, hits, arrows;
+
+    /** In the air only he himself looses his arrows, not the AI of a man on foot as well. A wyvern rider shoots like any rider. */
+    public boolean looses() { return looses || state == GROUND || me.rwAirKind == WYVERN; }
 
     private boolean shooter() { return me.inventory.getProjectile() != null; }
     private void state(int s) { state = s; since = now; me.rwAir(me.rwAirKind << 4 | s); }
@@ -75,6 +83,11 @@ public final class Flyer {
         me.fallDistance = 0; me.rwAloft = true;
         if (now % 10 == 0) { me.getNavigator().clearPath(); if (prey != null && (!prey.isEntityAlive() || prey.world != me.world)) { prey = null; } }
         me.rotationYaw = me.renderYawOffset = me.rotationYawHead = yaw; me.rotationPitch = pitch;
+        if (state == AIMS && prey != null) {
+            // The body flies on, the bow looks at the prey: the clients take its direction from the head.
+            me.rotationYawHead = turn(prey.getPositionVector());
+            me.rotationPitch = (float) Math.toDegrees(Math.atan2(me.posY + me.getEyeHeight() - prey.posY - prey.height / 2, Math.max(.1, Math.hypot(prey.posX - me.posX, prey.posZ - me.posZ))));
+        }
         if (me.rwAirKind == WINGSUIT) { suit(); } else { wings(); }
         if (me.world.isBlockLoaded(new BlockPos(me))) { return; }
         down();
@@ -83,7 +96,7 @@ public final class Flyer {
     private void up(EntityLivingBase p, Vec3d g) {
         prey = p; goal = g; jumps++;
         Battles.leave(me);
-        me.rwAloft = true; shots = 0;
+        me.rwAloft = true; shots = 0; lost = 0; charges = CHARGES; shootAt = now + 20;
         yaw = p == null && g == null ? me.rotationYaw : turn(p == null ? g : p.getPositionVector());
         vx = vz = 0; vy = me.rwAirKind == WINGSUIT ? 1.3 : .62; speed = .3;
         me.onGround = false; me.setPosition(me.posX, me.posY + .1, me.posZ);
@@ -95,7 +108,7 @@ public final class Flyer {
     private void down() {
         if (state == GROUND) { return; }
         me.rwAloft = false; softUntil = me.ticksExisted + 60; me.fallDistance = 0; prey = null;
-        ready = me.ticksExisted + (me.rwAirKind == WINGSUIT ? 360 + rnd.nextInt(260) : 60 + rnd.nextInt(60));
+        ready = me.ticksExisted + (me.rwAirKind == WINGSUIT ? shooter() ? 140 + rnd.nextInt(100) : 360 + rnd.nextInt(260) : 60 + rnd.nextInt(60));
         me.motionX = vx * .3; me.motionY = Math.min(0, vy * .3); me.motionZ = vz * .3;
         me.rotationPitch = 0;
         state(GROUND);
@@ -107,7 +120,7 @@ public final class Flyer {
     private void think() {
         if (!me.world.canSeeSky(new BlockPos(me.posX, me.posY + me.height + .5, me.posZ))) { return; }
         boolean suit = me.rwAirKind == WINGSUIT;
-        EntityLivingBase p = pick(suit ? 13 : 0, suit ? 62 : 46);
+        EntityLivingBase p = pick(suit && !shooter() ? 13 : 0, suit ? 62 : 46);
         if (p != null) { if (rnd.nextInt(suit ? 4 : 2) == 0) { up(p, null); } return; }
         Vec3d g = ArmyMarches.goal(me);
         if (g != null && Math.hypot(g.x - me.posX, g.z - me.posZ) > 48 && rnd.nextInt(4) == 0) {
@@ -168,6 +181,7 @@ public final class Flyer {
             if (vy < .4 || me.posY > top + (goal != null ? 34 : 25) || me.collidedVertically && k > 2) { speed = .55; state(GLIDES); }
             return;
         }
+        if (shooter() && state != LANDS) { circle(); return; }
         if (t == null) { if (state != LANDS) { prey = pick(8, 40); if (prey == null) { state(LANDS); } } }
         if (state == GLIDES && t != null) {
             double flat = Math.hypot(t.x - me.posX, t.z - me.posZ), dy = me.posY - t.y;
@@ -178,7 +192,6 @@ public final class Flyer {
             if (w > 0) { speed = Math.max(.35, speed - .05); }
             pitch = w > 0 ? -8 : 14;
             if (goal != null) { if (flat < 5) { state(LANDS); } else if (over() < 3 && k > 20) { again(); } }
-            else if (shooter()) { shoot(t, flat); if (shots >= 4 || flat < 7) { state(LANDS); } }
             else if (flat < 7 || dy / Math.max(1, flat) > 1.25) { state(DIVES); sound(SoundEvents.ITEM_ELYTRA_FLYING, .5F, 1.7F); }
             if (k > 240 || me.onGround && k > 3) { if (me.onGround) { touch(); } else if (state == GLIDES) { state(LANDS); } }
             if (me.collidedHorizontally) { vx = vz = 0; state(LANDS); }
@@ -197,7 +210,63 @@ public final class Flyer {
         if (state != LANDS) { state(LANDS); }
         land();
     }
-    /** One more charge on the way to a far goal. */
+    /** M32: the archer. Round his prey in a slow sinking circle, the bow drawn towards it again and again; low over the ground the next charge. */
+    private void circle() {
+        if (state == RISES) { return; }
+        if (ArmyMarches.isPassive(me)) { prey = null; }
+        if (prey == null && (now + me.getEntityId()) % 10 == 0) {
+            prey = pick(0, 62);
+            if (prey != null) { goal = null; lost = 0; }
+            else if (goal == null && (lost += 10) >= 60) { state(LANDS); return; }
+        }
+        if (prey == null && state == AIMS) { state(GLIDES); }
+        Vec3d t = prey != null ? prey.getPositionVector() : goal;
+        double w = wall(), low = LOW;
+        if (t != null) {
+            double flat = Math.hypot(t.x - me.posX, t.z - me.posZ);
+            if (prey == null) {
+                steer(t, 5); low = 4;
+                if (flat < 5) { goal = null; state(LANDS); return; }
+            } else {
+                boolean far = flat > ROUND * 2;
+                double a = Math.atan2(me.posZ - t.z, me.posX - t.x) + hand * .5;
+                steer(far ? t : new Vec3d(t.x + Math.cos(a) * ROUND, 0, t.z + Math.sin(a) * ROUND), 5);
+                aim(flat);
+            }
+        }
+        double most = prey != null ? .62 : goal != null ? 1.1 : .5;
+        speed += MathHelper.clamp(most - speed, -.03, .035);
+        ahead(w > 0 ? Math.min(.35, .12 + w * .05) : -.075);
+        pitch = w > 0 ? -8 : 8;
+        if (me.collidedHorizontally) { hand = -hand; yaw += 90; vx = vz = 0; vy = .4; }
+        if (me.onGround && now - since > 3 || me.isInWater()) { touch(); return; }
+        if (over() < low && (state == GLIDES || prey == null)) {
+            if (prey != null && charges-- <= 0) { state(LANDS); return; }
+            again();
+        }
+    }
+    /** Draws in time for the next arrow, holds, looses, spreads the suit again. */
+    private void aim(double flat) {
+        if (state == GLIDES) {
+            if (now >= shootAt - DRAW && flat < Math.max(20, me.stats.ranged.getRange()) && flat > 3) {
+                if (me.canEntityBeSeen(prey)) { state(AIMS); } else { shootAt = now + DRAW + 10; }
+            }
+        } else {
+            if (now - since == DRAW) { loose(); }
+            if (now - since >= DRAW + 4) { shootAt = now + Math.max(18, me.stats.ranged.getDelayMin() * 2 / 3) - 4 + rnd.nextInt(8); state(GLIDES); }
+        }
+    }
+    /** Where his prey will be when the arrow comes down: from above and flat, not the high shot of a man on the ground. */
+    public Vec3d ahead(EntityLivingBase e, float arrow) {
+        double t = Math.min(30, me.getDistance(e) / Math.max(.3, arrow)), dx = e.posX - e.prevPosX, dz = e.posZ - e.prevPosZ;
+        return dx * dx + dz * dz > 1 ? e.getPositionVector() : e.getPositionVector().addVector(dx * t, 0, dz * t);
+    }
+    private void loose() {
+        shots++; arrows++;
+        looses = true;
+        try { me.attackEntityWithRangedAttack(prey, 0); } finally { looses = false; }
+    }
+    /** One more charge on the way to a far goal, or to stay up. */
     private void again() { vy = 1.1; sound(SoundEvents.ENTITY_FIREWORK_LAUNCH, 2, .7F); state(RISES); }
     private void land() {
         speed *= .93;
@@ -227,9 +296,8 @@ public final class Flyer {
     }
     private void shoot(Vec3d t, double flat) {
         if (now < shootAt || flat > Math.max(20, me.stats.ranged.getRange()) || flat < 3 || !me.canEntityBeSeen(prey)) { return; }
-        shootAt = now + (me.rwAirKind == WINGSUIT ? 9 : Math.max(16, me.stats.ranged.getDelayMin()));
-        shots++;
-        me.attackEntityWithRangedAttack(prey, 1);
+        shootAt = now + Math.max(16, me.stats.ranged.getDelayMin());
+        loose();
         me.swingArm(net.minecraft.util.EnumHand.MAIN_HAND);
     }
 

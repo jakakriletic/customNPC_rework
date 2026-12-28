@@ -998,7 +998,7 @@ IAnimals {
     }
 
     public void attackEntityWithRangedAttack(EntityLivingBase entity, float f) {
-        if (this.rwFrozen > 0) { return; }
+        if (this.rwFrozen > 0 || this.rwAloft && this.rwFlyer != null && !this.rwFlyer.looses()) { return; }
         if (noppes.npcs.rework.guns.GunNpc.attack(this, entity)) { return; }
         ItemStack proj = ItemStackWrapper.MCItem(this.inventory.getProjectile());
         if (proj == null) {
@@ -1028,6 +1028,10 @@ IAnimals {
     }
 
     public EntityProjectile shoot(EntityLivingBase entity, int accuracy, ItemStack proj, boolean indirect) {
+        if (this.rwAloft && this.rwFlyer != null) {
+            net.minecraft.util.math.Vec3d p = this.rwFlyer.ahead(entity, this.stats.ranged.getSpeed() / 10.0f);
+            return this.shoot(p.x, entity.getEntityBoundingBox().minY + (double)(entity.height / 2.0f), p.z, accuracy, proj, indirect);
+        }
         return this.shoot(entity.posX, entity.getEntityBoundingBox().minY + (double)(entity.height / 2.0f), entity.posZ, accuracy, proj, indirect);
     }
 
