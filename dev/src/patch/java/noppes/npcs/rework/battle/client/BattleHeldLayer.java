@@ -22,6 +22,13 @@ public final class BattleHeldLayer extends LayerHeldItem {
             noppes.npcs.entity.EntityNPCInterface npc = (noppes.npcs.entity.EntityNPCInterface) e;
             if (npc.rwClimbs()) { noppes.npcs.rework.climb.client.ClimbPose.slung((net.minecraft.client.model.ModelBiped) this.livingEntityRenderer.getMainModel(), npc); return; }
             if (npc.rwPike) { return; }
+            if (npc.rwCorpseLook == null && npc.isEntityAlive() && noppes.npcs.rework.shield.client.ShieldPose.upright(npc.getHeldItemOffhand())) {
+                // The shield stands by itself, whatever the arm behind it does.
+                noppes.npcs.rework.shield.client.ShieldPose.draw((net.minecraft.client.model.ModelBiped) this.livingEntityRenderer.getMainModel(), npc);
+                if (npc.rwLadder != 0) { if (npc.rwLadder == 2) { hold(npc, SWORD, EnumHandSide.RIGHT); } }
+                else if (!noppes.npcs.rework.render.StandardLayer.is(npc.getHeldItemMainhand())) { hold(npc, npc.getHeldItemMainhand(), EnumHandSide.RIGHT); }
+                return;
+            }
             if (!noppes.npcs.rework.render.StandardLayer.of(npc).isEmpty()) {   // the banner itself stands on his back
                 if (!noppes.npcs.rework.render.StandardLayer.is(npc.getHeldItemMainhand())) { hold(npc, npc.getHeldItemMainhand(), EnumHandSide.RIGHT); }
                 if (!noppes.npcs.rework.render.StandardLayer.is(npc.getHeldItemOffhand())) { hold(npc, npc.getHeldItemOffhand(), EnumHandSide.LEFT); }

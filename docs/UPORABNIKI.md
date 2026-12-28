@@ -89,6 +89,7 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 | `RwSiege` | 12 | server | with `RwArmies=1`, army NPCs whose weapon is a ladder raise siege ladders; the most one side raises at a time. 0 = none |
 | `RwBattleBodies` | 1 | server | men and clone horses that fall in such a battle leave a body (`RwCorpseMax`, `RwCorpseSeconds`) |
 | `RwBattleBanners` | 24 | server | one man in this many carries a banner in the colour and with the arms of his faction; 0 = none |
+| `RwShields` | 1 | server | NPCs raise and use the shield in their left hand (all fights, not only armies); 0 = only for looks |
 | `RwBattleArrows` | 1500 | both | arrows that stay visible in the ground for two minutes, drawn together and no entities; 0 = as in the original |
 | `RwBattleModels` | 128 | client | men in a battle move their limbs up to this distance, beyond it they are impostors |
 | `RwBattleDebris` | 900 | client | most pieces of armour, weapons, sparks and dust at once; 0 = none |
@@ -580,6 +581,14 @@ Skins that pointed to novask.in no longer load (the site refuses them), so those
 
 **Teptač** (creature `teptac`, `RwAnimCore=1`) is a brute of a man in a closed helmet with a spiked mace: a blow into the ground,
 a sweep, a boot, a trample, a whirl, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
+
+**Shields (M36, server switch `RwShields`, default 1).** Any NPC (not smart ones) with a shield in the left hand uses it:
+down at his side in peace, raised when an enemy comes within 18 blocks or arrows fly, down again a moment after the fight.
+A raised shield stops shots and blows from the front only: a scutum or tower shield about 85 % of shots, a usual one 68 %, a buckler 50 %,
+more with friends' shields beside him. Under a rain of arrows, men who stand behind another shield hold theirs over their heads. Axes, hammers and other heavy
+weapons beat a shield aside after two or three blows; then he is open for about 2.5 seconds. Sometimes he pushes the attacker away with the boss.
+Magic and unblockable damage go through; explosions are only weakened. A shield nailed in place by the puppet job is not moved.
+The Romans carry new curved shields, which players can use too: `customnpcs:scutum_legion`, `scutum_praetorian`, `scutum_centurion` (Combat tab).
 
 ### Readable clone files (M16.6)
 
