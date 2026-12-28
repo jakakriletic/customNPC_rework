@@ -56,6 +56,7 @@ public final class Souls implements Puppet.Souls {
         Puppet.souls = ONE;
         Puppet.voices = new Puppet.Voices() { @Override public Map<String, Integer> pastimes(String soul) { Character c = Character.get(soul); return c == null ? java.util.Collections.<String, Integer>emptyMap() : c.pastimes; } @Override public String[] cries(String soul) { Character c = Character.get(soul); return c == null ? null : c.answers.toArray(new String[0]); } };
         MinecraftForge.EVENT_BUS.register(ONE);
+        MinecraftForge.EVENT_BUS.register(Awe.events());
         Voice.install();
         Stage.install();
         Window.install();
@@ -92,6 +93,7 @@ public final class Souls implements Puppet.Souls {
         for (Runnable r; System.nanoTime() < until && (r = LATER.poll()) != null; ) { try { r.run(); } catch (RuntimeException bad) { LogWriter.error("RWSOUL", bad); } }
         for (Iterator<Architect> i = ARCHITECTS.iterator(); i.hasNext(); ) { Architect a = i.next(); boolean go; try { go = a.tick(); } catch (RuntimeException bad) { LogWriter.error("RWSOUL architect", bad); a.cancel(); go = false; } if (!go) { i.remove(); } }
         MinecraftServer s = mc();
+        if (s != null) { Awe.tick(s.getTickCounter()); }
         if (s == null || s.getTickCounter() % 10 != 0) { return; }
         Address.tick();
         Gossip.tick();

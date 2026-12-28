@@ -19,3 +19,18 @@ mostu, zahodna trdnjava, obzidje, okrogli stolp, visoka cesta, grajska vrata, dv
 - **Zasuti del:** med 667 78 292 in 663 82 293 je stopnišče zasuto s skalo. Tam si je sam izkopal 4 kamne (665 79–81 290, 666 80 290).
 - **Odprto stopnišče** (4 stopnice v širini 2, na kopiji): gor do mostu in nazaj na tržnico brez kopanja, noben blok ni spremenjen.
 - Pravi klient ni pogledan. Hoja za gospodarjem in pohodi vojsk cest ne uporabljajo.
+
+## M40.2: sužnji se ga bojijo
+
+Živi dnevnik 28. 12. ob 23:49:43: vaščanka skliče četo proti Normanu, sekundo pozneje ga napade Lara. Preizkus na kopiji iste vasi (30 sužnjev),
+gospodar Normana trikrat udari:
+
+| | četa proti njemu | mrtvi sužnji | sužnji v 7 blokih |
+|---|---|---|---|
+| Norman brez gospodarja (pravilo ne velja, kot prej) | takoj | 2 | 10, 4, 7, 3 |
+| Norman z gospodarjem | nikoli | 0 | 8, 1, 3, 4 |
+
+- Uporabljena je javna metoda ladijskega moda (`ignoreCombatTarget`), mod sam ni spremenjen. Beg je zanj umik, zato delo odloži in ga nato nadaljuje.
+- V drugi različici ladijskega moda brez teh metod se pravilo ugasne in v dnevnik zapiše napako; sužnji se vedejo kot prej.
+- **Sesutje strežnika (AdvanturaWeapons 1.1.0):** ponovljeno v 3 s, ko se suženj Vid z jekleno koso loti huska na 9 blokih. Z 1.1.1 v 20 s istega boja ni sesutja.
+- Pravi klient ni pogledan. Sužnji drugih igralcev in vojaki, ki jih vodi, niso preizkušeni.

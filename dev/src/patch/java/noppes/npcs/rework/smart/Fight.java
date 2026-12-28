@@ -49,9 +49,12 @@ final class Fight {
     String text() { return (fleeing ? "beg pred " : "") + (target == null ? "" : target.getName()); }
     int threats() { return threats.size(); }
 
+    /** Slaves, dogs and horses of his lord: he never raises his hand against them. */
+    private boolean lords(EntityLivingBase e) { return e instanceof net.minecraft.entity.IEntityOwnable && m.team != null && m.team.giver != null && m.team.giver.equals(((net.minecraft.entity.IEntityOwnable) e).getOwnerId()); }
+
     void hitBy(EntityLivingBase e) {
         if (e instanceof EntityNPCInterface && Teams.friends(npc, (EntityNPCInterface) e)) { return; }
-        if (e instanceof EntityPlayer && ((EntityPlayer) e).capabilities.disableDamage) { return; }
+        if (e instanceof EntityPlayer && ((EntityPlayer) e).capabilities.disableDamage || lords(e)) { return; }
         boolean first = !grudges.containsKey(e.getEntityId());
         grudges.put(e.getEntityId(), npc.ticksExisted);
         if (first && m.team != null && (e instanceof EntityPlayer || e instanceof EntityNPCInterface)) {
@@ -80,7 +83,7 @@ final class Fight {
     private void scan() {
         List<EntityLivingBase> l = new ArrayList<EntityLivingBase>();
         for (EntityLivingBase e : npc.world.getEntitiesWithinAABB(EntityLivingBase.class, npc.getEntityBoundingBox().grow(24, 10, 24))) {
-            if (e == npc || !e.isEntityAlive() || e instanceof EntityDragon) { continue; }
+            if (e == npc || !e.isEntityAlive() || e instanceof EntityDragon || lords(e)) { continue; }
             double d = npc.getDistanceSq(e);
             boolean mine = e instanceof EntityLiving && ((EntityLiving) e).getAttackTarget() == npc;
             Integer g = grudges.get(e.getEntityId());
