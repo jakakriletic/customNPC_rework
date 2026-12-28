@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M42 sprejet: Teptač in Mysterious Man.** Teptač ima ploščato macolo (drugo na njem je staro), nič več vrtenja, 19 od 25 udarcev gre ob tla; Mysterious Man strelja (tudi po tri krogle), vrti se največ enkrat na 12 s. Lastnik je nov videz telesa zavrnil: [zapis](meritve/m42-teptac-2026-12-28.md).
+JAR brez M4.11.1, vsebuje M40.1 in M41. SHA-256 `85a11e33…`. Namestitev na oba cilja čaka, da se ugasneta strežnik in igra in da se prej namesti M40.1 (`audit/m42-orodja/namesti.py`).
+
 **28. 12. — M40.1: uradna pot do gradu.** Datoteka zgodbe ima `roads` (točke ceste); lik poslan drugam gre po cesti, kadar bi bilo čez teren bolj strmo, gor in dol. Prva je »Castle road«: tržnica, stopnišče, zahodni most, obzidje, visoka cesta, dvorana. Celotna gradnja brez padlega testa, preizkus na sveži kopiji otoka: [zapis](meritve/2026-12-28-M40-zgodba-in-kraji.md).
 JAR brez M4.11.1, SHA-256 `45e19de1…`, vsebuje M41. Namestitev čaka, da sta igra in strežnik ugasnjena (`.overnight/m401-namesti.py`).
 

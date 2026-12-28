@@ -1,0 +1,214 @@
+wait 80
+cmd gamemode 1
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd time set 5000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd clear
+cmd tp @p 9 6 -1 90 8
+wait 10
+cmd noppes clone spawn Tep 10 0,4,0 Sam
+wait 10
+shot a0
+gui off
+cmd entitydata @e[type=customnpcs:customnpc,name=Sam] {FactionID:0,AttackOtherFactions:1b}
+shot a1
+cmd summon customnpcs:customnpc 0 4 -5
+wait 5
+cmd entitydata @e[type=customnpcs:customnpc,x=0,y=4,z=-5,r=1,c=1] {MaxHealth:9000}
+wait 2
+cmd entitydata @e[type=customnpcs:customnpc,x=0,y=4,z=-5,r=1,c=1] {Name:"Foe",FactionID:2,AttackOtherFactions:1b,MaxHealth:9000,Health:9000f,AggroRange:30}
+wait 2
+shot b00
+wait 9
+shot b01
+wait 9
+shot b02
+wait 9
+shot b03
+wait 9
+shot b04
+wait 9
+shot b05
+wait 9
+shot b06
+wait 9
+shot b07
+wait 9
+shot b08
+wait 9
+shot b09
+wait 9
+shot b10
+wait 9
+shot b11
+wait 9
+shot b12
+wait 9
+shot b13
+wait 9
+shot b14
+wait 9
+shot b15
+wait 9
+shot b16
+wait 9
+shot b17
+wait 9
+shot b18
+wait 9
+shot b19
+wait 9
+shot b20
+wait 9
+shot b21
+wait 9
+shot b22
+wait 9
+shot b23
+wait 9
+shot b24
+wait 9
+shot b25
+wait 9
+shot b26
+wait 9
+shot b27
+wait 9
+shot b28
+wait 9
+shot b29
+wait 9
+shot b30
+wait 9
+shot b31
+wait 9
+shot b32
+wait 9
+shot b33
+wait 9
+shot b34
+wait 9
+shot b35
+wait 9
+shot b36
+wait 9
+shot b37
+wait 9
+shot b38
+wait 9
+shot b39
+wait 9
+cmd summon customnpcs:customnpc 4 4 3
+wait 5
+cmd entitydata @e[type=customnpcs:customnpc,x=4,y=4,z=3,r=1,c=1] {MaxHealth:9000}
+wait 2
+cmd entitydata @e[type=customnpcs:customnpc,x=4,y=4,z=3,r=1,c=1] {Name:"Foe",FactionID:2,AttackOtherFactions:1b,MaxHealth:9000,Health:9000f,AggroRange:30}
+wait 2
+cmd summon customnpcs:customnpc -4 4 3
+wait 5
+cmd entitydata @e[type=customnpcs:customnpc,x=-4,y=4,z=3,r=1,c=1] {MaxHealth:9000}
+wait 2
+cmd entitydata @e[type=customnpcs:customnpc,x=-4,y=4,z=3,r=1,c=1] {Name:"Foe",FactionID:2,AttackOtherFactions:1b,MaxHealth:9000,Health:9000f,AggroRange:30}
+wait 2
+cmd summon customnpcs:customnpc 4 4 -3
+wait 5
+cmd entitydata @e[type=customnpcs:customnpc,x=4,y=4,z=-3,r=1,c=1] {MaxHealth:9000}
+wait 2
+cmd entitydata @e[type=customnpcs:customnpc,x=4,y=4,z=-3,r=1,c=1] {Name:"Foe",FactionID:2,AttackOtherFactions:1b,MaxHealth:9000,Health:9000f,AggroRange:30}
+wait 2
+cmd summon customnpcs:customnpc -4 4 -3
+wait 5
+cmd entitydata @e[type=customnpcs:customnpc,x=-4,y=4,z=-3,r=1,c=1] {MaxHealth:9000}
+wait 2
+cmd entitydata @e[type=customnpcs:customnpc,x=-4,y=4,z=-3,r=1,c=1] {Name:"Foe",FactionID:2,AttackOtherFactions:1b,MaxHealth:9000,Health:9000f,AggroRange:30}
+wait 2
+cmd summon customnpcs:customnpc 0 4 5
+wait 5
+cmd entitydata @e[type=customnpcs:customnpc,x=0,y=4,z=5,r=1,c=1] {MaxHealth:9000}
+wait 2
+cmd entitydata @e[type=customnpcs:customnpc,x=0,y=4,z=5,r=1,c=1] {Name:"Foe",FactionID:2,AttackOtherFactions:1b,MaxHealth:9000,Health:9000f,AggroRange:30}
+wait 2
+shot c00
+wait 9
+shot c01
+wait 9
+shot c02
+wait 9
+shot c03
+wait 9
+shot c04
+wait 9
+shot c05
+wait 9
+shot c06
+wait 9
+shot c07
+wait 9
+shot c08
+wait 9
+shot c09
+wait 9
+shot c10
+wait 9
+shot c11
+wait 9
+shot c12
+wait 9
+shot c13
+wait 9
+shot c14
+wait 9
+shot c15
+wait 9
+shot c16
+wait 9
+shot c17
+wait 9
+shot c18
+wait 9
+shot c19
+wait 9
+shot c20
+wait 9
+shot c21
+wait 9
+shot c22
+wait 9
+shot c23
+wait 9
+shot c24
+wait 9
+shot c25
+wait 9
+shot c26
+wait 9
+shot c27
+wait 9
+shot c28
+wait 9
+shot c29
+wait 9
+shot c30
+wait 9
+shot c31
+wait 9
+shot c32
+wait 9
+shot c33
+wait 9
+shot c34
+wait 9
+shot c35
+wait 9
+shot c36
+wait 9
+shot c37
+wait 9
+shot c38
+wait 9
+shot c39
+wait 9
+near
+quit

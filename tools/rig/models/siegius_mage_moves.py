@@ -87,6 +87,9 @@ CAST = dict(
     beard=curve((0, 0), (.17, -6), (RELEASE, 8), (.55, 12), (1.1, 0)),
     glow=curve((0, 1), (.2, 1.5), (.33, 1.9), (RELEASE, 2.2), (.47, .55), (.8, .8), (1.1, 1)),
 )
+# three balls in a row: after the first release the staff is drawn back and thrust out again, twice
+AGAIN = curve((0, 0), (.42, .42), (.62, .27), (.77, .42), (.97, .27), (1.12, .42), (1.80, 1.1))
+VOLLEY_AT = (RELEASE, .62 + .15 * (RELEASE - .27) / .15, .97 + .15 * (RELEASE - .27) / .15)
 WHIRL = dict(
     spin=curve((0, 0), (.16, -24), (.24, 0), (RELEASE, 170), (.52, 344), (.62, 366), (.74, 360), (1.1, 360)),
     lean=curve((0, 7), (.16, 2), (RELEASE, 17), (.55, 15), (.8, 5), (1.1, 7)),
@@ -202,6 +205,9 @@ def clips(kit, model):
     cast["bones"].update(ribbon(kit, "cast", path(b, model, .245, .42, 20, 9), glint, .20))
     cast["events"] = [dict(t=RELEASE, type="sound", sound="siegius.mage"),
                       dict(t=RELEASE, type="magic_bolt", radius=16, splash=2.2)]
+    volley = add("cast_volley", by({k: (lambda t, f=f: f(AGAIN(t))) for k, f in CAST.items()}), 1.8)
+    volley["events"] = [e for at in VOLLEY_AT for e in (dict(t=at, type="sound", sound="siegius.mage", pitch=1.12),
+                                                         dict(t=at, type="magic_bolt", radius=16, splash=1.6, damage=.55))]
     whirl = add("staff_whirl", by(WHIRL), 1.1)
     # after one full turn he stands as before: 0 degrees again, so the fade out does not unwind him
     whirl["bones"]["root"]["rotation"] = unwind(whirl["bones"]["root"]["rotation"])

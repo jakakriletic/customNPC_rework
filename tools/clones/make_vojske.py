@@ -383,7 +383,7 @@ def empire():
                  resist=dict(melee=1.3, arrow=1.5, knock=2), horse=("imperij_elita", 320, 18), **f))
     put(10, make(MAN, "cesarski zastavonoša", hp=350, dmg=9, interval=38, skin="imperial_soldier6", cloak="royal_cloak1", resist=HEAVY,
                  arms=[banner(0, ("cre", 11), ("bo", 11), ("flo", 1)), item(0, MA + "gold_bastardsword")], script=leader(sound="minecraft:entity.wither.spawn", pitch=1.9), **f))
-    put(10, make("4/Teptači", "Teptač", hp=900, dmg=22, interval=40, rng=4, size=9, knock=2, resist=dict(melee=1.25, arrow=1.45, knock=2, explosion=1.6),
+    put(10, make("4/Teptači", "Teptač", hp=900, dmg=22, interval=16, rng=4, size=9, knock=2, resist=dict(melee=1.25, arrow=1.45, knock=2, explosion=1.6),
                  arms=[], no_outfit=("sword", "shield"), rig={"model": "teptac", "texture": "", "scale": 1.0, "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"},
                  script=(PACK / "script.js").read_text(encoding="utf-8"), **f))
 
