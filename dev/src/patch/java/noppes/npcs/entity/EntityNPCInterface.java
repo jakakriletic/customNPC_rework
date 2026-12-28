@@ -403,7 +403,30 @@ IAnimals {
     public void setRwArmy(String army) {
         boolean before = rwBearer(), pike = world != null && !world.isRemote && noppes.npcs.rework.battle.Battles.pikeman(this);
         rwArmy = army == null ? "" : army;
-        if (world != null && !world.isRemote && (before != rwBearer() || pike != noppes.npcs.rework.battle.Battles.pikeman(this))) { updateClient = true; }
+        if (world != null && !world.isRemote && (before != rwBearer() || pike || noppes.npcs.rework.battle.Battles.pikeman(this))) { updateClient = true; }
+    }
+
+    /** M31: what he is in his army, and the item his pike looks like ("" = what he holds). Clients have both from the spawn data. */
+    public noppes.npcs.rework.battle.Duty rwDuty = noppes.npcs.rework.battle.Duty.AUTO;
+    public String rwPikeLook = "";
+    /** M31, client: how his pike is made when no item was chosen for it. */
+    public noppes.npcs.rework.battle.PikeStyle rwPikeStyle = noppes.npcs.rework.battle.PikeStyle.CLASSIC;
+    /** Server; through ArmyCommandService, which checks the rights. */
+    public void setRwDuty(noppes.npcs.rework.battle.Duty duty, String look) {
+        String l = noppes.npcs.rework.battle.Duty.look(look) ? look : "";
+        if (duty == rwDuty && l.equals(rwPikeLook)) { return; }
+        rwDuty = duty; rwPikeLook = l;
+        if (world != null && !world.isRemote) { noppes.npcs.rework.battle.Battles.leave(this); updateClient = true; }
+    }
+    private void rwReadDuty(NBTTagCompound c) {
+        rwDuty = noppes.npcs.rework.battle.Duty.of(c.getString(noppes.npcs.rework.battle.Duty.KEY));
+        String l = c.getString(noppes.npcs.rework.battle.Duty.LOOK);
+        rwPikeLook = noppes.npcs.rework.battle.Duty.look(l) ? l : "";
+    }
+    /** An NPC nobody gave a duty keeps the NBT it had. */
+    private void rwWriteDuty(NBTTagCompound c) {
+        if (rwDuty == noppes.npcs.rework.battle.Duty.AUTO) { c.removeTag(noppes.npcs.rework.battle.Duty.KEY); } else { c.setString(noppes.npcs.rework.battle.Duty.KEY, rwDuty.id); }
+        if (rwPikeLook.isEmpty()) { c.removeTag(noppes.npcs.rework.battle.Duty.LOOK); } else { c.setString(noppes.npcs.rework.battle.Duty.LOOK, rwPikeLook); }
     }
 
     /** M19, client: he carries the banner of his army (from the spawn data). */
@@ -425,7 +448,8 @@ IAnimals {
 
     /** M19, server: one man in so many of an army carries its banner; always the same ones. */
     private boolean rwBearer() {
-        return CustomNpcs.RwBattle == 1 && CustomNpcs.RwBattleBanners > 0 && !rwArmy.isEmpty() && Math.floorMod(getUniqueID().hashCode(), CustomNpcs.RwBattleBanners) == 0;
+        return CustomNpcs.RwBattle == 1 && CustomNpcs.RwBattleBanners > 0 && !rwArmy.isEmpty()
+                && (rwDuty == noppes.npcs.rework.battle.Duty.AUTO ? Math.floorMod(getUniqueID().hashCode(), CustomNpcs.RwBattleBanners) == 0 : rwDuty == noppes.npcs.rework.battle.Duty.BANNER);
     }
 
     public void setRwNavBackend(int backend) {
@@ -1395,6 +1419,7 @@ IAnimals {
         this.rwAirHad = compound.getBoolean("RwAirHad");
         this.rwHitboxMode = HitboxWeights.sanitize(compound.getInteger("RwHitboxMode"));
         this.rwArmy = ArmyRegistry.readNpc(compound);
+        this.rwReadDuty(compound);
         this.rwQuiet = compound.getBoolean("RwQuiet");
         this.rwSkip = 0;
         this.rwRig = noppes.npcs.rework.rig.RigData.read(compound);
@@ -1446,6 +1471,7 @@ IAnimals {
             compound.removeTag("RwHitboxMode");
         }
         ArmyRegistry.writeNpc(compound, this.rwArmy);
+        this.rwWriteDuty(compound);
         if (this.rwQuiet) { compound.setBoolean("RwQuiet", true); }
         else { compound.removeTag("RwQuiet"); }
         this.rwRig.write(compound);
@@ -1996,8 +2022,9 @@ IAnimals {
             compound.setInteger("RwHitboxMode", hitbox);
         }
         HitboxGui.writeSpawn(compound, this.rwHitboxMode);
+        this.rwWriteDuty(compound);
         if (rwBearer()) { compound.setBoolean("RwBanner", true); }
-        if (noppes.npcs.rework.battle.Battles.pikeman(this)) { compound.setBoolean("RwPike", true); }
+        if (noppes.npcs.rework.battle.Battles.pikeman(this)) { compound.setBoolean("RwPike", true); compound.setByte("RwPikeStyle", (byte) noppes.npcs.rework.battle.Battles.pikeStyle(this).ordinal()); }
         int ladder = noppes.npcs.rework.army.Siege.carries(this);
         if (ladder != 0) { compound.setByte("RwLadder", (byte) ladder); }
         if (CustomNpcs.RwAnimCore == 1 && this.rwRig.active()) {
@@ -2021,8 +2048,10 @@ IAnimals {
         ++this.rwLookVersion;
         this.rwHitboxMode = HitboxWeights.sanitize(compound.getInteger("RwHitboxMode"));
         this.rwHitboxStored = HitboxGui.readStored(compound);
+        this.rwReadDuty(compound);
         this.rwBanner = compound.getBoolean("RwBanner");
         this.rwPike = compound.getBoolean("RwPike");
+        this.rwPikeStyle = noppes.npcs.rework.battle.PikeStyle.values()[Math.floorMod(compound.getByte("RwPikeStyle"), noppes.npcs.rework.battle.PikeStyle.values().length)];
         this.rwLadder = compound.getByte("RwLadder");
         noppes.npcs.rework.rig.RigData rig = noppes.npcs.rework.rig.RigData.read(compound);
         if (!rig.sameAs(this.rwRig)) { this.rwRig = rig; }

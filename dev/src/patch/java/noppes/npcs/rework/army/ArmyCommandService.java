@@ -466,6 +466,45 @@ public final class ArmyCommandService {
                 + " changed=" + changed + (refused > 0 ? " refused=" + refused : ""));
     }
 
+    /**
+     * M31: what these men are in their army (look: item of the pike, "" = what he holds, null = as it is). The same rights as for taking them into another army.
+     */
+    public static Reply duty(ArmyActor actor, MinecraftServer server, List<EntityNPCInterface> npcs, noppes.npcs.rework.battle.Duty duty, String look) {
+        if (!enabled()) { return off(); }
+        if (look != null && !noppes.npcs.rework.battle.Duty.look(look)) { return new Reply(false, "invalid pike " + look); }
+        ArmyRegistry reg = registry(server);
+        int changed = 0, refused = 0, empty = 0;
+        for (EntityNPCInterface npc : npcs) {
+            if (npc.world.isRemote || npc.isDead) { continue; }
+            if (!mayTake(reg, actor, npc.getRwArmy())) { refused++; continue; }
+            npc.setRwDuty(duty, look == null ? npc.rwPikeLook : look);
+            changed++;
+            if (noppes.npcs.rework.battle.Battles.emptyQuiver(npc)) { empty++; }
+        }
+        if (changed == 0) { return new Reply(false, refused > 0 ? "no command permission for these men" : "no such men"); }
+        return new Reply(true, changed + (changed == 1 ? " man: " : " men: ") + duty.title.toLowerCase(java.util.Locale.ROOT)
+                + (empty > 0 ? " (" + empty + " without a projectile fight hand to hand)" : "") + (refused > 0 ? ", " + refused + " refused" : ""));
+    }
+
+    /** M31: /rwarmy class: without a duty how many of each there are; count &gt; 0 takes only so many of those who are automatic. */
+    public static Reply duties(MinecraftServer server, ArmyActor actor, String army, noppes.npcs.rework.battle.Duty duty, int count, String look) {
+        Army a = get(server, actor, army);
+        if (a == null) { return enabled() ? unknown(army) : off(); }
+        List<EntityNPCInterface> men = members(server, a.name());
+        if (duty == null) {
+            java.util.Map<noppes.npcs.rework.battle.Duty, Integer> n = new java.util.EnumMap<noppes.npcs.rework.battle.Duty, Integer>(noppes.npcs.rework.battle.Duty.class);
+            for (EntityNPCInterface npc : men) { n.merge(npc.rwDuty, 1, Integer::sum); }
+            StringBuilder s = new StringBuilder("class " + a.name());
+            for (java.util.Map.Entry<noppes.npcs.rework.battle.Duty, Integer> e : n.entrySet()) { s.append(' ').append(e.getKey().id).append('=').append(e.getValue()); }
+            return new Reply(true, s.toString());
+        }
+        if (count > 0) {
+            men.removeIf(npc -> npc.rwDuty != noppes.npcs.rework.battle.Duty.AUTO);
+            if (men.size() > count) { men = new ArrayList<EntityNPCInterface>(men.subList(0, count)); }
+        }
+        return duty(actor, server, men, duty, look);
+    }
+
     /** An orphan name (army gone) counts as no army. */
     private static boolean mayTake(ArmyRegistry reg, ArmyActor actor, String present) {
         if (actor.operator()) {

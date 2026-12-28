@@ -110,6 +110,7 @@ public final class Siege {
     /** What he holds is a ladder to him: the block, one of another mod, or anything named so. */
     public static boolean bearer(EntityNPCInterface npc) {
         if (CustomNpcs.RwSiege <= 0 || CustomNpcs.RwArmies < 1 || npc.getRwArmy().isEmpty()) { return false; }
+        if (npc.rwDuty != noppes.npcs.rework.battle.Duty.AUTO) { return npc.rwDuty == noppes.npcs.rework.battle.Duty.LADDER; }
         ItemStack s = npc.getHeldItemMainhand();
         if (s.isEmpty() || s.getItem().getRegistryName() == null) { return false; }
         Boolean ladder = LADDERS.get(s.getItem());

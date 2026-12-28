@@ -63,23 +63,24 @@ public final class ArmyNet {
         }
         ByteBuf payload = event.getPacket().payload();
         byte[] data = null;
-        if (payload.readableBytes() <= ArmyStaffCodec.MAX_PERM_REQUEST) {
+        if (payload.readableBytes() <= ArmyStaffCodec.MAX_DUTY_REQUEST) {
             data = new byte[payload.readableBytes()];
             payload.getBytes(payload.readerIndex(), data);
         }
         int kind = ArmyStaffCodec.kind(data);
-        if (kind == ArmyStaffCodec.REQUEST || kind == ArmyStaffCodec.PERM_REQUEST) {
+        if (kind == ArmyStaffCodec.REQUEST || kind == ArmyStaffCodec.PERM_REQUEST || kind == ArmyStaffCodec.DUTY_REQUEST) {
+            final ArmyStaffCodec.DutyRequest duty = kind == ArmyStaffCodec.DUTY_REQUEST ? ArmyStaffCodec.dutyRequest(data) : null;
             final ArmyStaffCodec.Request request = kind == ArmyStaffCodec.REQUEST ? ArmyStaffCodec.request(data) : null;
             final ArmyStaffCodec.PermRequest perm = kind == ArmyStaffCodec.PERM_REQUEST ? ArmyStaffCodec.permRequest(data) : null;
             server.addScheduledTask(() -> {
-                if (request == null && perm == null) { rejected++; return; }
+                if (request == null && perm == null && duty == null) { rejected++; return; }
                 int now = server.getTickCounter();
                 Integer last = lastAction.get(player);
                 if (last != null && now - last < 5) { limited++; return; }
                 if (player.hasDisconnected() || !ArmyCommandService.enabled()) { return; }
                 lastAction.put(player, now);
                 ArmyStaffCodec.Response response = request != null ? ArmyStaffServer.execute(player, request)
-                        : ArmyStaffServer.executePerm(player, perm);
+                        : perm != null ? ArmyStaffServer.executePerm(player, perm) : ArmyStaffServer.executeDuty(player, duty);
                 channel.sendTo(new FMLProxyPacket(new PacketBuffer(Unpooled.wrappedBuffer(response.encode())),
                         ArmySnapshot.CHANNEL), player);
             });

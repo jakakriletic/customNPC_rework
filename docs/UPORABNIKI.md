@@ -31,7 +31,7 @@ script API and adds, behind settings:
 - Armies: for the snapshot set `RwArmies=1` on the server and on clients. A client with 1 on a server with
   0 gets no answer and stays connected; a client with 0 on a server with 1 was not tested.
 
-For Xaero army commands install `xaerofleetcommand-1.12.2-v0.1.13.jar` on both client and server;
+For Xaero army commands install `xaerofleetcommand-1.12.2-v0.1.19.jar` on both client and server;
 the client also needs Xaero's World Map. Enable `RwArmies` and formations on the server.
 Open the **Armies** map tab, click a flag to select only that group (double click: every flag of its
 army) and right-click a destination at any distance in the current
@@ -273,6 +273,16 @@ What a man does follows from what he holds:
   to "Pike" works too). Eight or more of one army near each other form a block of two to four ranks, carry
   their pikes upright, level them when an enemy comes within 13 blocks and push forward. Swords stop before the points
   or go round, horses shy. The mod draws the pike itself, 5 blocks long. A block with fewer than five men breaks up.
+- **You choose who is what (M34).** NPC wand → **AI** → **Army...** (where the army is set) → **Class**: Automatic (by his weapon, as before),
+  Swordsman, Shield bearer, Two-handed, Spearman, Pikeman, Archer, Standard bearer, Ladder bearer. The class says only how he fights; what he
+  holds and wears is never changed. An archer still needs a projectile, and a class is saved with the NPC and his clone.
+  Men left on Automatic may still carry a banner or a ladder now and then; a man with a chosen class does only that.
+- For many at once: `/rwarmy class <army>` counts them, `/rwarmy class <army> pikeman 24` makes 24 of the automatic ones pikemen, `... all` everybody.
+  In the General Staff choose men and press `K`: left click a class = all chosen, right click = ten more of the automatic ones.
+- **Pikes of every army:** plain, frost, iron, wooden, royal, black, bronze, bone, hooked. The army picks its own by a word in its name, else in the
+  name, title or faction of the man (Elza, winter, frost: frost; William, Wallcity: iron; Sani, peasant: wooden; king: royal; Norman, black: black).
+  Any other for one man in the same screen, for an army with `/rwarmy class <army> pikeman all rwpike:iron`; there also every long
+  weapon of your mods as a pike.
 - Left as they are: NPCs with *Enemy response* other than *Fight*, flying and swimming ones, companions, men on a passive march,
   and men who carry out an order of the command staff.
 - The moves are data: `assets/rwbattle/moves.animation.json`. Your own go into
@@ -467,6 +477,8 @@ feather, gold block, feather / red wool, stick, red wool / stick below.
 | Keep a group | `Ctrl+1`…`9` keeps it, `1`…`9` calls it, twice = go there |
 | Send them | Right-click a place: white dots show where every man will stand. ✓ or `Enter` sends them, ✗ or `Esc` does not, `R` turns the plan. A second right-click also sends them |
 | Draw a line of battle | Hold the right button and draw from left to right: that is the width, and they look away from you |
+| Carry a unit to its place (M34) | Hold its standard with the left button, drag, let go: it goes there at once. The wheel turns the front meanwhile. Works onto the small map too |
+| Say who is what (M34) | `K`: classes and pikes of the chosen |
 | Attack | Right-click an enemy or his standard |
 | One place after another | `Shift` while you send them |
 | March without a fight | `Ctrl` while you send them, or the boot (`V`) |

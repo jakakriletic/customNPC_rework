@@ -14,6 +14,9 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.network.play.client.CPacketPlayer;
 import noppes.npcs.rework.army.ArmyOrder;
+import noppes.npcs.rework.battle.Duty;
+import noppes.npcs.rework.battle.PikeStyle;
+import noppes.npcs.rework.battle.client.PikeSprite;
 import noppes.npcs.rework.formation.FormationMath;
 import noppes.npcs.rework.formation.Slot;
 import noppes.npcs.rework.general.Deploy;
@@ -36,7 +39,7 @@ public final class GuiGeneral extends GuiScreen {
     private static boolean planFirst = true, help = true;
     private static int seen;
     private static Formation formation = Formation.LINE;
-    private boolean quiet, follow, left;
+    private boolean quiet, follow, left, classes;
     private int person, ticks, scroll, asked;
     private long lastFrame, opened = System.currentTimeMillis();
     private double dt;
@@ -53,8 +56,11 @@ public final class GuiGeneral extends GuiScreen {
     private List<Spot> next = new ArrayList<Spot>();
 
     /** What a pressed button is doing. */
-    private static final int NOTHING = 0, BOX = 1, AIM = 2, TURN = 3, MAP = 4;
+    private static final int NOTHING = 0, BOX = 1, AIM = 2, TURN = 3, MAP = 4, CARRY = 5;
     private int doing;
+    /** M31: the unit taken by its standard; the wheel has turned it. */
+    private War.Troop carried;
+    private boolean turned;
     private double px, py;
     private double[] from, to;
     private boolean far;
@@ -199,7 +205,8 @@ public final class GuiGeneral extends GuiScreen {
     @Override public void handleMouseInput() throws IOException {
         int d = Mouse.getEventDWheel();
         if (d != 0 && !flying()) {
-            if (plan != null && isAltKeyDown()) { plan.turn(d > 0 ? 7.5 : -7.5); }
+            if (plan != null && doing == CARRY) { turned = true; plan.turn(d > 0 ? 15 : -15); }
+            else if (plan != null && isAltKeyDown()) { plan.turn(d > 0 ? 7.5 : -7.5); }
             else if (mx < 140 && my < 24 + cardRows() * 33 && war.own.size() > shown()) { scroll = Math.max(0, scroll + (d > 0 ? -5 : 5)); }
             else { eye.zoom(d > 0 ? .86 : 1.16); }
         }
@@ -221,7 +228,12 @@ public final class GuiGeneral extends GuiScreen {
         }
         if (map.over(mx, my)) { if (button == 0) { doing = MAP; mapTo(); } else if (button == 1) { double[] p = map.world(mx, my); aimAt(new double[] {p[0], View.feet(mc.world, p[0], p[1], ground(p)), p[1]}, null, true); } return; }
         px = mx; py = my; far = false;
-        if (button == 0) { doing = BOX; }
+        if (button == 0) {
+            // Pressed on a standard of his own he takes hold of the unit: drag it to its place. Elsewhere, and with Shift, he draws a box.
+            hoverNow();
+            carried = hover != null && hover.mine && !isShiftKeyDown() && onStandard(hover) ? hover : null;
+            doing = carried == null ? BOX : CARRY; turned = false;
+        }
         else if (button == 1) { from = view.ground(mx / w, my / h); to = from; doing = AIM; }
         else if (button == 2) { doing = TURN; }
     }
@@ -234,6 +246,10 @@ public final class GuiGeneral extends GuiScreen {
         far |= Math.hypot(mx - px, my - py) > 5;
         if (doing == MAP) { mapTo(); }
         else if (doing == TURN) { eye.wyaw += (mx - ox) * .35; eye.tilt = Math.max(-50, Math.min(50, eye.tilt + (my - oy) * .25)); }
+        else if (doing == CARRY && far) {
+            if (carried.chosen == 0) { war.choose(carried.men, false); }
+            carry();
+        }
         else if (doing == AIM && far && from != null && !war.picks().isEmpty()) {
             double[] g = view.ground(mx / w, my / h);
             if (g != null) { to = g; aimAt(from, to, false); }
@@ -244,7 +260,12 @@ public final class GuiGeneral extends GuiScreen {
         mouse(x, y);
         int was = doing;
         doing = NOTHING;
-        if (was == BOX && button == 0) { if (far) { box(); } else { click(); } }
+        if (was == CARRY && button == 0) {
+            if (!far) { click(); }
+            else if (carry()) { give(); } // let go is said: also with Plan first nothing more to confirm
+            carried = null;
+        }
+        else if (was == BOX && button == 0) { if (far) { box(); } else { click(); } }
         else if (was == AIM && button == 1) {
             if (far && from != null && to != null && to != from) { aimAt(from, to, true); }
             else if (!far) {
@@ -253,6 +274,17 @@ public final class GuiGeneral extends GuiScreen {
                 if (foe != null) { attack(foe); } else if (from != null) { aimAt(from, null, true); }
             }
         }
+    }
+
+    private boolean onStandard(War.Troop t) { return t.sx >= 0 && in(t.sx - 13 * t.size, t.sy - 34 * t.size, 26 * t.size, 34 * t.size); }
+    /** The chosen under the mouse, in formation, also over the small map; false where there is no ground. */
+    private boolean carry() {
+        double[] g;
+        if (map.over(mx, my)) { double[] p = map.world(mx, my); g = new double[] {p[0], View.feet(mc.world, p[0], p[1], ground(p)), p[1]}; } else { g = view.ground(mx / w, my / h); }
+        if (g == null) { return false; }
+        if (!turned) { plan = null; } // until he turns them they look where they go
+        aimAt(g, null, false);
+        return plan != null;
     }
 
     /** One man, his whole unit, or nobody. */
@@ -399,6 +431,7 @@ public final class GuiGeneral extends GuiScreen {
             case Keyboard.KEY_N: plain(Order.Do.FORM); break;
             case Keyboard.KEY_U: recruit(); break;
             case Keyboard.KEY_P: planFirst = !planFirst; break;
+            case Keyboard.KEY_K: classes = !classes; break;
             case Keyboard.KEY_V: quiet = !quiet; break;
             case Keyboard.KEY_T: follow = !follow; break;
             case Keyboard.KEY_F: focus(); break;
@@ -462,7 +495,7 @@ public final class GuiGeneral extends GuiScreen {
             double s = (1 - a) * (1 - a) * 90;
             GlStateManager.pushMatrix(); GlStateManager.translate(-s, 0, 0); cards(); GlStateManager.popMatrix();
             GlStateManager.pushMatrix(); GlStateManager.translate(0, -s, 0); title(); GlStateManager.popMatrix();
-            GlStateManager.pushMatrix(); GlStateManager.translate(s, 0, 0); news(); tools(); GlStateManager.popMatrix();
+            GlStateManager.pushMatrix(); GlStateManager.translate(s, 0, 0); news(); tools(); classes(); GlStateManager.popMatrix();
             GlStateManager.pushMatrix(); GlStateManager.translate(0, s, 0); bar(); map.draw(8, h - 104, 96, war, eye); keys(); GlStateManager.popMatrix();
             if (war.pic == null && System.currentTimeMillis() - opened > 4500) { Art.text("No word from the server: it needs the same mod with RwArmies=1", w / 2, h / 2, 1, .5, Art.RED); }
             else if (war.pic != null && war.own.isEmpty()) { Art.text("No army here listens to you.", w / 2, h / 2 - 22, 1, .5, Art.CREAM); if (war.pic.operator) { Art.text("Draw a box round your NPCs and press U to make a unit of them.", w / 2, h / 2 - 9, 1, .5, Art.GOLD); } }
@@ -577,17 +610,94 @@ public final class GuiGeneral extends GuiScreen {
         }
     }
 
+    // ---- M31: what the chosen men are
+
+    private static noppes.npcs.entity.EntityNPCInterface npc(int id) { Entity e = Minecraft.getMinecraft().world.getEntityByID(id); return e instanceof noppes.npcs.entity.EntityNPCInterface ? (noppes.npcs.entity.EntityNPCInterface) e : null; }
+    /** @param few only ten more, of those who are nothing yet */
+    private void become(Duty d, String look, boolean few) {
+        Order o = new Order(); o.what = Order.Do.DUTY; o.target = d.ordinal(); o.look = look;
+        int most = 10;
+        for (War.Pick p : war.picks()) {
+            Order.Group g = War.group(p);
+            if (few) {
+                List<Integer> ids = new ArrayList<Integer>();
+                for (War.Soldier s : p.men) { noppes.npcs.entity.EntityNPCInterface n = npc(s.m.id); if (n != null && n.rwDuty == Duty.AUTO && most > 0) { ids.add(s.m.id); most--; } }
+                if (ids.isEmpty()) { continue; }
+                g.men = new int[ids.size()]; for (int i = 0; i < g.men.length; i++) { g.men[i] = ids.get(i); }
+            }
+            o.groups.add(g);
+        }
+        if (o.groups.isEmpty()) { war.say(few ? "all of them have a class already" : "choose your men first", Art.GREY); return; }
+        send(o);
+    }
+    private void classes() {
+        if (!classes || war.chosen.isEmpty()) { return; }
+        int[] n = new int[Duty.values().length];
+        for (int id : war.chosen) { noppes.npcs.entity.EntityNPCInterface e = npc(id); if (e != null) { n[e.rwDuty.ordinal()]++; } }
+        double ww = 112, row = 14, y = 128, x = w - 36 - ww;
+        Art.frame(Art.PANEL, x - 5, y - 17, ww + 10, 21 + n.length * row);
+        Art.text("CLASS OF THE CHOSEN", x + ww / 2, y - 11, Art.small, .5, Art.GOLD);
+        for (final Duty d : Duty.values()) {
+            double at = y + d.ordinal() * row;
+            boolean o = in(x, at, ww, row - 1);
+            Art.fill(x, at, ww, row - 1, o ? 0x60f7d774 : n[d.ordinal()] > 0 ? 0x40f4e6c4 : 0x30000000);
+            Art.text(d.title, x + 3, at + 3, 1, 0, o ? 0xffffffff : Art.CREAM);
+            if (n[d.ordinal()] > 0) { Art.text("" + n[d.ordinal()], x + ww - 3, at + 3, 1, 1, Art.GOLD); }
+            spot(x, at, ww, row - 1, d.title + "\n" + d.about + "\nLeft: all chosen men" + (d == Duty.AUTO ? "" : "    Right: ten more of the automatic ones"), () -> become(d, "-", false)).right = () -> become(d, "-", d != Duty.AUTO);
+        }
+        if (n[Duty.PIKE.ordinal()] == 0) { return; }
+        // Pikes: those of the armies, and the pictures of the items of all mods.
+        List<net.minecraft.item.ItemStack> items = PikeSprite.looks();
+        int across = 6, rows = Math.min(8, (items.size() + across - 1) / across);
+        PikeStyle[] all = PikeStyle.values();
+        x -= ww + 12;
+        Art.frame(Art.PANEL, x - 5, y - 17, ww + 10, 24 + (all.length + 1) * 12 + rows * 18);
+        Art.text("THEIR PIKES", x + ww / 2, y - 11, Art.small, .5, Art.GOLD);
+        for (int i = 0; i <= all.length; i++) {
+            final String look = i == 0 ? "" : all[i - 1].look();
+            double at = y + i * 12;
+            boolean o = in(x, at, ww, 11);
+            Art.fill(x, at, ww, 11, o ? 0x60f7d774 : 0x30000000);
+            Art.text(i == 0 ? "As their army" : all[i - 1].title, x + 3, at + 2, 1, 0, o ? 0xffffffff : Art.CREAM);
+            spot(x, at, ww, 11, null, () -> pikes(look));
+        }
+        y += (all.length + 1) * 12 + 3;
+        for (int i = 0; i < Math.min(items.size(), rows * across); i++) {
+            final net.minecraft.item.ItemStack s = items.get(i);
+            double a = x + 2 + i % across * 18, q = y + i / across * 18;
+            Art.fill(a, q, 17, 17, in(a, q, 17, 17) ? 0x80f7d774 : 0x40000000);
+            GlStateManager.pushMatrix(); GlStateManager.translate(a + .5, q + .5, 0); RenderHelper.enableGUIStandardItemLighting(); GlStateManager.enableDepth();
+            mc.getRenderItem().renderItemAndEffectIntoGUI(s, 0, 0);
+            RenderHelper.disableStandardItemLighting(); GlStateManager.disableDepth(); GlStateManager.disableLighting(); GlStateManager.popMatrix(); GlStateManager.color(1, 1, 1, 1);
+            spot(a, q, 17, 17, s.getDisplayName(), () -> pikes(s.getItem().getRegistryName().toString()));
+        }
+    }
+    /** Another pike for the pikemen among the chosen; nobody else becomes one. */
+    private void pikes(String look) {
+        Order o = new Order(); o.what = Order.Do.DUTY; o.target = Duty.PIKE.ordinal(); o.look = look;
+        for (War.Pick p : war.picks()) {
+            Order.Group g = War.group(p);
+            List<Integer> ids = new ArrayList<Integer>();
+            for (War.Soldier s : p.men) { noppes.npcs.entity.EntityNPCInterface n = npc(s.m.id); if (n != null && n.rwDuty == Duty.PIKE) { ids.add(s.m.id); } }
+            if (ids.isEmpty()) { continue; }
+            g.men = new int[ids.size()]; for (int i = 0; i < g.men.length; i++) { g.men[i] = ids.get(i); }
+            o.groups.add(g);
+        }
+        if (!o.groups.isEmpty()) { send(o); }
+    }
+
     /** Orders at the right edge. */
     private void tools() {
-        double x = w - 28, y = h - 34 - 8 * 23;
+        double x = w - 28, y = h - 34 - 9 * 23;
         boolean any = !war.chosen.isEmpty();
         button(Art.ALL, x, y, 22, false, true, "Everybody  [Ctrl+A]", () -> everybody());
         button(Art.EYE, x, y += 23, 22, follow, any, "Follow them with the eye  [T]", () -> follow = !follow);
-        button(Art.PLAN, x, y += 23, 22, planFirst, true, planFirst ? "Plan first: confirm every place  [P]\nnow ON" : "Plan first: confirm every place  [P]\nnow OFF, a right-click sends them at once", () -> planFirst = !planFirst);
+        button(Art.PLAN, x, y += 23, 22, planFirst, true, planFirst ? "Plan first: confirm every place  [P]\nnow ON (a unit dragged by its standard goes at once)" : "Plan first: confirm every place  [P]\nnow OFF, a right-click sends them at once", () -> planFirst = !planFirst);
         button(Art.QUIET, x, y += 23, 22, quiet, true, "March without fighting on the way  [V]\nand hold the ground there", () -> quiet = !quiet);
         button(Art.MERGE, x, y += 23, 22, false, any, "Make one unit of them  [G]", () -> plain(Order.Do.MERGE));
         button(Art.SPLIT, x, y += 23, 22, false, any, "The chosen men become a unit of their own  [N]", () -> plain(Order.Do.FORM));
         button(Art.RECRUIT, x, y += 23, 22, false, war.pic != null && war.pic.operator, "Take people without a unit into your army  [U]", () -> recruit());
+        button(2, x, y += 23, 22, classes, any, "Class: pikemen, archers, banners...  [K]", () -> classes = !classes);
         button(Art.UNDO, x, y += 23, 22, false, undo != null, "Take the last order back  [Z]", () -> undo());
         button(Art.NO, w - 28, h - 28, 24, false, true, "Back to your own eyes  [X]", () -> close());
     }
@@ -626,7 +736,7 @@ public final class GuiGeneral extends GuiScreen {
 
     /** Yes and no next to the plan. */
     private void planButtons() {
-        if (plan == null || doing == AIM || !view.project(plan.x, plan.y + 1, plan.z)) { return; }
+        if (plan == null || doing == AIM || doing == CARRY || !view.project(plan.x, plan.y + 1, plan.z)) { return; }
         double x = Math.max(150, Math.min(w - 90, view.sx * w)), y = Math.max(50, Math.min(h - 70, view.sy * h + 18));
         int n = plan.dots.length / 3;
         button(Art.YES, x - 25, y, 24, true, true, "Go!  [Enter]\nShift: afterwards, Ctrl: without fighting", () -> give());
@@ -636,7 +746,7 @@ public final class GuiGeneral extends GuiScreen {
         Art.fill(x - ww / 2, y + 26, ww, 5 + 8 * Art.small, 0xa0180b06); Art.text(s, x, y + 28.5, Art.small, .5, Art.CREAM);
     }
 
-    private static final String[] KEYS = {"Left: choose, draw a box, double-click = all of that kind", "Right: place them; drag = line of battle and its width", "Right on an enemy: attack    Enter: go!    Shift: afterwards",
+    private static final String[] KEYS = {"Left: choose, draw a box, double-click = all of that kind", "Left on a standard and drag: carry them to their place, wheel turns them", "Right: place them; drag = line of battle and its width", "Right on an enemy: attack    Enter: go!    Shift: afterwards",
             "WASD move, Q E turn, wheel nearer or farther, middle button tilts", "Ctrl+1..9 keeps a group, 1..9 calls it, F to them    F1 hides this"};
     private void keys() {
         // New to it he reads what the hands do; later one line is enough.

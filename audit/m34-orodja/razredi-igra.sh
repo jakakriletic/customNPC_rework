@@ -1,0 +1,2 @@
+cd /c/Users/jakak/Desktop/customNPC_rework/.overnight; K=razredi-klient; rm -rf $K/saves/zmaj $K/screenshots $K/qa; mkdir -p $K/saves $K/qa; cp -r m28/ravno/world $K/saves/zmaj; node m31-gradnja/audit/m28-orodja/svet-za-klienta.js C:/Users/jakak/Desktop/customNPC_rework/.overnight/$K/saves/zmaj
+cp $1.txt $K/qa/ukazi.txt; timeout 240 node $K/zagon.js $K 230000; grep -v Killed $K/qa/izhod.txt | tail -${2:-45} | cut -c1-260; ls $K/screenshots; grep "Exception" $K/logs/latest.log | head -5 | cut -c1-200

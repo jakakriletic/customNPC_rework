@@ -151,5 +151,8 @@ public final class BattleClient {
     }
 
     /** For diagnostics. */
+    /** M31: a pike on a screen, its head to the right. */
+    public static void showPike(String look, noppes.npcs.rework.battle.PikeStyle own, double x, double y, double length) { Pikes.show(look, own, x, y, length); }
+
     public static String status() { return String.format(Locale.ROOT, "men=%d pikes=%d debris=%d arrows=%d clips=%d", MEN.size(), Pikes.count(), Debris.count(), Shafts.count(), CLIPS.size()); }
 }

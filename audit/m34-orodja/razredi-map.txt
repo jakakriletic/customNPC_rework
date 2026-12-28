@@ -1,0 +1,58 @@
+!load zmaj
+!wait 60
+/gamemode 1
+/time set 5000
+/tp @p 800 5 790 -90 0
+!wait 40
+/kill @e[type=!player]
+!wait 20
+/kill @e[type=!player]
+!wait 20
+/rwmount put WinterPikeman 2 40 815 790
+!wait 5
+/rwarmy create zima faction:2
+/rwarmy assign zima @e[type=customnpcs:customnpc,x=815,y=4,z=790,r=14]
+!wait 120
+/rwarmy class zima pikeman 24
+/rwarmy class zima banner 1
+!map
+!wait 40
+!mode 3
+!centre 800 790
+!wait 20
+!zoom 4
+!wait 80
+!select zima
+!select none
+!dump
+!shot m-1
+!left down 815 789 hold
+!wait 3
+!mouse 860 300
+!wait 4
+!shot m-2
+!left wheel 6
+!wait 4
+!shot m-3
+!left up 850 770
+!wait 30
+!mouse 640 650
+!shot m-4
+!dump
+!wait 260
+!shot m-5
+!dump
+!left drag 850 770 850 770
+!wait 2
+!wait 5
+!dump
+!left drag 850 770 850 770
+!left drag 850 770 840 810
+!wait 30
+!dump
+!shot m-6
+!close
+!wait 5
+/rwarmy info zima
+!wait 10
+!quit

@@ -303,6 +303,7 @@ task testOriginal(type: Test) {
     exclude '**/rework/hook/**'
     exclude '**/rework/guns/**'
     exclude '**/EntityIdsTest.class'
+    exclude '**/DutyTest.class'
     exclude '**/BattleTest.class'
     exclude '**/BattleSim*.class'
     exclude '**/SafeFileWriterTest.class'
