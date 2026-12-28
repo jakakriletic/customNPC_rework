@@ -235,7 +235,9 @@ public final class GuiSoul extends GuiContainer {
             clip(x + 6, y + 7, L - 13, 106);
             int s = (int) Math.min(46, 84 / big);
             GlStateManager.color(1, 1, 1, 1);
-            GuiInventory.drawEntityOnScreen(x + L / 2, y + 106, s, x + L / 2 - mx, y + 106 - big * s * 0.85F - my, (EntityLivingBase) e);
+            noppes.npcs.client.renderer.RenderNPCInterface.nameless = true;
+            try { GuiInventory.drawEntityOnScreen(x + L / 2, y + 106, s, x + L / 2 - mx, y + 106 - big * s * 0.85F - my, (EntityLivingBase) e); }
+            finally { noppes.npcs.client.renderer.RenderNPCInterface.nameless = false; }
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
         } else { middle(t("daleč stran", "far away"), x + L / 2, y + 56, GREY); }
         middle(cut(name, L - 8), x + L / 2, y + 118, GOLD);

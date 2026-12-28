@@ -78,8 +78,11 @@ extends RenderLiving<T> {
         return super.addLayer(layer);
     }
 
+    /** Rework M35: true while a portrait is drawn, without a name over the head. */
+    public static boolean nameless;
+
     public void renderName(T npc, double d, double d1, double d2) {
-        if (npc == null || !this.canRenderName(npc) || this.renderManager.renderViewEntity == null) {
+        if (nameless || npc == null || !this.canRenderName(npc) || this.renderManager.renderViewEntity == null) {
             return;
         }
         double d0 = npc.getDistanceSq(this.renderManager.renderViewEntity);
