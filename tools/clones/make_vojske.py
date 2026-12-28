@@ -318,12 +318,12 @@ def shield(doc, tab):
                     empty = old.count(MC + "air")
                     tab_["sourceLines"][k] = head + "SHIELDS = " + json.dumps(ids + [MC + "air"] * min(empty, len(ids))) + ";"
                     has = True
+    if (has or name in ("Jug triarij", "Jug akvilifer")) and r.get("NpcJob", {}).get("value") == 9:
+        r["NpcJob"] = t("int", 0)
     if has:
         wardrobe = r.get("ForgeCaps", t("compound", {}))["value"].get("armourers_workshop:entity-skin-provider")
         if wardrobe:
             wardrobe["value"]["wardrobeContainer"]["value"].get("armourers:shield", t("compound", {}))["value"]["Items"] = {"type": "list", "elementType": "end", "value": []}
-        if r.get("NpcJob", {}).get("value") == 9:
-            r["NpcJob"] = t("int", 0)
 
 
 # The pike of each army in a battle (rework/battle/PikeStyle); Williams, Elza and Egypt get theirs by name.
