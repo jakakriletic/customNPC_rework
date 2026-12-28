@@ -80,7 +80,7 @@ final class Serve extends Act implements Mind.Patient {
         double d = m.npc.getDistance(e);
         if (d > 48) { return false; }
         // Whoever only calls something after him in passing is not chased.
-        if (d > close + 2 && p.way != Way.GUARD || d > 14) { m.body.near(new BlockPos(e), (int) close - 1); }
+        if (d > close + 2 && p.way != Way.GUARD || d > 14) { if (d < 16 && m.role().temper < 2) { m.body.easy(); } m.body.near(new BlockPos(e), (int) close - 1); }
         else { if (m.body.moving()) { m.body.halt(); } m.hands.look(e.posX, e.posY + e.getEyeHeight(), e.posZ); }
         return true;
     }
@@ -89,15 +89,16 @@ final class Serve extends Act implements Mind.Patient {
         EntityLivingBase best = null;
         double low = 9 * 9;
         for (EntityPlayer x : m.npc.world.playerEntities) { double d = x.getDistanceSq(m.npc); if (d < low && !x.isSpectator()) { low = d; best = x; } }
-        if (best != null) { m.hands.look(best.posX, best.posY + best.getEyeHeight(), best.posZ); }
-        else if (m.npc.getRNG().nextInt(70) == 0) { double a = m.npc.getRNG().nextDouble() * Math.PI * 2; lx = m.npc.posX + Math.cos(a) * 8; lz = m.npc.posZ + Math.sin(a) * 8; ly = m.npc.posY + 1 + m.npc.getRNG().nextDouble(); }
+        // Nobody stares at another without a break.
+        if (best != null && (m.role().temper > 1 || (m.npc.ticksExisted + m.npc.getEntityId() * 31) % 260 < 90)) { m.hands.look(best.posX, best.posY + best.getEyeHeight(), best.posZ); }
+        else if (m.npc.getRNG().nextInt(m.role().temper == 0 ? 160 : 70) == 0) { double a = m.npc.getRNG().nextDouble() * Math.PI * 2; lx = m.npc.posX + Math.cos(a) * 8; lz = m.npc.posZ + Math.sin(a) * 8; ly = m.npc.posY + 1 + m.npc.getRNG().nextDouble(); }
         else if (lx != 0 || lz != 0) { m.hands.look(lx, ly, lz); }
     }
     private double lx, ly, lz;
 
     private void stay(Mind m) {
         if (step == null && m.npc.getDistanceSqToCenter(p.post) > 7 * 7) { step = p.post; }
-        if (step != null) { if (m.body.near(step, 1) != Body.Way.MOVING) { step = null; rest = 200 + m.npc.getRNG().nextInt(500); } return; }
+        if (step != null) { if (m.body.near(step, 1) != Body.Way.MOVING) { step = null; rest = (200 + m.npc.getRNG().nextInt(500)) * (m.role().temper == 0 ? 3 : 1); } return; }
         glance(m);
         if (rest-- > 0 || p.busy) { return; }
         step = Places.stand(m.npc.world, p.post.add(m.npc.getRNG().nextInt(9) - 4, 0, m.npc.getRNG().nextInt(9) - 4), 2);

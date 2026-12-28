@@ -27,6 +27,8 @@ import net.minecraftforge.items.ItemStackHandler;
 public final class Pack extends ItemStackHandler {
     /** Goes up with every change, so that plans know when to look again. */
     public int version;
+    /** Registry name of the weapon he is to use before any other, "" for the best. */
+    public String favour = "";
 
     public Pack() { super(36); }
 
@@ -73,9 +75,11 @@ public final class Pack extends ItemStackHandler {
     public List<ItemStack> all() { List<ItemStack> l = new ArrayList<ItemStack>(); for (ItemStack s : stacks) { if (!s.isEmpty()) { l.add(s); } } return l; }
 
     /** A clean-up as every player does it: stones, dirt and seeds beyond a stack or two go first. Returns what was thrown out. */
-    public List<ItemStack> tidy() {
+    public List<ItemStack> tidy() { return tidy(4, true); }
+    /** With a full pack only; tools says whether spare ones may go too. */
+    List<ItemStack> tidy(int room, boolean tools) {
         List<ItemStack> out = new ArrayList<ItemStack>();
-        if (free() > 4) { return out; }
+        if (free() > room) { return out; }
         int stone = 0;
         for (int i = 0; i < stacks.size(); i++) {
             ItemStack s = stacks.get(i);
@@ -84,7 +88,7 @@ public final class Pack extends ItemStackHandler {
             else if (Know.filler(s)) { stone += s.getCount(); if (stone > 160) { out.add(extractItem(i, 64, false)); } }
         }
         // Worn-out spare tools: only the best of each kind stays.
-        for (int kind = 0; kind < 4 && free() <= 4; kind++) {
+        for (int kind = 0; tools && kind < 4 && free() <= room; kind++) {
             final int k = kind;
             int best = bestSlot(s -> kind(s) == k, s -> tier(s) * 10000 + s.getMaxDamage() - s.getItemDamage());
             for (int i = 0; i < stacks.size(); i++) { if (i != best && kind(stacks.get(i)) == k) { out.add(extractItem(i, 64, false)); } }
@@ -149,6 +153,7 @@ public final class Pack extends ItemStackHandler {
 
     /** Slot of the best melee weapon by damage per second, -1 for the bare hand. */
     public int weapon() {
+        if (!favour.isEmpty()) { int i = slot(s -> favour.equals(String.valueOf(s.getItem().getRegistryName()))); if (i >= 0) { return i; } }
         return bestSlot(s -> damage(s) > 1.5, s -> damage(s) * 20 / cooldown(s) + (s.getItem() instanceof ItemSword ? 0.5 : 0));
     }
 
@@ -181,9 +186,10 @@ public final class Pack extends ItemStackHandler {
         return b.length() == 0 ? "-" : b.toString();
     }
 
-    NBTTagCompound save() { return serializeNBT(); }
+    NBTTagCompound save() { NBTTagCompound c = serializeNBT(); if (!favour.isEmpty()) { c.setString("Favour", favour); } return c; }
 
     void load(NBTTagCompound c) {
+        favour = c.getString("Favour");
         if (c.hasKey("Items")) { c = c.copy(); c.setInteger("Size", 36); deserializeNBT(c); }
         else { for (int i = 0; i < stacks.size(); i++) { stacks.set(i, ItemStack.EMPTY); } }
         version++;

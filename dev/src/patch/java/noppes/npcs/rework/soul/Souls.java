@@ -58,6 +58,7 @@ public final class Souls implements Puppet.Souls {
         MinecraftForge.EVENT_BUS.register(ONE);
         Voice.install();
         Stage.install();
+        Window.install();
     }
     public static void stopping() {
         for (Soul s : ALL.values()) { s.save(); s.end(); }
@@ -66,7 +67,7 @@ public final class Souls implements Puppet.Souls {
         Mcp.stop();
         Voice.stop();
     }
-    public static void stopped() { Stage.stopped(); Address.clear(); Gossip.clear(); ALL.clear(); LATER.clear(); server = null; }
+    public static void stopped() { Stage.stopped(); Address.clear(); Gossip.clear(); Window.clear(); ALL.clear(); LATER.clear(); server = null; }
 
     static boolean on() { return installed && CustomNpcs.RwSoul >= 1 && CustomNpcs.RwSmartClaude >= 1; }
     static MinecraftServer mc() { return FMLCommonHandler.instance().getMinecraftServerInstance(); }
@@ -94,6 +95,7 @@ public final class Souls implements Puppet.Souls {
         if (s == null || s.getTickCounter() % 10 != 0) { return; }
         Address.tick();
         Gossip.tick();
+        Window.tick();
         Voice.tick(s.getTickCounter());
         for (Puppet p : Puppet.all()) { if (p.ready()) { Soul q = of(p); if (q != null) { q.tick(p); } } }
         for (Iterator<Soul> i = ALL.values().iterator(); i.hasNext(); ) { Soul q = i.next(); if (q.gone(s.getTickCounter())) { q.save(); q.end(); i.remove(); } }
@@ -126,7 +128,7 @@ public final class Souls implements Puppet.Souls {
     }
     @Override public boolean awake() { return on(); }
     @Override public boolean chat(EntityPlayerMP from, String text) { if (!on()) { return false; } Address.For f = Address.say(from, text, false, null); return f == Address.For.SOUL || f == Address.For.PERHAPS; }
-    @Override public void greeted(Puppet p, EntityPlayerMP from) { if (on()) { Address.greeted(p, from); } }
+    @Override public void greeted(Puppet p, EntityPlayerMP from) { if (on()) { Address.greeted(p, from); } if (!from.isSneaking()) { Window.open(p, from); } }
     @Override public void hurt(Puppet p, Entity by, String how) { Soul s = ALL.get(p.npc().getUniqueID()); if (s != null) { s.hurt(p, by, how); } }
     @Override public void died(Puppet p, String how) { Soul s = ALL.get(p.npc().getUniqueID()); if (s != null) { s.event("You were killed (" + how + ") and are back on your feet.", false); } }
 
@@ -185,6 +187,11 @@ public final class Souls implements Puppet.Souls {
         if (l == null || l.isEmpty()) { return; }
         String t = l.get(p.npc().getRNG().nextInt(l.size()));
         if (s != null) { s.say(t); } else { p.say(t); }
+    }
+    @Override public void broke(Puppet p, String what, String left) {
+        Soul s = on() ? of(p) : null;
+        if (s == null) { return; }
+        s.event("Your " + what + " broke in your hand. " + (left.isEmpty() ? "You have no other weapon for close fighting left; ask for one." : "You go on with " + left + "."), true, Soul.sl() ? "Zlomilo se mu je: " + what + (left.isEmpty() ? ". Nima drugega orožja!" : ". Naprej z: " + left + ".") : "His " + what + " broke. " + (left.isEmpty() ? "He has no other weapon!" : "On with " + left + "."));
     }
     @Override public void told(Puppet p, String event) { Soul s = on() ? of(p) : null; if (s != null) { s.event(event, true); } }
 

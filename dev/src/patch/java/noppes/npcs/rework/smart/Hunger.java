@@ -33,8 +33,46 @@ final class Hunger {
         } else { timer = 0; }
     }
 
+    /** What closes wounds: golden apples and healing draughts. */
+    static boolean cure(ItemStack s) {
+        if (s.getItem() == Items.GOLDEN_APPLE) { return true; }
+        if (s.getItem() != Items.POTIONITEM) { return false; }
+        for (net.minecraft.potion.PotionEffect e : net.minecraft.potion.PotionUtils.getEffectsFromStack(s)) { if (e.getPotion() == net.minecraft.init.MobEffects.INSTANT_HEALTH || e.getPotion() == net.minecraft.init.MobEffects.REGENERATION) { return true; } }
+        return false;
+    }
+    private int cured = -9999;
+
+    /**
+     * The last bite or drop, of anything one can eat or drink, also from other mods: a player's body takes it, and what it does to him goes over to the NPC.
+     * A big man is healed in proportion.
+     */
+    static void swallow(Mind m, int slot) {
+        ItemStack one = m.pack.extractItem(slot, 1, false);
+        Ghost g = m.hands.ghost().as(m.npc, one);
+        g.clearActivePotions();
+        g.setHealth(10);
+        float share = Math.max(1, m.npc.getMaxHealth() / 40);
+        if (one.getItem() instanceof ItemFood) { m.npc.heal(((ItemFood) one.getItem()).getHealAmount(one) * 0.25F * share); }
+        ItemStack left = ItemStack.EMPTY;
+        try { left = one.onItemUseFinish(m.npc.world, g); }
+        catch (RuntimeException odd) { noppes.npcs.LogWriter.info("RWSMART " + m.npc.getName() + " cannot swallow " + one + ": " + odd); }
+        float d = g.getHealth() - 10;
+        if (d > 0) { m.npc.heal(d * share); } else if (d < 0) { m.npc.attackEntityFrom(net.minecraft.util.DamageSource.MAGIC, -d); }
+        for (net.minecraft.potion.PotionEffect e : new java.util.ArrayList<net.minecraft.potion.PotionEffect>(g.getActivePotionEffects())) {
+            m.npc.addPotionEffect(new net.minecraft.potion.PotionEffect(e));
+            if (e.getPotion() == net.minecraft.init.MobEffects.REGENERATION && share > 1) { m.npc.heal(m.npc.getMaxHealth() * 0.12F); }
+        }
+        g.clearActivePotions();
+        g.setHealth(20);
+        g.inventory.setInventorySlotContents(0, ItemStack.EMPTY);
+        for (int i = 1; i < g.inventory.getSizeInventory(); i++) { ItemStack got = g.inventory.removeStackFromSlot(i); if (!got.isEmpty()) { m.keep(got); } }
+        if (!left.isEmpty()) { m.keep(left); }
+        m.hands.hold(ItemStack.EMPTY);
+    }
+
     boolean wants(Mind m) {
         if (chewing > 0) { return true; }
+        if (!m.role().soul.isEmpty()) { return m.npc.getHealth() < m.npc.getMaxHealth() * 0.45F && m.npc.ticksExisted - cured > 240 && m.pack.has(Hunger::cure); }
         boolean weak = m.npc.getHealth() < m.npc.getMaxHealth() * 0.7F;
         return food <= 13 && m.pack.has(Know::edible) || weak && (food < 20 && m.pack.has(Know::edible) || m.npc.getHealth() < 8 && m.pack.has(s -> s.getItem() == Items.GOLDEN_APPLE));
     }
@@ -43,15 +81,17 @@ final class Hunger {
     boolean eat(Mind m) {
         boolean dire = m.npc.getHealth() < 8 && m.pack.has(s -> s.getItem() == Items.GOLDEN_APPLE);
         int slot = dire ? m.pack.slot(s -> s.getItem() == Items.GOLDEN_APPLE) : m.pack.bestSlot(Know::edible, s -> ((ItemFood) s.getItem()).getHealAmount(s) * (Know.raw(s) ? 0.3 : 1));
-        if (slot < 0) { chewing = 0; return false; }
+        if (slot < 0 && m.role().soul.isEmpty()) { chewing = 0; return false; }
+        if (!m.role().soul.isEmpty()) { slot = m.pack.slot(Hunger::cure); if (slot < 0) { chewing = 0; return false; } }
         ItemStack s = m.pack.getStackInSlot(slot);
         bit = m.npc.ticksExisted;
         m.hands.hold(s);
         if (chewing == 0) { m.npc.resetActiveHand(); m.npc.setActiveHand(EnumHand.MAIN_HAND); }
-        if (++chewing % 4 == 0) { m.npc.playSound(SoundEvents.ENTITY_GENERIC_EAT, 0.6F, 0.9F + m.npc.getRNG().nextFloat() * 0.2F); }
+        if (++chewing % 4 == 0) { m.npc.playSound(s.getItem() == Items.POTIONITEM ? SoundEvents.ENTITY_GENERIC_DRINK : SoundEvents.ENTITY_GENERIC_EAT, 0.6F, 0.9F + m.npc.getRNG().nextFloat() * 0.2F); }
         if (chewing < 32) { return true; }
         chewing = 0;
         m.npc.resetActiveHand();
+        if (!m.role().soul.isEmpty()) { cured = m.npc.ticksExisted; swallow(m, slot); return true; }
         ItemFood f = (ItemFood) s.getItem();
         food = Math.min(20, food + f.getHealAmount(s));
         full = Math.min(food, full + f.getHealAmount(s) * f.getSaturationModifier(s) * 2);

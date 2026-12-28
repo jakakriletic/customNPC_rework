@@ -32,6 +32,8 @@ public final class Puppet {
         void died(Puppet p, String how);
         /** Something he set out for has ended. */
         void told(Puppet p, String event);
+        /** His weapon is in pieces; left = the next best, "" for none. */
+        void broke(Puppet p, String what, String left);
         /** A battle cry of his, by occasion. */
         void shout(Puppet p, String occasion);
     }
@@ -115,7 +117,20 @@ public final class Puppet {
         }
         if (!text.isEmpty()) { words.add(new Object[] {text, listeners}); }
     }
+    private int meal;
+    private ItemStack dish = ItemStack.EMPTY;
+    private void dine() {
+        int i = m.pack.slot(s -> s == dish);
+        if (i < 0 || m.fight.busy()) { meal = 0; m.npc.resetActiveHand(); return; }
+        m.hands.hold(dish);
+        if (meal == 32) { m.npc.setActiveHand(net.minecraft.util.EnumHand.MAIN_HAND); }
+        if (meal % 4 == 0) { m.npc.playSound(dish.getItemUseAction() == net.minecraft.item.EnumAction.DRINK ? net.minecraft.init.SoundEvents.ENTITY_GENERIC_DRINK : net.minecraft.init.SoundEvents.ENTITY_GENERIC_EAT, 0.6F, 0.9F + m.npc.getRNG().nextFloat() * 0.2F); }
+        if (--meal > 0) { return; }
+        m.npc.resetActiveHand();
+        Hunger.swallow(m, i);
+    }
     void tick() {
+        if (meal > 0) { dine(); }
         if (words.isEmpty() || m.npc.ticksExisted < nextWord && nextWord - m.npc.ticksExisted < 200) { return; }
         Object[] o = words.poll();
         String s = (String) o[0];
@@ -123,7 +138,7 @@ public final class Puppet {
         @SuppressWarnings("unchecked") java.util.Set<UUID> l = (java.util.Set<UUID>) o[1];
         m.npc.saySurrounding(new Line(s), l);
         // People speak with their hands.
-        if (m.npc.getRNG().nextInt(5) < 2 && !m.fight.busy()) { m.npc.swingArm(net.minecraft.util.EnumHand.MAIN_HAND); }
+        if (m.npc.getRNG().nextInt(m.role().temper == 0 ? 15 : 5) < 2 && !m.fight.busy()) { m.npc.swingArm(net.minecraft.util.EnumHand.MAIN_HAND); }
     }
     /** He was interrupted. */
     public void hush() { words.clear(); }
@@ -183,6 +198,95 @@ public final class Puppet {
     }
     public int errands() { return errands.size(); }
     public void hold(ItemStack s) { m.hands.hold(s); }
+
+    // ---- M35: what he has
+
+    public Pack pack() { return m.pack; }
+    public int temper() { return m.role().temper; }
+    public void temper(int n) { m.role().temper = Math.max(0, Math.min(2, n)); }
+    /** The slot of the thing people mean by these words, -1 for none. */
+    public int find(String words) {
+        String q = words.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
+        if (q.isEmpty()) { return -1; }
+        int best = -1, top = 0;
+        for (int i = 0; i < m.pack.getSlots(); i++) {
+            ItemStack s = m.pack.getStackInSlot(i);
+            if (s.isEmpty()) { continue; }
+            String n = (s.getItem().getRegistryName() + " " + s.getDisplayName()).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ");
+            int k = n.contains(q) ? 100 : 0;
+            if (k == 0) { for (String w : q.split(" ")) { if (w.length() > 2 && n.contains(w.length() > 4 && w.endsWith("s") ? w.substring(0, w.length() - 1) : w)) { k += 10; } } }
+            if (k > top) { top = k; best = i; }
+        }
+        return best;
+    }
+    /** His things in words, for himself. */
+    public String things() {
+        StringBuilder b = new StringBuilder("in your pack: ");
+        int w = m.pack.weapon(), n = 0;
+        for (int i = 0; i < m.pack.getSlots(); i++) {
+            ItemStack s = m.pack.getStackInSlot(i);
+            if (s.isEmpty()) { continue; }
+            b.append(n++ == 0 ? "" : ", ").append(s.getCount()).append(" ").append(s.getDisplayName()).append(" (").append(s.getItem().getRegistryName()).append(")");
+            if (i == w) { b.append(" [the weapon you fight with]"); }
+            if (s.isItemStackDamageable() && s.getItemDamage() > s.getMaxDamage() * 0.7) { b.append(" [nearly worn out]"); }
+        }
+        if (n == 0) { b.append("nothing"); }
+        b.append(". You wear: ");
+        n = 0;
+        for (net.minecraft.inventory.EntityEquipmentSlot e : net.minecraft.inventory.EntityEquipmentSlot.values()) { if (e == net.minecraft.inventory.EntityEquipmentSlot.MAINHAND) { continue; } ItemStack s = m.npc.getItemStackFromSlot(e); if (!s.isEmpty()) { b.append(n++ == 0 ? "" : ", ").append(s.getDisplayName()).append(" (").append(e.getName()).append(")"); } }
+        return b.append(n == 0 ? "nothing but your own clothes" : "").toString() + (w < 0 ? ". You have NO weapon for close fighting" : "");
+    }
+    /** This one before all others; "" = the best he has. */
+    public void favour(int slot) { m.pack.favour = slot < 0 ? "" : String.valueOf(m.pack.getStackInSlot(slot).getItem().getRegistryName()); tidyUp(); }
+    /** After somebody was at his things: the right ones into the hands and on the body. */
+    public void tidyUp() { m.pack.version++; if (!m.fight.busy() && meal == 0) { m.hands.hold(ItemStack.EMPTY); } m.dress(); }
+    /** On his body or into the other hand with it; what was there goes into the pack. False when it is nothing to wear. */
+    public boolean wear(int slot) {
+        ItemStack s = m.pack.getStackInSlot(slot);
+        net.minecraft.inventory.EntityEquipmentSlot e = m.pack.shieldSlot() == slot ? net.minecraft.inventory.EntityEquipmentSlot.OFFHAND : net.minecraft.entity.EntityLiving.getSlotForItemStack(s);
+        if (s.isEmpty() || e == net.minecraft.inventory.EntityEquipmentSlot.MAINHAND) { return false; }
+        ItemStack was = m.npc.getItemStackFromSlot(e).copy();
+        m.npc.setItemStackToSlot(e, m.pack.extractItem(slot, 1, false));
+        if (!was.isEmpty()) { m.keep(was); }
+        return true;
+    }
+    public boolean consume(int slot) {
+        ItemStack s = m.pack.getStackInSlot(slot);
+        if (s.isEmpty() || !(s.getItem() instanceof net.minecraft.item.ItemFood) && s.getItemUseAction() != net.minecraft.item.EnumAction.DRINK && s.getItemUseAction() != net.minecraft.item.EnumAction.EAT) { return false; }
+        dish = s; meal = 32;
+        return true;
+    }
+    /** Goes there and uses it on that block; slot -1 = his bare hand: a lever, a door, a button. */
+    public void use(final int slot, final BlockPos at, final Done done) {
+        final ItemStack s = slot < 0 ? ItemStack.EMPTY : m.pack.getStackInSlot(slot);
+        errand(at, "nekaj delam", s.isEmpty() ? null : s, new Done() { @Override public void on(boolean ok) { int i = s.isEmpty() ? -1 : m.pack.slot(x -> x == s); done.on(ok && (i >= 0 || s.isEmpty()) && m.hands.apply(i, at, null)); } });
+    }
+    /** Uses it on somebody, or throws it at him. */
+    public boolean use(int slot, Entity to) { return m.hands.apply(slot, new BlockPos(to), to); }
+    /** Goes to him and hands it over. */
+    public void hand(int slot, final int count, final Entity to, final Done done) {
+        final ItemStack s = m.pack.getStackInSlot(slot);
+        errand(new BlockPos(to), "nekaj nesem " + to.getName(), s, new Done() { @Override public void on(boolean ok) {
+            int i = m.pack.slot(x -> x == s);
+            if (!ok || i < 0 || to.isDead || to.world != m.npc.world || to.getDistance(m.npc) > 9) { done.on(false); return; }
+            m.hands.toss(m.pack.extractItem(i, count, false), to);
+            done.on(true);
+        } });
+    }
+    /** His own weapons, which came with him: they never wear out, and one that is lost he gets again. How many were missing. */
+    public int refit(List<ItemStack> own) {
+        int lost = 0;
+        for (ItemStack o : own) {
+            if (!o.getItem().isDamageable()) { continue; }
+            ItemStack have = m.pack.find(s -> s.getItem() == o.getItem());
+            for (net.minecraft.inventory.EntityEquipmentSlot e : net.minecraft.inventory.EntityEquipmentSlot.values()) { if (have.isEmpty() && e != net.minecraft.inventory.EntityEquipmentSlot.MAINHAND && m.npc.getItemStackFromSlot(e).getItem() == o.getItem()) { have = m.npc.getItemStackFromSlot(e); } }
+            if (have.isEmpty()) { lost++; m.keep(o.copy()); continue; }
+            have.setItemDamage(0);
+            if (o.hasTagCompound()) { if (!have.hasTagCompound()) { have.setTagCompound(new net.minecraft.nbt.NBTTagCompound()); } have.getTagCompound().merge(o.getTagCompound()); }
+        }
+        tidyUp();
+        return lost;
+    }
 
     // ---- his company
 

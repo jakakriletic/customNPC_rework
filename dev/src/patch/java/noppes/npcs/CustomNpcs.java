@@ -569,6 +569,9 @@ public class CustomNpcs {
             if (RwBuilderWand == 1) try {
                 Class.forName("noppes.npcs.rework.builder.BuilderClient").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("Builder wand client", e); }
+            if (RwSoul > 0) try {
+                Class.forName("noppes.npcs.rework.soul.client.WindowClient").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) { LogWriter.error("RWSOUL window client", e); }
             if (RwSoul > 0 && RwVoice > 0) try {
                 Class.forName("noppes.npcs.rework.soul.client.VoiceClient").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWSOUL voice client", e); }
