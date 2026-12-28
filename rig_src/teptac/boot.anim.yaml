@@ -1,0 +1,11 @@
+# Brca enega moža daleč nazaj.
+name: boot
+length: 0.95
+beats:
+  - {t: 0.00, pose: t_stand}
+  - {t: 0.28, pose: boot_back, ease: out}
+  - {t: 0.44, pose: boot_out, ease: strike, hold: 0.10}
+  - {t: 0.95, pose: t_stand, ease: smooth}
+events:
+  - {t: 0.44, type: hit, id: boot, shape: arc, radius: 1.9, arc: 60, damage: 0.7, knockback: 4.0, lift: 0.55}
+  - {t: 0.44, type: sound, sound: troll.punch, volume: 1.5, pitch: 0.8}

@@ -1,0 +1,7 @@
+# Trzaj.
+name: hurt
+length: 0.4
+beats:
+  - {t: 0.00, pose: t_stand}
+  - {t: 0.10, pose: t_hurt, ease: out}
+  - {t: 0.40, pose: t_stand, ease: soft}

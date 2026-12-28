@@ -1432,6 +1432,7 @@ IAnimals {
         this.stats.writeToNBT(compound);
         this.ais.writeToNBT(compound);
         if (this.pendingCloneHorse != null) { compound.setTag("RwCloneHorse", this.pendingCloneHorse.copy()); }
+        else { noppes.npcs.rework.mount.CloneMounts.keep(this, compound); }
         if (this.rwStaffOrder != null) { this.rwStaffOrder.write(compound); }
         else { compound.removeTag("RwCommandStaff"); }
         if (this.rwVassal != null) { this.rwVassal.write(compound); }

@@ -4,15 +4,22 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.entity.passive.EntityHorse;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
+import noppes.npcs.CustomItems;
+import noppes.npcs.CustomNpcs;
+import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.items.ItemSoulstoneEmpty;
 
 /**
  * Horses of clone riders. A clone with {@code RwCloneHorse} spawns on a saddled, tamed horse:
@@ -27,6 +34,8 @@ import noppes.npcs.entity.EntityNPCInterface;
 public final class CloneMounts {
     public static final String TAG = "rwCloneMount";
     public static final ResourceLocation ID = new ResourceLocation("customnpcs", "mount");
+
+    private static final String KEPT = "RwHorseKept";
 
     private CloneMounts() {
     }
@@ -82,6 +91,58 @@ public final class CloneMounts {
         }
     }
 
+    /** The clone horse he rides or left standing somewhere; null for none, and for a horse a smart NPC was issued (he gets another). */
+    private static AbstractHorse horse(EntityNPCInterface npc) {
+        Entity e = npc.getRidingEntity();
+        AbstractHorse h = e instanceof AbstractHorse ? (AbstractHorse) e : npc.world.isRemote ? null : Rider.waiting(npc);
+        return h != null && h.isEntityAlive() && h.getTags().contains(TAG) && !npc.getUniqueID().equals(h.getOwnerUniqueId()) ? h : null;
+    }
+
+    /**
+     * Writes the horse beside the rider's own data as {@value #KEPT}. A world save ignores it (the horse is saved itself);
+     * {@link #pack} makes it the {@code RwCloneHorse} of a copy, so a soulstone, the cloner and a saved clone hold both as one.
+     */
+    public static void keep(EntityNPCInterface npc, NBTTagCompound compound) {
+        compound.removeTag(KEPT);
+        AbstractHorse h = horse(npc);
+        if (h == null) {
+            return;
+        }
+        NBTTagCompound data = new NBTTagCompound();
+        if (h instanceof EntityRwMount) {
+            data.setString("Type", "skeleton");
+            data.setString("Texture", ((EntityRwMount) h).getTexture());
+            data.setFloat("Health", h.getMaxHealth());
+            data.setDouble("Speed", h.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).getBaseValue());
+            data.setDouble("Armor", h.getEntityAttribute(SharedMonsterAttributes.ARMOR).getBaseValue());
+        } else if (h instanceof EntityHorse) {
+            data.setInteger("Variant", ((EntityHorse) h).getHorseVariant());
+        } else {
+            return;
+        }
+        compound.setTag(KEPT, data);
+    }
+
+    /** The data of a copy: the kept horse comes with him, and he forgets the one of the original. */
+    public static void pack(NBTTagCompound compound) {
+        if (compound.hasKey(KEPT, 10)) {
+            compound.setTag("RwCloneHorse", compound.getCompoundTag(KEPT));
+            compound.removeTag(KEPT);
+        }
+        if (compound.hasKey("ForgeData", 10)) {
+            compound.getCompoundTag("ForgeData").removeTag(Rider.HORSE);
+        }
+    }
+
+    /** The rider went into a soulstone and his horse with him. */
+    public static void taken(EntityNPCInterface npc) {
+        AbstractHorse h = npc.world.isRemote ? null : horse(npc);
+        if (h != null) {
+            npc.dismountRidingEntity();
+            h.setDead();
+        }
+    }
+
     /** Registered on the Forge bus in preInit, both sides. */
     public static final class Registration {
         @SubscribeEvent
@@ -89,6 +150,23 @@ public final class CloneMounts {
             event.getRegistry().register(EntityEntryBuilder.create()
                     .entity(EntityRwMount.class).id(ID, 93).name("customnpcs.mount")
                     .tracker(80, 3, true).build());
+        }
+
+        /** A soulstone on the horse of a clone rider takes the rider, and with him the horse. */
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public void soulstone(PlayerInteractEvent.EntityInteract event) {
+            EntityPlayer player = event.getEntityPlayer();
+            ItemStack stack = player.getHeldItemMainhand();
+            Entity target = event.getTarget();
+            if (stack.getItem() != CustomItems.soulstoneEmpty || !(target instanceof AbstractHorse) || target.getPassengers().isEmpty()
+                    || !(target.getPassengers().get(0) instanceof EntityNPCInterface)) {
+                return;
+            }
+            event.setCanceled(true);
+            if (player.world.isRemote || !target.getTags().contains(TAG) || CustomNpcs.OpsOnly && !NoppesUtilServer.isOp(player)) {
+                return;
+            }
+            ((ItemSoulstoneEmpty) stack.getItem()).store((EntityNPCInterface) target.getPassengers().get(0), stack, player);
         }
     }
 }

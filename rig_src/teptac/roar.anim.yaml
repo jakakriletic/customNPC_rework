@@ -1,0 +1,10 @@
+# Ob polovici zdravja pobesni.
+name: roar
+length: 1.5
+beats:
+  - {t: 0.00, pose: t_stand}
+  - {t: 0.40, pose: t_roar, ease: out, hold: 0.60}
+  - {t: 1.50, pose: t_stand, ease: smooth}
+events:
+  - {t: 0.35, type: sound, sound: troll.roar, volume: 2.0, pitch: 0.8}
+  - {t: 0.40, type: camera_shake, forward: 0, strength: 1.0, radius: 20, duration: 0.8}
