@@ -37,6 +37,13 @@ public final class ArmyClient {
         return id;
     }
 
+    /** M31: what one man is in his army. */
+    public static int duty(int npc, noppes.npcs.rework.battle.Duty duty, String look) {
+        int id = nextRequest++ & Integer.MAX_VALUE;
+        send(new ArmyStaffCodec.DutyRequest(id, npc, duty, look).encode());
+        return id;
+    }
+
     private ArmyClient() {
     }
 

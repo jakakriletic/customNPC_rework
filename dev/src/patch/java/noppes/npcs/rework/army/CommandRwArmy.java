@@ -45,6 +45,7 @@ import noppes.npcs.entity.EntityNPCInterface;
  * /rwarmy stance &lt;army&gt; passive|engage                            (command right; M11.4)
  * /rwarmy stop &lt;army&gt;                                                (command right)
  * /rwarmy status &lt;army&gt;                                              (view right)
+ * /rwarmy class &lt;army&gt; [&lt;class&gt; [count|all] [pike item]]              (command right; M31: count takes men who are still automatic)
  * </pre>
  *
  * An NPC name selects loaded NPCs with exactly that name within the range (default 100, at most 220 blocks)
@@ -56,7 +57,7 @@ public class CommandRwArmy extends CommandBase {
     public static final double MAX_RANGE = 220;
     private static final List<String> SUBCOMMANDS =
             Arrays.asList("create", "assign", "unassign", "list", "info", "remove", "grant", "revoke", "grants",
-                    "players", "clusters", "move", "moveflag", "route", "stop", "status", "stance");
+                    "players", "clusters", "move", "moveflag", "route", "stop", "status", "stance", "class");
 
     @Override
     public String getName() {
@@ -72,7 +73,8 @@ public class CommandRwArmy extends CommandBase {
                 + " | move <army> <x> <y> <z> [legion|column|ring|swarm|freeforall[:shape]] [speed] [passive|engage]"
                 + " | moveflag <army> <flagX> <flagZ> <x> <y> <z> [shape] [speed] [passive|engage]"
                 + " | route <army> <x> <y> <z> <yaw|auto> <front|0> [append] [shape] [speed] [passive|engage]"
-                + " | stance <army> passive|engage | stop <army> | status <army>";
+                + " | stance <army> passive|engage | stop <army> | status <army>"
+                + " | class <army> [auto|swordsman|shieldbearer|heavy|spearman|pikeman|archer|banner|ladder [count|all] [pike item]]";
     }
 
     @Override
@@ -102,6 +104,12 @@ public class CommandRwArmy extends CommandBase {
         String action = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
         if (action.equals("stance") && args.length == 3) {
             reply(sender, ArmyCommandService.engagement(server, actor, args[1], args[2]).message); return;
+        }
+        if (action.equals("class") && args.length >= 2 && args.length <= 5) {
+            noppes.npcs.rework.battle.Duty duty = args.length == 2 ? null : noppes.npcs.rework.battle.Duty.find(args[2]);
+            if (args.length > 2 && duty == null) { throw new WrongUsageException(getUsage(sender)); }
+            reply(sender, ArmyCommandService.duties(server, actor, args[1], duty, args.length < 4 || args[3].equalsIgnoreCase("all") ? 0 : parseInt(args[3], 1), args.length == 5 ? args[4] : null).message);
+            return;
         }
         if (action.equals("move") && args.length >= 5 && args.length <= 8) {
             BlockPos origin = sender.getPosition();
@@ -275,8 +283,13 @@ public class CommandRwArmy extends CommandBase {
         ArmyActor actor = actor(sender);
         if (args.length == 2 && (action.equals("assign") || action.equals("info") || action.equals("remove")
                 || action.equals("clusters") || action.equals("move") || action.equals("route") || action.equals("stop")
-                || action.equals("status") || action.equals("stance"))) {
+                || action.equals("status") || action.equals("stance") || action.equals("class"))) {
             return getListOfStringsMatchingLastWord(args, visibleNames(server, actor));
+        }
+        if (args.length == 3 && action.equals("class")) {
+            List<String> ids = new ArrayList<String>();
+            for (noppes.npcs.rework.battle.Duty d : noppes.npcs.rework.battle.Duty.values()) { ids.add(d.id); }
+            return getListOfStringsMatchingLastWord(args, ids);
         }
         if (args.length == 6 && action.equals("move")) {
             return getListOfStringsMatchingLastWord(args, "legion", "column", "ring", "swarm", "freeforall",

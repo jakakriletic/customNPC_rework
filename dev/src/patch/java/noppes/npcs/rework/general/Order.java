@@ -10,13 +10,15 @@ import java.util.List;
 
 /** M29: one order from the screen of the general to the server. Pure; the server checks everything again. */
 public final class Order {
-    public enum Do { MOVE, CHARGE, HOLD, RETREAT, ATTACK, MERGE, FORM, RECRUIT }
+    public enum Do { MOVE, CHARGE, HOLD, RETREAT, ATTACK, MERGE, FORM, RECRUIT, DUTY }
     /** Flags of a move: after what they already do; without fighting on the way. */
     public static final int THEN = 1, QUIET = 2;
     static final int MOST = 2048, MAX_BYTES = 32000;
 
     public Do what = Do.MOVE;
     public int flags, formation, target = -1;
+    /** M31, only with DUTY: what they shall be ({@code target} is the number of the Duty), and the item of their pikes; "" what they hold, "-" as it is. */
+    public String look = "-";
     public final List<Group> groups = new ArrayList<Group>();
 
     /** A unit, or some of its men (then {@code men} are their entity ids). A recruit has no unit. */
@@ -37,6 +39,7 @@ public final class Order {
                 if (g.men != null) { for (int id : g.men) { o.writeInt(id); } }
                 o.writeFloat(g.x); o.writeFloat(g.y); o.writeFloat(g.z); o.writeFloat(g.yaw); o.writeByte(g.files);
             }
+            if (what == Do.DUTY) { o.writeUTF(look); }
         } catch (IOException e) { throw new IllegalStateException(e); }
         return bytes.toByteArray();
     }
@@ -61,6 +64,10 @@ public final class Order {
                 g.x = i.readFloat(); g.y = i.readFloat(); g.z = i.readFloat(); g.yaw = i.readFloat(); g.files = i.readByte();
                 if (Float.isNaN(g.x + g.y + g.z + g.yaw) || Float.isInfinite(g.x + g.y + g.z + g.yaw)) { return null; }
                 r.groups.add(g);
+            }
+            if (r.what == Do.DUTY) {
+                r.look = i.readUTF();
+                if (noppes.npcs.rework.battle.Duty.of(r.target) == null || !r.look.equals("-") && !noppes.npcs.rework.battle.Duty.look(r.look)) { return null; }
             }
             return i.available() == 0 ? r : null;
         } catch (IOException e) { return null; }

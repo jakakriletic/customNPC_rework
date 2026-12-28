@@ -7,6 +7,8 @@ import java.nio.charset.StandardCharsets;
 public final class ArmyStaffCodec {
     public static final int REQUEST = 3, RESPONSE = 4, MAX_REQUEST = 46, MAX_RESPONSE = 2094;
     public static final int PERM_REQUEST = 5, MAX_PERM_REQUEST = 58;
+    /** M31: what one man is in his army. */
+    public static final int DUTY_REQUEST = 6, MAX_DUTY_REQUEST = 112;
     public enum PermOp { PLAYERS, GRANTS, GRANT, REVOKE }
     /** Right of a grant/revoke; ALL only for revoke (both rights). */
     public static final String[] KINDS = {"view", "command", "all"};
@@ -66,6 +68,27 @@ public final class ArmyStaffCodec {
                     .put((byte)op.ordinal()).put((byte)kind).put((byte)who.length).put(who)
                     .put((byte)name.length).put(name).array();
         }
+    }
+    public static final class DutyRequest {
+        public final int id, npc;
+        public final noppes.npcs.rework.battle.Duty duty;
+        public final String look;
+        public DutyRequest(int id, int npc, noppes.npcs.rework.battle.Duty duty, String look) { this.id = id; this.npc = npc; this.duty = duty; this.look = look; }
+        public byte[] encode() {
+            if (id < 0 || duty == null || !noppes.npcs.rework.battle.Duty.look(look)) { throw new IllegalArgumentException("invalid duty request"); }
+            byte[] item = look.getBytes(StandardCharsets.US_ASCII);
+            return ByteBuffer.allocate(12 + item.length).put((byte)1).put((byte)DUTY_REQUEST).putInt(id).putInt(npc).put((byte)duty.ordinal()).put((byte)item.length).put(item).array();
+        }
+    }
+    public static DutyRequest dutyRequest(byte[] data) {
+        if (kind(data) != DUTY_REQUEST || data.length < 12 || data.length > MAX_DUTY_REQUEST) { return null; }
+        ByteBuffer b = ByteBuffer.wrap(data); b.position(2);
+        int id = b.getInt(), npc = b.getInt();
+        noppes.npcs.rework.battle.Duty duty = noppes.npcs.rework.battle.Duty.of(b.get() & 255);
+        int length = b.get() & 255;
+        if (id < 0 || duty == null || length != b.remaining()) { return null; }
+        String look = ascii(b, length);
+        return look == null || !noppes.npcs.rework.battle.Duty.look(look) ? null : new DutyRequest(id, npc, duty, look);
     }
     private ArmyStaffCodec() { }
     public static PermRequest permRequest(byte[] data) {

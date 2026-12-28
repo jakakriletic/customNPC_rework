@@ -88,7 +88,13 @@ public final class Battles {
     public static void clear() { for (Field f : FIELDS.values()) { f.close(); } FIELDS.clear(); }
 
     /** This NPC of an army carries a pike (what the clients draw instead of the item). */
-    public static boolean pikeman(EntityNPCInterface npc) { return CustomNpcs.RwBattle == 1 && !npc.getRwArmy().isEmpty() && Arms.pike(Field.name(npc.getHeldItemMainhand())); }
+    public static boolean pikeman(EntityNPCInterface npc) { return CustomNpcs.RwBattle == 1 && !npc.getRwArmy().isEmpty() && (npc.rwDuty == Duty.AUTO ? Arms.pike(Field.name(npc.getHeldItemMainhand())) : npc.rwDuty == Duty.PIKE); }
+    public static PikeStyle pikeStyle(EntityNPCInterface npc) {
+        PikeStyle s = PikeStyle.of(npc.rwPikeLook);
+        return s != null ? s : PikeStyle.by(Field.name(npc.getHeldItemMainhand()), npc.getRwArmy(), npc.display.getName(), npc.display.getTitle(), npc.getFaction() == null ? "" : npc.getFaction().name);
+    }
+    /** M31: he should shoot but has nothing to shoot. */
+    public static boolean emptyQuiver(EntityNPCInterface npc) { return npc.rwDuty == Duty.BOW && npc.inventory.getProjectile() == null; }
 
     /** M29: kinds of soldiers as the general sees them. */
     public static final int SWORD = 0, SHIELD = 1, PIKE = 2, BOW = 3, HORSE = 4, AIR = 5, BEAST = 6, KINDS = 7;
@@ -96,7 +102,7 @@ public final class Battles {
         if (npc.width > 2.2) { return BEAST; }
         if (npc.rwAir() != 0) { return AIR; }
         if (npc.isRiding()) { return HORSE; }
-        Arms a = Arms.of(Field.name(npc.getHeldItemMainhand()), Field.name(npc.getHeldItemOffhand()), npc.inventory.getProjectile() != null);
+        Arms a = npc.rwDuty.arms(Field.name(npc.getHeldItemMainhand()), Field.name(npc.getHeldItemOffhand()), npc.inventory.getProjectile() != null);
         return a == Arms.BOW ? BOW : a == Arms.PIKE || a == Arms.SPEAR ? PIKE : a == Arms.SHIELD ? SHIELD : SWORD;
     }
     /** M29: his place in a formation ({@link noppes.npcs.rework.army.ArmyFreePlan#FOOT} and the others). */
@@ -409,7 +415,7 @@ public final class Battles {
             EntityNPCInterface npc = r.npc;
             Fighter f = r.fighter;
             ItemStack main = npc.getHeldItemMainhand(), off = npc.getHeldItemOffhand();
-            f.arms = Arms.of(name(main), name(off), npc.inventory.getProjectile() != null);
+            f.arms = npc.rwDuty.arms(name(main), name(off), npc.inventory.getProjectile() != null);
             double range = npc.stats.melee.getRange();
             f.reach = Math.max(1.9, Math.min(4.5, Math.sqrt(range * range + 0.6)));
             if (f.arms == Arms.PIKE) { if (f.mounted) { f.arms = Arms.SPEAR; } else { f.reach = 5; } }

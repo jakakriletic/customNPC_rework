@@ -133,6 +133,7 @@ public final class GeneralServer {
         if (server == null || !ArmyCommandService.enabled()) { return "armies are switched off on this server"; }
         ArmyActor actor = ArmyCommandService.actorFor(server, p.getUniqueID());
         if (o.what == Order.Do.RECRUIT) { return recruit(p, actor, o); }
+        if (o.what == Order.Do.DUTY) { return duty(server, actor, o); }
         // Who is meant: whole units as they are, some men of a unit become a unit of their own first.
         List<Part> parts = new ArrayList<Part>();
         String trouble = null;
@@ -228,6 +229,18 @@ public final class GeneralServer {
             }
             default: return who + " formed, " + men + " men";
         }
+    }
+
+    /** M31: they stay in their unit and in their place, only what they are changes. */
+    private static String duty(MinecraftServer server, ArmyActor actor, Order o) {
+        List<EntityNPCInterface> men = new ArrayList<EntityNPCInterface>();
+        for (Order.Group g : o.groups) {
+            if (!ArmyCommandService.access(server, actor, g.unit).canCommand()) { continue; }
+            List<EntityNPCInterface> all = ArmyCommandService.members(server, g.unit);
+            if (g.men != null) { Set<Integer> ids = new HashSet<Integer>(); for (int id : g.men) { ids.add(id); } all.removeIf(n -> !ids.contains(n.getEntityId())); }
+            men.addAll(all);
+        }
+        return ArmyCommandService.duty(actor, server, men, noppes.npcs.rework.battle.Duty.of(o.target), o.look.equals("-") ? null : o.look).words();
     }
 
     private static String recruit(EntityPlayerMP p, ArmyActor actor, Order o) {
