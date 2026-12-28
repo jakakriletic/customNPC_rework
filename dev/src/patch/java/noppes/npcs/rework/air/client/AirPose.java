@@ -29,7 +29,7 @@ public final class AirPose {
     private static final ResourceLocation WINGS = new ResourceLocation("rwdragon", "textures/wings.png");
 
     /** What a client remembers of a flying man: how far his wings are open, how he leans, the beat of his wings. */
-    public static final class Look { float open, was, lie, lieWas, pitch, pitchWas, roll, rollWas, beat, beatWas, yaw; }
+    public static final class Look { float open, was, lie, lieWas, pitch, pitchWas, roll, rollWas, beat, beatWas, yaw, aim, aimWas; }
 
     private AirPose() { }
     public static void install() { MinecraftForge.EVENT_BUS.register(new AirPose()); }
@@ -48,17 +48,18 @@ public final class AirPose {
             EntityNPCInterface n = (EntityNPCInterface) o;
             int kind = n.rwAir() >> 4, s = n.rwAir() & 7;
             Look l = of(n);
-            l.was = l.open; l.lieWas = l.lie; l.pitchWas = l.pitch; l.rollWas = l.roll; l.beatWas = l.beat;
+            l.was = l.open; l.lieWas = l.lie; l.pitchWas = l.pitch; l.rollWas = l.roll; l.beatWas = l.beat; l.aimWas = l.aim;
             boolean suit = kind == Flyer.WINGSUIT;
             l.open = to(l.open, s == 0 ? 0 : s == Flyer.RISES && suit ? .15F : s == Flyer.DIVES ? .55F : 1, .16F);
-            l.lie = to(l.lie, s == 0 ? 0 : s == Flyer.DIVES ? suit ? .1F : .8F : s == Flyer.LANDS ? .25F : s == Flyer.RISES ? suit ? .05F : .15F : suit ? 1 : .45F, .1F);
-            l.pitch = to(l.pitch, s == Flyer.GLIDES || s == Flyer.DIVES && !suit ? n.rotationPitch : 0, 6);
+            l.lie = to(l.lie, s == 0 ? 0 : s == Flyer.DIVES ? suit ? .1F : .8F : s == Flyer.LANDS ? .25F : s == Flyer.RISES ? suit ? .05F : .15F : s == Flyer.AIMS ? .4F : suit ? 1 : .45F, .1F);
+            l.aim = to(l.aim, s == Flyer.AIMS ? 1 : 0, .2F);
+            l.pitch = to(l.pitch, s == Flyer.AIMS ? 8 : s == Flyer.GLIDES || s == Flyer.DIVES && !suit ? n.rotationPitch : 0, 6);
             float turn = MathHelper.wrapDegrees(n.rotationYaw - l.yaw); l.yaw = n.rotationYaw;
             l.roll = to(l.roll, s == 0 ? 0 : MathHelper.clamp(turn * 7, -48, 48), 5);
             l.beat += suit ? 0 : s == Flyer.RISES ? .75F : s == Flyer.FLIES || s == Flyer.LANDS ? .5F : .08F;
             if (noppes.npcs.CustomNpcs.RwAnimCore != 1) { if (suit && s == Flyer.RISES) { n.world.spawnParticle(net.minecraft.util.EnumParticleTypes.CLOUD, n.posX, n.posY, n.posZ, 0, -.2, 0); } }
             else if (suit && s == Flyer.RISES) { for (int i = 0; i < 5; i++) { DragonClient.jet(n.posX, n.posY, n.posZ, .1F); } }
-            else if (suit && s == Flyer.GLIDES && n.ticksExisted % 2 == 0) { DragonClient.thread(n.posX, n.posY + .2, n.posZ); }
+            else if (suit && (s == Flyer.GLIDES || s == Flyer.AIMS) && n.ticksExisted % 2 == 0) { DragonClient.thread(n.posX, n.posY + .2, n.posZ); }
         }
     }
 
@@ -82,7 +83,27 @@ public final class AirPose {
         }
         // Lying on the air he looks ahead, not at the ground.
         m.bipedHead.rotateAngleX = -1.05F * mix(l.lieWas, l.lie, pt); m.bipedHead.rotateAngleY = 0;
+        float aim = mix(l.aimWas, l.aim, pt);
+        if (aim > .001F) { bow(m, n, l, pt, aim); }
         ModelBiped.copyModelAngles(m.bipedHead, m.bipedHeadwear);
+    }
+
+    /** M32: arms and head towards what he aims at, however his body leans just now. */
+    private static void bow(ModelBiped m, EntityNPCInterface n, Look l, float pt, float aim) {
+        double a = Math.toRadians(MathHelper.wrapDegrees(n.rotationYawHead - n.renderYawOffset)), p = Math.toRadians(n.rotationPitch), lie = mix(l.lieWas, l.lie, pt);
+        double[] d = inBody(a, p, Math.toRadians(mix(l.rollWas, l.roll, pt)), Math.toRadians(-(lie * 78 + mix(l.pitchWas, l.pitch, pt) * lie)));
+        float yaw = (float) d[0], up = (float) d[1] - 1.5708F;
+        m.bipedRightArm.rotateAngleX = mix(m.bipedRightArm.rotateAngleX, up, aim); m.bipedLeftArm.rotateAngleX = mix(m.bipedLeftArm.rotateAngleX, up, aim);
+        m.bipedRightArm.rotateAngleY = mix(m.bipedRightArm.rotateAngleY, yaw - .1F, aim); m.bipedLeftArm.rotateAngleY = mix(m.bipedLeftArm.rotateAngleY, yaw + .5F, aim);
+        m.bipedRightArm.rotateAngleZ *= 1 - aim; m.bipedLeftArm.rotateAngleZ *= 1 - aim;
+        m.bipedHead.rotateAngleX = mix(m.bipedHead.rotateAngleX, (float) d[1], aim); m.bipedHead.rotateAngleY = MathHelper.clamp(yaw, -1.4F, 1.4F) * aim;
+    }
+    /** A direction (to the right of his flight, downwards) as yaw and pitch of a body that is rolled and leans; radians. */
+    static double[] inBody(double right, double down, double roll, double lean) {
+        double x = Math.sin(right) * Math.cos(down), y = -Math.sin(down), z = -Math.cos(right) * Math.cos(down);
+        double k = x * Math.cos(roll) + y * Math.sin(roll); y = y * Math.cos(roll) - x * Math.sin(roll); x = k;
+        k = y * Math.cos(lean) + z * Math.sin(lean); z = z * Math.cos(lean) - y * Math.sin(lean); y = k;
+        return new double[] {Math.atan2(x, -z), Math.asin(MathHelper.clamp(-y, -1, 1))};
     }
 
     /** The whole body, after it was turned to its yaw. */

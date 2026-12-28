@@ -1,0 +1,13 @@
+# Pomete čez celo vrsto pred sabo.
+name: sweep
+length: 1.4
+beats:
+  - {t: 0.00, pose: t_stand}
+  - {t: 0.45, pose: sweep_back, ease: out, hold: 0.10}
+  - {t: 0.78, pose: sweep_through, ease: strike, hold: 0.14}
+  - {t: 1.40, pose: t_stand, ease: smooth}
+events:
+  - {t: 0.55, type: sound, sound: siegius.cut, volume: 1.4, pitch: 0.6}
+  - {t: 0.68, type: hit, id: sweep, shape: arc, radius: 2.5, arc: 150, damage: 1.0, knockback: 2.6, lift: 0.35}
+  - {t: 0.70, type: sound, sound: troll.club_impact, volume: 1.2, pitch: 0.8}
+  - {t: 0.70, type: camera_shake, forward: 1.5, strength: 0.9, radius: 10, duration: 0.25}

@@ -69,6 +69,7 @@ extends RenderLiving<T> {
     /** M19: held items get a wrist while their NPC fights in a battle of armies; otherwise the layer is the vanilla one. */
     @Override
     public <V extends net.minecraft.entity.EntityLivingBase, U extends LayerRenderer<V>> boolean addLayer(U layer) {
+        if (layer.getClass() == net.minecraft.client.renderer.entity.layers.LayerHeldItem.class) { super.addLayer((LayerRenderer) new noppes.npcs.rework.render.StandardLayer(this)); }
         if (CustomNpcs.RwBattle == 1 && layer.getClass() == net.minecraft.client.renderer.entity.layers.LayerHeldItem.class) {
             return super.addLayer((LayerRenderer) new noppes.npcs.rework.battle.client.BattleHeldLayer(this));
         }

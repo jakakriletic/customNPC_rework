@@ -25,7 +25,7 @@ import noppes.npcs.rework.smart.RoleSmart;
  */
 public final class Rider {
     /** The horse he left standing, in the NPC's own data. */
-    private static final String HORSE = "RwHorse";
+    static final String HORSE = "RwHorse";
 
     private final EntityNPCInterface npc;
     private final Reins reins;

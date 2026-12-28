@@ -193,6 +193,7 @@ implements ICloneHandler {
         nbttagcompound.removeTag("Riding");
         nbttagcompound.removeTag("Passengers");
         nbttagcompound.removeTag("RwAirHad");
+        noppes.npcs.rework.mount.CloneMounts.pack(nbttagcompound);
         nbttagcompound.removeTag("RwCommandStaff");
         nbttagcompound.removeTag("RwVassal");
         nbttagcompound.removeTag("UUID");

@@ -1,0 +1,12 @@
+# Tepta z nogo: krog okoli njega odleti stran.
+name: trample
+length: 1.2
+beats:
+  - {t: 0.00, pose: t_stand}
+  - {t: 0.42, pose: foot_up, ease: out, hold: 0.10}
+  - {t: 0.64, pose: foot_down, ease: strike, hold: 0.16}
+  - {t: 1.20, pose: t_stand, ease: smooth}
+events:
+  - {t: 0.64, type: hit, id: trample, shape: circle, forward: 0.4, radius: 1.8, damage: 0.8, knockback: 1.4, lift: 0.4}
+  - {t: 0.64, type: sound, sound: troll.stomp, volume: 1.8, pitch: 0.85}
+  - {t: 0.64, type: camera_shake, forward: 0.5, strength: 1.8, radius: 15, duration: 0.4}

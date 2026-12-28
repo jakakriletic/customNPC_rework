@@ -17,6 +17,8 @@ public final class BattlePose {
     /** Models whose pivots were moved, with the original pivots: put back before anybody else is drawn with them. Weak: some mods make a new armour model for every drawing. */
     private static final Map<ModelBiped, float[]> MOVED = new WeakHashMap<ModelBiped, float[]>();
     private static Posture current;
+    /** His shield is over his head: the arm comes from ShieldPose, and the wrist stays straight. */
+    private static boolean overhead;
 
     private BattlePose() { }
 
@@ -40,7 +42,7 @@ public final class BattlePose {
             if (!MOVED.isEmpty()) { back(m); }
             return;
         }
-        current = p;
+        current = p; overhead = ((EntityNPCInterface) e).rwShieldLift > 1.4f;
         if (!MOVED.containsKey(m)) { MOVED.put(m, pivots(m)); }
         set(m.bipedBody, p.body);
         arm(m.bipedRightArm, p.armR, p.angles()[Baked.SAYS + Baked.ARM_R]);
@@ -119,7 +121,7 @@ public final class BattlePose {
     static void hand(EnumHandSide side) {
         if (dead != null) { flat(side); return; }
         Posture p = current;
-        if (p == null) { return; }
+        if (p == null || side == EnumHandSide.LEFT && overhead) { return; }
         int b = (side == EnumHandSide.RIGHT ? Baked.HAND_R : Baked.HAND_L) * 3;
         float[] a = p.angles();
         if (a[b] == 0 && a[b + 1] == 0 && a[b + 2] == 0) { return; }

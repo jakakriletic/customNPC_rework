@@ -248,6 +248,16 @@ IAnimals {
     private static final DataParameter<Boolean> Interacting = EntityDataManager.createKey(EntityNPCInterface.class, (DataSerializer)DataSerializers.BOOLEAN);
     /** M28: soldier of the air: kind and what he does ({@link noppes.npcs.rework.air.Flyer}). */
     private static final DataParameter<Byte> RwAir = EntityDataManager.createKey(EntityNPCInterface.class, DataSerializers.BYTE);
+    private static final DataParameter<Byte> RwShield = EntityDataManager.createKey(EntityNPCInterface.class, DataSerializers.BYTE);
+    /** M36: rework.shield.Shields. Client: how far the arm is, and whether the item is drawn turned to the enemy now. */
+    public noppes.npcs.rework.shield.Shields.Arm rwShieldArm;
+    private int rwShield;
+    public float rwShieldLift, rwShieldAt;
+    public boolean rwShieldFaces;
+    public int rwShield() { return this.rwShield; }
+    public void rwShield(int v) { if (this.rwShield != v) { this.dataManager.set(RwShield, (byte)v); this.rwShield = v; } }
+    @Override public boolean isHandActive() { return this.rwShieldFaces || super.isHandActive(); }
+    @Override public ItemStack getActiveItemStack() { return this.rwShieldFaces ? this.getHeldItemOffhand() : super.getActiveItemStack(); }
     private static final DataParameter<Boolean> IsDead = EntityDataManager.createKey(EntityNPCInterface.class, (DataSerializer)DataSerializers.BOOLEAN);
     public static final GameProfileAlt CommandProfile = new GameProfileAlt();
     public static final GameProfileAlt ChatEventProfile = new GameProfileAlt();
@@ -449,6 +459,7 @@ IAnimals {
     /** M19, server: one man in so many of an army carries its banner; always the same ones. */
     private boolean rwBearer() {
         return CustomNpcs.RwBattle == 1 && CustomNpcs.RwBattleBanners > 0 && !rwArmy.isEmpty()
+                && !(getHeldItemOffhand().getItem() instanceof net.minecraft.item.ItemBanner) && !(getHeldItemMainhand().getItem() instanceof net.minecraft.item.ItemBanner) // his own is on his back
                 && (rwDuty == noppes.npcs.rework.battle.Duty.AUTO ? Math.floorMod(getUniqueID().hashCode(), CustomNpcs.RwBattleBanners) == 0 : rwDuty == noppes.npcs.rework.battle.Duty.BANNER);
     }
 
@@ -511,6 +522,7 @@ IAnimals {
         this.dataManager.register(IsDead, false);
         this.dataManager.register(Attacking, false);
         this.dataManager.register(RwAir, (byte)0);
+        this.dataManager.register(RwShield, (byte)0);
         // M5.14 (S16): register kavlja notifyDataManagerChange ne klice, zato zacetne vrednosti tu.
         this.rwRefreshShadows();
     }
@@ -522,6 +534,7 @@ IAnimals {
     @Override
     public void notifyDataManagerChange(DataParameter<?> key) {
         super.notifyDataManagerChange(key);
+        if (RwShield.equals(key)) { this.rwShield = this.dataManager.get(RwShield); }
         if (RwAir.equals(key)) {
             this.rwAir = this.dataManager.get(RwAir);
         } else if (Attacking.equals(key)) {
@@ -772,6 +785,7 @@ IAnimals {
         }
         if (!this.world.isRemote) {
             noppes.npcs.rework.mount.Rider.tick(this);
+            noppes.npcs.rework.shield.Shields.tick(this);
             if (this.rwAirKind != 0 || this.rwFlyer != null) { noppes.npcs.rework.air.Flyer.tick(this); }
             RwHitbox.separateMountedHorses(this);
         }
@@ -936,6 +950,12 @@ IAnimals {
         if (this.isKilled()) {
             return false;
         }
+        float hurt = i;
+        i = noppes.npcs.rework.shield.Shields.behind(this, damagesource, i);
+        if (i <= 0.0f && hurt > 0.0f) {
+            if (attackingEntity != null && !this.isAttacking()) { this.onAttack(attackingEntity); }
+            return false;
+        }
         if (noppes.npcs.rework.smart.RoleSmart.on(this)) {
             ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).hurt(damagesource);
             return super.attackEntityFrom(damagesource, i);
@@ -1022,7 +1042,7 @@ IAnimals {
     }
 
     public void attackEntityWithRangedAttack(EntityLivingBase entity, float f) {
-        if (this.rwFrozen > 0) { return; }
+        if (this.rwFrozen > 0 || this.rwAloft && this.rwFlyer != null && !this.rwFlyer.looses()) { return; }
         if (noppes.npcs.rework.guns.GunNpc.attack(this, entity)) { return; }
         ItemStack proj = ItemStackWrapper.MCItem(this.inventory.getProjectile());
         if (proj == null) {
@@ -1052,6 +1072,10 @@ IAnimals {
     }
 
     public EntityProjectile shoot(EntityLivingBase entity, int accuracy, ItemStack proj, boolean indirect) {
+        if (this.rwAloft && this.rwFlyer != null) {
+            net.minecraft.util.math.Vec3d p = this.rwFlyer.ahead(entity, this.stats.ranged.getSpeed() / 10.0f);
+            return this.shoot(p.x, entity.getEntityBoundingBox().minY + (double)(entity.height / 2.0f), p.z, accuracy, proj, indirect);
+        }
         return this.shoot(entity.posX, entity.getEntityBoundingBox().minY + (double)(entity.height / 2.0f), entity.posZ, accuracy, proj, indirect);
     }
 
@@ -1453,6 +1477,7 @@ IAnimals {
         this.stats.writeToNBT(compound);
         this.ais.writeToNBT(compound);
         if (this.pendingCloneHorse != null) { compound.setTag("RwCloneHorse", this.pendingCloneHorse.copy()); }
+        else { noppes.npcs.rework.mount.CloneMounts.keep(this, compound); }
         if (this.rwStaffOrder != null) { this.rwStaffOrder.write(compound); }
         else { compound.removeTag("RwCommandStaff"); }
         if (this.rwVassal != null) { this.rwVassal.write(compound); }

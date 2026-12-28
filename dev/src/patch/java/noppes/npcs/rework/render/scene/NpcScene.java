@@ -390,6 +390,7 @@ public final class NpcScene {
                     && SceneItems.armor(npc.getItemStackFromSlot(EntityEquipmentSlot.FEET), npc, EntityEquipmentSlot.FEET, model)
                     && SceneItems.armor(npc.getItemStackFromSlot(EntityEquipmentSlot.HEAD), npc, EntityEquipmentSlot.HEAD, model);
         }
+        if (c == noppes.npcs.rework.render.StandardLayer.class) { return noppes.npcs.rework.render.StandardLayer.of(npc).isEmpty(); }
         if (c == LayerCustomHead.class) {
             return SceneItems.head(npc.getItemStackFromSlot(EntityEquipmentSlot.HEAD), npc);
         }

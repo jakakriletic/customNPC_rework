@@ -1,0 +1,16 @@
+# Skoči visoko v zrak in z macolo prileti med sovražnike.
+name: leap
+length: 2.0
+beats:
+  - {t: 0.00, pose: t_stand}
+  - {t: 0.40, pose: jump_low, ease: out}
+  - {t: 0.75, pose: jump_high, ease: out, airborne: true}
+  - {t: 1.15, pose: smash_down, ease: strike, hold: 0.35}
+  - {t: 2.00, pose: t_stand, ease: smooth}
+events:
+  - {t: 0.05, type: sound, sound: troll.angry, volume: 1.4, pitch: 0.75}
+  - {t: 0.42, type: lunge, forward: 0.75, up: 0.75}
+  - {t: 0.42, type: sound, sound: troll.stomp, volume: 1.2}
+  - {t: 1.15, type: hit, id: leap, shape: circle, forward: 0.9, radius: 2.4, damage: 1.8, falloff: 0.5, knockback: 3.0, lift: 0.7}
+  - {t: 1.15, type: sound, sound: troll.ground_pound, volume: 2.0}
+  - {t: 1.15, type: camera_shake, forward: 2, strength: 3.0, radius: 22, duration: 0.7}

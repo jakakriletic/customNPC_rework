@@ -636,8 +636,13 @@ final class Battle {
             o.hitAt = -1;
             return true;
         }
-        double chance = o.arms == Arms.SHIELD ? 0.62 : armed ? 0.34 : 0.05;
+        double chance = o.arms == Arms.SHIELD ? now < o.openUntil ? 0.1 : 0.66 : armed ? 0.34 : 0.05;
         if (rnd.nextDouble() > chance * by.move.ward) { return false; }
+        if (o.arms == Arms.SHIELD) { // so many blows, and the arm gives in: he stands open for a while
+            o.guard = Math.min(1, o.guard + (now - o.guardAt) / 260.0); o.guardAt = now;
+            o.guard -= by.move.heavy || by.arms == Arms.HEAVY ? 0.36 : 0.13;
+            if (o.guard <= 0) { o.guard = 0.6; o.openUntil = now + 50; }
+        }
         show(o, moves.pick(Move.Kind.BLOCK, o.arms, null, 0, rnd));
         return true;
     }
