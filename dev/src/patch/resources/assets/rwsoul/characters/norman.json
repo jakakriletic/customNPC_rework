@@ -23,6 +23,7 @@
     "cooked_beef 64",
     "golden_apple 3"
   ],
+  "calls": false,
   "men": "Crni vitez 10, Crni scitonosec 5, Crni helebardir 4, Crni samostrelec 6, Crni praporscak 1",
   "answers": [
     "For the North!",

@@ -441,7 +441,7 @@ final class Acts {
             // Not at his heels: he sets off when the other is some steps away, and strolls as long as nobody runs.
             if (calm && !walks && d < 7.5) { if ((m.npc.ticksExisted + m.npc.getEntityId() * 31) % 220 < 80) { m.hands.look(e.posX, e.posY + 1.5, e.posZ); } age = 0; return R.RUN; }
             walks = d > (calm ? 4 : 5);
-            if (calm && d < 11 && !e.isSprinting()) { m.body.easy(); }
+            if (calm && d < 9 && !e.isSprinting()) { m.body.easy(); } else if (e.isSprinting() || d > 24) { m.body.haste(); }
             if (d > (calm ? 4 : 5)) { BlockPos p = new BlockPos(e); m.body.near(d > 16 ? new BlockPos(p.getX() & ~3, p.getY(), p.getZ() & ~3) : p, 3); }
             else { m.hands.look(e.posX, e.posY + 1.5, e.posZ); }
             age = 0;

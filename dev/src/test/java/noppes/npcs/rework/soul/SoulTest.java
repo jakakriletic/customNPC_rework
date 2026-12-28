@@ -175,4 +175,45 @@ public class SoulTest {
         }
         assertTrue(seen.containsAll(java.util.Arrays.asList("design", "plan", "recruit_slaves", "assign_slaves", "place_chests", "raise_army", "army_order", "garrison")));
     }
+    @Test public void normanMakesNoMenOutOfNowhere() throws IOException {
+        try (java.io.InputStream in = SoulTest.class.getResourceAsStream("/assets/rwsoul/characters/norman.json")) {
+            assertFalse(Mcp.yes(new JsonParser().parse(new java.io.InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject(), "calls", true));
+        }
+        String all = Tools.LEADS.toString();
+        for (String n : new String[] {"\"soldiers\"", "raise_army", "garrison", "companions", "gather|call", "\"call\"", "out of nowhere", "call: kinds"}) { assertFalse(n, all.contains(n)); }
+        for (String n : new String[] {"my_men", "army_create", "army_order", "gather", "ship", "work"}) { assertTrue(n, all.contains(n)); }
+        assertEquals(Tools.LIST.size() - 4, Tools.LEADS.size());
+        assertTrue(Tools.LIST.toString().contains("call = new ones come out of nowhere."));
+        String t; try (java.io.InputStream in = SoulTest.class.getResourceAsStream("/assets/rwsoul/soul.md"); java.util.Scanner z = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A")) { t = z.next(); }
+        String may = Soul.which(t, true), not = Soul.which(t, false);
+        assertTrue(may.contains("raise_army") && !may.contains("cannot make soldiers appear"));
+        assertTrue(!not.contains("raise_army") && !not.contains("garrison") && not.contains("cannot make soldiers appear"));
+        for (String x : new String[] {may, not}) { assertFalse(x.contains("{calls}") || x.contains("{leads}") || x.contains("{/")); assertTrue(x.contains("{memory}")); }
+    }
+    @Test public void theStoryOfTheRealmGrowsAndEverybodyHearsOfIt() {
+        Realm r = new Realm("test");
+        assertNull(r.tell("The war now", "We wait for Williams.", false));
+        assertNull(r.mark("Castle", new BlockPos(750, 96, 295), "Seat of the king"));
+        assertNull(r.mark("Castle gate", new BlockPos(733, 102, 272), ""));
+        assertEquals(new BlockPos(750, 96, 295), r.place("castle").at());
+        assertEquals(102, r.place("the castle gate").y);
+        assertNull("two gates, two castles: never a guess", r.place("cas"));
+        assertNull(r.tell("war now", "He has sent an envoy.", true));
+        assertEquals("We wait for Williams. He has sent an envoy.", r.story.get("The war now"));
+        assertNull(r.tell("the war now", "There is peace.", false));
+        assertEquals(1, r.story.size());
+        assertNotNull(r.tell("x", new String(new char[Realm.LONG + 1]).replace((char) 0, 'a'), false));
+        assertNull(r.mark("castle", null, "Burnt down"));
+        assertEquals(750, r.place("Castle").x);
+        Realm q = new Realm("copy");
+        q.read(r.write());
+        assertEquals(r.text(), q.text());
+        int n = q.news.size();
+        q.read(r.write());
+        assertEquals("what has not changed is no news", n, q.news.size());
+        r.drop("the war now"); assertTrue(r.unmark("castle"));
+        q.read(r.write());
+        assertEquals(n + 2, q.news.size());
+        assertTrue(q.text().contains("Castle gate") && !q.text().contains("peace"));
+    }
 }

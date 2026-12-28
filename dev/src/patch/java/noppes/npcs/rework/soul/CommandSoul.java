@@ -36,7 +36,7 @@ import noppes.npcs.rework.smart.Puppet;
 public final class CommandSoul extends CommandBase {
     @Override public String getName() { return "soul"; }
     @Override public int getRequiredPermissionLevel() { return 2; }
-    @Override public String getUsage(ICommandSender s) { return "/soul list | reload | new <character> [x y z] | stage [soldiers] | stage foes [n] | stage clear | lord <name> <player> | say <name> <words> | memory <name> | log <name> | forget <name> | free <name>"; }
+    @Override public String getUsage(ICommandSender s) { return "/soul list | reload | story | new <character> [x y z] | stage [soldiers] | stage foes [n] | stage clear | lord <name> <player> | say <name> <words> | memory <name> | log <name> | forget <name> | free <name>"; }
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
 
     @Override public void execute(MinecraftServer server, ICommandSender s, String[] a) throws CommandException {
@@ -52,7 +52,8 @@ public final class CommandSoul extends CommandBase {
                 tell(s, TextFormatting.DARK_GRAY + (Souls.on() ? "" : "Claude is OFF (RwSmartClaude=1 and RwSoul=1 are needed); ") + Souls.spent() + "/" + CustomNpcs.RwSoulPerHour + " thoughts this hour. Files: " + Character.dir());
                 return;
             }
-            case "reload": { List<String> bad = Character.load(); tell(s, Character.all().size() + " characters" + (bad.isEmpty() ? "" : TextFormatting.RED + "  " + bad)); return; }
+            case "story": { for (String x : Realm.of("story").text().split("\n")) { tell(s, TextFormatting.GRAY + x); } return; }
+            case "reload": { List<String> bad = Character.load(); Realm.reload(); tell(s, Character.all().size() + " characters" + (bad.isEmpty() ? "" : TextFormatting.RED + "  " + bad)); return; }
             case "new": {
                 if (a.length < 2) { throw new WrongUsageException(getUsage(s)); }
                 Character c = Character.get(a[1]);
@@ -170,7 +171,7 @@ public final class CommandSoul extends CommandBase {
     }
 
     @Override public List<String> getTabCompletions(MinecraftServer server, ICommandSender s, String[] a, BlockPos p) {
-        if (a.length == 1) { return getListOfStringsMatchingLastWord(a, "list", "reload", "new", "stage", "lord", "say", "memory", "log", "forget", "free"); }
+        if (a.length == 1) { return getListOfStringsMatchingLastWord(a, "list", "reload", "story", "new", "stage", "lord", "say", "memory", "log", "forget", "free"); }
         List<String> l = new ArrayList<String>();
         if (a.length == 2 && a[0].equals("new")) { for (Character c : Character.all()) { l.add(c.id); } }
         else if (a.length == 2 && a[0].equals("stage")) { return getListOfStringsMatchingLastWord(a, "foes", "clear", "info"); }

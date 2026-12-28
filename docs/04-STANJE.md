@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**28. 12. — M40 sprejet: zgodba kraljestva, kraji, možje, ladje, hoja.** Skupna datoteka `customnpcs/realm/story.json`, ki jo lik dopolnjuje, ko mu gospodar pove novico (`soul/Realm.java`, orodji `story` in `place`); kraje pozna po imenu z natančno višino. Norman ne prikliče vojakov (`"calls": false`), vzame imenovane ali najbližje; »ladja« je tista na vodi; liki hodijo, šprint samo v boju ali za gospodarjem, ki teče. 1166 testov, preizkus v živo na kopiji otoka: [zapis](meritve/2026-12-28-M40-zgodba-in-kraji.md).
+JAR brez M4.11.1, SHA-256 `81620c98…`. Namestitev čaka, da sta igra in strežnik ugasnjena.
+
 **28. 12. — M39 sprejet: pametni lik dela z lastnimi rokami.** Novo orodje `work` (`smart/Chores.java`): seznam opravil v enem stavku (naberi, izdelaj, skrinje, koplji, gradi, sej, žanji, lovi, molzi, strizi, jahaj, spi, uporabi), poročilo za vsako; `look` pokaže skrinje, postelje, vodo, drevesa, posevke. Popravljeno: podarjeno je lik pobral nazaj; imena kot `oak_log`; prekinjeno opravilo ni več »narejeno«; po `quiet` molči; `/zmaj` cilja Mrazgaurja. Izpit z igralci brez zaslona (`audit/m39-orodja/vse.sh`, `del=2`): 1. del 15/16, edini »padec« je vprašanje brez samodejne presoje (odgovor pravilen); 2. del: vseh 8 nalog uspešnih, a ne vse v istem teku. 1215 testov, 0 padlih. V clientu s sliko ni preverjeno (ležanje v postelji, sedlo).
 JAR brez M4.11.1, SHA-256 `67e3122a…`, vsebuje M38. **Nameščeno 28. 12. ob 13:55** na klientu in strežniku; prejšnja JAR-a v `.overnight/m35-kopija-20261228-135515`.
 

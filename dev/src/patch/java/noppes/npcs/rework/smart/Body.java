@@ -53,6 +53,11 @@ final class Body {
     private int easyAt = -1;
     /** The next walk of this tick is a stroll and not a march: at the pace of a man who has time. */
     void easy() { easyAt = npc.ticksExisted; }
+    private int hasteAt = -1;
+    /** The next walk of this tick is a run. Whoever has no soul runs anyway, as players do. */
+    void haste() { hasteAt = npc.ticksExisted; }
+    /** M40: a general does not race about: he walks as a player walks. He runs in a fight, after a lord who runs, over what cannot be taken at a walk, or when he is a lively one. */
+    private boolean marches() { return !m.role().soul.isEmpty() && m.role().temper < 2 && hasteAt != npc.ticksExisted && stall < 20 && !m.fight.busy(); }
 
     Body(Mind m) { this.m = m; this.npc = m.npc; }
 
@@ -125,7 +130,7 @@ final class Body {
         asked = npc.ticksExisted;
         if (!attach()) { why = "no legs"; return Way.FAILED; }
         INpcNavigator nav = worker.navigator();
-        SpeedMode pace = easyAt == npc.ticksExisted ? SpeedMode.OWN : SpeedMode.PLAYER;
+        SpeedMode pace = easyAt == npc.ticksExisted && stall < 20 ? SpeedMode.OWN : SpeedMode.PLAYER;
         if (nav != null && nav.speedMode() != pace) { nav.setSpeedMode(pace); }
         if (!want.equals(key)) {
             key = want;
@@ -150,6 +155,8 @@ final class Body {
             if (worker.paused()) { worker.resume(); }
             if (!worker.goTo(goal)) { why = "refused/" + (worker.navigator() == null ? "" : "" + worker.navigator().failReason()); return way = Way.FAILED; }
         }
+        // To the library a speed of 1 means that he may walk only, 0 that he may sprint.
+        if (!m.role().soul.isEmpty()) { npc.getNavigator().setSpeed(marches() ? 1 : 0); }
         // Bobbing up and down in a pool is no headway.
         double d = (npc.posX - sx) * (npc.posX - sx) + (npc.posZ - sz) * (npc.posZ - sz);
         if (d > 1.5 || Math.abs(npc.posY - sy) > 1.7) { stall = 0; sx = npc.posX; sy = npc.posY; sz = npc.posZ; }

@@ -330,7 +330,14 @@ public final class Puppet {
     /** Aboard the ship on which this player stands, or the nearest one; said in English for him who thinks. An IllegalStateException says why not. */
     public String board(EntityPlayerMP who, BlockPos near, List<EntityNPCInterface> men, java.util.function.Consumer<String> done) {
         Object s = Ferry.meant(m.npc.world, who, near);
-        if (s == null) { s = Ferry.meant(m.npc.world, null, near != null ? near : new BlockPos(m.npc)); }
+        if (near == null && Ships.steers() && (s == null || who == null || Ships.under(who) != s && !Ships.id(s).equals(Ships.stationed(who)))) {
+            net.minecraft.util.math.Vec3d c = who != null && who.world == m.npc.world ? who.getPositionVector() : m.npc.getPositionVector();
+            List<Object> l = Ferry.lying(m.npc.world, c);
+            if (l.size() > 1 && Fleet.gap(l.get(1), c) - Fleet.gap(l.get(0), c) < 24) { throw new IllegalStateException("several ships lie near: " + ships(who, 160) + ". Ask which one is meant, then give her x and z"); }
+            if (l.isEmpty()) { String a = ships(who, 160); throw new IllegalStateException("no ship lies on the water or the ground within 160 blocks" + (a.isEmpty() ? "" : "; there are only " + a + ". Ask which one is meant, then give her x and z")); }
+            s = l.get(0);
+        }
+        if (s == null && near != null) { s = Ferry.meant(m.npc.world, null, near); }
         if (s == null) { throw new IllegalStateException(Ships.steers() ? "there is no ship " + (near != null ? "at that place" : "within 64 blocks") : "there are no ships in this world"); }
         return m.team.ferry.board(m.npc.world, s, men, done);
     }
@@ -351,7 +358,7 @@ public final class Puppet {
             if (b.length() > 700) { break; }
             net.minecraft.util.math.AxisAlignedBB x = Ships.bounds(s);
             String k = Ships.captain(Ships.id(s));
-            b.append(b.length() == 0 ? "" : "; ").append((int) (x.maxX - x.minX)).append("x").append((int) (x.maxZ - x.minZ)).append(" blocks at x ").append((int) ((x.minX + x.maxX) / 2)).append(" z ").append((int) ((x.minZ + x.maxZ) / 2)).append(k.isEmpty() ? "" : k.equals("ALLY") ? ", allied" : ", hostile").append(s == his ? ", " + who.getName() + " stands on it" : "").append(Ships.under(m.npc) == s ? ", you are on it" : "");
+            b.append(b.length() == 0 ? "" : "; ").append((int) (x.maxX - x.minX)).append("x").append((int) (x.maxZ - x.minZ)).append(" blocks at x ").append((int) ((x.minX + x.maxX) / 2)).append(" z ").append((int) ((x.minZ + x.maxZ) / 2)).append(Ferry.lift(m.npc.world, s) > 4 ? ", an airship " + Ferry.lift(m.npc.world, s) + " blocks up" : ", lying on the water or ground").append(k.isEmpty() ? "" : k.equals("ALLY") ? ", allied" : ", hostile").append(s == his ? ", " + who.getName() + " stands on it" : "").append(Ships.under(m.npc) == s ? ", you are on it" : "");
         }
         return b.toString();
     }

@@ -97,6 +97,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
             // Whoever learns another tongue would go on in the old one as long as he remembers the old talk.
             session = Mcp.str(o, "language", "").equals(who.language) ? Mcp.str(o, "session", "") : "";
             kit = Mcp.yes(o, "kit", false);
+            known = Mcp.str(o, "story", "");
             for (JsonElement e : o.getAsJsonArray("memory")) { memory.add(e.getAsString()); }
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("trusted").entrySet()) { trusted.put(UUID.fromString(e.getKey()), e.getValue().getAsString()); }
             if (o.has("alarms")) { for (JsonElement e : o.getAsJsonArray("alarms")) { JsonObject a = e.getAsJsonObject(); alarms.add(new long[] {a.get("at").getAsLong()}); alarmTexts.add(a.get("text").getAsString()); } }
@@ -112,6 +113,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         o.addProperty("session", session);
         o.addProperty("language", who.language);
         o.addProperty("kit", kit);
+        o.addProperty("story", known);
         for (String x : memory) { m.add(x); }
         for (Map.Entry<UUID, String> e : trusted.entrySet()) { t.addProperty(e.getKey().toString(), e.getValue()); }
         for (int i = 0; i < alarms.size(); i++) { JsonObject q = new JsonObject(); q.addProperty("at", alarms.get(i)[0]); q.addProperty("text", alarmTexts.get(i)); a.add(q); }
@@ -263,13 +265,37 @@ final class Soul implements Mcp.Kit, Session.Ear {
                 + (l == null ? p.lord() == null ? "; you have no lord" : "; your lord is not in the world" : "; your lord " + l.getName() + " is " + (l.world == p.npc().world ? "at x " + (int) l.posX + " z " + (int) l.posZ : "in another dimension")) + tools.brief() + "</now>";
     }
 
-    private void send(String text) {
+    private Realm realm() { return Realm.of(who.realm); }
+    /** How much of the news of the realm he knows. */
+    private int heard;
+    /** The story as he knew it last, by its hash; kept with his memory. */
+    private String known = "";
+    private boolean stale;
+    private void knows(String all) { String h = Integer.toHexString(all.hashCode()); if (!h.equals(known)) { known = h; dirty = true; } }
+    private String news() {
+        List<String> l = realm().news;
+        String all = realm().text();
+        // He slept through it: the old talk is stronger in his head than what stands above it, so the whole story once more.
+        if (stale) { stale = false; heard = l.size(); knows(all); return "<story_news>Since you two last spoke the story has changed. What was said before may be out of date; this is how things stand now:\n" + all + "</story_news>\n"; }
+        knows(all);
+        StringBuilder b = new StringBuilder();
+        for (int i = Math.min(heard, l.size()); i < l.size(); i++) { b.append(b.length() == 0 ? "<story_news>" : "\n").append(l.get(i)); }
+        heard = l.size();
+        return b.length() == 0 ? "" : b.append("</story_news>\n").toString();
+    }
+
+    private void send(String said) {
         lastWord = System.currentTimeMillis();
+        boolean awake = s != null && !s.dead;
+        if (!awake) { stale = slept(); }
+        String text = (awake || stale ? news() : "") + said;
         if (s != null && !s.dead) { thinking = true; if (s.tell(text)) { return; } s = null; }
         open(text, power);
     }
 
+    private boolean slept() { return !session.isEmpty() && !Integer.toHexString(realm().text().hashCode()).equals(known); }
     private void open(final String first, int power) {
+        if (first.isEmpty()) { stale = slept(); }
         Souls.room();
         starting++;
         final String system;
@@ -303,11 +329,15 @@ final class Soul implements Mcp.Kit, Session.Ear {
     private String system() throws IOException {
         StringBuilder m = new StringBuilder();
         for (String x : memory) { m.append("- ").append(x).append('\n'); }
-        String text = Souls.text("soul.md");
+        heard = realm().news.size();
+        if (session.isEmpty()) { knows(realm().text()); }
+        String text = which(Souls.text("soul.md"), who.calls);
         // The example of a first word would be repeated in the wrong tongue.
         if (!tongue().equals("sl")) { text = text.replace("\"Razumem, takoj zberem ljudi.\"", "\"Understood, I'll round them up.\""); }
-        return text.replace("{name}", p.name()).replace("{title}", who.title).replace("{persona}", who.persona).replace("{language}", tongue().equals("sl") ? "Slovenian (natural, spoken, with č š ž)" : "English, always and only English, also to those who speak Slovenian to you (you understand them perfectly, but no Slovenian word ever leaves your mouth)").replace("{feelings}", Voice.feels(who) ? FEELINGS : "").replace("{memory}", m.length() == 0 ? "(nothing yet)" : m.toString());
+        return text.replace("{name}", p.name()).replace("{title}", who.title).replace("{persona}", who.persona).replace("{language}", tongue().equals("sl") ? "Slovenian (natural, spoken, with č š ž)" : "English, always and only English, also to those who speak Slovenian to you (you understand them perfectly, but no Slovenian word ever leaves your mouth)").replace("{feelings}", Voice.feels(who) ? FEELINGS : "").replace("{story}", realm().text()).replace("{memory}", m.length() == 0 ? "(nothing yet)" : m.toString());
     }
+    /** {calls}..{/calls} is for whom may call soldiers out of nowhere, {leads}..{/leads} for whom may not. */
+    static String which(String t, boolean calls) { return t.replaceAll("(?s)\\{" + (calls ? "leads" : "calls") + "\\}.*?\\{/" + (calls ? "leads" : "calls") + "\\}", "").replaceAll("\\{/?(?:calls|leads)\\}", ""); }
     private String tongue() { return who.language.isEmpty() ? sl() ? "sl" : "en" : who.language; }
     /** What his voice can do beside words. */
     private static final String FEELINGS = "\n- Your voice carries feelings: signs in square brackets are not read out but ACTED by it. Sounds, put where they happen: [laugh] [chuckle] [sigh] [groan] [gasp] [sniff] [cough] [clear throat] [shush]. Moods, put before the sentence they colour: [angry] [happy] [sarcastic] [whispering] [dramatic] [fear] [surprised] [crying]. Only these exact words. Use one in about every second answer, where a living man would really feel it, never two in a row, and never let a sign stand alone without words. Write as people talk: contractions, half sentences, a dash when you break off, an exclamation mark when you raise your voice.";
@@ -402,7 +432,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
 
     // ---- his hands
 
-    @Override public JsonArray tools() { return Tools.LIST; }
+    @Override public JsonArray tools() { return who.calls ? Tools.LIST : Tools.LEADS; }
     @Override public JsonArray call(final String tool, final JsonObject a) throws Exception {
         return Souls.sync(new java.util.concurrent.Callable<JsonArray>() { @Override public JsonArray call() {
             note("  " + tool + " " + Board.clean(a.toString(), 200));

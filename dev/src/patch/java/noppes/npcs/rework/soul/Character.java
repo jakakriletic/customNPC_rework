@@ -36,6 +36,10 @@ final class Character {
     final List<String> gear = new ArrayList<String>();
     /** Whom he calls his men: "Knight 12, Archer 6", and how they answer him. */
     String men = "";
+    /** Whether he can call soldiers and fighters out of nowhere; without it he leads only those who stand in the world already. */
+    boolean calls = true;
+    /** Whose story and places he knows: a file in customnpcs/realm. */
+    String realm = "story";
     final List<String> answers = new ArrayList<String>();
     /** What he likes to do when he is free, by the names of Leisure, 0 = never, more = more often. */
     final Map<String, Integer> pastimes = new TreeMap<String, Integer>();
@@ -98,6 +102,9 @@ final class Character {
                 c.wander = Math.max(6, Math.min(48, Mcp.num(o, "wander", 22)));
                 c.lively = Math.max(0, Math.min(240, Mcp.num(o, "lively", 9)));
                 c.men = Mcp.str(o, "men", "");
+                c.calls = Mcp.yes(o, "calls", Mcp.yes(shipped(c.id), "calls", true));
+                c.realm = Mcp.str(o, "realm", "story").replaceAll("[^A-Za-z0-9_-]", "");
+                if (c.realm.isEmpty()) { c.realm = "story"; }
                 if (o.has("answers")) { for (JsonElement e : o.getAsJsonArray("answers")) { c.answers.add(e.getAsString()); } }
                 if (o.has("cries")) { for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("cries").entrySet()) { List<String> w = new ArrayList<String>(); for (JsonElement q : e.getValue().getAsJsonArray()) { w.add(q.getAsString()); } c.cries.put(e.getKey(), w); } }
                 ALL.put(c.id, c);

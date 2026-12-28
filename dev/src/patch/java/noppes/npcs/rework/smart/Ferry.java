@@ -63,11 +63,26 @@ public final class Ferry extends Fleet {
             if (s == null) { UUID k = Ships.stationed(who); s = k == null ? null : Ships.ship(w, k); }
             if (s != null && (near == null || gap(s, new Vec3d(near)) < 24)) { return s; }
         }
-        Vec3d c = near != null ? new Vec3d(near) : who == null ? null : who.getPositionVector();
+        if (near == null) { List<Object> l = who == null ? new ArrayList<Object>() : lying(w, who.getPositionVector()); return l.isEmpty() ? null : l.get(0); }
+        Vec3d c = new Vec3d(near);
         Object best = null;
-        double low = near != null ? 24 : 64;
-        if (c != null) { for (Object s : Ships.all(w)) { if (Ships.sound(s) && gap(s, c) < low) { low = gap(s, c); best = s; } } }
+        double low = 24;
+        { for (Object s : Ships.all(w)) { if (Ships.sound(s) && gap(s, c) < low) { low = gap(s, c); best = s; } } }
         return best;
+    }
+
+    /** How far she floats above what is below her. */
+    static int lift(World w, Object s) {
+        net.minecraft.util.math.AxisAlignedBB b = Ships.bounds(s);
+        return b == null ? 0 : (int) (b.minY - w.getHeight(new BlockPos((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2)).getY());
+    }
+    /** What people call a ship: on the water or aground, not in the hands of an enemy; the nearest first. */
+    static List<Object> lying(World w, final Vec3d c) {
+        List<Object> l = new ArrayList<Object>();
+        if (!Ships.steers()) { return l; }
+        for (Object s : Ships.all(w)) { String k = Ships.captain(Ships.id(s)); if (Ships.sound(s) && gap(s, c) < 160 && lift(w, s) <= 4 && !k.equals("PIRATE") && !k.equals("ENEMY")) { l.add(s); } }
+        java.util.Collections.sort(l, java.util.Comparator.comparingDouble(s -> gap(s, c)));
+        return l;
     }
 
     private Vessel vessel(Object s) { UUID k = Ships.id(s); for (Vessel v : ships) { if (v.id.equals(k)) { return v; } } return null; }
@@ -77,8 +92,7 @@ public final class Ferry extends Fleet {
         String who = Ships.captain(Ships.id(s));
         if (who.equals("PIRATE") || who.equals("ENEMY")) { throw new IllegalStateException("that ship has an enemy captain"); }
         // Known before anybody moves: a ship high in the air is out of reach.
-        net.minecraft.util.math.AxisAlignedBB b = Ships.bounds(s);
-        int up = b == null ? 0 : (int) (b.minY - w.getHeight(new BlockPos((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2)).getY());
+        int up = lift(w, s);
         if (up > Vessel.HIGH) { throw new IllegalStateException("she floats " + up + " blocks up in the air, no man climbs that; whoever steers must bring her down to the ground or the water first"); }
         Vessel v = vessel(s);
         boolean fresh = v == null;

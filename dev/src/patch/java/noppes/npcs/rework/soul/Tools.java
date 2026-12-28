@@ -51,7 +51,9 @@ final class Tools {
     static {
         t("look", "Who and what is around you: people, soldiers, slaves, beasts, buildings, and your own state.", "radius?:int:up to 96, default 40");
         t("map", "A map of the land in letters (heights, water, trees, buildings) and a list of the buildings, in world coordinates. Takes a moment.", "x:int", "z:int", "radius:int:up to 80");
-        t("move", "Where you yourself go or stay; your company comes along. guard = stand watch there without moving. free = off duty round that place: you stroll, train, see to your men, sit at the fire. rounds = walk among the building sites and watch over the slaves.", "how:follow|stay|goto|guard|rounds|free", "whom?:text:player to follow, default whoever speaks", "x?:int", "z?:int");
+        t("move", "Where you yourself go or stay; your company comes along. guard = stand watch there without moving. free = off duty round that place: you stroll, train, see to your men, sit at the fire. rounds = walk among the building sites and watch over the slaves.", "how:follow|stay|goto|guard|rounds|free", "whom?:text:player to follow, default whoever speaks", "place?:text:one of the PLACES by its name, instead of x and z; the only way to a spot under a roof or a bridge", "x?:int", "z?:int");
+        t("story", "The story of the realm, which all who serve your lord know. set = this topic from now on reads so (the whole topic, also what stays true of it), add = some words more, drop = no longer true. Use it at once whenever your lord tells you something about the realm, the war, people or what has happened; not for orders and small talk. Keep his facts exactly, invent nothing, write in English, short.", "do:set|add|drop", "topic:text:an old one by its name, or a new one", "text?:text");
+        t("place", "The PLACES you all know by name. set = a new one, or one that has moved or serves another purpose; without x z it is where the speaker stands (\"this is our armoury\"). drop = it is no more.", "do:set|drop", "name:text", "about?:text:what it is, who is there, what for", "x?:int", "y?:int", "z?:int");
         t("remember", "Keeps a fact for good, also after this talk is long forgotten: promises, names, wishes, places.", "fact:text");
         t("forget", "Drops remembered facts that contain these words.", "words:text");
         t("remind_me", "Wakes you after some minutes with this thought, to look after something.", "minutes:int", "about:text");
@@ -69,11 +71,11 @@ final class Tools {
         t("scout", "Your knowledge of the wider country: the nearest woods, water, mountains, plains or villages within 600 blocks.", "for:woods|water|mountains|plains|village");
         t("fell_trees", "Sends the woodcutters to a wood at this place, up to 400 blocks from the chests; near = back to the trees around the chests.", "x?:int", "z?:int", "near?:bool");
         t("materials", "free=true: the slaves need no materials, as in creative. Only when the lord asks for it.", "free:bool");
-        t("my_men", "Your own company: up to 40 soldiers who walk behind you and fight beside you. gather = you walk over to your men, wherever they stand near here, call them, and they fall in behind you (you are told when they have). call = new ones come out of nowhere. follow, hold (wait there), line_up (in ranks, facing whoever speaks to you, or front_yaw), attack = you lead them against somebody by name or against all enemies round x z, form up before them and charge; you are told how it ended. dismiss = they stay behind where they are. report = how they are.", "do:gather|call|follow|hold|line_up|attack|dismiss|report", "whom?:text:gather: only men whose name contains this; call: kinds and numbers as in raise_army, default your usual men; attack: name of the enemy, only if a certain one is meant", "count?:int:gather: at most so many", "x?:int", "z?:int", "front_yaw?:int:0 south 90 west 180 north 270 east");
+        t("my_men", "Your own company: up to 40 soldiers who walk behind you and fight beside you. gather = you walk over to your men, wherever they stand near here, call them, and they fall in behind you (you are told when they have). call = new ones come out of nowhere. follow, hold (wait there), line_up (in ranks, facing whoever speaks to you, or front_yaw), attack = you lead them against somebody by name or against all enemies round x z, form up before them and charge; you are told how it ended. dismiss = they stay behind where they are. report = how they are.", "do:gather|call|follow|hold|line_up|attack|dismiss|report", "whom?:text:gather: only men whose name contains this, or any = whoever of your lord's soldiers stands nearest, of every kind; call: kinds and numbers as in raise_army, default your usual men; attack: name of the enemy, only if a certain one is meant", "count?:int:gather: at most so many", "x?:int", "z?:int", "front_yaw?:int:0 south 90 west 180 north 270 east");
         t("man_says", "One of your own soldiers near you says this aloud, with his own mouth: an answer to you or to your lord, a joke, a grumble, a report. You know these men, so you lend them the words: short, plain, each with a nature of his own, never as polished as you. He speaks when you have finished your sentence, and you speak on when he has finished his. Two or three such lines make a scene; more than four are too many. Also when your lord speaks to the men himself.", "text:text", "who?:text:part of his name, default the one nearest to you");
-        t("ship", "Men aboard a ship and ashore again. The lord steers her himself; your men only stand on her deck at their posts and sail with her. board = they walk to her, climb over her side and take their posts, however high her deck is: never send men onto a ship with army_order or my_men, those know no ships. ashore = they climb down and gather on the beach. report = ships in sight and who is aboard. Without x z it is the ship the speaker stands on, else the nearest one, so there is no need to ask which. You are told by an event when all are aboard or ashore.", "do:board|ashore|report", "who?:text:which men: 'company' = those who follow you; the name of an army; 'free' = your men near here who follow nobody; 'all' = all of these together. Default your company, else your free men near; ashore: default everybody aboard", "only?:text:only some of them: names of soldiers with commas as in army and look, or 'melee' or 'shooters'", "except?:text:the same words; these stay", "count?:int:at most so many", "yourself?:bool:whether you go along; default yes with your company, otherwise no", "x?:int:where the ship lies; ashore: where they shall go on land", "z?:int");
+        t("ship", "Men aboard a ship and ashore again. The lord steers her himself; your men only stand on her deck at their posts and sail with her. board = they walk to her, climb over her side and take their posts, however high her deck is: never send men onto a ship with army_order or my_men, those know no ships. ashore = they climb down and gather on the beach. report = ships in sight and who is aboard. Without x z it is the ship the speaker stands on, else the nearest one that lies on the water or the ground; never an airship up in the sky, those only with their x z and when he says airship or balloon. If you are told that there are several, ask him which. You are told by an event when all are aboard or ashore.", "do:board|ashore|report", "who?:text:which men: 'company' = those who follow you; the name of an army; 'free' = your men near here who follow nobody; 'all' = all of these together. Default your company, else your free men near; ashore: default everybody aboard", "only?:text:only some of them: names of soldiers with commas as in army and look, or 'melee' or 'shooters'", "except?:text:the same words; these stay", "count?:int:at most so many", "yourself?:bool:whether you go along; default yes with your company, otherwise no", "x?:int:where the ship lies; ashore: where they shall go on land", "z?:int");
         t("army", "Your lord's armies: men, where they stand, what they do.");
-        t("army_order", "Commands an army like on the map. move = march there, attack = march there and fight whoever stands in the way, hold = stop and stand, stance = engage or passive.", "army:text", "do:move|attack|hold|stance", "x?:int", "z?:int", "stance?:engage|passive", "formation?:none|legion|ring|column", "front_yaw?:int:which way they face there, 0 south 90 west 180 north 270 east", "append?:bool:one more point after the present march");
+        t("army_order", "Commands an army like on the map. move = march there, attack = march there and fight whoever stands in the way, hold = stop and stand, stance = engage or passive.", "army:text", "do:move|attack|hold|stance", "place?:text:one of the PLACES, instead of x and z", "x?:int", "z?:int", "stance?:engage|passive", "formation?:none|legion|ring|column", "front_yaw?:int:which way they face there, 0 south 90 west 180 north 270 east", "append?:bool:one more point after the present march");
         t("soldiers", "The kinds of soldiers you can call in this world, with their strength.", "name?:text:only those whose name contains this");
         t("raise_army", "Calls soldiers: they fall in before you, in ranks, and serve in this army of your lord, new or old. Pick men who fit together and to what the lord asked for: strikers and some archers.", "army:text:its name, letters and digits only", "soldiers:text:kinds and numbers, e.g. 'Knight 20, Archer 10'; Archer@5 means the one of group 5");
         t("garrison", "Sets guards on the towers and walls that stand there, whoever has built them: archers on the high floors behind the parapets, looking outwards.", "soldier:text:one kind, best one that shoots", "x:int:middle of the place", "z:int", "radius:int:up to 90, so that it takes in all towers", "count?:int:default one for every tower");
@@ -95,6 +97,18 @@ final class Tools {
                 + "Example: 'get log 8; give log 8' or 'take gold_ingot all from 4 65 3; give gold_ingot' or 'build torch 5 g 5; build torch 9 g 5'.", "jobs:text");
         t("quiet", "Say nothing this time; call it when no word is needed, and always when a <maybe> was not for you. It ends your turn: whoever wants to say anything does not call it. If the words were plainly for another character here, name him.", "why:text:to whom or about what the words were, in a few words: 'to his mother', 'to Marko', 'curses the game', 'small event'", "meant_for?:text:only another character of yours whom these words were for, e.g. Marija");
     }
+
+    /** For whom may call nobody out of nowhere: the same without the tools that make men. */
+    static final JsonArray LEADS = new JsonArray();
+    private static final java.util.List<String> MAKES = java.util.Arrays.asList("soldiers", "raise_army", "garrison", "companions");
+    static {
+        for (com.google.gson.JsonElement e : LIST) {
+            String n = e.getAsJsonObject().get("name").getAsString();
+            if (MAKES.contains(n)) { continue; }
+            LEADS.add(!n.equals("my_men") ? e : new com.google.gson.JsonParser().parse(e.toString().replace(" call = new ones come out of nowhere.", " Only men who stand in the world already; you cannot make new ones.").replace("\"gather\",\"call\",", "\"gather\",").replace(" call: kinds and numbers as in raise_army, default your usual men;", "")));
+        }
+    }
+    private static final String NOBODY = "you cannot call new men out of nowhere; you lead only those who are here already (look, my_men gather, army, army_create)";
 
     private static Mcp.Refused no(String s) { return new Mcp.Refused(s); }
     private WorldServer w() { return (WorldServer) s.p.npc().world; }
@@ -157,6 +171,26 @@ final class Tools {
                 if (Mcp.yes(a, "yes", true)) { s.trusted.put(id, n); } else { s.trusted.remove(id); }
                 s.changed();
                 return Mcp.yes(a, "yes", true) ? n + " may give you orders" : n + " is a stranger to you again";
+            }
+            case "story": {
+                if (power < Soul.LORD) { throw no("only your lord tells you how things stand in the realm; remember it for yourself if it matters"); }
+                Realm r = Realm.of(s.who.realm);
+                String how = Mcp.str(a, "do", "add"), t = Mcp.str(a, "topic", "");
+                if (how.equals("drop")) { if (!r.drop(t)) { throw no("there is no such topic; topics: " + String.join(", ", r.story.keySet())); } return "it is no longer part of the story"; }
+                String bad = r.tell(t, Mcp.str(a, "text", ""), how.equals("add"));
+                if (bad != null) { throw no(bad); }
+                return "all who serve your lord know it from now on";
+            }
+            case "place": {
+                if (power < Soul.LORD) { throw no("only your lord names places"); }
+                Realm r = Realm.of(s.who.realm);
+                String n = Mcp.str(a, "name", "");
+                if (Mcp.str(a, "do", "set").equals("drop")) { if (!r.unmark(n)) { throw no("no such place; there are: " + r.names()); } return "forgotten"; }
+                EntityPlayerMP q = speaker() != null ? speaker() : s.lord();
+                BlockPos o = a.has("x") && a.has("z") ? new BlockPos(Mcp.num(a, "x", 0), a.has("y") ? Mcp.num(a, "y", 64) : spot(Mcp.num(a, "x", 0), Mcp.num(a, "z", 0)).getY(), Mcp.num(a, "z", 0)) : r.place(n) != null && !Mcp.str(a, "about", "").isEmpty() ? null : q == null ? me() : new BlockPos(q);
+                String bad = r.mark(n, o, Mcp.str(a, "about", ""));
+                if (bad != null) { throw no(bad); }
+                return "everybody knows that place now";
             }
             case "design": return design(a, f);
             case "plans": {
@@ -225,6 +259,7 @@ final class Tools {
             case "dismiss_soldiers": return dismiss(mc, a, power);
             case "army_create": return found(mc, a, power);
             case "companions": {
+                if (!s.who.calls) { throw no(NOBODY); }
                 if (power < Soul.LORD) { throw no("only your lord may call them"); }
                 int n = s.p.companions(Math.max(1, Math.min(10, Mcp.num(a, "count", 1))));
                 return n == 0 ? "there are as many of your kind in the world as it can bear" : n + " joined you";
@@ -391,6 +426,9 @@ final class Tools {
         String how = Mcp.str(a, "how", "stay");
         int x = Mcp.num(a, "x", me().getX()), z = Mcp.num(a, "z", me().getZ());
         final Foreman f = s.foreman();
+        final BlockPos named = place(a);
+        if (named != null) { x = named.getX(); z = named.getZ(); }
+        final int px = x, pz = z;
         switch (how) {
             case "follow": {
                 EntityPlayerMP q = a.has("whom") ? Souls.mc().getPlayerList().getPlayerByUsername(Mcp.str(a, "whom", "")) : speaker() != null ? speaker() : s.lord();
@@ -400,20 +438,28 @@ final class Tools {
                 return "you follow " + q.getName() + " until you do something else";
             }
             case "rounds": rounds(f); s.p.go(); return "you walk your rounds among the sites";
-            case "free": s.p.free(a.has("x") && a.has("z") ? spot(x, z) : me(), s.who.wander); return "you are off duty round x " + x + " z " + z + " and do as you like until somebody needs you";
-            case "guard": s.p.go(); s.p.guard(spot(x, z)); return "you stand guard at x " + x + " z " + z;
+            case "free": s.p.free(named != null ? named : a.has("x") && a.has("z") ? spot(x, z) : me(), s.who.wander); return "you are off duty round x " + x + " z " + z + " and do as you like until somebody needs you";
+            case "guard": s.p.go(); s.p.guard(named != null ? named : spot(x, z)); return "you stand guard at x " + x + " z " + z;
             case "goto": {
-                BlockPos to = spot(x, z);
+                BlockPos to = named != null ? named : spot(x, z);
                 s.p.go();
                 if (to.distanceSq(me()) < 100) { s.p.stay(to); return "you go to x " + x + " z " + z + " and stay there"; }
                 s.p.walk(to, "grem na x " + x + " z " + z, new Puppet.Done() { @Override public void on(boolean ok) {
-                    if (ok) { s.event("You are there now, at x " + x + " z " + z + ". If you came for a purpose, go on with it; otherwise be quiet.", true); }
-                    else if (!s.p.npc().isKilled()) { s.event("You did not get to x " + x + " z " + z + "; you are at " + me().getX() + " " + me().getZ() + ".", true); }
+                    if (ok) { s.event("You are there now, at x " + px + " z " + pz + ". If you came for a purpose, go on with it; otherwise be quiet.", true); }
+                    else if (!s.p.npc().isKilled()) { s.event("You did not get to x " + px + " z " + pz + "; you are at " + me().getX() + " " + me().getZ() + ".", true); }
                 } });
                 return "you have set off for x " + x + " z " + z + ", " + (int) Math.sqrt(to.distanceSq(me())) + " blocks; you walk by yourself now and are told when you have come there" + (s.p.menStand() ? ". Your men stay where you put them; my_men follow if they are to come" : s.p.followers() > 0 ? ". Your men come with you" : "");
             }
             default: s.p.stay(me()); return "you stay here";
         }
+    }
+    /** The place of the realm he was told by name; null when none was told. */
+    private BlockPos place(JsonObject a) {
+        String n = Mcp.str(a, "place", "").trim();
+        if (n.isEmpty()) { return null; }
+        Realm.Place p = Realm.of(s.who.realm).place(n);
+        if (p == null) { throw no("you know no single place called " + n + "; places: " + Realm.of(s.who.realm).names()); }
+        return p.at();
     }
     private BlockPos spot(int x, int z) { return w().isBlockLoaded(new BlockPos(x, 64, z)) ? new BlockPos(x, Foreman.ground(w(), x, z), z) : new BlockPos(x, me().getY(), z); }
     private void rounds(final Foreman f) {
@@ -527,7 +573,7 @@ final class Tools {
         switch (how) {
             case "gather": {
                 final List<EntityNPCInterface> l = free(mc, whom, at, power);
-                if (l.isEmpty()) { if (s.p.followers() > 0) { return "nobody else is free; " + s.p.companyReport(); } throw no("no free men" + (whom.isEmpty() ? " of yours" : " called so") + " stand within 96 blocks. With my_men call new ones come" + (power < Soul.LORD ? ", on your lord's word" : "")); }
+                if (l.isEmpty()) { if (s.p.followers() > 0) { return "nobody else is free; " + s.p.companyReport(); } throw no("no free men" + (whom.isEmpty() ? " of yours" : " called so") + " stand within 96 blocks." + (!s.who.calls ? " You cannot make new ones: look who stands here and gather them by their name or with whom any, or tell your lord that none are here" : " With my_men call new ones come" + (power < Soul.LORD ? ", on your lord's word" : ""))); }
                 int room = noppes.npcs.rework.smart.Company.MAX - s.p.followers(), most = Math.min(room, Math.max(1, Mcp.num(a, "count", 40)));
                 while (l.size() > most) { l.remove(l.size() - 1); }
                 if (l.isEmpty()) { throw no("you have " + s.p.followers() + " men already, more cannot follow you"); }
@@ -564,7 +610,7 @@ final class Tools {
             }
             case "report": return s.p.followers() == 0 ? "nobody follows you; " + s.p.men(64).size() + " of your men stand near here on their own" : s.p.companyReport();
         }
-        if (s.p.followers() == 0) { throw no("you have no company; my_men gather or call"); }
+        if (s.p.followers() == 0) { throw no("you have no company; my_men gather" + (s.who.calls ? " or call" : "")); }
         int sea = how.equals("dismiss") ? 0 : s.p.aboard(s.p.companyHere());
         if (sea > 0 && sea >= s.p.companyHere().size()) { throw no("your " + sea + " men are aboard the ship and stay at their posts there wherever she sails. If they shall do that on land, first ship ashore; you are told when they are down"); }
         switch (how) {
@@ -613,7 +659,7 @@ final class Tools {
     /** Soldiers near who may come along: those he has called; else those of the names he is used to; by name also others his lord may command. */
     private List<EntityNPCInterface> free(MinecraftServer mc, String whom, BlockPos c, int power) {
         List<EntityNPCInterface> own = new ArrayList<EntityNPCInterface>(), like = new ArrayList<EntityNPCInterface>();
-        String q = Board.plain(whom), id = s.p.npc().getUniqueID().toString();
+        String q = Board.plain(whom).equals("any") ? "" : Board.plain(whom), id = s.p.npc().getUniqueID().toString();
         List<String> usual = new ArrayList<String>();
         for (String k : s.who.men.split(",")) { String t = Board.plain(k.replaceAll("[\\d@]", "")); if (!t.isEmpty()) { usual.add(t); } }
         java.util.Set<String> armies = new HashSet<String>();
@@ -625,9 +671,9 @@ final class Tools {
             if (!q.isEmpty() && !t.contains(q) && !(army && Board.plain(n.getRwArmy()).contains(q))) { continue; }
             if (army && !armies.contains(n.getRwArmy().toLowerCase(Locale.ROOT))) { continue; }
             if (mine && (!army || !q.isEmpty())) { own.add(n); }
-            else if (power >= Soul.LORD && (!q.isEmpty() || !army && usual.contains(t))) { like.add(n); }
+            else if (power >= Soul.LORD && (!q.isEmpty() || (Board.plain(whom).equals("any") ? n.faction.id == s.p.npc().faction.id && n.inventory.getRightHand() != null : !army && usual.contains(t)))) { like.add(n); }
         }
-        if (own.isEmpty() || !q.isEmpty()) { own.addAll(like); }
+        if (own.isEmpty() || !q.isEmpty() || Board.plain(whom).equals("any")) { own.addAll(like); }
         final BlockPos o = me();
         java.util.Collections.sort(own, new java.util.Comparator<EntityNPCInterface>() { @Override public int compare(EntityNPCInterface x, EntityNPCInterface y) { return Double.compare(x.getDistanceSq(o), y.getDistanceSq(o)); } });
         return own;
@@ -768,13 +814,14 @@ final class Tools {
             case "hold": r = ArmyCommandService.cancel(mc, who, n); break;
             case "stance": r = ArmyCommandService.engagement(mc, who, n, Mcp.str(a, "stance", "engage")); break;
             default: {
-                if (!a.has("x") || !a.has("z")) { throw no("where to? give x and z"); }
+                BlockPos named = place(a);
+                if (named == null && (!a.has("x") || !a.has("z"))) { throw no("where to? give a place, or x and z"); }
                 List<EntityNPCInterface> m = ArmyCommandService.members(mc, n);
                 WorldServer q = m.isEmpty() ? w() : (WorldServer) m.get(0).world;
-                int x = Mcp.num(a, "x", 0), z = Mcp.num(a, "z", 0);
+                int x = named != null ? named.getX() : Mcp.num(a, "x", 0), z = named != null ? named.getZ() : Mcp.num(a, "z", 0);
                 q.getChunkFromBlockCoords(new BlockPos(x, 64, z));
                 String form = Mcp.str(a, "formation", "none"), shape = form.equals("none") ? "freeforall" : "freeforall:" + form;
-                r = ArmyCommandService.submitMove(mc, who, n, q.provider.getDimension(), x + 0.5, Foreman.ground(q, x, z), z + 0.5, shape, 1, what.equals("attack") ? "engage" : Mcp.str(a, "stance", "engage"), a.has("front_yaw") ? Mcp.num(a, "front_yaw", 0) : Double.NaN, 0, Mcp.yes(a, "append", false));
+                r = ArmyCommandService.submitMove(mc, who, n, q.provider.getDimension(), x + 0.5, named != null ? named.getY() : Foreman.ground(q, x, z), z + 0.5, shape, 1, what.equals("attack") ? "engage" : Mcp.str(a, "stance", "engage"), a.has("front_yaw") ? Mcp.num(a, "front_yaw", 0) : Double.NaN, 0, Mcp.yes(a, "append", false));
                 int sea = s.p.aboard(m);
                 if (!r.ok && sea > 0) { throw no(sea + " of them are aboard a ship: ship ashore first"); }
                 if (r.ok) { armies.put(n.toLowerCase(Locale.ROOT), "MOVING"); }
@@ -796,6 +843,7 @@ final class Tools {
         return (foe.isEmpty() ? "No enemy is seen there now" : "Enemies there now: " + foe) + (other.isEmpty() ? "" : "; your men have no quarrel (by faction) with " + other + " and will not strike them");
     }
     private void levy(int power, int more) {
+        if (!s.who.calls) { throw no(NOBODY); }
         if (power < Soul.LORD) { throw no("only your lord calls soldiers to arms"); }
         int have = Barracks.raised(w(), s.p.npc().getUniqueID()).size(), most = noppes.npcs.CustomNpcs.RwSoulSoldiers;
         if (have + more > most) { throw no("you may have " + most + " called soldiers at once and have " + have + " now"); }
