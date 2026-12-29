@@ -1,0 +1,13 @@
+# Zasadi meč pred sabo in se nasloni nanj.
+name: ponder
+length: 9.0
+beats:
+  - {t: 0.0, pose: rest}
+  - {t: 0.9, pose: plant, ease: smooth}
+  - {t: 2.6, pose: plant, add: {torso.bend: 2, head.turn: 22}, ease: smooth}
+  - {t: 4.4, pose: plant, add: {head.turn: -26}, ease: smooth}
+  - {t: 6.4, pose: plant, add: {torso.bend: 2}, ease: smooth}
+  - {t: 7.8, pose: plant}
+  - {t: 9.0, pose: rest, ease: smooth}
+events:
+  - {t: 0.85, type: sound, sound: "minecraft:block.anvil.land", volume: 0.25, pitch: 1.5}

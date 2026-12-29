@@ -1,0 +1,8 @@
+# Sedi pri ognju, meč na rami.
+name: sit
+length: 4.0
+loop: true
+beats:
+  - {t: 0.0, pose: sit}
+  - {t: 2.0, pose: sit, add: {torso.bend: 2, head.nod: 3}, ease: smooth}
+  - {t: 4.0, pose: sit, ease: smooth}

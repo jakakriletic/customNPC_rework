@@ -12,6 +12,8 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**30. 12. — M54: Kaldbek, cesta s stolpi in karavanami, Bjarngrim z dolgim mečem.** Druga vikinška vas pod Sigurdom, trgovina s pravim blagom, prvak Skarnvika; samo skripte in podatki, v živo. [Zapis](meritve/m54-kaldbek-2026-12-30.md).
+
 **30. 12. — Liki sledijo samo na ukaz.** »Pridi sem« je bil doslej za lika isto kot »sledi mi«; zdaj je `move come` (pride do tal pod igralcem in tam ostane), `follow` pa se odpre samo, če igralčeve zadnje besede to res pravijo ali je kliknil »Sledi mi« (`Tools.escort`). Izjema: po vkrcanju se na ladji še vedno drži gospodarja. Gorgon: zapestje ravno, krača se obrača v pesti (že v živo). JAR brez M4.11.1, SHA-256 `dd0b2fa84165…`, vsebuje tudi popravek `CorpseModelPatch`; **čaka, da sta igra in strežnik ugasnjena** (nadomesti čakajoči `9e456676…`).
 
 **29. 12. — M52: Vitez Gorgon, nori vitez, ki vodi samo vojake.** [Zapis](meritve/m52-gorgon-2026-12-29.md). Novo polje lika `"labour": false`. JAR brez M4.11.1, vsebuje M50 in M51, SHA-256 `b4caf886e86e…`, 1245 testov, 0 padlih. **Nameščeno 29. 12. ob 23:10** na klientu in strežniku; prejšnji JAR v `.overnight/m50-kopija-20261229-231006`. Gorgon stoji na dvorišču gradu (745 106 268) od 23:13. Ta JAR je pomotoma povozil popravek `CorpseModelPatch` (e8fb943), nameščen dve minuti prej; **združen JAR `9e456676872a…` (1246 testov, 0 padlih, razlika samo ta razred) čaka na ugasnjena igra in strežnik** (`.overnight/m50-orodja/namesti52.py`).

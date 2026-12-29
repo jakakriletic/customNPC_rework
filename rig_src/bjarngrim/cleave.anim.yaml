@@ -1,0 +1,13 @@
+# Poševni rez z desne rame do leve noge.
+name: cleave
+length: 1.15
+beats:
+  - {t: 0.0, pose: guard}
+  - {t: 0.36, pose: high_r, ease: out, hold: 0.06}
+  - {t: 0.58, pose: cut_down_l, ease: strike, hold: 0.14}
+  - {t: 1.15, pose: guard, ease: smooth}
+events:
+  - {t: 0.42, type: sound, sound: troll.swing, volume: 1.2, pitch: 0.75}
+  - {t: 0.48, type: sound, sound: siegius.cut, volume: 1.0, pitch: 0.75}
+  - {t: 0.56, type: hit, id: cleave, shape: arc, radius: 3.4, arc: 130, damage: 1.1, knockback: 1.2, lift: 0.15}
+  - {t: 0.52, type: camera_shake, forward: 1, strength: 0.6, radius: 14, duration: 0.25}

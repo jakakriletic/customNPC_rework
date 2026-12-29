@@ -16,6 +16,7 @@ var TEXT = {
  },
  // the dead: {b} = who is buried
  funeral: {
+  kin: ['I am kin of {b}. I heard. I came. Show me where the tools are.', 'My mother was a sister of {b}. Somebody must keep the fire going.', 'They say there is an empty bed here and too much work. I am good at both.', 'I walked nine days through the snow for {b}. I am staying.'],
   call: ['Lay down your work. We have dead to bury.', 'Come. The dead have waited long enough.'],
   open: ['Hel keeps the quiet ones, Odin the loud. Tonight both halls set out more cups.', 'Stand close. Nobody of Skarnvik goes into the ground alone.', 'The thread was cut. We do not ask the Norns why. We remember the cloth.'],
   warrior: ['{b} fell with a wound in front and none behind. Write that in the stone!', '{b}! The Valkyries argued over who might carry you.', 'I will make a verse of {b}, and it will be longer than any I made for a king.', 'Hold the bench for us, {b}. We bring the mead when our time comes.'],
@@ -25,6 +26,16 @@ var TEXT = {
   all: ['To Valhalla!', 'We remember!', 'Rest, friends.', 'Skarnvik remembers!'],
   day: ['It is so quiet without {b}.', 'I set out a cup for {b} this morning. Out of habit.', 'I keep looking round for {b}.', '{b} would have laughed at this snow.', 'I put a flower on the stone of {b}.', 'We should not have lost {b}. Not like that.', 'The skald is making a verse for {b}. He weeps while he does it.'],
   guard: ['For {b}. The next one who comes over that hill pays.', 'I sharpen my axe and think of {b}.', 'I should have stood beside {b}.', '{b} drinks with Odin now. Lucky dog.']
+ },
+ // the caravans between the two villages, and the towers on the road: {way} = where to
+ trade: {
+  go: ['Tie it down! Every sack that falls off comes out of your supper!', 'Off we go. Keep to the torches and keep your spears dry.', 'Move, donkey. The road does not walk itself.', 'If we are not back by dark, nobody gets my bed!'],
+  arrive: ['Ho there! Grain, hides and sore feet!', 'We are here! Somebody bring something hot!', 'Look alive, the road has brought you a present!', 'All counted, nothing stolen. Well. Almost nothing.'],
+  buy: ['Is that all? My grandmother carries more.', 'Fair is fair. Unload it over there.', 'I give you two for three.', 'That one is wet at the bottom, do not think I cannot see it.', 'Good stuff. Do not tell the others I said so.'],
+  sell: ['Two for three? I walked past wolves with this!', 'Done. But you rob me with your eyes open.', 'Feel how heavy that is! That is honest weight!', 'For you, a price that makes my children cry.'],
+  back: ['Sold, loaded, fed. Homeward, before the light goes!', 'Pack up! The donkeys know the way better than you do.', 'A good trade. Both sides complain.'],
+  home: ['Home! Open the stores, we bring good things!', 'There and back and all toes still on.', 'Unload, then ale. In that order. Mostly.'],
+  watch: ['Strangers on the road! {way}! To arms!', 'Somebody comes, {way}, and he is not one of ours! Horn!', 'Eyes {way}! Close the road!']
  },
  jobs: {
   'Smith': ['Iron remembers every blow. So do I.', 'A blade without a name is just a long knife.', 'Feed the forge, and the forge feeds the raid.', 'Hammer, tongs, fire. The gods need no more to make a world.', 'Bring me your dull axe and I will give it back angry.', 'The thralls dug good ore today. Look how it glows!'],

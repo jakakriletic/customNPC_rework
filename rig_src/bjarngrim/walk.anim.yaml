@@ -1,0 +1,10 @@
+# Miren, dolg korak, meč leži na rami.
+name: walk
+length: 1.15
+loop: true
+stride: 1.8
+beats:
+  - {t: 0.0, pose: walk_r, ease: smooth}
+  - {t: 0.29, pose: pass_l, ease: smooth}
+  - {t: 0.575, pose: walk_l, ease: smooth}
+  - {t: 0.865, pose: pass_r, ease: smooth}

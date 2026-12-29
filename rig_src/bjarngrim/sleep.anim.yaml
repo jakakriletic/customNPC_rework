@@ -1,0 +1,8 @@
+# Spi na hrbtu.
+name: sleep
+length: 4.0
+loop: true
+beats:
+  - {t: 0.0, pose: sleep}
+  - {t: 2.0, pose: sleep, add: {torso.bend: -4, arm_l.raise: 4}, ease: smooth}
+  - {t: 4.0, pose: sleep, ease: smooth}

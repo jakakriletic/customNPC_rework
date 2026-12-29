@@ -1,0 +1,9 @@
+# Komaj se strese.
+name: hurt
+length: 0.4
+beats:
+  - {t: 0.0, pose: guard}
+  - {t: 0.12, pose: flinch, ease: out}
+  - {t: 0.4, pose: guard, ease: smooth}
+events:
+  - {t: 0.02, type: sound, sound: troll.hurt, volume: 0.8, pitch: 1.1}

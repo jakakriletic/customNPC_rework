@@ -1,0 +1,472 @@
+# Bjarngrim: meč Winterbite. Vrednosti so kontrolniki iz rig.yaml v stopinjah.
+neutral: {}
+
+# ---------------------------------------------------------------- mir
+rest:
+  opis: stoji vzravnano, meč leži na desni rami, leva roka ob telesu
+  leg_r.out: 5
+  leg_l.out: 5
+  leg_r.raise: 3
+  leg_l.raise: -3
+  knee_r.bend: 5
+  knee_l.bend: 4
+  arm_r.raise: 40
+  arm_r.out: 2
+  elbow_r.bend: 100
+  wrist_r.bend: 8
+  arm_l.raise: 2
+  arm_l.out: 9
+  elbow_l.bend: 14
+rest_breathe:
+  base: rest
+  torso.bend: 2
+  arm_l.out: 11
+  elbow_r.bend: 103
+  head.nod: -2
+rest_look_r:
+  base: rest
+  head.turn: 34
+  torso.twist: 5
+rest_look_l:
+  base: rest
+  head.turn: -38
+  torso.twist: -6
+  leg_l.raise: 4
+  knee_l.bend: 9
+beard:
+  opis: z levico si pogladi brado
+  base: rest
+  arm_l.raise: 52
+  arm_l.out: -20
+  elbow_l.bend: 112
+  head.nod: 6
+
+plant:
+  opis: meč zasajen pred sabo, obe dlani na ročaju
+  leg_r.out: 8
+  leg_l.out: 8
+  knee_r.bend: 3
+  knee_l.bend: 3
+  arm_r.raise: 70
+  arm_r.out: -12
+  arm_r.swing: 0
+  elbow_r.bend: 34
+  wrist_r.bend: -192
+  arm_l.raise: 72
+  arm_l.out: -26
+  elbow_l.bend: 30
+  head.nod: 4
+
+# ---------------------------------------------------------------- hoja, meč ostane na rami
+walk_r:
+  base: rest
+  leg_r.raise: 25
+  knee_r.bend: 3
+  leg_l.raise: -22
+  knee_l.bend: 10
+  body.y: -0.8
+  torso.twist: -4
+  head.turn: 4
+  arm_l.raise: 15
+pass_l:
+  base: rest
+  leg_r.raise: 0
+  knee_r.bend: 2
+  leg_l.raise: 14
+  knee_l.bend: 38
+walk_l:
+  base: rest
+  leg_l.raise: 25
+  knee_l.bend: 3
+  leg_r.raise: -22
+  knee_r.bend: 10
+  body.y: -0.8
+  torso.twist: 4
+  head.turn: -4
+  arm_l.raise: -14
+pass_r:
+  base: rest
+  leg_l.raise: 0
+  knee_l.bend: 2
+  leg_r.raise: 14
+  knee_r.bend: 38
+
+# ---------------------------------------------------------------- boj
+guard:
+  opis: široka stoja, meč z obema rokama ob desnem boku, konica proti nasprotniku
+  leg_r.raise: -12
+  leg_l.raise: 22
+  leg_r.out: 9
+  leg_l.out: 8
+  knee_r.bend: 20
+  knee_l.bend: 24
+  torso.bend: 8
+  torso.twist: -20
+  head.turn: 18
+  arm_r.raise: 30
+  arm_r.out: 2
+  elbow_r.bend: 62
+  wrist_r.bend: 22
+  arm_l.raise: 52
+  arm_l.out: -30
+  elbow_l.bend: 44
+guard_breathe:
+  base: guard
+  torso.bend: 10
+  knee_r.bend: 24
+  knee_l.bend: 28
+  wrist_r.bend: 18
+
+run_r:
+  opis: juriš, meč vleče nizko za sabo na desni
+  torso.bend: 20
+  torso.twist: -18
+  head.turn: 14
+  head.nod: -12
+  arm_r.raise: -26
+  arm_r.out: 24
+  elbow_r.bend: 10
+  wrist_r.bend: -120
+  arm_l.raise: 44
+  arm_l.out: 12
+  elbow_l.bend: 70
+  leg_r.raise: 44
+  knee_r.bend: 20
+  leg_l.raise: -32
+  knee_l.bend: 40
+run_a:
+  base: run_r
+  leg_r.raise: 0
+  knee_r.bend: 16
+  leg_l.raise: 34
+  knee_l.bend: 84
+  arm_l.raise: 10
+  body.y: 1.2
+run_l:
+  base: run_r
+  leg_l.raise: 44
+  knee_l.bend: 20
+  leg_r.raise: -32
+  knee_r.bend: 40
+  arm_l.raise: -24
+run_b:
+  base: run_r
+  leg_l.raise: 0
+  knee_l.bend: 16
+  leg_r.raise: 34
+  knee_r.bend: 84
+  arm_l.raise: 14
+  body.y: 1.2
+
+high_r:
+  opis: meč visoko nad desno ramo, obe roki na ročaju
+  leg_r.raise: -14
+  leg_l.raise: 24
+  leg_r.out: 8
+  leg_l.out: 8
+  knee_r.bend: 18
+  knee_l.bend: 24
+  torso.twist: -34
+  torso.bend: -6
+  head.turn: 28
+  arm_r.raise: 128
+  arm_r.out: 36
+  elbow_r.bend: 56
+  wrist_r.bend: -14
+  arm_l.raise: 128
+  arm_l.out: -34
+  elbow_l.bend: 52
+cut_down_l:
+  opis: poševni rez je šel čez telo do leve noge
+  leg_r.raise: 32
+  leg_l.raise: -18
+  leg_r.out: 8
+  leg_l.out: 8
+  knee_r.bend: 38
+  knee_l.bend: 18
+  torso.twist: 44
+  torso.bend: 26
+  head.turn: -30
+  arm_r.raise: 56
+  arm_r.out: -28
+  elbow_r.bend: 8
+  wrist_r.bend: -30
+  arm_l.raise: 40
+  arm_l.out: 10
+  elbow_l.bend: 26
+rise_r:
+  opis: povratni rez od spodaj levo do zgoraj desno
+  leg_r.raise: 6
+  leg_l.raise: 14
+  leg_r.out: 10
+  leg_l.out: 10
+  knee_r.bend: 16
+  knee_l.bend: 18
+  torso.twist: -40
+  torso.bend: -10
+  head.turn: 34
+  arm_r.raise: 118
+  arm_r.out: 64
+  elbow_r.bend: 8
+  wrist_r.bend: -70
+  arm_l.raise: 100
+  arm_l.out: -36
+  elbow_l.bend: 40
+over:
+  opis: meč nad glavo, telo napeto nazaj
+  leg_r.raise: -12
+  leg_l.raise: 22
+  leg_r.out: 8
+  leg_l.out: 8
+  knee_r.bend: 14
+  knee_l.bend: 22
+  torso.bend: -20
+  head.nod: -12
+  arm_r.raise: 166
+  arm_r.out: -6
+  elbow_r.bend: 34
+  wrist_r.bend: -24
+  arm_l.raise: 164
+  arm_l.out: -22
+  elbow_l.bend: 36
+split:
+  opis: meč je razklal vse pred njim do tal
+  leg_r.raise: 44
+  leg_l.raise: -24
+  leg_r.out: 6
+  leg_l.out: 10
+  knee_r.bend: 58
+  knee_l.bend: 28
+  torso.bend: 42
+  arm_r.raise: 70
+  arm_r.out: -10
+  elbow_r.bend: 4
+  wrist_r.bend: -56
+  arm_l.raise: 68
+  arm_l.out: -22
+  elbow_l.bend: 12
+  head.nod: 4
+wide_back:
+  opis: meč daleč desno zadaj, za velik vodoravni rez
+  leg_r.raise: -8
+  leg_l.raise: 24
+  leg_r.out: 12
+  leg_l.out: 10
+  knee_r.bend: 26
+  knee_l.bend: 26
+  torso.twist: -56
+  torso.bend: 10
+  head.turn: 44
+  arm_r.raise: 56
+  arm_r.out: 66
+  elbow_r.bend: 14
+  wrist_r.bend: -78
+  arm_l.raise: 74
+  arm_l.out: -34
+  elbow_l.bend: 48
+wide_through:
+  opis: rez je zajel vse od desne do leve
+  leg_r.raise: 28
+  leg_l.raise: -12
+  leg_r.out: 12
+  leg_l.out: 10
+  knee_r.bend: 32
+  knee_l.bend: 16
+  torso.twist: 58
+  torso.bend: 14
+  head.turn: -44
+  arm_r.raise: 74
+  arm_r.out: -18
+  elbow_r.bend: 4
+  wrist_r.bend: -74
+  arm_l.raise: 54
+  arm_l.out: 26
+  elbow_l.bend: 40
+low_back:
+  opis: konica pri tleh za desno nogo
+  leg_r.raise: -10
+  leg_l.raise: 34
+  leg_r.out: 12
+  leg_l.out: 10
+  knee_r.bend: 46
+  knee_l.bend: 48
+  torso.twist: -44
+  torso.bend: 28
+  head.turn: 36
+  head.nod: -14
+  arm_r.raise: -34
+  arm_r.out: 26
+  elbow_r.bend: 6
+  wrist_r.bend: -90
+  arm_l.raise: 34
+  arm_l.out: -34
+  elbow_l.bend: 10
+lift_through:
+  opis: meč je šel od tal v nebo
+  base: over
+  torso.bend: -24
+  torso.twist: 22
+  arm_r.raise: 170
+  arm_r.out: -4
+  elbow_r.bend: 4
+  wrist_r.bend: -62
+  arm_l.raise: 150
+  arm_l.out: -20
+  elbow_l.bend: 24
+  leg_r.raise: 16
+  leg_l.raise: -16
+  head.nod: -20
+stab_back:
+  opis: meč ob desnem boku, konica naravnost naprej
+  base: guard
+  torso.twist: -46
+  head.turn: 42
+  arm_r.raise: -8
+  arm_r.out: 12
+  elbow_r.bend: 78
+  wrist_r.bend: -66
+  arm_l.raise: 40
+  arm_l.out: -40
+  elbow_l.bend: 30
+  wrist_r.in: 44
+stab_out:
+  opis: izpad, vsa dolžina meča naprej
+  leg_l.raise: 52
+  leg_r.raise: -34
+  leg_r.out: 8
+  leg_l.out: 6
+  knee_l.bend: 58
+  knee_r.bend: 10
+  torso.twist: 24
+  torso.bend: 16
+  head.turn: -14
+  arm_r.raise: 80
+  arm_r.out: -10
+  elbow_r.bend: 2
+  wrist_r.bend: -80
+  arm_l.raise: 64
+  arm_l.out: -6
+  elbow_l.bend: 40
+  body.z: 3
+shoulder_back:
+  base: rest
+  torso.twist: 34
+  torso.bend: 14
+  head.turn: -28
+  leg_l.raise: 26
+  knee_l.bend: 34
+  knee_r.bend: 24
+  arm_l.raise: 40
+  arm_l.out: 6
+  elbow_l.bend: 108
+shoulder_hit:
+  opis: z levo ramo naravnost v prsi, meč ostane na rami
+  base: rest
+  torso.twist: 56
+  torso.bend: 30
+  head.turn: -50
+  leg_l.raise: 48
+  knee_l.bend: 48
+  leg_r.raise: -30
+  knee_r.bend: 10
+  arm_l.raise: 58
+  arm_l.out: 24
+  elbow_l.bend: 116
+  body.z: 4
+crouch:
+  base: low_back
+  torso.twist: -10
+  head.turn: 8
+  torso.bend: 36
+  leg_r.raise: 48
+  leg_l.raise: 40
+  knee_r.bend: 90
+  knee_l.bend: 82
+air:
+  opis: v zraku, meč nad glavo, noge pod sabo
+  base: over
+  leg_r.raise: 60
+  leg_l.raise: 30
+  knee_r.bend: 90
+  knee_l.bend: 86
+horn_up:
+  opis: meč v nebo, leva roka odprta, prsi naprej
+  leg_r.out: 11
+  leg_l.out: 11
+  knee_r.bend: 8
+  knee_l.bend: 8
+  torso.bend: -14
+  head.nod: -26
+  arm_r.raise: 168
+  arm_r.out: 16
+  elbow_r.bend: 4
+  wrist_r.bend: -80
+  arm_l.raise: 24
+  arm_l.out: 60
+  elbow_l.bend: 30
+fist_heart:
+  opis: pest na srce, kratek poklon jarlu
+  base: rest
+  torso.bend: 14
+  head.nod: 16
+  arm_l.raise: 34
+  arm_l.out: -22
+  elbow_l.bend: 104
+flinch:
+  base: guard
+  torso.bend: -6
+  torso.lean: 6
+  head.nod: -14
+kneel:
+  leg_r.raise: 6
+  leg_l.raise: 74
+  knee_r.bend: 104
+  knee_l.bend: 96
+  torso.bend: 20
+  head.nod: 22
+  body.y: -5
+  arm_r.raise: 78
+  arm_r.out: -10
+  elbow_r.bend: 30
+  wrist_r.bend: -200
+  arm_l.raise: 76
+  arm_l.out: -20
+  elbow_l.bend: 36
+fallen:
+  body.pitch: 84
+  body.y: 2
+  leg_l.raise: 8
+  knee_l.bend: 20
+  knee_r.bend: 14
+  arm_r.raise: 116
+  arm_r.out: 26
+  wrist_r.bend: -80
+  arm_l.raise: 100
+  arm_l.out: 30
+  head.nod: -14
+sit:
+  opis: sedi, meč ima čez rame
+  base: rest
+  body.y: -6.6
+  leg_r.raise: 84
+  leg_l.raise: 84
+  leg_r.out: 16
+  leg_l.out: 16
+  knee_r.bend: 14
+  knee_l.bend: 22
+  torso.bend: 10
+sleep:
+  opis: leži na hrbtu, meč ob njem
+  body.pitch: -86
+  body.y: 4.4
+  leg_r.out: 10
+  leg_l.out: 12
+  knee_l.bend: 12
+  arm_r.out: 34
+  arm_r.raise: 4
+  elbow_r.bend: 4
+  wrist_r.bend: -86
+  arm_l.raise: 20
+  arm_l.out: 2
+  elbow_l.bend: 78
+  head.tilt: 10

@@ -1,0 +1,11 @@
+# Poklekne ob meču in pade.
+name: death
+length: 3.2
+beats:
+  - {t: 0.0, pose: flinch}
+  - {t: 0.7, pose: kneel, ease: in, hold: 0.9}
+  - {t: 2.3, pose: fallen, ease: in}
+  - {t: 3.2, pose: fallen}
+events:
+  - {t: 0.05, type: sound, sound: troll.hurt, volume: 1.2, pitch: 0.8}
+  - {t: 2.25, type: sound, sound: troll.body_fall, volume: 1.2, pitch: 1.0}

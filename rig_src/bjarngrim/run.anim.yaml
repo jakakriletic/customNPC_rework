@@ -1,0 +1,10 @@
+# Juriš z mečem nizko za sabo.
+name: run
+length: 0.7
+loop: true
+stride: 2.6
+beats:
+  - {t: 0.0, pose: run_r}
+  - {t: 0.18, pose: run_a, ease: out}
+  - {t: 0.35, pose: run_l, ease: in}
+  - {t: 0.53, pose: run_b, ease: out}

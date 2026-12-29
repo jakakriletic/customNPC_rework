@@ -1,0 +1,17 @@
+# Z ramo v prsi, nato rez.
+name: shoulder
+length: 1.75
+beats:
+  - {t: 0.0, pose: guard}
+  - {t: 0.28, pose: shoulder_back, ease: out}
+  - {t: 0.46, pose: shoulder_hit, ease: strike, hold: 0.1}
+  - {t: 0.86, pose: high_r, ease: smooth, hold: 0.04}
+  - {t: 1.08, pose: cut_down_l, ease: strike, hold: 0.14}
+  - {t: 1.75, pose: guard, ease: smooth}
+events:
+  - {t: 0.42, type: sound, sound: troll.punch, volume: 1.2, pitch: 0.8}
+  - {t: 0.45, type: hit, id: shove, shape: arc, radius: 2.6, arc: 70, damage: 0.5, knockback: 2.6, lift: 0.25}
+  - {t: 0.42, type: camera_shake, forward: 1, strength: 0.8, radius: 14, duration: 0.25}
+  - {t: 0.94, type: sound, sound: troll.swing, volume: 1.2, pitch: 0.75}
+  - {t: 1.0, type: sound, sound: siegius.cut, volume: 1.0, pitch: 0.75}
+  - {t: 1.06, type: hit, id: after, shape: arc, radius: 3.6, arc: 120, damage: 1.2, knockback: 1.2, lift: 0.15}

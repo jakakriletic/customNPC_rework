@@ -1,0 +1,16 @@
+# Meč nad glavo in z vso težo dol.
+name: split
+length: 1.45
+beats:
+  - {t: 0.0, pose: guard}
+  - {t: 0.46, pose: over, ease: out, hold: 0.1}
+  - {t: 0.74, pose: split, ease: strike, hold: 0.24}
+  - {t: 1.45, pose: guard, ease: smooth}
+events:
+  - {t: 0.3, type: sound, sound: troll.grunt, volume: 1.0, pitch: 0.75}
+  - {t: 0.56, type: sound, sound: troll.swing, volume: 1.2, pitch: 0.65}
+  - {t: 0.62, type: sound, sound: siegius.cut, volume: 1.0, pitch: 0.65}
+  - {t: 0.72, type: hit, id: split, shape: arc, radius: 3.7, arc: 60, damage: 1.6, knockback: 1.4, lift: 0.2}
+  - {t: 0.7, type: sound, sound: troll.ground_pound, volume: 0.8, pitch: 1.2}
+  - {t: 0.7, type: camera_shake, forward: 1, strength: 1.4, radius: 14, duration: 0.25}
+  - {t: 0.7, type: script, do: snow}

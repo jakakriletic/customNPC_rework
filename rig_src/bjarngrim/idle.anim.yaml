@@ -1,0 +1,15 @@
+# Stoji z mečem na rami, mirno diha, se ozre, si pogladi brado.
+name: idle
+length: 14.0
+loop: true
+beats:
+  - {t: 0.0, pose: rest}
+  - {t: 1.6, pose: rest_breathe, ease: smooth}
+  - {t: 3.2, pose: rest, ease: smooth}
+  - {t: 4.0, pose: rest_look_r, ease: smooth, hold: 1.0}
+  - {t: 5.8, pose: rest, ease: smooth}
+  - {t: 7.4, pose: rest_breathe, ease: smooth}
+  - {t: 8.4, pose: rest_look_l, ease: smooth, hold: 1.1}
+  - {t: 10.4, pose: rest, ease: smooth}
+  - {t: 12.2, pose: rest_breathe, ease: smooth}
+  - {t: 14.0, pose: rest, ease: smooth}

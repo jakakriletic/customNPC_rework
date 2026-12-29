@@ -1,0 +1,13 @@
+# Od tal v nebo: kdor stoji pred njim, poleti.
+name: rise
+length: 1.4
+beats:
+  - {t: 0.0, pose: guard}
+  - {t: 0.42, pose: low_back, ease: out, hold: 0.08}
+  - {t: 0.7, pose: lift_through, ease: strike, hold: 0.2}
+  - {t: 1.4, pose: guard, ease: smooth}
+events:
+  - {t: 0.52, type: sound, sound: troll.swing, volume: 1.2, pitch: 0.7}
+  - {t: 0.58, type: sound, sound: siegius.cut, volume: 1.0, pitch: 0.7}
+  - {t: 0.67, type: hit, id: rise, shape: arc, radius: 3.4, arc: 90, damage: 1.2, knockback: 0.8, lift: 0.85}
+  - {t: 0.62, type: camera_shake, forward: 1, strength: 1.0, radius: 14, duration: 0.25}

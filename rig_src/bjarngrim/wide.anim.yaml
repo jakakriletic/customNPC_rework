@@ -1,0 +1,13 @@
+# Velik vodoravni rez čez vse pred sabo.
+name: wide
+length: 1.3
+beats:
+  - {t: 0.0, pose: guard}
+  - {t: 0.42, pose: wide_back, ease: out, hold: 0.06}
+  - {t: 0.68, pose: wide_through, ease: strike, hold: 0.14}
+  - {t: 1.3, pose: guard, ease: smooth}
+events:
+  - {t: 0.5, type: sound, sound: troll.swing, volume: 1.2, pitch: 0.7}
+  - {t: 0.56, type: sound, sound: siegius.cut, volume: 1.0, pitch: 0.7}
+  - {t: 0.65, type: hit, id: wide, shape: arc, radius: 3.8, arc: 200, damage: 1.0, knockback: 2.2, lift: 0.25}
+  - {t: 0.6, type: camera_shake, forward: 1, strength: 0.9, radius: 14, duration: 0.25}

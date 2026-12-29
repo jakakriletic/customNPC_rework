@@ -1,0 +1,13 @@
+# Meč v nebo: kdor je njegov, gre za njim.
+name: cry
+length: 2.2
+beats:
+  - {t: 0.0, pose: guard}
+  - {t: 0.5, pose: horn_up, ease: out}
+  - {t: 1.0, pose: horn_up, add: {torso.bend: -4, arm_r.raise: 4}, ease: smooth}
+  - {t: 1.5, pose: horn_up}
+  - {t: 2.2, pose: guard, ease: smooth}
+events:
+  - {t: 0.4, type: sound, sound: troll.roar, volume: 1.6, pitch: 0.95}
+  - {t: 0.5, type: camera_shake, forward: 1, strength: 0.8, radius: 14, duration: 0.25}
+  - {t: 0.6, type: script, do: cry}

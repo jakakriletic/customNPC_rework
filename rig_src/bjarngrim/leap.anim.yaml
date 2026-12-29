@@ -1,0 +1,19 @@
+# Skok z mečem nad glavo; kjer pristane, vse poči.
+name: leap
+length: 1.75
+beats:
+  - {t: 0.0, pose: guard}
+  - {t: 0.24, pose: crouch, ease: out}
+  - {t: 0.46, pose: air, ease: out}
+  - {t: 0.9, pose: air}
+  - {t: 1.06, pose: split, ease: strike, hold: 0.3}
+  - {t: 1.75, pose: guard, ease: smooth}
+events:
+  - {t: 0.2, type: sound, sound: troll.angry, volume: 1.2, pitch: 0.8}
+  - {t: 0.28, type: lunge, forward: 0.62, up: 0.5}
+  - {t: 0.92, type: sound, sound: troll.swing, volume: 1.2, pitch: 0.6}
+  - {t: 0.98, type: sound, sound: siegius.cut, volume: 1.0, pitch: 0.6}
+  - {t: 1.04, type: hit, id: leap, shape: circle, radius: 3.2, forward: 1.4, damage: 1.7, knockback: 2.2, lift: 0.5}
+  - {t: 1.04, type: sound, sound: troll.ground_pound, volume: 1.3, pitch: 1.0}
+  - {t: 1.04, type: camera_shake, forward: 1, strength: 2.0, radius: 14, duration: 0.25}
+  - {t: 1.04, type: script, do: snow}

@@ -1,0 +1,731 @@
+{
+ "$format": "customnpcs-readable-clone",
+ "version": 1,
+ "defaults": "cnpc-01oct19-v1",
+ "entity": {
+  "type": "customnpcs:customnpc"
+ },
+ "appearance": {
+  "name": "Kaldbek Watchwoman",
+  "texture": "ancientwarfare:skin_pack/norska_woman_9.png",
+  "skinUrl": "",
+  "skinSource": 0,
+  "nameVisibility": 0,
+  "modelSize": 5
+ },
+ "stats": {
+  "maxHealth": 38,
+  "meleeDamage": 4,
+  "attackInterval": 24,
+  "attackRange": 3,
+  "knockback": 0,
+  "aggroRange": 56,
+  "respawnTime": 0,
+  "healthRegen": 1
+ },
+ "ai": {
+  "walkingSpeed": 4,
+  "returnToStart": false,
+  "directLineOfSight": true,
+  "canSwim": true,
+  "doorInteraction": 1,
+  "onAttack": 0
+ },
+ "inventory": {
+  "armor": [],
+  "weapons": [
+   {
+    "slot": 0,
+    "item": "spartanweaponry:longbow_iron",
+    "count": 1,
+    "damage": 0
+   },
+   {
+    "slot": 1,
+    "item": "minecraft:arrow",
+    "count": 1,
+    "damage": 0
+   }
+  ]
+ },
+ "scripts": {
+  "language": "ECMAScript",
+  "enabled": true,
+  "tabs": [
+   {
+    "sourceLines": [
+     "// A Viking of the settlement. Daily life, places and all texts are in world/customnpcs/scripts/ecmascript/viking_*.js.",
+     "function vik(e) {",
+     "  var t = e.npc.getWorld().getTempdata(), c = t.get('viking_core');",
+     "  if (c == null) {",
+     "    var f = Java.type('noppes.npcs.controllers.ScriptController').Instance.scripts;",
+     "    if (f.get('viking_plan.js') == null || f.get('viking_text.js') == null || f.get('viking_life.js') == null) { return null; }",
+     "    c = load({name: 'viking_life.js', script: f.get('viking_plan.js') + '\\n' + f.get('viking_text.js') + '\\n' + f.get('viking_life.js')});",
+     "    t.put('viking_core', c);",
+     "  }",
+     "  return c;",
+     "}",
+     "function init(e) { var c = vik(e); if (c != null) { c.init(e); } }",
+     "function tick(e) { var c = vik(e); if (c != null) { c.tick(e); } }",
+     "function interact(e) { var c = vik(e); if (c != null) { c.interact(e); } }",
+     "function damaged(e) { var c = vik(e); if (c != null) { c.damaged(e); } }",
+     ""
+    ]
+   }
+  ]
+ },
+ "rig": {},
+ "advanced": {
+  "role": 0
+ },
+ "extensions": {},
+ "_nbt": {
+  "raw": {
+   "type": "compound",
+   "value": {
+    "SpawnCycle": {
+     "type": "int",
+     "value": 3
+    },
+    "HideBodyWhenKilled": {
+     "type": "byte",
+     "value": 0
+    },
+    "RwDeadBody": {
+     "type": "byte",
+     "value": 1
+    },
+    "PersistenceRequired": {
+     "type": "byte",
+     "value": 1
+    },
+    "AttackOtherFactions": {
+     "type": "byte",
+     "value": 1
+    },
+    "DefendFaction": {
+     "type": "byte",
+     "value": 1
+    },
+    "FactionID": {
+     "type": "int",
+     "value": 1
+    },
+    "Attributes": {
+     "type": "list",
+     "elementType": "compound",
+     "value": [
+      {
+       "type": "compound",
+       "value": {
+        "Base": {
+         "type": "double",
+         "value": 38.0
+        },
+        "Name": {
+         "type": "string",
+         "value": "generic.maxHealth"
+        }
+       }
+      }
+     ]
+    },
+    "Health": {
+     "type": "float",
+     "value": 38.0
+    },
+    "stopAndInteract": {
+     "type": "byte",
+     "value": 1
+    },
+    "Resistances": {
+     "type": "compound",
+     "value": {
+      "Melee": {
+       "type": "float",
+       "value": 1.0
+      },
+      "Arrow": {
+       "type": "float",
+       "value": 1.0
+      },
+      "Knockback": {
+       "type": "float",
+       "value": 1.0
+      },
+      "Explosion": {
+       "type": "float",
+       "value": 1.0
+      }
+     }
+    },
+    "NpcAttackLines": {
+     "type": "compound",
+     "value": {
+      "Lines": {
+       "type": "list",
+       "elementType": "compound",
+       "value": [
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 0
+          },
+          "Line": {
+           "type": "string",
+           "value": "To Valhalla!"
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 1
+          },
+          "Line": {
+           "type": "string",
+           "value": "Odin counts you already!"
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 2
+          },
+          "Line": {
+           "type": "string",
+           "value": "Blood for the ravens!"
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 3
+          },
+          "Line": {
+           "type": "string",
+           "value": "Skjaldborg!"
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 4
+          },
+          "Line": {
+           "type": "string",
+           "value": "Come closer, my axe is cold!"
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 5
+          },
+          "Line": {
+           "type": "string",
+           "value": "For the Jarl!"
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 6
+          },
+          "Line": {
+           "type": "string",
+           "value": "Run, little southerner!"
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        }
+       ]
+      }
+     }
+    },
+    "NpcKillLines": {
+     "type": "compound",
+     "value": {
+      "Lines": {
+       "type": "list",
+       "elementType": "compound",
+       "value": [
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 0
+          },
+          "Line": {
+           "type": "string",
+           "value": "Tell Hel I sent you."
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 1
+          },
+          "Line": {
+           "type": "string",
+           "value": "The ravens eat tonight."
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 2
+          },
+          "Line": {
+           "type": "string",
+           "value": "Next!"
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 3
+          },
+          "Line": {
+           "type": "string",
+           "value": "That was my best axe-swing this winter."
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 4
+          },
+          "Line": {
+           "type": "string",
+           "value": "Sleep, dog."
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        }
+       ]
+      }
+     }
+    },
+    "NpcKilledLines": {
+     "type": "compound",
+     "value": {
+      "Lines": {
+       "type": "list",
+       "elementType": "compound",
+       "value": [
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 0
+          },
+          "Line": {
+           "type": "string",
+           "value": "Valhalla... I see the gates..."
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 1
+          },
+          "Line": {
+           "type": "string",
+           "value": "Tell the skald... make it a good verse..."
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 2
+          },
+          "Line": {
+           "type": "string",
+           "value": "Odin... I come..."
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        },
+        {
+         "type": "compound",
+         "value": {
+          "Slot": {
+           "type": "int",
+           "value": 3
+          },
+          "Line": {
+           "type": "string",
+           "value": "Not... in the snow..."
+          },
+          "Song": {
+           "type": "string",
+           "value": ""
+          },
+          "Sound": {
+           "type": "string",
+           "value": ""
+          }
+         }
+        }
+       ]
+      }
+     }
+    },
+    "NpcModelData": {
+     "type": "compound",
+     "value": {
+      "ArmsConfig": {
+       "type": "compound",
+       "value": {
+        "ScaleX": {
+         "type": "float",
+         "value": 1.0
+        },
+        "ScaleY": {
+         "type": "float",
+         "value": 1.0
+        },
+        "ScaleZ": {
+         "type": "float",
+         "value": 1.0
+        },
+        "TransX": {
+         "type": "float",
+         "value": 0.0
+        },
+        "TransY": {
+         "type": "float",
+         "value": 0.0
+        },
+        "TransZ": {
+         "type": "float",
+         "value": 0.0
+        },
+        "NotShared": {
+         "type": "byte",
+         "value": 0
+        }
+       }
+      },
+      "BodyConfig": {
+       "type": "compound",
+       "value": {
+        "ScaleX": {
+         "type": "float",
+         "value": 1.0
+        },
+        "ScaleY": {
+         "type": "float",
+         "value": 1.0
+        },
+        "ScaleZ": {
+         "type": "float",
+         "value": 1.0
+        },
+        "TransX": {
+         "type": "float",
+         "value": 0.0
+        },
+        "TransY": {
+         "type": "float",
+         "value": 0.0
+        },
+        "TransZ": {
+         "type": "float",
+         "value": 0.0
+        },
+        "NotShared": {
+         "type": "byte",
+         "value": 0
+        }
+       }
+      },
+      "HeadConfig": {
+       "type": "compound",
+       "value": {
+        "ScaleX": {
+         "type": "float",
+         "value": 1.0
+        },
+        "ScaleY": {
+         "type": "float",
+         "value": 1.0
+        },
+        "ScaleZ": {
+         "type": "float",
+         "value": 1.0
+        },
+        "TransX": {
+         "type": "float",
+         "value": 0.0
+        },
+        "TransY": {
+         "type": "float",
+         "value": 0.0
+        },
+        "TransZ": {
+         "type": "float",
+         "value": 0.0
+        },
+        "NotShared": {
+         "type": "byte",
+         "value": 0
+        }
+       }
+      },
+      "LegsConfig": {
+       "type": "compound",
+       "value": {
+        "ScaleX": {
+         "type": "float",
+         "value": 1.0
+        },
+        "ScaleY": {
+         "type": "float",
+         "value": 1.0
+        },
+        "ScaleZ": {
+         "type": "float",
+         "value": 1.0
+        },
+        "TransX": {
+         "type": "float",
+         "value": 0.0
+        },
+        "TransY": {
+         "type": "float",
+         "value": 0.0
+        },
+        "TransZ": {
+         "type": "float",
+         "value": 0.0
+        },
+        "NotShared": {
+         "type": "byte",
+         "value": 0
+        }
+       }
+      },
+      "EntityClass": {
+       "type": "string",
+       "value": "noppes.npcs.entity.EntityNpcAlex"
+      }
+     }
+    },
+    "NpcHurtSound": {
+     "type": "string",
+     "value": "customnpcs:human.girl.hurt"
+    },
+    "NpcDeathSound": {
+     "type": "string",
+     "value": "customnpcs:human.girl.death"
+    },
+    "pDamage": {
+     "type": "int",
+     "value": 5
+    },
+    "pSpeed": {
+     "type": "int",
+     "value": 16
+    },
+    "MaxFiringRange": {
+     "type": "int",
+     "value": 56
+    },
+    "Accuracy": {
+     "type": "int",
+     "value": 62
+    },
+    "minDelay": {
+     "type": "int",
+     "value": 34
+    },
+    "maxDelay": {
+     "type": "int",
+     "value": 52
+    },
+    "DistanceToMelee": {
+     "type": "int",
+     "value": 3
+    },
+    "pTrail": {
+     "type": "int",
+     "value": 0
+    },
+    "pPhysics": {
+     "type": "byte",
+     "value": 1
+    },
+    "AimWhileShooting": {
+     "type": "byte",
+     "value": 1
+    },
+    "FireIndirect": {
+     "type": "int",
+     "value": 1
+    },
+    "TacticalVariant": {
+     "type": "int",
+     "value": 6
+    }
+   }
+  }
+ }
+}

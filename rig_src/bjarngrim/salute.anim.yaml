@@ -1,0 +1,7 @@
+# Pest na srce pred jarlom.
+name: salute
+length: 2.2
+beats:
+  - {t: 0.0, pose: rest}
+  - {t: 0.6, pose: fist_heart, ease: smooth, hold: 0.7}
+  - {t: 2.2, pose: rest, ease: smooth}
