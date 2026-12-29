@@ -74,6 +74,10 @@ extends EntityNPCFlying {
                 CustomNpcs.proxy.spawnParticle((EntityLivingBase)this, "ModelData", this.modelData, particles);
             }
             if ((entity = this.modelData.getEntity(this)) != null) {
+                // M48: the stand-in lives only on the client and takes its id from the client's own counter, so on a server
+                // it can equal the id of another NPC. Damage Indicators remembers health by id and drew +116/-116 without end.
+                int own = Integer.MAX_VALUE - this.getEntityId();
+                if (entity.getEntityId() != own) { entity.setEntityId(own); }
                 try {
                     entity.onUpdate();
                 }
