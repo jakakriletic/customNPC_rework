@@ -21,6 +21,8 @@ import com.google.gson.JsonParser;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EntityList;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -125,11 +127,32 @@ final class Village {
         com.mojang.authlib.GameProfile p = w.getMinecraftServer().getPlayerProfileCache().getGameProfileForUsername(recipe.get("lord").getAsString());
         return p == null ? null : p.getId();
     }
+    /** Sworn to nobody: it goes its own way, and players are what its faction makes of them. */
+    boolean free() { return !recipe.has("lord") || recipe.get("lord").getAsString().isEmpty(); }
+    /** The faction by its name; one that is described in the recipe is made when the world does not know it. */
     int faction() {
         if (!recipe.has("faction") || FactionController.instance == null) { return -1; }
-        String n = recipe.get("faction").getAsString();
+        JsonElement e = recipe.get("faction");
+        JsonObject o = e.isJsonObject() ? e.getAsJsonObject() : null;
+        String n = o == null ? e.getAsString() : o.get("name").getAsString();
         for (Faction f : FactionController.instance.factions.values()) { if (f.name.equalsIgnoreCase(n)) { return f.id; } }
-        return -1;
+        if (o == null || FactionController.instance.factions.isEmpty()) { return -1; }
+        Faction f = new Faction(-1, n, o.get("color").getAsInt(), o.get("points").getAsInt());
+        for (JsonElement x : o.getAsJsonArray("foes")) { if (FactionController.instance.factions.containsKey(x.getAsInt())) { f.attackFactions.add(x.getAsInt()); } }
+        FactionController.instance.saveFaction(f);
+        LogWriter.info("RWVILLAGE " + name + ": faction " + f.name + " made, number " + f.id);
+        return f.id;
+    }
+    boolean within(Entity e) { return e.dimension == dim && e.posX >= land[0] && e.posX <= land[2] + 1 && e.posZ >= land[1] && e.posZ <= land[3] + 1; }
+    boolean foe(EntityLivingBase e) {
+        int id = faction();
+        if (id < 0 || !e.isEntityAlive()) { return false; }
+        Faction f = FactionController.instance.getFaction(id);
+        if (e instanceof EntityPlayer) { EntityPlayer p = (EntityPlayer) e; return !p.capabilities.disableDamage && !p.isSpectator() && f.isAggressiveToPlayer(p); }
+        if (!(e instanceof EntityNPCInterface)) { return false; }
+        EntityNPCInterface n = (EntityNPCInterface) e;
+        if (n.faction == null || n.faction.id == id || n.isKilled() || leads(n.getUniqueID())) { return false; }
+        return f.isAggressiveToNpc(n) || free() && n.getRwArmy() != null && !n.getRwArmy().isEmpty() && within(n);
     }
 
     // ---- the land stays awake

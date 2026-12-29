@@ -41,6 +41,7 @@ public class AddressTest {
         assertTrue(Address.echo("Dolgo gospodar.", "Dolgo, gospodar? Naslednjo povem na kratko."));
         assertFalse(Address.echo("Na kratko.", "Dolgo, gospodar? Naslednjo povem na kratko."));
     }
+    @org.junit.BeforeClass public static void start() { net.minecraft.init.Bootstrap.register(); }
     @Test public void whatWhisperRepeatsFromItsExampleIsNotSpeech() {
         assertTrue(Voice.invented("Gregor, zgradi obzidje okoli gradu. Dovolj, tiho bodi."));
         assertFalse("he may mean it", Voice.invented("Pokaži mi načrt in začni graditi."));

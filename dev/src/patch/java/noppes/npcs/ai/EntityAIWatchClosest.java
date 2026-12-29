@@ -40,6 +40,7 @@ extends EntityAIBase {
         }
         if (this.watchedClass == EntityPlayer.class) {
             this.closestEntity = this.npc.world.getClosestPlayerToEntity((Entity)this.npc, (double)this.maxDistanceForPlayer);
+            if (this.closestEntity != null && noppes.npcs.rework.village.Villages.blind(this.npc, this.closestEntity)) { this.closestEntity = null; }
         } else {
             this.closestEntity = this.npc.world.findNearestEntityWithinAABB(this.watchedClass, this.npc.getEntityBoundingBox().grow((double)this.maxDistanceForPlayer, 3.0, (double)this.maxDistanceForPlayer), (Entity)this.npc);
             if (this.closestEntity != null) {

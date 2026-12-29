@@ -92,6 +92,7 @@ final class Talk {
     String accept(Task t) { return pick("order", "", m.npc.getRNG()) + " (" + t + ")"; }
 
     void greet(EntityPlayer p) {
+        if (noppes.npcs.rework.village.Villages.blind(m.npc, p)) { return; }
         m.hands.look(p.posX, p.posY + 1.5, p.posZ);
         if (!m.role().soul.isEmpty()) { m.puppet().attend(p, 100); if (Puppet.souls != null && p instanceof EntityPlayerMP) { Puppet.souls.greeted(m.puppet(), (EntityPlayerMP) p); } }
         say(pick("hello", p.getName(), m.npc.getRNG()) + (may(p) && m.role().soul.isEmpty() ? " [" + m.status() + "]" : ""));
@@ -100,7 +101,7 @@ final class Talk {
     static void reply(EntityNPCInterface n, boolean yes, String arg) { n.saySurrounding(new Line(pick(yes ? "yes" : "no", arg, n.getRNG()))); }
 
     /** Only operators and whoever gave the team its task may give orders. */
-    private boolean may(EntityPlayer p) { return p.canUseCommand(2, "smart") || m.team != null && p.getUniqueID().equals(m.team.giver); }
+    private boolean may(EntityPlayer p) { return !noppes.npcs.rework.village.Villages.free(m.npc.getUniqueID()) && (p.canUseCommand(2, "smart") || m.team != null && p.getUniqueID().equals(m.team.giver)); }
 
     /** Without hooks and in small letters: many write Primoz and mean Primož. Keeps the length. */
     static String fold(String s) {
@@ -123,7 +124,7 @@ final class Talk {
                 if (!m.npc.isEntityAlive() || souls && !m.role().soul.isEmpty()) { continue; }
                 // His own general hears a lord who calls him by name, wherever they are.
                 if (!m.role().soul.isEmpty() && t.giver != null && t.giver.equals(p.getUniqueID()) && low.startsWith(" " + fold(m.npc.getName()) + " ")) { to = m; named = true; best = -1; continue; }
-                if (m.npc.world != p.world) { continue; }
+                if (m.npc.world != p.world || noppes.npcs.rework.village.Villages.blind(m.npc, p)) { continue; }
                 double d = m.npc.getDistanceSq(p);
                 boolean n = low.contains(" " + fold(m.npc.getName()) + " ") && d < 48 * 48;
                 if (n && !named && best >= 0) { named = true; best = Double.MAX_VALUE; }

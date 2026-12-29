@@ -130,12 +130,14 @@ final class Address {
         if (voice && held == null) { for (Iterator<Object[]> i = SAID.iterator(); i.hasNext(); ) { Object[] o = i.next(); if ((Long) o[1] < now) { i.remove(); } else if (echo(text, (String) o[0])) { return For.NOBODY; } } }
         List<Puppet> here = new ArrayList<Puppet>(), called = new ArrayList<Puppet>(), about = new ArrayList<Puppet>();
         Set<String> names = new HashSet<String>();
-        for (Puppet q : Puppet.all()) { if (Voice.reaches(p, q) && Souls.of(q) != null) { here.add(q); names.add(fold(q.name())); } }
+        for (Puppet q : Puppet.all()) { if (Voice.reaches(p, q) && Souls.of(q) != null && !noppes.npcs.rework.village.Villages.blind(q.npc(), p)) { here.add(q); names.add(fold(q.name())); } }
         final EntityPlayerMP me = p;
         java.util.Collections.sort(here, new java.util.Comparator<Puppet>() { @Override public int compare(Puppet a, Puppet b) { return Double.compare(off(me, a), off(me, b)); } });
         Set<String> taken = new HashSet<String>();
         for (Puppet q : here) {
             int k = name(text, q.name(), names);
+            // Jarl Sigurd is Sigurd too.
+            if (k < CALL && q.name().trim().indexOf(' ') > 0) { k = Math.max(k, name(text, q.name().trim().substring(q.name().trim().lastIndexOf(' ') + 1), names)); }
             if (k < CALL) { for (String t : titles(Souls.of(q).who.title)) { if (off(p, q) < 24 && name(text, t, names) == CALL) { k = CALL; } } }
             // Of two with the same name the nearer one.
             if (k > NOT && !taken.add(fold(q.name()))) { continue; }

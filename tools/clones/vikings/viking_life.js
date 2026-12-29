@@ -12,6 +12,8 @@ var VIKINGS = (function () {
  function face(npc, x, z) { npc.setRotation(Math.atan2(-(x - npc.getX()), z - npc.getZ()) * 180 / Math.PI); }
  function near(npc, r, type) { return npc.getWorld().getNearbyEntities(Math.floor(npc.getX()), Math.floor(npc.getY()), Math.floor(npc.getZ()), r, type); }
  function players(npc, r) { return near(npc, r, 1); }
+ // Whoever is in creative or spectator mode is not there for them.
+ function seen(p) { var g = p.getGamemode(); return g !== 1 && g !== 3; }
  // Speech bubble only, so that a lively village does not flood the chat.
  function bubble(npc, text) { var l = new Line(text); l.hideText = true; npc.getMCEntity().saySurrounding(l); }
  function fill(t, a, b, o) { return t.replace(/\{a\}/g, a).replace(/\{b\}/g, b).replace(/\{o\}/g, o).replace(/\{j\}/g, PLAN.jarl); }
@@ -22,7 +24,7 @@ var VIKINGS = (function () {
   var fc = Java.type('noppes.npcs.controllers.FactionController').instance, f = fc.getFactionFromName('Vikings');
   if (f == null) {
    f = fc.create('Vikings', 0x4FA3C7);
-   f.setDefaultPoints(1000);
+   f.setDefaultPoints(0);
    PLAN.foes.forEach(function (id) { if (fc.get(id) != null) { f.addHostile(id); } });
    f.save();
   }
@@ -53,6 +55,7 @@ var VIKINGS = (function () {
    var name = String(npc.getDisplay().getName()), c = PLAN.cast[name];
    s = S[id] = {id: id, name: name, c: c, first: name.split(' ')[0], late: rnd(600) - 300, route: null, ri: 0, until: 0, leg: 0, stuck: 0, talk: 0, conv: null, nextTalk: 0, nextBark: 0, greeted: {}, mate: null, npc: npc, now: 0, pose: 0, hops: 0};
    s.fighter = !!(c && c.fighter);
+   if (c && c.child) { npc.getAi().setRetaliateType(2); } // children run, whoever comes
    s.outside = !c || !inside(npc); // summoned somewhere else: just wanders about there
    if (s.outside) { npc.getAi().setMovingType(1); }
   }
@@ -234,7 +237,7 @@ var VIKINGS = (function () {
   if (s.pose === 2) { return false; }
   for (var i = 0; i < pls.length; i++) {
    var p = pls[i], n = String(p.getName());
-   if (dist2(npc, p.getX(), p.getZ()) > 20 || (s.greeted[n] || 0) > now || Math.random() > 0.3) { continue; }
+   if (!seen(p) || dist2(npc, p.getX(), p.getZ()) > 20 || (s.greeted[n] || 0) > now || Math.random() > 0.3) { continue; }
    s.greeted[n] = now + 3600; s.nextBark = now + 400;
    var g = TEXT.greet, nt = phase(npc.getWorld()) === 'night';
    if (!s.pose) { face(npc, p.getX(), p.getZ()); }
@@ -273,6 +276,7 @@ var VIKINGS = (function () {
   if (s.nextBark <= now && Math.random() < 0.05) { bark(npc, s, now); }
  }
  function interact(e) {
+  if (!seen(e.player)) { return; }
   var npc = e.npc, s = state(npc), p = e.player, d = s.c && s.c.child ? TEXT.chat.child : s.fighter ? TEXT.chat.guard : TEXT.chat.folk;
   if (s.talkIx === undefined) { s.talkIx = rnd(d.length); }
   if (s.pose === 2) { npc.sayTo(p, 'Mmmh... five more minutes, mother...'); return; }

@@ -121,7 +121,7 @@ final class Tools {
     JsonArray call(String tool, JsonObject a, int power) {
         if (s.p.npc().isDead || s.p.npc().world == null) { throw no("you are not in the world just now"); }
         boolean harmless = java.util.Arrays.asList("look", "map", "scout", "plans", "slaves", "army", "soldiers", "team", "quiet", "remember", "man_says").contains(tool);
-        if (power < Soul.TRUSTED && !harmless) { throw no("This stranger may not order you to do that. Your lord or somebody he trusts must ask."); }
+        if (power < Soul.TRUSTED && !harmless) { throw no(s.free() ? "Nobody but the jarl and the council of your village orders you to do that; this one is no friend of yours." : "This stranger may not order you to do that. Your lord or somebody he trusts must ask."); }
         String r = run(tool, a, power);
         return Mcp.text(r);
     }
@@ -299,7 +299,7 @@ final class Tools {
         for (EntityLivingBase e : n.world.getEntitiesWithinAABB(EntityLivingBase.class, q)) {
             if (e == n || !e.isEntityAlive()) { continue; }
             if (e instanceof EntityPlayer) {
-                if (((EntityPlayer) e).isSpectator()) { continue; }
+                if (((EntityPlayer) e).isSpectator() || noppes.npcs.rework.village.Villages.blind(n, e)) { continue; }
                 b.append("Player ").append(e.getName()).append(e.getUniqueID().equals(s.p.lord()) ? " (your lord)" : e instanceof EntityPlayerMP && s.rank((EntityPlayerMP) e) == Soul.TRUSTED ? " (trusted)" : "").append(" at x ").append((int) e.posX).append(" y ").append((int) e.posY).append(" z ").append((int) e.posZ).append(", health ").append((int) e.getHealth()).append('/').append((int) e.getMaxHealth());
                 if (!e.getHeldItemMainhand().isEmpty()) { b.append(", holds ").append(e.getHeldItemMainhand().getDisplayName()); }
                 b.append('\n');

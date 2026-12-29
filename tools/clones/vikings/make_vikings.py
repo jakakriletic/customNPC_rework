@@ -176,7 +176,7 @@ def clone(name, skin, hp, dmg, script=SCRIPT, speed=4, interval=24, reach=3, agg
         "$format": "customnpcs-readable-clone", "version": 1, "defaults": "cnpc-01oct19-v1", "entity": {"type": "customnpcs:customnpc"},
         "appearance": {"name": name, "texture": SKINS + skin + ".png", "skinUrl": "", "skinSource": 0, "nameVisibility": 0, "modelSize": 5},
         "stats": {"maxHealth": hp, "meleeDamage": dmg, "attackInterval": interval, "attackRange": reach, "knockback": knock, "aggroRange": aggro, "respawnTime": 0, "healthRegen": 1},
-        "ai": {"walkingSpeed": speed, "returnToStart": False, "directLineOfSight": True, "canSwim": True, "doorInteraction": 1, "onAttack": 0},
+        "ai": {"walkingSpeed": speed, "returnToStart": False, "directLineOfSight": True, "canSwim": True, "doorInteraction": 1, "onAttack": 0 if fights or not woman else 2},
         "inventory": {"armor": [], "weapons": weapons},
         "scripts": {"language": "ECMAScript", "enabled": True, "tabs": [{"sourceLines": script.split("\n")}]},
         "rig": {}, "advanced": {"role": 0}, "extensions": {}, "_nbt": {"raw": t("compound", raw)}}

@@ -182,7 +182,7 @@ final class Life {
     private void about(EntityPlayer owner, double away) {
         if (owner != null && away < 12 && chance(0.45F)) { look(owner, 40 + rnd(50)); return; }
         if (chance(0.6F)) {
-            List<EntityLivingBase> near = npc.world.getEntitiesWithinAABB(EntityLivingBase.class, npc.getEntityBoundingBox().grow(9, 3, 9), e -> e != npc && (e instanceof EntityAnimal || e instanceof EntityNPCInterface || e instanceof EntityPlayer));
+            List<EntityLivingBase> near = npc.world.getEntitiesWithinAABB(EntityLivingBase.class, npc.getEntityBoundingBox().grow(9, 3, 9), e -> e != npc && !noppes.npcs.rework.village.Villages.blind(npc, e) && (e instanceof EntityAnimal || e instanceof EntityNPCInterface || e instanceof EntityPlayer));
             if (!near.isEmpty()) { look(near.get(rnd(near.size())), 30 + rnd(50)); return; }
         }
         npc.rotationYawHead = npc.rotationYaw + rnd(100) - 50;
@@ -565,7 +565,7 @@ final class Life {
         int t = now();
         mood = Math.max(0, mood - 9);
         if (does == Does.SLEEPS) { rise(); }
-        if (by instanceof EntityPlayer) { hurry(200); look(by, 25); say("whipped", 0.8F); }
+        if (by instanceof EntityPlayer && me.crew.estate == null) { hurry(200); look(by, 25); say("whipped", 0.8F); }
         else if (by != null) { run(t, by); }
     }
     void hurry(int ticks) { hurry = Math.max(hurry, now() + ticks); if (does == Does.SLEEPS) { rise(); } if (does != Does.WORKS) { works(); } }

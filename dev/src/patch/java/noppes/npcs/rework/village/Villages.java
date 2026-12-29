@@ -9,6 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -16,6 +19,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.LogWriter;
+import noppes.npcs.entity.EntityNPCInterface;
 
 /** M47: villages that run themselves. Each is a file in the world's customnpcs/villages; what happens in it is kept beside it. Server thread only. */
 public final class Villages {
@@ -59,6 +63,20 @@ public final class Villages {
 
     /** The crew of thralls of the village somebody leads, null when he leads none. */
     public static UUID crew(UUID leader) { if (!on()) { return null; } for (Village v : ALL.values()) { if (v.leads(leader)) { return v.crew; } } return null; }
+    /** Whether somebody leads a village that has sworn to nobody: then no player gives him orders, not even an operator. */
+    public static boolean free(UUID leader) { if (!on()) { return false; } for (Village v : ALL.values()) { if (v.free() && v.leads(leader)) { return true; } } return false; }
+    /** The people of a free village do not see who builds or watches: a player in creative or spectator mode is not there for them. */
+    public static boolean blind(EntityNPCInterface n, Entity e) {
+        if (!(e instanceof EntityPlayer) || !(((EntityPlayer) e).capabilities.isCreativeMode || ((EntityPlayer) e).isSpectator()) || ALL.isEmpty() || n.faction == null || !on()) { return false; }
+        for (Village v : ALL.values()) { if (v.free() && (v.faction() == n.faction.id || v.leads(n.getUniqueID()))) { return true; } }
+        return false;
+    }
+    /** Whether a leader of a free village fights this one at sight: a player or NPC his faction hates, or a soldier of somebody's army on his land. */
+    public static boolean foe(EntityNPCInterface n, EntityLivingBase e) {
+        if (ALL.isEmpty() || !on()) { return false; }
+        for (Village v : ALL.values()) { if (v.free() && v.leads(n.getUniqueID())) { return v.foe(e); } }
+        return false;
+    }
     /** A plain order of one of its leaders. */
     public static String order(UUID leader, String text) { for (Village v : ALL.values()) { if (v.leads(leader)) { return v.order(text); } } return null; }
     public static void chunks(Map<Integer, LinkedHashSet<Long>> want) { if (on()) { for (Village v : ALL.values()) { v.chunks(want); } } }

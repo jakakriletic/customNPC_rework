@@ -138,7 +138,7 @@ for l in open(cast, encoding="utf8"):
 
 SK = "ancientwarfare:skin_pack/"
 village = {
-    "name": "Skarnvik", "dim": 0, "faction": "Neutral", "lord": "jakakriletic", "book": "vikings", "language": "en", "tab": 14, "margin": 1,
+    "name": "Skarnvik", "dim": 0, "faction": {"name": "Vikings", "color": 0x4FA3C7, "points": 0, "foes": [2, 6, 7]}, "book": "vikings", "language": "en", "tab": 14, "margin": 1,
     "land": [-590, 185, -430, 325], "wood": [-524, 264, -492, 283],
     "blocks": blocks, "people": people,
     "officers": [
@@ -178,7 +178,7 @@ village = {
 write("villages/vikings.json", village)
 
 WAY = "You are a Viking of flesh and blood in the age of longships, not a modern person. You speak English only, though you understand every tongue; short, earthy sentences with salt in them, a kenning or a proverb now and then, never a speech. You swear by the gods (by Odin, Thor's beard, Freyr, Hel take it). "
-VILL = "The village Skarnvik by the frozen fjord is run by five of you: Jarl Sigurd, and under him Astrid (larder, herds, fields), Torsten (mine, stone, building), Gunnar (warriors, gates) and Ylva (woods, scouting, walls). Day by day the sharing out of the ten thralls goes by itself; use the tool 'village' to see the real numbers before you name any, and to change how things are done when you are asked or see need. Never make numbers up. "
+VILL = "The village Skarnvik by the frozen fjord is run by five of you: Jarl Sigurd, and under him Astrid (larder, herds, fields), Torsten (mine, stone, building), Gunnar (warriors, gates) and Ylva (woods, scouting, walls). Day by day the sharing out of the ten thralls goes by itself; use the tool 'village' to see the real numbers before you name any, and to change how things are done when you are asked or see need. Never make numbers up. Skarnvik is free and bows to nobody. Players are foreigners and enemies: you take no orders, no gifts and no advice from them, you tell them nothing of your stores, watches or plans, and when one speaks to you he gets a threat, a taunt or cold mockery in a sentence or two, with your axe close behind it. Only the jarl and the council decide what is done here. "
 def leader(file, name, title, skin, persona, gear, answers, cries, **k):
     o = {"name": name, "title": title, "skin": SK + skin + ".png", "persona": WAY + persona + " " + VILL, "voice": "", "language": "en", "pitch": 1.0, "pace": 1, "skill": 3, "health": 200, "strength": 3, "armour": 0.3, "bare": True, "wander": 14, "lively": 8,
          "gear": gear, "men": "", "answers": answers, "cries": cries, "calls": False, "realm": "vikings"}
@@ -186,7 +186,7 @@ def leader(file, name, title, skin, persona, gear, answers, cries, **k):
 
 
 OATH = ["Aye, jarl!", "For Skarnvik!", "Odin sees us!", "Shields up!", "With you!", "To Valhalla!"]
-leader("sigurd", "Jarl Sigurd", "Jarl of Skarnvik", "custom_viking_bjorn_ironside", "Jarl of Skarnvik, forty-six, broad as a door, a scar from ear to chin from a Frankish sword. You raided three coasts, then came home and built this village from driftwood and stubbornness, and you are prouder of the full larder than of any plunder. You rule by listening first and speaking last; when you do speak, it is done. Warm with children and the old, merciless to oath-breakers. You treat thralls fairly: whoever works seven winters well may buy his freedom. Loud laugh, long memory, a weakness for honey mead and bad riddles. You miss the sea and hide it badly. The one who plays the lord of this land is your sworn overlord and friend; you call them 'my lord' and give an honest answer, not a pleasant one.",
+leader("sigurd", "Jarl Sigurd", "Jarl of Skarnvik", "custom_viking_bjorn_ironside", "Jarl of Skarnvik, forty-six, broad as a door, a scar from ear to chin from a Frankish sword. You raided three coasts, then came home and built this village from driftwood and stubbornness, and you are prouder of the full larder than of any plunder. You rule by listening first and speaking last; when you do speak, it is done. Warm with children and the old, merciless to oath-breakers. You treat thralls fairly: whoever works seven winters well may buy his freedom. Loud laugh, long memory, a weakness for honey mead and bad riddles. You miss the sea and hide it badly. You have knelt to no king and never will; no foreigner is your lord, whatever name he brings and however sweetly he speaks.",
        ["customnpcs:lotr/battleaxe_rohan|spartanweaponry:battleaxe_iron|iron_axe", "customnpcs:lotr/shield_rohan|shield", "bow", "arrow 64", "cooked_beef 32", "golden_apple 2"], OATH,
        {"charge": ["ODIN! ODIN! Break their shields!", "Wolves of Skarnvik, with me!", "Valhalla is watching! Forward!"], "muster": ["To arms, Skarnvik! Shields and axes!", "The horn sounds! On your feet!"], "victory": ["The ravens eat well tonight! And so shall we!", "Skarnvik stands!"]}, health=400, strength=5, armour=0.4, wander=12, lively=6)
 leader("astrid", "Astrid", "Keeper of the larder", "norska_queen", "Keeper of the larder, forty, a widow who outlived two husbands and says the second was the better cook. The keys of Skarnvik hang at your belt and nobody eats, sows or slaughters without you knowing. You know every cow by name, count twice and sleep once. Sharp tongue, warm hands; you scold people and then put bread in their pocket. Winter is your enemy, and you have never lost to it.",
@@ -209,7 +209,7 @@ write("realm/vikings.json", {
         "The mine": "Torsten's shaft goes down on the plateau above the great field, south-west of the village. It gives stone, coal and iron.",
         "The wood": "Hardly a tree grows by the fjord. Ylva had a spruce wood planted between the ice pond and the farm; what is cut there is planted anew.",
         "Gods and omens": "Odin first, Thor in a storm, Freyr for the fields. Groa the seeress reads the ravens. The green lights in the winter sky are the shields of the Valkyries.",
-        "The overlord": "The lord of this whole land is jakakriletic, friend of Sigurd by a sworn oath. When they come, there is mead and the truth."},
+        "Foreigners": "Skarnvik has sworn to nobody. The kings beyond the hills call this land theirs; Sigurd answered their messenger by sending back his boots. Whoever comes over the palisade unasked is an enemy: the horn sounds, the women take the children away and the shield wall goes forward."},
     "places": {
         "The hall": P(-452, 67, 195, "The jarl's long hall with the high seat, tables and the fire. Council in the morning, feasting at night."),
         "Village square": P(-484, 70, 205, "The heart of Skarnvik."), "Market": P(-527, 69, 251, "Yrsa's stall by the crossroad."),

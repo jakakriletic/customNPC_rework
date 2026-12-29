@@ -863,6 +863,9 @@ IAnimals {
         if (this.getFaction().isAggressiveToPlayer(player) && !noppes.npcs.rework.smart.RoleSmart.on(this)) {
             return !this.isAttacking();
         }
+        if (noppes.npcs.rework.village.Villages.blind(this, player)) {
+            return false;
+        }
         this.addInteract((EntityLivingBase)player);
         Dialog dialog = this.getDialog(player);
         QuestData data = PlayerData.get((EntityPlayer)player).questData.getQuestCompletion(player, this);

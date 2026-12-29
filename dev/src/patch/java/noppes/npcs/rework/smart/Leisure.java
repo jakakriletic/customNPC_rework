@@ -480,7 +480,7 @@ final class Leisure {
             gaze = k == 0 ? 130 + r.nextInt(190) : k == 1 ? 70 + r.nextInt(100) : 45;
             Entity e = null;
             if (r.nextInt(3) > 0) {
-                List<EntityLivingBase> l = m.npc.world.getEntitiesWithinAABB(EntityLivingBase.class, m.npc.getEntityBoundingBox().grow(10, 4, 10), x -> x != m.npc && (x instanceof EntityPlayer && !((EntityPlayer) x).isSpectator() || x instanceof EntityNPCInterface || x instanceof EntityAnimal));
+                List<EntityLivingBase> l = m.npc.world.getEntitiesWithinAABB(EntityLivingBase.class, m.npc.getEntityBoundingBox().grow(10, 4, 10), x -> x != m.npc && (x instanceof EntityPlayer && !((EntityPlayer) x).isSpectator() && !noppes.npcs.rework.village.Villages.blind(m.npc, x) || x instanceof EntityNPCInterface || x instanceof EntityAnimal));
                 for (EntityLivingBase x : l) { if (x instanceof EntityPlayer && r.nextInt(2) == 0) { e = x; } }
                 if (e == null && !l.isEmpty()) { e = l.get(r.nextInt(l.size())); }
             }

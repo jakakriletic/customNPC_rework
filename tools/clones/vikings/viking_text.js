@@ -33,16 +33,17 @@ var TEXT = {
   hurt: ['Help! To arms!', 'Raiders! RAIDERS!', 'Odin, not today!', 'You will pay for that, dog!', 'Warriors! To me!'],
   guardHurt: ['Is that all you have?!', 'VALHALLA!', 'First blood is yours. The last is mine!', 'Shields! SHIELDS!', 'Good! I was falling asleep!']
  },
+ // Whoever comes here unasked is an enemy.
  greet: {
-  folk: ['Hail, {p}!', 'Welcome to our fire, {p}.', 'Ho, {p}! Stamp the snow off your boots!', 'The gods smile on you, {p}.', '{p}! Come to the hall tonight, there will be pig.', 'Heill ok saell, {p}!', 'Look who the north wind blew in. {p}!'],
-  folkNight: ['Out so late, {p}? The draugar walk at this hour.', 'Go inside, {p}, before the frost takes your nose.'],
-  guard: ['Hail, {p}. The wall is yours.', 'Well met, {p}. Weapons stay sharp, tempers stay cool.', '{p}! When do we raid?', 'Pass, {p}. The jarl is in the village.'],
-  guardNight: ['Who - ah, {p}. I nearly put an axe in you.', 'All quiet, {p}. Too quiet for my taste.']
+  folk: ['Stranger! STRANGER IN THE VILLAGE!', 'Out! This is Skarnvik, not your barn!', 'Sound the horn! {p} is among the houses!', 'You are not one of ours. Run, {p}, while you have legs!', 'Hide the children! {p} is here!', 'Odin curse you, {p}! Gunnar! GUNNAR!'],
+  folkNight: ['Thief! Thief in the night!', 'Wake up! WAKE UP! {p} creeps between the houses!'],
+  guard: ['Halt! No foreign boot stands on this snow!', '{p}! You should have brought more men.', 'A guest without an oath is a corpse with a cloak!', 'Shields! It is {p}!', 'At last! I was dying of peace!'],
+  guardNight: ['Who goes there? Never mind. DIE!', 'I smell a foreigner. {p}! Torches, here!']
  },
  chat: {
-  folk: ['We are few, but every one of us is worth three southerners.', 'Jarl {j} holds this land. Under him nobody starves and nobody idles.', 'Astrid keeps the stores. If you want food, ask her. If you want trouble, take it without asking.', 'The thralls work for Torsten: mine, wood, stone. A hard man, but he feeds them.', 'The beasts are in the big pen by the farm. We breed them all winter long.', 'If the horn sounds, run to the hall. Or grab an axe. We prefer the axe.', 'Do you hear Egil? He has been working on that verse since harvest.', 'The river is frozen now. In spring we sail.', 'They say the witch in the hut knows when each of us will die. She winked at me. What does it mean?'],
-  guard: ['Gunnar the hersir gives the orders on this wall. I give the blows.', 'We are always ready. We even sleep angrily.', 'Ylva reads the snow better than you read runes. Nobody comes here unseen.', 'Behind this palisade are our children. So nobody comes over this palisade.', 'You look strong. Do you wrestle?', 'A warrior needs three things: a sharp axe, a full belly and a good death.', 'I took this scar at Lindisfarne. No, not from a monk. From a gate.'],
-  child: ['Will you show me your sword? Please please please!', 'I am going to be a jarl. Or a horse.', 'Gunnar says I may hold the shield when I can lift it.', 'I know a secret! The mead-keeper sleeps behind the barrels!']
+  folk: ['Skarnvik kneels to no king, and to you least of all.', 'Jarl {j} is our lord. You are only somebody who has not bled yet.', 'Get your hands off me, foreigner!', 'I have nothing to say to you. My brother has. He is bringing his axe.', 'We took this land from the ice. Do you think you can take it from us?', 'Leave the thralls, leave the cows and leave the village!'],
+  guard: ['Talk to my axe. It listens better.', 'You came to Skarnvik alone? Brave. Stupid, but brave.', 'Gunnar pays a horn of mead for your head. Hold still.', 'A warrior needs three things: a sharp axe, a full belly and an enemy. Thank you for coming.', 'I took this scar at Lindisfarne. Where do you want yours?'],
+  child: ['Mother! MOTHER! A foreigner!', 'My father will chop you into firewood!', 'I am not afraid of you! I am only running because I like running!']
  },
  talks: [
   {who: 'CC', when: 'day', l: ['Morning, {b}. Did you sleep?', 'With {o} snoring next door? Like a stone. In an avalanche.', 'You should hang a hammer of Thor over the door.', 'I should hang one over {o}.']},

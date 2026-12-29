@@ -236,7 +236,7 @@ final class Steward {
         final Puppet p = v.puppet(q);
         if (!free(p) || !v.recipe.has("rounds")) { return; }
         // With a guest before him he does not walk away.
-        if (w.isAnyPlayerWithinRangeAt(p.npc().posX, p.npc().posY, p.npc().posZ, 9)) { return; }
+        if (!v.free() && w.isAnyPlayerWithinRangeAt(p.npc().posX, p.npc().posY, p.npc().posZ, 9)) { return; }
         JsonObject all = v.recipe.getAsJsonObject("rounds");
         if (!all.has(q.office)) { return; }
         JsonArray l = all.getAsJsonArray(q.office);
@@ -259,22 +259,47 @@ final class Steward {
     private void alarm(WorldServer w) {
         nextAlarm = t + 60;
         while (!later.isEmpty() && (Long) later.peek()[0] <= t) { v.foreman().answer((Entity) later.poll()[1], "ack_good"); }
-        if (t % 120 != 0) { return; }
+
+        // A fallen leader of a free village lies long before he stands again.
+        if (v.free()) { for (Village.Officer q : v.officers) { Puppet x = v.puppet(q); if (x != null && x.npc().stats.respawnTime < 1200) { x.npc().stats.respawnTime = 1200; } } }
         Puppet p = v.puppet(v.officer("guard"));
-        if (!free(p)) { return; }
+        BlockPos home = v.officer("guard") == null ? new BlockPos((v.land[0] + v.land[2]) / 2, 64, (v.land[1] + v.land[3]) / 2) : v.officer("guard").at;
         EntityLivingBase foe = null;
         double low = 1e9;
         int[] l = v.land;
-        for (EntityLivingBase e : w.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(l[0], 58, l[1], l[2], 100, l[3]), e -> e.isEntityAlive() && (e instanceof IMob || e instanceof EntityNPCInterface && ((EntityNPCInterface) e).faction.isAggressiveToNpc(p.npc())))) {
+        List<EntityNPCInterface> men = new ArrayList<EntityNPCInterface>();
+        int id = v.faction();
+        for (EntityLivingBase e : w.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(l[0], 50, l[1], l[2] + 1, 130, l[3] + 1))) {
+            if (!e.isEntityAlive()) { continue; }
+            if (e instanceof EntityNPCInterface && ((EntityNPCInterface) e).faction.id == id) { EntityNPCInterface n = (EntityNPCInterface) e; if (!n.isKilled() && n.advanced.attackOtherFactions && !v.leads(n.getUniqueID())) { men.add(n); } continue; }
+            if (!(e instanceof IMob) && !v.foe(e) && !(e instanceof EntityNPCInterface && p != null && ((EntityNPCInterface) e).faction.isAggressiveToNpc(p.npc()))) { continue; }
             // What hides in a cave under the houses troubles nobody.
-            if (!w.canSeeSky(new BlockPos(e.posX, e.posY + 1, e.posZ))) { continue; }
-            double d = e.getDistanceSq(p.npc());
+            if (!w.canSeeSky(new BlockPos(e.posX, e.posY + 1, e.posZ)) && (e instanceof IMob || !seen(w, e, id))) { continue; }
+            double d = e.getDistanceSq(home);
             if (d < low) { low = d; foe = e; }
         }
         if (foe == null) { return; }
-        nextAlarm = t + 1200;
+        boolean raid = !(foe instanceof IMob);
+        // An enemy among the houses has to be seen by somebody first; then the horn calls every free axe near by.
+        if (raid && !seen(w, foe, id)) { return; }
+        nextAlarm = t + (raid ? 100 : 1200);
+        if (raid) {
+            final EntityLivingBase f = foe;
+            men.sort((x, y) -> Double.compare(x.getDistanceSq(f), y.getDistanceSq(f)));
+            int sent = 0;
+            for (EntityNPCInterface n : men) { if (sent >= 14 || n.getDistanceSq(f) > 70 * 70) { break; } sent++; if (n.getAttackTarget() == null) { n.setAttackTarget(f); } }
+            if (t - horn > 1200) { horn = t; w.playSound(null, foe.getPosition(), net.minecraft.init.SoundEvents.EVOCATION_ILLAGER_CAST_SPELL, net.minecraft.util.SoundCategory.HOSTILE, 5, 0.5F); noppes.npcs.LogWriter.info("RWVILLAGE " + v.name + ": alarm, " + foe.getName() + " at " + new BlockPos(foe) + ", " + sent + " men"); }
+            else { return; }
+        }
+        if (!free(p)) { return; }
         say(p.npc(), line("alarm", w).replace("{foe}", foe.getName()));
         p.errand(new BlockPos(foe), "drive off " + foe.getName(), null, ok -> { });
+    }
+    private long horn = -99999;
+    /** Whether one of the village has him before his eyes. */
+    private static boolean seen(WorldServer w, EntityLivingBase e, int faction) {
+        for (EntityNPCInterface n : w.getEntitiesWithinAABB(EntityNPCInterface.class, e.getEntityBoundingBox().grow(36, 16, 36))) { if (n.faction.id == faction && !n.isKilled() && n.isEntityAlive() && n.canEntityBeSeen(e)) { return true; } }
+        return false;
     }
 
     // ---- the council

@@ -128,7 +128,11 @@ final class Soul implements Mcp.Kit, Session.Ear {
 
     // ---- who may what
 
+    /** He leads a village that has sworn to nobody. */
+    boolean free() { return noppes.npcs.rework.village.Villages.free(id); }
+
     int rank(EntityPlayerMP q) {
+        if (free()) { return STRANGER; }
         if (q.getUniqueID().equals(p.lord()) || q.canUseCommand(2, "smart")) { return LORD; }
         return trusted.containsKey(q.getUniqueID()) ? TRUSTED : STRANGER;
     }
@@ -154,7 +158,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
     private boolean take(Puppet p, EntityPlayerMP from, String text, boolean voice, String how, String before) {
         this.p = p;
         if (System.currentTimeMillis() < pause) { return false; }
-        if (how == null && p.lord() == null && from.canUseCommand(2, "smart")) { p.lord(from.getUniqueID()); }
+        if (how == null && p.lord() == null && !free() && from.canUseCommand(2, "smart")) { p.lord(from.getUniqueID()); }
         Word w = new Word();
         w.power = rank(from);
         w.by = from.getUniqueID();
@@ -165,7 +169,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         if (w.perhaps) { perhapsBy = from; perhapsText = text; perhapsVoice = voice; }
         Gossip.stop(this);
         String tag = w.perhaps ? "maybe" : "said";
-        w.text = before + "<" + tag + " by=\"" + from.getName() + "\" rank=\"" + (from.getUniqueID().equals(p.lord()) ? "your lord" : w.power == LORD ? "operator" : w.power == TRUSTED ? "trusted" : "stranger") + "\" distance=\"" + (from.world == p.npc().world ? (int) from.getDistance(p.npc()) + "" : "another world") + "\"" + (voice ? " heard=\"by voice, words may be misheard\"" : "") + (w.perhaps ? how : "") + ">" + text + "</" + tag + ">";
+        w.text = before + "<" + tag + " by=\"" + from.getName() + "\" rank=\"" + (free() ? "a foreigner, no friend of your village" : from.getUniqueID().equals(p.lord()) ? "your lord" : w.power == LORD ? "operator" : w.power == TRUSTED ? "trusted" : "stranger") + "\" distance=\"" + (from.world == p.npc().world ? (int) from.getDistance(p.npc()) + "" : "another world") + "\"" + (voice ? " heard=\"by voice, words may be misheard\"" : "") + (w.perhaps ? how : "") + ">" + text + "</" + tag + ">";
         inbox.add(w);
         note(from.getName() + (w.perhaps ? " (perhaps to him): " : ": ") + text);
         if (w.perhaps) { unsure = new Chronicle.Line(0, Chronicle.SAID, from.getName(), p.name(), text); } else { unsure = null; written(Chronicle.SAID, from.getName(), p.name(), text); }
