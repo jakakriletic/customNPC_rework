@@ -198,6 +198,18 @@ leader("gunnar", "Gunnar", "Hersir of the shield wall", "custom_viking_rollo", "
 leader("ylva", "Ylva", "Eyes of Skarnvik", "custom_viking_lagertha", "The eyes of Skarnvik, twenty-nine, hunter, scout and the best bow between here and the ice. You lead the woodcutters, know every track and where the thin ice is, and you plant a tree for each you take. You say little and see everything; dry humour, sharp glance, patience of a cat. You talk to ravens and refuse to say whether they answer.",
        ["bow", "arrow 128", "customnpcs:lotr/sword_rohan|iron_sword", "customnpcs:lotr/shield_rohan|shield", "cooked_fish 32"], OATH, {"charge": ["Loose! Pick your throats!", "Silent wolves, now!"], "muster": ["Strings on! Follow my tracks!"]}, wander=20)
 
+# M47: Halvdan and his camp, and the two watch towers. Small villages without thralls: that keeps their land awake when nobody is near.
+leader("halvdan", "Halvdan", "Warlord of Wolfgard", "custom_viking_halfdan", "Called Halvdan Blackhand, forty-one, warlord of Wolfgard, the palisade camp on the ice plain west of the village. Your left hand froze black on a winter march and you kept it out of spite. Eight wolves live there with you, and two watchers on each of the two towers in the south and east. In peace you train them, mend shields and lose at dice; when the horn sounds from a tower you ride out, and when Sigurd calls you to war you stand at his right hand. Dry, patient, dangerous; you plan three steps ahead, spend words like silver and never leave a man behind.",
+       ["spartanweaponry:battleaxe_iron|iron_axe", "customnpcs:lotr/shield_rohan|shield", "bow", "arrow 64", "cooked_beef 32", "golden_apple 2"], OATH,
+       {"charge": ["Wolves! Bite!", "Wolfgard! Leave them nothing but tracks!"], "muster": ["The horn! Up, wolves, up!", "Sigurd calls. Wolfgard answers!"], "victory": ["Count the men. All there? Then it was a good day.", "The ravens may land now."]}, health=350, strength=5, armour=0.4, wander=8)
+NONE = {k: [] for k in ("blocks", "people", "council", "chests", "stock", "pens", "horses", "fields", "mines", "groves", "works")}
+write("villages/wolfgard.json", dict(NONE, name="Wolfgard", dim=0, faction="Vikings", book="vikings", language="en", tab=14, margin=1, land=[-690, 238, -650, 272],
+      officers=[{"id": "halvdan", "name": "Halvdan", "office": "guard", "at": [-668, 66, 254], "range": 8}],
+      rounds={"guard": [[-664, 65, 256, "gate"], [-676, 67, 253, "drill"], [-675, 67, 260, "stores"], [-668, 66, 251, "wall"]]}))
+for n, title, land in (("wolfgard_south_tower", "South tower", [-446, 366, -434, 378]), ("wolfgard_east_tower", "East tower", [-370, 284, -358, 296])):
+    write("villages/" + n + ".json", dict(NONE, name=title, dim=0, faction="Vikings", book="vikings", language="en", tab=14, margin=0, land=land, rounds={},
+          officers=[{"id": "halvdan", "name": "Halvdan", "office": "watch", "at": [-668, 66, 254], "range": 8}]))
+
 P = lambda x, y, z, about: {"x": x, "y": y, "z": z, "about": about}
 write("realm/vikings.json", {
     "story": {
@@ -205,6 +217,8 @@ write("realm/vikings.json", {
         "How it began": "Sigurd came here with two longships after a storm broke the third. They pulled the ships ashore, turned the first upside down and wintered under it. The beam over the high seat in the hall is its keel.",
         "The thralls": "Ten thralls, most from the green western isles. They herd, till, dig, fell and build. The custom of Skarnvik: seven winters of good work and a thrall may buy freedom, land and a boat. Nobody beats them for sport; Sigurd broke a man's arm over that once.",
         "The council": "Every morning, when the sun is over the ridge, the five leaders meet in the hall before the high seat. Each tells how his part stands and the jarl decides.",
+        "Wolfgard": "The palisade camp on the ice plain two hundred paces west of the village. Halvdan Blackhand holds it with eight warriors. When there is war they are called; when a horn sounds from a tower they ride out.",
+        "The towers": "Two high watch towers of dark oak: the south tower beyond the fields, the east tower beyond the hall. Two watchers stand on each, day and night, and blow the horn when they see an enemy.",
         "Food": "Cows, sheep and pigs live in the farm yard, hens and rabbits in the sheds. Wheat grows on the great field south of the yard, carrots and potatoes west of the farmhouse. Enough beasts are always kept for the spring; only what is over is slaughtered.",
         "The mine": "Torsten's shaft goes down on the plateau above the great field, south-west of the village. It gives stone, coal and iron.",
         "The wood": "Hardly a tree grows by the fjord. Ylva had a spruce wood planted between the ice pond and the farm; what is cut there is planted anew.",
@@ -216,5 +230,5 @@ write("realm/vikings.json", {
         "Smithy": P(-555, 70, 260, "Bjarte's forge."), "Thralls' longhouse": P(-564, 71, 260, "Where the thralls sleep, west of the smithy."),
         "Farm yard": P(-530, 64, 282, "Cows, sheep and pigs behind a fence."), "The great field": P(-534, 64, 289, "Wheat."), "Sheds": P(-532, 69, 240, "Hens and rabbits."),
         "Stable": P(-484, 71, 222, "Three horses."), "The mine": P(-549, 72, 301, "The way down into Torsten's mine."), "The spruce wood": P(-512, 67, 266, "Ylva's planted wood."),
-        "South gate": P(-540, 69, 265, "Gate to the fields."), "Gate": P(-531, 69, 253, "The main gate in the palisade."), "Shore": P(-515, 66, 211, "The frozen fjord and the boats."), "Drill yard": P(-488, 70, 228, "Where Gunnar trains the warriors.")}})
+        "South gate": P(-540, 69, 265, "Gate to the fields."), "Gate": P(-531, 69, 253, "The main gate in the palisade."), "Shore": P(-515, 66, 211, "The frozen fjord and the boats."), "Wolfgard": P(-668, 66, 254, "Halvdan's palisade camp, west on the ice plain."), "South tower": P(-440, 89, 368, "Watch tower of Arne and Dagny."), "East tower": P(-364, 93, 295, "Watch tower of Floki and Toke."), "Drill yard": P(-488, 70, 228, "Where Gunnar trains the warriors.")}})
 print(len(blocks), "blocks", len(people), "people", [(w["name"], len(w["cells"])) for w in village["works"]])

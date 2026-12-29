@@ -44,6 +44,7 @@ final class War {
     private EntityLivingBase prize;
     private double[] centre;
     private int headless, lostSight, clear, speech, moveAge, warned;
+    private long lookAt, leadAt;
 
     War(Team t) { this.t = t; this.fleet = new Fleet(t); }
 
@@ -128,8 +129,11 @@ final class War {
     void tick(Mind m) { if (on() && leads(m)) { lead(m, t.task); } }
 
     private void lead(Mind g, Task task) {
-        if (g.npc.ticksExisted % 10 == 0) { look(g, task); }
-        if (g.npc.ticksExisted % 20 != 0) { return; }
+        // By the clock and not by his own ticks: whoever is thinned out far from players (novaperf) may never see a round number.
+        long now = g.npc.world.getTotalWorldTime();
+        if (now >= lookAt || lookAt > now + 10) { lookAt = now + 10; look(g, task); }
+        if (now < leadAt && leadAt <= now + 20) { return; }
+        leadAt = now + 20;
         Phase p = phase();
         EntityLivingBase x = prize(g, task);
         if (p == null) { start(g, task); return; }

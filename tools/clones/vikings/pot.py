@@ -16,6 +16,7 @@ def kind(x,y,z):
         return 'l' if 'leaves' in n else 'x' if not 'ladder' in n else 'x'
     return 'f'
 from functools import lru_cache
+AREA = [-564, 184, -434, 324]  # how far the ways are looked for
 @lru_cache(None)
 def stand(x,y,z,gates=False):
     ok='od'+('g' if gates else '')
@@ -53,7 +54,7 @@ def tree(src,gates=False,lim=260):
         d,p=heapq.heappop(h)
         if d>D[p]: continue
         for q,c in nb(p,gates):
-            if not(-564<q[0]<-434 and 184<q[2]<324): continue
+            if not(AREA[0]<q[0]<AREA[2] and AREA[1]<q[2]<AREA[3]): continue
             e=d+c+wall(q)*.4
             if e<D.get(q,1e9) and e<lim*1.6: D[q]=e;P[q]=p;heapq.heappush(h,(e,q))
     return D,P

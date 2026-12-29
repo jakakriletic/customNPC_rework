@@ -4,6 +4,16 @@
 //   when: any, day, evening, night, rain
 // {a} {b} = names of the speakers, {o} = somebody else of the village, {p} = the player, {j} = the jarl.
 var TEXT = {
+ // the watch on the towers and the general of the camp: {way} = where to, {far} = how many steps, {n} = how many, {p} = the player
+ watch: {
+  doubt: ['Hm? Something moves down there...', 'Hold on. Was that a deer?', 'Quiet. I saw snow fall from a branch.', 'There... no. Yes. Something walks.'],
+  one: ['STRANGER TO THE {way}! {far} paces! Sound the horn!', 'It is {p}! {way} of the tower! To arms!', 'Lone wolf to the {way}! Wake the camp!', 'I see you, {p}! And in a moment so will all of Skarnvik!'],
+  few: ['Armed men to the {way}! {n} of them! Sound the horn!', 'Spears in the snow, {way}! I count {n}!', 'Southerners! {far} paces to the {way}! Call Halvdan!'],
+  host: ['A HOST! A host to the {way}! {n} spears and more behind them! Horn! HORN!', 'By Odin... {n} of them, to the {way}! Wake the jarl! Wake everyone!'],
+  out: ['You heard the horn! Up, you lazy dogs! Open the gate!', 'Leave the soup! There is better sport outside!', 'Wolfgard! With me! They will not see the evening!'],
+  called: ['The jarl calls! Wolfgard goes to war!', 'Axes, shields, and no weeping! Sigurd wants us at his side!', 'War at last! I had begun to fear I would die in bed!'],
+  home: ['Enough. Home, wolves. The fire is waiting.', 'Nobody left to kill. Shameful. Home!', 'Back to camp! Whoever is last chops the wood!']
+ },
  jobs: {
   'Smith': ['Iron remembers every blow. So do I.', 'A blade without a name is just a long knife.', 'Feed the forge, and the forge feeds the raid.', 'Hammer, tongs, fire. The gods need no more to make a world.', 'Bring me your dull axe and I will give it back angry.', 'The thralls dug good ore today. Look how it glows!'],
   'Mead-keeper': ['The mead is older than your beard, and far stronger!', 'Drink deep! Odin gave an eye for less than this.', 'Empty horns are bad luck. Hold still.', 'Who has been at the feast barrel? I count the taps, you know!', 'Honey, water, patience. The patience is the hard part.'],

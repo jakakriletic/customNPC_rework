@@ -59,13 +59,13 @@ var VIKINGS = (function () {
    s = S[id] = {id: id, name: name, c: c, first: name.split(' ')[0], late: rnd(600) - 300, route: null, ri: 0, until: 0, leg: 0, stuck: 0, talk: 0, conv: null, nextTalk: 0, nextBark: 0, greeted: {}, mate: null, npc: npc, now: 0, pose: 0, hops: 0};
    s.fighter = !!(c && c.fighter);
    if (c && c.child) { npc.getAi().setRetaliateType(2); } // children run, whoever comes
-   s.outside = !c || !inside(npc); // summoned somewhere else: just wanders about there
+   s.outside = !c || !inside(npc, c); // summoned somewhere else: just wanders about there
    if (s.outside) { npc.getAi().setMovingType(1); }
   }
   s.npc = npc;
   return s;
  }
- function inside(npc) { var b = PLAN.box; return npc.getX() > b[0] && npc.getX() < b[2] && npc.getZ() > b[1] && npc.getZ() < b[3]; }
+ function inside(npc, c) { if (c.tower) { return true; } var b = c.zone ? PLAN.zones[c.zone] : PLAN.box; return npc.getX() > b[0] && npc.getX() < b[2] && npc.getZ() > b[1] && npc.getZ() < b[3]; }
 
  function dayTime(w) { return Number(w.getTime()) % 24000; }
  function phase(w) {
@@ -100,10 +100,14 @@ var VIKINGS = (function () {
 
  // ---- walking: along the ways of viking_plan.js, each from the middle of one place to the middle of another
  function way(a, b) { var r = PLAN.ways[a + '>' + b]; if (r) { return r; } r = PLAN.ways[b + '>' + a]; return r ? r.slice().reverse() : null; }
+ // Who stands before the palisade of his camp goes in through the gate, not to the nearest way behind the wall.
+ function shutOut(npc, s) { var f = s.c.zone === 'camp' && PLAN.fence, a, b; if (!f) { return false; } a = (npc.getX() - f[0]) / f[2]; b = (npc.getZ() - f[1]) / f[3]; return a * a + b * b > 1; }
  function go(npc, s, place, spot, dwell, act) {
   var best = null, bd = 1e9, x = npc.getX(), y = npc.getY(), z = npc.getZ(), here = PLAN.places[place].s[0], route = [];
   var a = here[0] + 0.5 - x, b = here[2] + 0.5 - z, straight = a * a + b * b;
-  if (straight > 36 || Math.abs(here[1] - y) > 2) {
+  if (shutOut(npc, s)) {
+   route = PLAN.gateway.concat(way('campgate', place) || []);
+  } else if (straight > 36 || Math.abs(here[1] - y) > 2) {
    for (var o in PLAN.places) {
     var r = o === place ? null : way(o, place);
     if (!r) { continue; }
@@ -119,10 +123,11 @@ var VIKINGS = (function () {
   s.route = route; s.ri = 0; s.leg = 0; s.dwell = dwell; s.act = act || null; s.at = place; s.seat = act && act.sit !== undefined ? act.sit : -1;
  }
  function visit(npc, s, place, dwell) { go(npc, s, place, pick(PLAN.places[place].s), dwell); }
+ // The hall of the village; for the men of the camp it is the fire.
  function hall(npc, s, dwell) {
-  var free = [], k = s.seat;
-  if (k < 0) { for (var i = 0; i < PLAN.seats.length; i++) { if (seatFree(i, s.id)) { free.push(i); } } k = free.length ? pick(free) : -1; }
-  if (k >= 0) { go(npc, s, 'hall', PLAN.seats[k].slice(4, 7), dwell, {sit: k}); } else { visit(npc, s, 'hall', dwell); }
+  var free = [], k = s.seat, where = s.c.hall || 'hall';
+  if (k === undefined || k < 0) { for (var i = 0; i < PLAN.seats.length; i++) { if ((PLAN.seats[i][7] || 'hall') === where && seatFree(i, s.id)) { free.push(i); } } k = free.length ? pick(free) : -1; }
+  if (k >= 0) { go(npc, s, where, PLAN.seats[k].slice(4, 7), dwell, {sit: k}); } else { visit(npc, s, where, dwell); }
  }
  function night(npc, s, t) {
   var left = (23300 - t + 24000) % 24000;
@@ -143,7 +148,7 @@ var VIKINGS = (function () {
    if (duty && c.beat) { s.leap = ((s.leap === undefined ? rnd(c.beat.length) : s.leap) + 1) % c.beat.length; visit(npc, s, c.beat[s.leap], 60 + rnd(160)); return; }
    if (t >= 11300 && t < 15500) { hall(npc, s, 500 + rnd(900)); return; }
    if (t >= 14500 && t < 23300) { night(npc, s, t); return; }
-   if (r < 0.45) { visit(npc, s, 'drill', 200 + rnd(400)); } else if (r < 0.7) { hall(npc, s, 300 + rnd(400)); } else { visit(npc, s, pick(PLAN.stroll), 100 + rnd(200)); }
+   if (r < 0.45) { visit(npc, s, c.drill || 'drill', 200 + rnd(400)); } else if (r < 0.7) { hall(npc, s, 300 + rnd(400)); } else { visit(npc, s, pick(c.stroll || PLAN.stroll), 100 + rnd(200)); }
    return;
   }
   if (c.child) {
@@ -256,6 +261,8 @@ var VIKINGS = (function () {
   var s = state(npc), now = Number(npc.getWorld().getTotalTime());
   s.now = now;
   if (PLAN.log && now >= (stats.logged || 0)) { stats.logged = now + PLAN.log; Java.type('noppes.npcs.LogWriter').info('VIKINGS ' + dayTime(npc.getWorld()) + '\n' + report()); }
+  if (now >= W.next) { W.next = now + 20; direct(npc, now); }
+  if (s.c && s.c.tower) { look(npc, s, now); }
   if (npc.getAttackTarget() != null) { // a fight: that is the business of the CustomNPCs AI
    if (s.conv) { endTalk(s, s.conv.mate, now); }
    pose(npc, s, 0);
@@ -269,7 +276,7 @@ var VIKINGS = (function () {
    s.route = null; s.talk = 0; s.until = now + 40;
    return;
   }
-  if (s.war) { s.war = false; s.outside = !s.c || !inside(npc); if (s.outside) { npc.getAi().setMovingType(1); } }
+  if (s.war) { s.war = false; s.outside = !s.c || !inside(npc, s.c); if (s.outside) { npc.getAi().setMovingType(1); } }
   if (!s.c) { return; }
   if (s.talk > now) {
    if (npc.isNavigating()) { npc.clearNavigation(); }
@@ -278,7 +285,7 @@ var VIKINGS = (function () {
    return;
   }
   if (s.conv) { endTalk(s, s.conv.mate, now); }
-  if (!s.outside) { walk(npc, s, now); }
+  if (s.c.tower) { watch(npc, s, now); } else if (!s.outside) { walk(npc, s, now); }
   if (s.nextTalk > now && s.nextBark > now) { return; }
   var pls = players(npc, CFG.audience);
   if (pls.length === 0) { return; } // nobody around to hear it
@@ -286,6 +293,177 @@ var VIKINGS = (function () {
   if (s.nextTalk <= now && s.pose !== 2 && !s.c.child && Math.random() < CFG.talkChance && startTalk(npc, s, now)) { return; }
   if (s.nextBark <= now && Math.random() < 0.05) { bark(npc, s, now); }
  }
+ // ---- the watch on the towers, and the men of the camp who are called when there is war
+ // Two on each tower look over the land day and night. Who is seen three looks in a row is told: the horn sounds, the camp answers it and its
+ // general rides out. When the jarl goes to war (an army Skarnvik) they all go with him; a host that sits down in the land is a war of the jarl himself.
+ var W = {next: 0, last: null, alert: null, phase: '', known: {}, ids: {}, since: 0};
+ var Log = Java.type('noppes.npcs.LogWriter'), Puppet = Java.type('noppes.npcs.rework.smart.Puppet'), API = Java.type('noppes.npcs.api.NpcAPI');
+ var CAMP = 'Wolfgard', HOST = 'Skarnvik';
+ function log(t) { Log.info('VIKINGS war: ' + t); }
+ function army(npc) { return String(npc.getMCEntity().getRwArmy()); }
+ function run(npc, cmd) { try { var r = String(npc.executeCommand(cmd)).trim(); if (PLAN.log) { log('/' + cmd + ' -> ' + r.replace(/\s+/g, ' ')); } return r; } catch (x) { log('/' + cmd + ' failed: ' + x); return ''; } }
+ function horn(npc, at, which) { npc.getWorld().playSoundAt(API.Instance().getIPos(at[0], at[1], at[2]), 'rwbattle:' + which, 7, 1); }
+ function round(p) { return [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])].join(' '); }
+ function bearing(dx, dz) { return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(Math.atan2(dx, -dz) / Math.PI * 4 + 8) % 8]; }
+
+ function enemy(npc, e) {
+  if (!e.isAlive()) { return false; }
+  if (e.getType() === 1) { return seen(e) && npc.getFaction().playerStatus(e) < 0; }
+  if (e.getFaction().getId() === faction()) { return false; }
+  return army(e) !== '' || Puppet.smart(e.getMCEntity()) || npc.getFaction().hostileToNpc(e);
+ }
+ // How far off they make somebody out: less at night and in the rain, less when he creeps, more when he carries a light in the dark.
+ function sight(e, dark) {
+  var r = dark ? 60 : 110;
+  if (e.getType() !== 1) { return r; }
+  if (e.getPotionEffect(14) >= 0) { return 10; }
+  var hand = e.getMainhandItem(), off = e.getOffhandItem(), light = /torch|lantern|glowstone/;
+  if (dark && (light.test(String(hand && hand.getName())) || light.test(String(off && off.getName())))) { r = 95; }
+  return e.isSneaking() ? r * 0.55 : r;
+ }
+ function look(npc, s, now) {
+  if (now < (s.nextLook || 0)) { return; }
+  s.nextLook = now + 20; s.looks = (s.looks || 0) + 1;
+  var dark = phase(npc.getWorld()) === 'night' || phase(npc.getWorld()) === 'rain', all = [], found = [], spot = {}, i, l, id;
+  for (l = near(npc, 112, 1), i = 0; i < l.length; i++) { all.push(l[i]); }
+  if (s.looks % 2 === 0) { for (l = near(npc, 112, 2), i = 0; i < l.length; i++) { all.push(l[i]); } }
+  for (i = 0; i < all.length; i++) {
+   var e = all[i], r = sight(e, dark);
+   if (!enemy(npc, e) || dist2(npc, e.getX(), e.getZ()) > r * r || !npc.canSeeEntity(e)) { continue; }
+   id = String(e.getUUID());
+   var k = W.known[id];
+   // Whoever has been standing there since the last alarm is no news, as long as he is a soldier and stays where he is.
+   if (k && e.getType() !== 1 && !W.alert && now < k[2] && Math.abs(k[0] - e.getX()) + Math.abs(k[1] - e.getZ()) < 20) { continue; }
+   spot[id] = ((s.spot || {})[id] || 0) + 1;
+   found.push(e);
+  }
+  if (s.looks % 2 === 1) { for (id in s.spot || {}) { if (!spot[id] && s.soldiers && s.soldiers[id]) { spot[id] = s.spot[id]; } } }
+  else { s.soldiers = {}; found.forEach(function (e) { if (e.getType() !== 1) { s.soldiers[String(e.getUUID())] = 1; } }); }
+  s.spot = spot;
+  if (!found.length) { s.sees = null; return; }
+  var f = found[0], sure = found.filter(function (e) { return spot[String(e.getUUID())] >= (e.getType() === 1 ? 3 : 2); });
+  s.sees = {x: f.getX(), z: f.getZ(), t: now};
+  if (!sure.length) { if (!W.alert && (s.nextBark || 0) < now + 200) { s.nextBark = now + 300; bubble(npc, pick(TEXT.watch.doubt)); } return; }
+  tell(npc, s, sure, now);
+ }
+ function tell(npc, s, who, now) {
+  var p = null, i;
+  for (i = 0; i < who.length; i++) { W.known[String(who[i].getUUID())] = [who[i].getX(), who[i].getZ(), now + 12000]; if (who[i].getType() === 1) { p = who[i]; } }
+  var e = p || who[0], n = who.length;
+  var o = W.last;
+  W.last = {x: e.getX(), y: e.getY(), z: e.getZ(), t: now, n: n, player: !!p, name: p ? String(p.getName()) : 'soldiers', still: o && now - o.t < 200 && Math.abs(o.x - e.getX()) + Math.abs(o.z - e.getZ()) < 30 ? o.still : now};
+  if (W.alert) { W.alert.n = Math.max(W.alert.n, n); return; }
+  W.alert = {t: now, n: n, by: s.name, answered: false};
+  var way = bearing(e.getX() - npc.getX(), e.getZ() - npc.getZ()), far = Math.round(Math.sqrt(dist2(npc, e.getX(), e.getZ())) / 10) * 10;
+  npc.say(pick(p ? TEXT.watch.one : n >= 6 ? TEXT.watch.host : TEXT.watch.few).replace(/\{way\}/g, way).replace(/\{n\}/g, n).replace(/\{p\}/g, W.last.name).replace(/\{far\}/g, far));
+  horn(npc, [npc.getX(), npc.getY(), npc.getZ()], 'horn_long');
+  log(s.name + ' sees ' + (p ? W.last.name : n + ' soldiers') + ' at ' + round([W.last.x, W.last.y, W.last.z]) + ', ' + far + ' blocks ' + way);
+ }
+ function watch(npc, s, now) {
+  var t = PLAN.towers[s.c.tower], y = t.s[0][1];
+  if (Math.abs(npc.getY() - y) > 2 || dist2(npc, t.at[0] + 0.5, t.at[1] + 0.5) > 36) { // he fell off or was drawn away: up the ladder again
+   if (!s.down) { s.down = now; }
+   if (now - s.down > 200 && (players(npc, 24).length === 0 || now - s.down > 1200)) { var h = t.s[s.c.spot * 2]; npc.setPosition(h[0] + 0.5, h[1], h[2] + 0.5); s.down = 0; }
+   return;
+  }
+  s.down = 0;
+  if (s.sees && now - s.sees.t < 60) { npc.clearNavigation(); face(npc, s.sees.x, s.sees.z); s.until = now + 60; return; }
+  var at = t.s[s.c.spot * 2 + (s.side || 0)];
+  if (now >= s.until) { s.side = s.side ? 0 : 1; s.until = now + 200 + rnd(300); s.leg = now; return; }
+  if (dist2(npc, at[0] + 0.5, at[2] + 0.5) > 0.6 && now - (s.leg || 0) < 160) { if (!npc.isNavigating()) { npc.navigateTo(at[0] + 0.5, at[1], at[2] + 0.5, 0.7); } return; }
+  if (now >= (s.turn || 0)) { s.turn = now + 50 + rnd(80); npc.setRotation(at[3] + rnd(90) - 45); }
+ }
+
+ function men(now, zone) { var l = []; for (var i in S) { var s = S[i]; if (s.fighter && !s.c.tower && (zone ? s.c.zone === zone : !s.c.zone) && now - s.now < 200 && s.npc.isAlive()) { l.push(s); } } return l; }
+ function chief(npc, name) {
+  var w = npc.getWorld(), e = W.ids[name] ? w.getEntity(W.ids[name]) : null;
+  if (e != null && e.isAlive()) { return e; }
+  var c = PLAN.chiefs[name], l = w.getNearbyEntities(c.at[0], c.at[1], c.at[2], 160, 2);
+  for (var i = 0; i < l.length; i++) { if (l[i].isAlive() && String(l[i].getDisplay().getName()) === c.name && l[i].getFaction().getId() === faction()) { W.ids[name] = String(l[i].getUUID()); return l[i]; } }
+  return null;
+ }
+ // The gate of the camp opens for no NPC by itself, and one that is shut stops them all: as long as they live there it stands open and is guarded.
+ function gate(npc, now) {
+  if (now < (W.gateAt || 0)) { return; }
+  W.gateAt = now + 200;
+  var g = PLAN.gate, l = npc.getWorld().getNearbyEntities(g[0], g[1], g[2], 4, -1);
+  for (var i = 0; i < l.length; i++) { var m = l[i].getMCEntity(); if (/EntityGate$/.test(m.getClass().getName())) { if (m.isClosed()) { m.activateGate(); log('the gate is opened'); } return; } }
+ }
+ function enlist(npc, l, name) { run(npc, 'rwarmy create ' + name + ' faction:' + faction()); l.forEach(function (s) { if (army(s.npc) !== name) { run(npc, 'rwarmy assign ' + name + ' ' + s.id); } }); }
+ function dismiss(npc, l, name) { l.forEach(function (s) { if (army(s.npc) === name) { run(npc, 'rwarmy unassign ' + s.id); } }); run(npc, 'rwarmy remove ' + name); }
+ function march(npc, p, stance) {
+  W.goal = p;
+  run(npc, 'rwarmy move ' + CAMP + ' ' + round(p) + ' freeforall 1 ' + stance);
+  var h = chief(npc, 'war');
+  if (h) { run(npc, 'effect ' + h.getUUID() + ' minecraft:night_vision 120 0 true'); run(npc, 'smart ' + PLAN.chiefs.war.team + ' go ' + round(p)); }
+ }
+ function shout(npc, which) { var h = chief(npc, 'war'); if (h) { h.say(pick(TEXT.watch[which])); } }
+ function step2(npc, phase, now) { W.phase = phase; W.since = now; log('camp: ' + phase); }
+
+ function direct(npc, now) {
+  if (!PLAN.chiefs) { return; }
+  var camp = men(now, 'camp'); if (camp.length) { gate(npc, now); }
+  var home = men(now, ''), a = W.alert, l = W.last, i;
+  var called = home.some(function (s) { return army(s.npc) === HOST; }), h, j;
+  var busy = camp.some(function (s) { return s.npc.getAttackTarget() != null; });
+  if (busy) { W.fought = now; }
+  if (a && now - l.t > 1200 && !busy && !W.great) { W.alert = a = null; log('nobody is seen any more'); }
+  // the jarl calls: everybody of the camp goes with him, whatever else there is
+  if (called && W.phase !== 'war' && camp.length) {
+   if (W.phase) { dismiss(npc, camp, CAMP); }
+   horn(npc, PLAN.gate, 'horn_charge'); shout(npc, 'called');
+   camp.forEach(function (s) { run(npc, 'rwarmy assign ' + HOST + ' ' + s.id); });
+   step2(npc, 'war', now); W.follow = 0;
+  }
+  if (W.phase === 'war') {
+   if (W.great && (now - W.great > 14400 || now - W.great > 2400 && now - l.t > 1200 && now - (W.fought || 0) > 900 && !home.some(function (s) { return s.npc.getAttackTarget() != null; }))) {
+    run(npc, 'smart ' + PLAN.chiefs.jarl.team + ' general off'); run(npc, 'smart ' + PLAN.chiefs.jarl.team + ' serve');
+    dismiss(npc, home.concat(camp), HOST); W.great = 0; called = false; log('the jarl goes home');
+   }
+   if (!called) { // the war is over: home in good order
+    enlist(npc, camp, CAMP); march(npc, PLAN.camp, 'engage'); shout(npc, 'home'); step2(npc, 'home', now); W.alert = null;
+   } else if (now >= W.follow) {
+    W.follow = now + 200; h = chief(npc, 'war'); j = chief(npc, 'jarl');
+    if (h && j && h.getAttackTarget() == null && dist2(h, j.getX(), j.getZ()) > 64) { run(npc, 'effect ' + h.getUUID() + ' minecraft:night_vision 120 0 true'); run(npc, 'smart ' + PLAN.chiefs.war.team + ' go ' + round([j.getX() + 2, j.getY(), j.getZ() + 2])); }
+   }
+   return;
+  }
+  if (a && !W.great && home.length && l.n >= 6 && now - l.t < 100 && now - l.still > 800) { // a host that has sat down in the land
+   j = chief(npc, 'jarl');
+   if (j) {
+    var go = home.filter(function (s) { return s.c.post !== 'gate' && s.c.post !== 'southgate' && s.npc.getAttackTarget() == null; });
+    W.great = now; enlist(npc, go, HOST);
+    run(npc, 'effect ' + j.getUUID() + ' minecraft:night_vision 1000 0 true');
+    run(npc, 'smart ' + PLAN.chiefs.jarl.team + ' general army ' + HOST); run(npc, 'smart ' + PLAN.chiefs.jarl.team + ' raid ' + round([l.x, l.y, l.z]));
+    log('the jarl goes to war with ' + go.length + ' and the camp');
+    return;
+   }
+  }
+  if (!camp.length) { return; }
+  if (a && (!W.phase || W.phase === 'home') && now - a.t > 60 && now - l.t < 600) { // the camp has heard the horn
+   horn(npc, PLAN.gate, 'horn_charge'); shout(npc, 'out');
+   if (!W.phase) { enlist(npc, camp, CAMP); }
+   march(npc, [l.x, l.y, l.z], 'engage'); step2(npc, 'out', now); W.follow = now + 200;
+   return;
+  }
+  if (W.phase === 'out') {
+   if (now >= W.follow) {
+    W.follow = now + 200;
+    if (now - l.t < 200 && Math.abs(W.goal[0] - l.x) + Math.abs(W.goal[2] - l.z) > 12) { march(npc, [l.x, l.y, l.z], 'engage'); }
+   }
+   if (!a && now - (W.fought || 0) > 300 || now - W.since > 12000) { W.alert = null; march(npc, PLAN.camp, 'engage'); shout(npc, 'home'); step2(npc, 'home', now); }
+   return;
+  }
+  if (W.phase === 'home') {
+   var far = camp.filter(function (s) { return dist2(s.npc, PLAN.camp[0], PLAN.camp[2]) > 400; }).length;
+   if (far === 0 || now - W.since > 4800) {
+    dismiss(npc, camp, CAMP); h = chief(npc, 'war');
+    if (h) { run(npc, 'smart ' + PLAN.chiefs.war.team + ' serve'); }
+    W.phase = ''; log('camp: everybody is home, ' + camp.length + ' men');
+   }
+  }
+ }
+
  function interact(e) {
   if (!seen(e.player)) { return; }
   var npc = e.npc, s = state(npc), p = e.player, d = s.c && s.c.child ? TEXT.chat.child : s.fighter ? TEXT.chat.guard : TEXT.chat.folk;
@@ -309,6 +487,6 @@ var VIKINGS = (function () {
   for (var i in S) { var s = S[i]; out.push(s.name + ' ' + Math.round(s.npc.getX()) + ' ' + Math.round(s.npc.getY()) + ' ' + Math.round(s.npc.getZ()) + ' ' + (s.pose === 2 ? 'sleeps' : s.pose === 1 ? 'sits' : s.route ? 'walks to ' + s.at + ' ' + s.ri + '/' + s.route.length : 'at ' + s.at) + (s.lastStuck ? ' stuck ' + s.lastStuck : '')); }
   return out.join('\n') + '\ntalks ' + stats.talks + ' lines ' + stats.lines + ' jumps ' + stats.jumps;
  }
- return {init: init, tick: tick, interact: interact, damaged: damaged, cfg: CFG, states: S, stats: stats, report: report};
+ return {init: init, tick: tick, interact: interact, damaged: damaged, cfg: CFG, states: S, stats: stats, war: W, report: report};
 })();
 VIKINGS;

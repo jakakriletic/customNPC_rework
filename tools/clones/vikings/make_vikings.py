@@ -163,7 +163,7 @@ def alex():
     return t("compound", dict({p + "Config": t("compound", dict(part, NotShared=t("byte", 0))) for p in ("Arms", "Body", "Head", "Legs")}, EntityClass=t("string", "noppes.npcs.entity.EntityNpcAlex")))
 
 
-def clone(name, skin, hp, dmg, script=SCRIPT, speed=4, interval=24, reach=3, aggro=32, woman=False, fights=True, right=None, left=None, bow=None, resist=None, knock=0):
+def clone(name, skin, hp, dmg, script=SCRIPT, speed=4, interval=24, reach=3, aggro=32, woman=False, fights=True, right=None, left=None, bow=None, resist=None, knock=0, tower=False):
     weapons = [{"slot": s, "item": i, "count": 1, "damage": 0} for s, i in ((0, right), (1, MC + "arrow" if bow else None), (2, left)) if i]
     raw = {"SpawnCycle": t("int", 3), "HideBodyWhenKilled": t("byte", 0), "RwDeadBody": t("byte", 1), "PersistenceRequired": t("byte", 1),
            "AttackOtherFactions": t("byte", int(fights)), "DefendFaction": t("byte", 1), "FactionID": t("int", 1),
@@ -178,6 +178,8 @@ def clone(name, skin, hp, dmg, script=SCRIPT, speed=4, interval=24, reach=3, agg
     if bow:
         raw.update(pDamage=t("int", bow), pSpeed=t("int", 16), MaxFiringRange=t("int", 34), Accuracy=t("int", 82), minDelay=t("int", 34), maxDelay=t("int", 52), DistanceToMelee=t("int", 4),
                    pTrail=t("int", 0), pPhysics=t("byte", 1), AimWhileShooting=t("byte", 1), FireIndirect=t("int", 1))
+    if tower:  # he never leaves the platform for a fight, shoots far and is not pushed off
+        raw.update(TacticalVariant=t("int", 6), MaxFiringRange=t("int", 56), Accuracy=t("int", 88), DistanceToMelee=t("int", 3))
     return {
         "$format": "customnpcs-readable-clone", "version": 1, "defaults": "cnpc-01oct19-v1", "entity": {"type": "customnpcs:customnpc"},
         "appearance": {"name": name, "texture": SKINS + skin + ".png", "skinUrl": "", "skinSource": 0, "nameVisibility": 0, "modelSize": 5},
@@ -197,6 +199,8 @@ KINDS = [
     clone("Viking Berserker", "custom_viking_berserker", 130, 14, script=SCRIPT + RAGE, right=SW + "battleaxe_iron", interval=28, resist=dict(Knockback=1.6), knock=1),
     clone("Viking Bowman", "norska_bowman_1", 65, 6, right=SW + "longbow_iron", bow=8),
     clone("Viking Bowwoman", "norska_woman_7", 60, 6, woman=True, right=SW + "longbow_iron", bow=8),
+    clone("Viking Watchman", "norska_bowman_2", 80, 7, right=SW + "longbow_iron", bow=9, aggro=56, resist=dict(Arrow=1.3, Knockback=2.0), tower=True),
+    clone("Viking Watchwoman", "norska_woman_9", 75, 7, woman=True, right=SW + "longbow_iron", bow=9, aggro=56, resist=dict(Arrow=1.3, Knockback=2.0), tower=True),
 ]
 
 
@@ -277,4 +281,5 @@ def main():
     print(len(text), "bytes of plan,", len(ways), "ways,", len(CAST), "people")
 
 
-main()
+if __name__ == "__main__":
+    main()

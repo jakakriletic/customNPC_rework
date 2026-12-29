@@ -207,6 +207,23 @@ extends RenderLiving<T> {
         GlStateManager.scale((float)(((EntityNPCInterface)((Object)npc)).scaleX / 5.0f * (float)size), (float)(((EntityNPCInterface)((Object)npc)).scaleY / 5.0f * (float)size), (float)(((EntityNPCInterface)((Object)npc)).scaleZ / 5.0f * (float)size));
     }
 
+    /**
+     * An NPC with the body of another entity class (the slim women) is drawn with the model of that class, which all of its kind share and
+     * whose own renderer is never asked: without this one archer who aims leaves all of them aiming until the game is closed.
+     */
+    private void rwStandInPose(EntityNPCInterface npc) {
+        if (!(npc instanceof EntityCustomNpc) || !(this.mainModel instanceof ModelBiped)) { return; }
+        EntityLivingBase other = ((EntityCustomNpc)npc).modelData.getEntity(npc);
+        if (!(other instanceof EntityNPCInterface)) { return; }
+        net.minecraft.client.renderer.entity.Render<?> r = this.renderManager.getEntityRenderObject((Entity)other);
+        if (r == this || !(r instanceof net.minecraft.client.renderer.entity.RenderLivingBase)) { return; }
+        ModelBase model = ((net.minecraft.client.renderer.entity.RenderLivingBase<?>)r).getMainModel();
+        if (model instanceof ModelBiped) {
+            ((ModelBiped)model).rightArmPose = ((ModelBiped)this.mainModel).rightArmPose;
+            ((ModelBiped)model).leftArmPose = ((ModelBiped)this.mainModel).leftArmPose;
+        }
+    }
+
     public void doRender(T npc, double d, double d1, double d2, float f, float f1) {
         if (((EntityNPCInterface)((Object)npc)).isKilled() && ((EntityNPCInterface)((Object)npc)).stats.hideKilledBody && ((EntityNPCInterface)((Object)npc)).deathTime > 20) {
             return;
@@ -222,6 +239,7 @@ extends RenderLiving<T> {
         if (((EntityNPCInterface)((Object)npc)).ais.getStandingType() == 3 && !((EntityNPCInterface)((Object)npc)).isWalking() && !((EntityNPCInterface)((Object)npc)).isInteracting()) {
             ((EntityNPCInterface)((Object)npc)).prevRenderYawOffset = ((EntityNPCInterface)((Object)npc)).renderYawOffset = (float)((EntityNPCInterface)((Object)npc)).ais.orientation;
         }
+        this.rwStandInPose((EntityNPCInterface)((Object)npc));
         // M16: an NPC wearing a rig is drawn as that model (name label as usual).
         if (noppes.npcs.rework.rig.client.RigClient.active((EntityNPCInterface)((Object)npc))) {
             if (!this.renderOutlines && NpcScene.accepts(this, (EntityNPCInterface)((Object)npc)) && NpcScene.begin()) {

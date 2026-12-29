@@ -915,7 +915,7 @@ A crew that digs its own mine, fells trees and builds whole towns from a preview
 
 ### Villages that run themselves (M47, `RwVillage`)
 
-A file in `<world>/customnpcs/villages` founds a village of people, leaders and slaves at the next start of the server, and from then on it needs nobody. The Vikings of **Skarnvik** are the first one.
+A file in `<world>/customnpcs/villages` founds a village of people, leaders and slaves at the next start of the server, and from then on it needs nobody. The Vikings of **Skarnvik** are the first one. West of it lies their camp **Wolfgard** (General Halvdan and eight men), and two manned watch towers look over the land: whoever comes near in survival, or any army, is met with a horn and by the camp; a host that settles there gets a war with Jarl Sigurd. In creative they do not see you.
 
 - **Founding** goes in small steps and only once: people, five leaders, stores, beasts, ten thralls, the mine, the first building. A stop in the middle loses nothing. It takes about 15 seconds.
 - **The leaders manage it.** Every morning they hold council with the real numbers of the stores. The chief shares out the thralls: herds and fields first, then what the building sites lack, then the stores.
