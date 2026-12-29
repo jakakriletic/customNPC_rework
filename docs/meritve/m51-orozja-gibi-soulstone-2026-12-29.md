@@ -15,3 +15,7 @@ Pogledano v pravem odjemalcu z modi: meči, sekire in helebarde, sulice in buzdo
 **Zvok.** Posamični vzkliki zmage odstranjeni; rog 0,22 (prej 1,2), množica 0,14 (prej 1), največ enkrat na 2 minuti. Glasnost ni bila poslušana, samo nastavljena.
 
 **Obseg.** Velja za vojske; navadni NPC-ji zunaj vojske se borijo kot prej.
+
+**Command Staff na strežniku.** Vsaka izbira s krogom je na namenskem strežniku vrgla `NoSuchMethodError` (konstruktor samo za odjemalca), v singleplayerju je delala.
+Popravljeno in preizkušeno na strežniku s povezanim igralcem: izbira 4, meni, sledenje, pohod 3/3, povrnitev. Pregled vseh razredov za druge klice samo za odjemalca
+je pokazal še izvirni `PacketHandlerServer` 547–548 (urejanje ponudbe vaščana z NPC palico); ni spremenjeno.

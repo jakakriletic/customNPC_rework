@@ -147,7 +147,7 @@ public final class StaffNetwork {
     private void select(EntityPlayerMP player, Selection selection, double radius) {
         Vec3d center = StaffSelection.center(player);
         selection.npcs.clear();
-        AxisAlignedBB box = new AxisAlignedBB(center, center).grow(radius, 8, radius);
+        AxisAlignedBB box = new AxisAlignedBB(center.x, center.y, center.z, center.x, center.y, center.z).grow(radius, 8, radius);
         List<EntityNPCInterface> candidates = player.world.getEntitiesWithinAABB(EntityNPCInterface.class, box,
                 npc -> mayCommand(player, npc) && player.getDistanceSq(npc) <= MAX_RANGE * MAX_RANGE
                         && horizontalDistance(npc, center) <= radius * radius);
