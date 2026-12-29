@@ -159,9 +159,12 @@ final class Board {
     private final Map<String, Integer> keptWhat = new HashMap<String, Integer>();
     private String floats = "";
 
+    private static boolean soil(IBlockState s) { Material m = s.getMaterial(); return m == Material.AIR || m.isLiquid() || m == Material.GROUND || m == Material.GRASS || m == Material.SAND || m == Material.CLAY; }
+
     /** The drawing in parts of a size at which many can work side by side, in coordinates of the world. */
     List<Foreman.Part> parts() {
         kept = 0; keptWhat.clear();
+        boolean changed = false;
         for (Lot l : lots.values()) { l.cells = 0; l.box[0] = l.box[1] = l.box[2] = 999; l.box[3] = l.box[4] = l.box[5] = -999; }
         Map<Lot, Map<Long, Foreman.Part>> tiles = new LinkedHashMap<Lot, Map<Long, Foreman.Part>>();
         for (Lot l : lots.values()) { tiles.put(l, new LinkedHashMap<Long, Foreman.Part>()); }
@@ -172,8 +175,12 @@ final class Board {
             int x = kx(e.getKey()), y = ky(e.getKey()), z = kz(e.getKey());
             Cell c = e.getValue();
             IBlockState have = land.at(x, y, z);
-            if (have == c.s) { continue; }
-            if (!mayRemove && theirs(x, y, z, have)) { kept++; String n = name(have); keptWhat.put(n, keptWhat.containsKey(n) ? keptWhat.get(n) + 1 : 1); continue; }
+            // What stands above ground as it should stays part of the work: left out, the digging that follows would take it for something in the way.
+            boolean right = have == c.s;
+            // Walls of baked clay count as ground like the hills of a mesa, so the level of the ground alone does not tell.
+            if (right && (soil(have) || have.getBlock() == Blocks.STONE && y <= land.g(x, z))) { continue; }
+            changed |= !right;
+            if (!right && !mayRemove && theirs(x, y, z, have)) { kept++; String n = name(have); keptWhat.put(n, keptWhat.containsKey(n) ? keptWhat.get(n) + 1 : 1); continue; }
             if (c.s.getBlock() == Blocks.AIR && have.getMaterial() == Material.AIR) { continue; }
             Lot l = c.lot;
             int[] b = size.get(l);
@@ -196,6 +203,7 @@ final class Board {
             if (away == null || away.cells.size() > 400 || Math.abs(o[0] - from[0]) > 14 || Math.abs(o[2] - from[2]) > 14) { from = o; out.add(away = new Foreman.Part(Soul.sl() ? "Podiranje" : "Taking down", "decor")); }
             away.cells.add(new java.util.AbstractMap.SimpleEntry<BlockPos, IBlockState>(new BlockPos(o[0] + land.cx, o[1] + land.cy, o[2] + land.cz), Blocks.AIR.getDefaultState()));
         }
+        if (!changed && out.isEmpty()) { return out; }
         for (Map<Long, Foreman.Part> m : tiles.values()) { out.addAll(m.values()); }
         return out;
     }
