@@ -374,7 +374,7 @@ var VIKINGS = (function () {
   if (now >= (s.turn || 0)) { s.turn = now + 50 + rnd(80); npc.setRotation(at[3] + rnd(90) - 45); }
  }
 
- function men(now, zone) { var l = []; for (var i in S) { var s = S[i]; if (s.fighter && !s.c.tower && (zone ? s.c.zone === zone : !s.c.zone) && now - s.now < 200 && s.npc.isAlive()) { l.push(s); } } return l; }
+ function men(now, zone) { var l = []; for (var i in S) { var s = S[i]; if (s.fighter && !s.c.tower && !/^Live\d/.test(army(s.npc)) && (zone ? s.c.zone === zone : !s.c.zone) && now - s.now < 200 && s.npc.isAlive()) { l.push(s); } } return l; }
  function chief(npc, name) {
   var w = npc.getWorld(), e = W.ids[name] ? w.getEntity(W.ids[name]) : null;
   if (e != null && e.isAlive()) { return e; }

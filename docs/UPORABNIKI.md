@@ -915,6 +915,8 @@ A crew that digs its own mine, fells trees and builds whole towns from a preview
 
 ### Villages that run themselves (M47, `RwVillage`)
 
+**Vodenje v živo (`/rwlive`, M49).** Operater ali AI ukazuje poljubnim NPC-jem med igro: `look`, `hunt`, `go`, `follow`, `raid`, `recall`, `set`, `spawn`; `/rwlive help` pove vse. Deluje, ko je `director.js` iz `tools/live` v `<svet>/customnpcs/live/`; brez datoteke ukaz ne stori nič. Omejitev: vidi samo naloženo ozemlje.
+
 A file in `<world>/customnpcs/villages` founds a village of people, leaders and slaves at the next start of the server, and from then on it needs nobody. The Vikings of **Skarnvik** are the first one. West of it lies their camp **Wolfgard** (General Halvdan and eight men), and two manned watch towers look over the land: whoever comes near in survival, or any army, is met with a horn and by the camp; a host that settles there gets a war with Jarl Sigurd. In creative they do not see you.
 
 - **Founding** goes in small steps and only once: people, five leaders, stores, beasts, ten thralls, the mine, the first building. A stop in the middle loses nothing. It takes about 15 seconds.

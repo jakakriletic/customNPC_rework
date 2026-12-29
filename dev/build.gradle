@@ -296,6 +296,7 @@ task testOriginal(type: Test) {
     // Tests for brand-new rework classes cannot be loaded against the untouched binary.
     exclude '**/rework/builder/**'
     exclude '**/rework/slave/**'
+    exclude '**/rework/live/**'
     exclude '**/rework/general/**'
     exclude '**/rework/air/**'
     exclude '**/FloorTest*.class'

@@ -796,6 +796,7 @@ public class CustomNpcs {
         DataShadow.setMode(RwDataShadow);
         // M18: podatki bitij po stevilki, skatle v gneci in bloki; /rwfast jih med tekom preklopi.
         event.registerServerCommand((ICommand)new noppes.npcs.rework.core.CommandRwFast());
+        event.registerServerCommand((ICommand)noppes.npcs.rework.live.CommandRwLive.start());
         event.registerServerCommand((ICommand)new noppes.npcs.rework.quiet.CommandRwQuiet());
         noppes.npcs.rework.quiet.Quiet.load(event.getServer());
         noppes.npcs.rework.core.EntityTable.setMode(RwEntityTable);

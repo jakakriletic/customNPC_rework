@@ -16,6 +16,8 @@ odprta vprašanja in odprti pojavi.
 
 **29. 12. — M48: številke ±116 nad Vikingi (Damage Indicators).** Nadomestna entiteta modela je v odjemalcu dobila številko drugega NPC-ja; zdaj ima svojo. [Zapis](meritve/m48-indikator-stevilke-2026-12-29.md). JAR brez M4.11.1, SHA-256 `157891008c…`, od M47 se razlikuje samo v `EntityCustomNpc.class`; 1239 testov, 0 padlih. **Namestitev čaka**, da lastnik ugasne igro in strežnik (`.overnight/m48-namesti.py`); v odjemalcu še ni pogledano.
 
+**29. 12. — M49: vodenje NPC-jev v živo.** `/rwlive` in `tools/live`: ukaz poljubnim NPC-jem tekočega sveta (lov, pohod, napad, domov), odgovor takoj, nove sposobnosti brez ponovnega zagona. Zapis: `docs/meritve/m49-vodenje-v-zivo-2026-12-29.md`.
+
 **29. 12. — M47: tabor Wolfgard in straža na stolpih.** General Halvdan z 8 možmi in 4 stražarji; opazijo igralca v survivalu in vojske, zatrobijo in odidejo nadenj, ob vojni gredo s Sigurdom. Popravljeno še: ženske držijo roke normalno po strelu lokostrelke. Zapis: `docs/meritve/m47-vikingi-2026-12-29.md`.
 
 **29. 12. — M47 sprejet: Skarnvik, vikinška vas, ki se vodi sama.** Jarl Sigurd in štirje poveljniki (Astrid, Torsten, Gunnar, Ylva) vodijo 32 ljudi in 10 sužnjev: živina, polja, rudnik, gozd, gradnje; vas drži svoje chunke. Vikingi so lastnikovi nasprotniki in ne ubogajo nikogar; v survivalu napadejo, v creativu ga ne zaznajo. Nov modul `rework/village` (`RwVillage`, `/rwvillage`), `Estate` in `Husbandry` pri sužnjih. [Zapis](meritve/m47-vikingi-2026-12-29.md), orodja `audit/m47-orodja`, podatki `tools/clones/vikings`.
