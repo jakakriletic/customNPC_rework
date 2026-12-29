@@ -107,7 +107,7 @@ pen=k['pen'];x0,y,z0,x1,y1,z1=pen
 g=lambda n,t:[*P[n]['s'][0],t]
 rec=dict(name='Kaldbek',dim=0,faction='Vikings',book='vikings',language='en',tab=14,margin=1,land=land,blocks=bl,people=people,officers=OFF,council=k['council'],chests=k['chests'],
  stock=['wheat 192','wheat_seeds 64','carrot 64','potato 64','bread 48','leather 24','wool 32','log 128 1','sapling 16 1','cooked_fish 24'],
- pens=[dict(beast='minecraft:'+b,keep=n,start=s,box=pen) for b,n,s in(('cow',4,3),('sheep',6,4),('pig',5,3),('chicken',6,5))],horses=[],fields=k['fields'],mines=[],groves=[],thralls=th,
+ pens=[dict(beast='minecraft:'+b,keep=n,start=s,box=pen) for b,n,s in(('cow',4,3),('sheep',6,4),('pig',5,3),('chicken',6,5))],horses=[],fields=[dict(f,box=[f['box'][0],f['box'][1]+1]+f['box'][2:]) for f in k['fields']],mines=[],groves=[],thralls=th,
  rounds=dict(chief=[g('k_hall','hall'),g('k_square','square'),g('k_market','square'),g('k_gate1','gate')],larder=[g('k_store','stores'),g('k_pen','yard'),g('k_f_wheat','field'),g('k_f_carrot','field')],guard=[g('k_gate1','gate'),g('k_drill','drill'),g('k_gate0','gate')]),works=[])
 json.dump(rec,open('izdaja/vasi/kaldbek.json','w',encoding='utf8'),ensure_ascii=False)
 # cesta ostane budna: ozke zaplate ob njej
