@@ -16,7 +16,9 @@ public class FreshLookTest {
             stored.setInteger("bes", 1);
             forge.setTag("CNPCStoredData", stored);
             entity.setTag("ForgeData", forge);
+            assertTrue(FreshLook.picked(forge));
             assertTrue(FreshLook.forget(entity));
+            assertFalse(FreshLook.picked(forge)); // a server that starts scripts late: his gear waits
             assertEquals(1, stored.getKeySet().size());
             assertTrue(stored.hasKey("bes"));
             assertFalse(FreshLook.forget(entity));

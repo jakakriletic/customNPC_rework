@@ -129,13 +129,12 @@ extends Item {
                 ((RoleFollower)npc.roleInterface).setOwner(player);
             }
         }
-        ItemStack[] worn = newLook && entity instanceof EntityNPCInterface ? FreshLook.worn((EntityNPCInterface)entity) : null;
         if (!world.spawnEntity(entity)) {
             player.sendMessage((ITextComponent)new TextComponentTranslation("error.failedToSpawn", new Object[0]));
             return null;
         }
-        if (worn != null) {
-            FreshLook.pick((EntityNPCInterface)entity, worn);
+        if (newLook && entity instanceof EntityNPCInterface) {
+            FreshLook.pick((EntityNPCInterface)entity, compound);
         }
         return entity;
     }

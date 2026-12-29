@@ -1,7 +1,5 @@
 package noppes.npcs.rework.skin;
 
-import net.minecraft.inventory.EntityEquipmentSlot;
-import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import noppes.npcs.EventHooks;
 import noppes.npcs.entity.EntityNPCInterface;
@@ -28,25 +26,31 @@ public final class FreshLook {
         return had;
     }
 
-    /** What he wears and holds; asked before he enters the world, because his scripts may run while he does. */
-    public static ItemStack[] worn(EntityNPCInterface npc) {
-        EntityEquipmentSlot[] slots = EntityEquipmentSlot.values();
-        ItemStack[] had = new ItemStack[slots.length];
-        for (int i = 0; i < slots.length; i++) {
-            had[i] = npc.getItemStackFromSlot(slots[i]).copy();
-        }
-        return had;
+    /** Lets the scripts of a just spawned NPC pick again. A server may start scripts of a crowd a few ticks late, so {@link #settled} waits for them. */
+    public static void pick(EntityNPCInterface npc, NBTTagCompound caught) {
+        npc.rwCaught = caught;
+        EventHooks.onNPCInit(npc);
+        settled(npc);
     }
 
-    /** Lets the scripts of a just spawned NPC pick again, if they have not yet; what he wears and holds stays as it was caught. */
-    public static void pick(EntityNPCInterface npc, ItemStack[] worn) {
-        EventHooks.onNPCInit(npc);
-        EntityEquipmentSlot[] slots = EntityEquipmentSlot.values();
-        for (int i = 0; i < slots.length; i++) {
-            if (!ItemStack.areItemStacksEqual(worn[i], npc.getItemStackFromSlot(slots[i]))) {
-                npc.setItemStackToSlot(slots[i], worn[i]);
+    /** As soon as the script has picked, he gets back what he wore and held in the stone; asked every tick until then, ten seconds at most. */
+    public static void settled(EntityNPCInterface npc) {
+        if (picked(npc.getEntityData())) {
+            npc.inventory.readEntityFromNBT(npc.rwCaught);
+            npc.rwCaught = null;
+            npc.updateClient = true;
+        } else if (npc.ticksExisted > 200) {
+            npc.rwCaught = null;
+        }
+    }
+
+    static boolean picked(NBTTagCompound forgeData) {
+        NBTTagCompound stored = forgeData.getCompoundTag("CNPCStoredData");
+        for (String note : NOTES) {
+            if (stored.hasKey(note)) {
+                return true;
             }
         }
-        npc.updateClient = true;
+        return false;
     }
 }

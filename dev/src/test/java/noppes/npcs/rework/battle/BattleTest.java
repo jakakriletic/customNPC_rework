@@ -31,7 +31,8 @@ public class BattleTest {
             for (Edge e : Edge.values()) {
                 Set<String> names = new HashSet<String>();
                 for (int i = 0; i < 400; i++) { names.add(m.pick(Move.Kind.ATTACK, a, e, null, 0.5, r).name); }
-                assertTrue(a + " " + e + " " + names, names.size() >= 3);
+                // a shaft without point or axe head does not exist; it still has to have something
+                assertTrue(a + " " + e + " " + names, names.size() >= (a == Arms.SPEAR && (e == Edge.SWORD || e == Edge.BLUNT) ? 1 : 3));
                 assertFalse(a + " " + e + " " + names, e != Edge.SWORD && names.contains("slash"));
                 assertFalse(a + " " + e + " " + names, e != Edge.AXE && (names.contains("axe_hew") || names.contains("halberd_hew")));
             }

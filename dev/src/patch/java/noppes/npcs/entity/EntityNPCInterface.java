@@ -355,6 +355,8 @@ IAnimals {
     /** Dead body, client: his body has come and is drawn instead of him while he is dead. */
     public boolean rwBodyLeft;
     /** Dead body: this death already left its corpse (cleared by reset). */
+    /** Just out of a soulstone: his data in the stone, until his script has picked a look; not saved. */
+    public net.minecraft.nbt.NBTTagCompound rwCaught;
     private boolean rwCorpseLeft;
     /** M11.1 (Q297): army name (NBT RwArmy, string); empty = no army, no key. Kept with RwArmies=0 too. */
     private String rwArmy = "";
@@ -639,6 +641,7 @@ IAnimals {
     public void onUpdate() {
         if (noppes.npcs.rework.slave.RoleSlave.on(this)) { ((noppes.npcs.rework.slave.RoleSlave)this.roleInterface).stir(); }
         super.onUpdate();
+        if (this.rwCaught != null) { noppes.npcs.rework.skin.FreshLook.settled(this); }
         if (!this.world.isRemote && this.pendingCloneHorse != null && this.isEntityAlive()) {
             this.mountCloneHorse();
         }
