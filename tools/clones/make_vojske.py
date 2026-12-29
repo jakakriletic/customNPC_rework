@@ -434,6 +434,13 @@ def south():
 
 RAGS = ["rebel10", "farmer1", "stronghold13", "stronghold14", "stronghold15", "kern2", "kern3", "kern4", "kern5", "vandal2", "vandal3", "vandal4",
         "bandit2", "bandit3", "bandit4", "guerrilla5", "guerrilla11", "guerrilla12", "marauder1", "marauder5", "arab3", "persian2", "umbuz", "viking1"]
+# Every slave unit has at least ten looks of its own (29. 12. 2026): the builder slaves of the mod in torn linen, and bare-chested men for the brutes.
+LINEN = lambda *numbers: ["rwslave:textures/entity/slave/skin_%02d.png" % n for n in numbers]
+POOR = LINEN(0, 21) + [look for look in RAGS if look not in ("kern3", "kern5")]      # those two wear mail and a crown
+SPEAR, AXE, CLUB = LINEN(1, 6, 12, 16, 22, 26), LINEN(4, 5, 13, 20, 25, 31), LINEN(3, 9, 10, 17, 19, 23)
+BOW = ["farmer1", "stronghold13", "stronghold14", "stronghold15"] + LINEN(2, 7, 8, 11, 14, 15, 18, 24, 27, 28, 29, 30)
+BRUTES = ["marauder1", "marauder2", "marauder3", "marauder5", "gladiator1", "gladiator2", "gladiator3", "gladiator7", "arab3", "sparta1", "stronghold13", "stronghold15", "guerrilla5"]
+PIT = ["gladiator4", "gladiator6", "gladiator8", "gladiator9", "gladiator10", "gladiator5", "gladiator1", "gladiator2", "gladiator3", "gladiator7", "sparta1", "marauder2"]
 JUNK = [MC + "wooden_axe", MC + "stone_axe", MC + "iron_shovel", MC + "iron_hoe", MC + "stone_pickaxe", MA + "pitchfork", MA + "barbedclub", VC + "stone_mace", VC + "wooden_mace",
         SW + "club_studded", LO + "dunlending_club", LO + "dunlending_trident", MA + "blacksmith_hammer", MC + "iron_sword", VC + "wooden_halberd"]
 LIDS = [VC + "wooden_shield_round", SS + "shield_basic_wood", SS + "shield_basic_stone", MC + "air", MC + "air", MC + "air"]
@@ -442,19 +449,19 @@ LIDS = [VC + "wooden_shield_round", SS + "shield_basic_wood", SS + "shield_basic
 def slaves():
     f = dict(faction=0)
     wild = rage(60, 4)
-    put(12, make("4/Suznji5", "Sužnji drhal", hp=95, dmg=7, interval=34, armor=[], arms=hold(MA + "pitchfork"), skin="rebel10", script=[variety(RAGS, JUNK, LIDS), wild], **f))
-    put(12, make("4/Suznji1", "Sužnji sulica", hp=120, dmg=9, interval=44, rng=4, arms=hold(SW + "pike_wood"), script=[variety(RAGS[:12] + ["vandal2", "vandal3", "vandal4"]), wild], **f))
-    put(12, make("4/Suznji2", "Sužnji sekira", hp=110, dmg=9, interval=38, arms=hold(MC + "stone_axe", VC + "wooden_shield_round"), script=[variety(RAGS[:12] + ["vandal2", "vandal3", "vandal4"]), wild], **f))
-    put(12, make("4/Suznji3", "Sužnji buzdovan", hp=125, dmg=9, interval=40, script=[variety(RAGS[:12] + ["vandal2", "vandal3", "vandal4"]), wild], **f))
-    put(12, make("4/Suznji4", "Sužnji lok", hp=75, dmg=6, interval=28, shot=arrows(11, 26, 46, accuracy=68, speed=13), script=rage(50, 3), **f))
+    put(12, make("4/Suznji5", "Sužnji drhal", hp=70, dmg=5, interval=34, armor=[], arms=hold(MA + "pitchfork"), skin="rebel10", script=[variety(POOR, JUNK, LIDS), wild], **f))
+    put(12, make("4/Suznji1", "Sužnji sulica", hp=90, dmg=7, interval=44, rng=4, arms=hold(SW + "pike_wood"), script=[variety(POOR[:12] + SPEAR), wild], **f))
+    put(12, make("4/Suznji2", "Sužnji sekira", hp=82, dmg=7, interval=38, armor=[MC + "chainmail_helmet"], arms=hold(MC + "stone_axe", VC + "wooden_shield_round"), script=[variety(POOR[:12] + AXE), wild], **f))
+    put(12, make("4/Suznji3", "Sužnji buzdovan", hp=94, dmg=7, interval=40, script=[variety(POOR[:12] + CLUB), wild], **f))
+    put(12, make("4/Suznji4", "Sužnji lok", hp=56, dmg=5, interval=28, shot=arrows(9, 26, 46, accuracy=68, speed=13), script=[variety(BOW), rage(50, 3)], **f))
     put(12, make("4/Svinjak pehota", "Svinjak pehota", hp=115, dmg=8, interval=36, arms=hold(MC + "iron_axe", VC + "wooden_shield_round"), script=[variety(RAGS[:12] + ["vandal2", "vandal3", "vandal4"]), wild], **f))
     put(12, make("4/Svinjak pikeman", "Svinjak pikeman", hp=125, dmg=9, interval=44, rng=5, script=wild, **f))
     put(12, make("4/Svinjak heavy infantry", "Svinjak heavy infantry", hp=190, dmg=12, interval=42, arms=hold(MA + "iron_heavymace"), resist=dict(knock=1.5, arrow=1.25), script=wild, **f))
-    pit = ["gladiator4", "gladiator6", "gladiator8", "gladiator9", "gladiator10", "gladiator5"]
-    put(12, make(MAN, "Sužnji gladiator", hp=230, dmg=13, interval=34, skin="gladiator8", arms=hold(LO + "trident_pelargir", SS + "shield_basic_bronze"),
+    pit = PIT
+    put(12, make(MAN, "Sužnji gladiator", hp=172, dmg=10, interval=34, skin="gladiator8", arms=hold(LO + "trident_pelargir", SS + "shield_basic_bronze"),
                  resist=dict(melee=1.15, knock=1.4), script=[variety(pit, [LO + "trident_pelargir", MC + "iron_sword", SW + "battleaxe_iron", SW + "saber_iron", MA + "iron_morgenstern"]), wild], **f))
-    put(12, make(MAN, "Sužnji orjak", hp=380, dmg=20, interval=52, size=8, rng=4, knock=2, skin="marauder5", arms=hold(LO + "club_moredain"),
-                 scale=dict(Head=(.8, .8, .8), Body=(1.25, 1, 1.25), Arms=(1.25, 1.1, 1.25), Legs=(1.1, .95, 1.1)), resist=dict(knock=1.9), script=wild, **f))
+    put(12, make(MAN, "Sužnji orjak", hp=285, dmg=16, interval=52, size=8, rng=4, knock=2, skin="marauder5", arms=hold(LO + "club_moredain"),
+                 scale=dict(Head=(.8, .8, .8), Body=(1.25, 1, 1.25), Arms=(1.25, 1.1, 1.25), Legs=(1.1, .95, 1.1)), resist=dict(knock=1.9), script=[variety(BRUTES), wild], **f))
     put(12, make(MAN, "Spartak", title="Vodja sužnjev", hp=800, dmg=22, interval=32, size=6, skin="gladiator9", cloak="fur_cloak1", arms=hold(SW + "greatsword_steel"),
                  boss=(2, 2), resist=dict(melee=1.3, arrow=1.3, knock=1.8), script=[leader(reach=18, level=1), rage(50, 8)], **f))
 
