@@ -1,0 +1,31 @@
+option size 1280 720
+option distance 8
+wait 100
+cmd gamemode 1
+cmd time set 5000
+cmd weather clear 100000
+cmd gamerule sendCommandFeedback false
+fly
+option gui off
+cmd tp @p -640 69.6 231.5 180 18
+wait 40
+cmd rwmount put AimWoman 13 1 -641 226
+cmd rwmount put AimWoman 13 1 -639 226
+wait 15
+shot aim2-novo-1pred
+cmd rwdiag player tarca join -620 226
+wait 8
+cmd effect tarca minecraft:resistance 100 4
+cmd noppes clone spawn Viking%Bowwoman 14 -637,67,226
+wait 6
+wait 34
+shot aim2-novo-2strelja
+wait 6
+shot aim2-novo-3strelja
+wait 4
+cmd rwdiag player tarca leave
+wait 60
+shot aim2-novo-4potem
+wait 5
+cmd kill @e[type=customnpcs:customnpc,x=-640,y=60,z=225,r=12]
+quit

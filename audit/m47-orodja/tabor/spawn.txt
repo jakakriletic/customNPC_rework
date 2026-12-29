@@ -1,0 +1,12 @@
+noppes clone spawn Viking%Huscarl 14 -664,64,255 Bodvar%Bearjaw
+noppes clone spawn Viking%Huscarl 14 -664,64,255 Sigmund%Ironribs
+noppes clone spawn Viking%Warrior 14 -664,64,255 Hrafn%Twoaxe
+noppes clone spawn Viking%Warrior 14 -677,66,253 Vidar%Frostbeard
+noppes clone spawn Viking%Warrior 14 -664,64,255 Kari%Longshank
+noppes clone spawn Viking%Shieldmaiden 14 -664,64,255 Thora%Spearsinger
+noppes clone spawn Viking%Berserker 14 -677,66,253 Starkad%Redmane
+noppes clone spawn Viking%Bowman 14 -677,66,253 Ivar%Owlsight
+noppes clone spawn Viking%Watchman 14 -440,100,370 Arne%Highwatch
+noppes clone spawn Viking%Watchwoman 14 -440,100,374 Dagny%Keeneye
+noppes clone spawn Viking%Watchman 14 -364,104,288 Floki%Galewind
+noppes clone spawn Viking%Watchman 14 -364,104,292 Toke%Hornblower

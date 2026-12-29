@@ -408,6 +408,9 @@ var VIKINGS = (function () {
   var busy = camp.some(function (s) { return s.npc.getAttackTarget() != null; });
   if (busy) { W.fought = now; }
   if (a && now - l.t > 1200 && !busy && !W.great) { W.alert = a = null; log('nobody is seen any more'); }
+  // the server was stopped in the middle of a war: whoever is still under arms goes on or goes home
+  if (called && !W.great) { W.great = now; }
+  if (!W.phase && !a && !called && camp.some(function (s) { return army(s.npc) === CAMP; })) { enlist(npc, camp, CAMP); march(npc, PLAN.camp, 'engage'); step2(npc, 'home', now); return; }
   // the jarl calls: everybody of the camp goes with him, whatever else there is
   if (called && W.phase !== 'war' && camp.length) {
    if (W.phase) { dismiss(npc, camp, CAMP); }
@@ -416,7 +419,7 @@ var VIKINGS = (function () {
    step2(npc, 'war', now); W.follow = 0;
   }
   if (W.phase === 'war') {
-   if (W.great && (now - W.great > 14400 || now - W.great > 2400 && now - l.t > 1200 && now - (W.fought || 0) > 900 && !home.some(function (s) { return s.npc.getAttackTarget() != null; }))) {
+   if (W.great && (now - W.great > 14400 || now - W.great > 4800 && (!l || now - l.t > 1200) && now - (W.fought || 0) > 900 && !home.some(function (s) { return s.npc.getAttackTarget() != null; }))) {
     run(npc, 'smart ' + PLAN.chiefs.jarl.team + ' general off'); run(npc, 'smart ' + PLAN.chiefs.jarl.team + ' serve');
     dismiss(npc, home.concat(camp), HOST); W.great = 0; called = false; log('the jarl goes home');
    }
