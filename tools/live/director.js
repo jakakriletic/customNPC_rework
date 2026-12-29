@@ -7,10 +7,12 @@ var HELP = [
  'WHO: all | vikings (part of a faction name) | army:X | team:X | player:X | Kari_Longshank (part of a name); join with +, narrow with /fighters /near=x,z,r /n=8 /not=Arne,Dagny',
  'look [who]              everybody in groups, with orders and players;   who <who>   one line for each',
  'hunt <who> <whom> [speed]    go after a player or NPCs wherever they go, kill them, go home',
+ 'defend <who> <whom>     a hunt that is never doubled and takes no man from another order;   marks: tag:X, box: /in=x0,z0,x1,z1',
  'go <who> x y z [speed]  walk there, fight what is met, stay;   guard <who> x y z   the same;   follow <who> <whom>',
  'raid <team> <who> x y z [whom]   a smart general leads a planned attack with camp and signal',
  'recall <id|all>   everybody goes home;   drop <id|all>   let go on the spot;   orders;   log [since]',
- 'say <who> <text>;   set <who> hp|damage|speed|range|aggro|size|title|faction|main|off <value>;   tp <who> x y z;   spawn <tab> <clone_name> <n> x y z'].join('\n');
+ 'say <who> <text>;   set <who> hp|damage|speed|range|aggro|size|title|faction|main|off <value>;   tp <who> x y z;   spawn <tab> <clone_name> <n> x y z',
+ 'pace [percent]   how fast all slaves walk and work, 25 to 400'].join('\n');
 
 // ---- small things
 function now() { return Number(J.API.getIWorld(0).getTotalTime()); }
@@ -47,10 +49,11 @@ function select(sel, wantFighters) {
   if (h === 'army') { f = function (n) { return army(n).toLowerCase() === v; }; }
   else if (h === 'team') { f = function (n) { return team(n).toLowerCase() === v; }; }
   else if (h === 'player') { f = null; }
+  else if (h === 'tag') { f = function (n) { return n.hasTag(v); }; }
   else if (h) { throw 'unknown kind "' + h + '"'; }
   else if (k === 'all') { f = function () { return true; }; }
   else { pl = people(1).filter(function (p) { return String(p.getName()).toLowerCase() === k; }); f = pl.length ? null : all.some(function (n) { return has(n.getFaction().getName(), k); }) ? function (n) { return has(n.getFaction().getName(), k); } : (named = true, function (n) { return has(nameOf(n), k); }); }
-  (f ? all.filter(f) : pl && pl.length ? pl : people(1).filter(function (p) { return String(p.getName()).toLowerCase() === v; })).forEach(function (n) { var id = String(n.getUUID()); if (!ids[id]) { ids[id] = 1; out.push(n); } });
+  (f ? (h === 'tag' ? all.concat(people(1).filter(mortal)) : all).filter(f) : pl && pl.length ? pl : people(1).filter(function (p) { return String(p.getName()).toLowerCase() === v; })).forEach(function (n) { var id = String(n.getUUID()); if (!ids[id]) { ids[id] = 1; out.push(n); } });
  });
  var fit = wantFighters && !named, nr = null, count = 0;
  parts.slice(1).forEach(function (t) {
@@ -58,6 +61,7 @@ function select(sel, wantFighters) {
   if (k === 'fighters') { fit = true; }
   else if (k === 'all') { fit = false; }
   else if (k === 'near') { nr = v.split(',').map(Number); out = out.filter(function (n) { return d2(pos(n), [nr[0], 0, nr[1]]) <= (nr[2] || 50); }); }
+  else if (k === 'in') { var b = v.split(',').map(Number); out = out.filter(function (n) { return n.getX() > b[0] && n.getZ() > b[1] && n.getX() < b[2] && n.getZ() < b[3]; }); }
   else if (k === 'not') { v.toLowerCase().split(',').forEach(function (x) { out = out.filter(function (n) { return !has(nameOf(n), x) && !has(n.getType() === 2 ? n.getDisplay().getTitle() : '', x); }); }); }
   else if (k === 'n') { count = Number(v); }
   else { throw 'unknown filter "' + k + '"'; }
@@ -180,9 +184,11 @@ function step(o, t) {
   m.t = t; m.at = p;
  });
  if (fights && !o.fight) { note(o, 'the fight begins at ' + at(mid)); }
- if (fights) { o.fight = t; } else if (o.fight && t - o.fight > 200) { o.fight = 0; }
+ if (fights) { o.fight = o.last2 = t; } else if (o.fight && t - o.fight > 200) { o.fight = 0; }
  o.fights = fights; o.mid = mid;
  if (o.kind === 'raid') { if (o.seen && o.none >= 20 && !fights) { goHome(o, 'the enemy is beaten'); } return; }
+ // defenders do not besiege for ever whom they cannot reach
+ if (o.patience && !fights && t - (o.last2 || o.began) > o.patience) { (foes || []).forEach(function (e) { e.removeTag(String(o.whom).split('/')[0].substring(4)); }); goHome(o, 'they cannot get at ' + (o.left || 'the') + ' of the enemy'); return; }
  if (!g) { return; }
  var far = gap(mid, g), idle = live.filter(function (x) { return x[0].stuck > 0; }).length * 3 > live.length;
  if (!o.goal || t - o.sent > 60 && gap(o.goal, g) > (far > 80 ? 24 : 8) || t - o.sent > 400 && idle) { send(o, g, t); }
@@ -232,6 +238,12 @@ var DO = {
  orders: function () { return D.orders.map(state).join('\n') || 'no orders'; },
  log: function (a) { return log(Number(a[0] || 0)); },
  hunt: function (a) { some(a[1]); var o = order('hunt', npcs(a[0], true), {whom: a[1], speed: Number(a[2] || 1.3)}); return started(o); },
+ defend: function (a) {
+  if (D.orders.some(function (o) { return o.kind === 'hunt' && o.whom === a[1]; })) { return 'they are at it'; }
+  some(a[1]);
+  var l = npcs(a[0], true).filter(function (n) { var h = holder(String(n.getUUID())); return !h || h.kind === 'home'; });
+  return l.length ? started(order('hunt', l, {whom: a[1], speed: 1.4, patience: 2400})) : 'nobody is free';
+ },
  go: function (a) { return started(order('go', npcs(a[0], true), {spot: place(a, 1), speed: Number(a[4] || 1.3)})); },
  guard: function (a) { return DO.go(a); },
  follow: function (a) { some(a[1]); return started(order('follow', npcs(a[0], true), {whom: a[1]})); },
@@ -244,6 +256,7 @@ var DO = {
  drop: function (a) { return pickOrders(a[0]).map(function (o) { finish(o, 'let go'); return '#' + o.id + ' is free'; }).join('\n'); },
  say: function (a) { var l = npcs(a[0]), t = a.slice(1).join(' '); l.forEach(function (n) { n.say(t); }); return l.length + ' said it'; },
  set: function (a) { if (!SET[a[1]]) { throw 'set what? ' + Object.keys(SET).join(' '); } var l = npcs(a[0]), v = a.slice(2).join(' '); l.forEach(function (n) { SET[a[1]](n, v); n.updateClient(); }); return l.length + ' changed'; },
+ pace: function (a) { var C = Java.type('noppes.npcs.CustomNpcs'), was = C.RwSlavePace; if (a.length) { var v = num(a[0], 'percent'); if (v < 25 || v > 400) { throw 'percent from 25 to 400'; } C.RwSlavePace = v | 0; } return 'slaves at ' + C.RwSlavePace + ' percent (before ' + was + '); for good: RwSlavePace in config/CustomNpcs.cfg'; },
  tp: function (a) { var l = npcs(a[0]), p = place(a, 1); l.forEach(function (n, i) { var r = Math.sqrt(i) * 1.4, x = p[0] + 0.5 + Math.cos(i * 2.4) * r, z = p[2] + 0.5 + Math.sin(i * 2.4) * r; n.clearNavigation(); n.setPosition(x, ground(n.getWorld(), x, p[1], z), z); }); return l.length + ' moved to ' + at(p); },
  spawn: function (a) {
   var w = J.API.getIWorld(0), n = num(a[2], 'count'), p = place(a, 3), name = a[1].replace(/_/g, ' '), ok = 0;

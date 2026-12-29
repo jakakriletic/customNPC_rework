@@ -16,3 +16,4 @@ tools/live/zivo.sh help                                         vse ostalo
 Pravila: moški dobijo začasno vojsko `Live<n>`, po koncu dobi vsak svojo prejšnjo; domov gre vsak tja, kjer je stal.
 Igralca v creativu ali spectatorju spremljajo, škoditi mu ne morejo. Nenaloženega ozemlja ukaz ne vidi.
 Nova sposobnost = nova vrstica v `DO` v `director.js`; preveri z `node --check`, pošlji z `-i`.
+`defend <kdo> tag:X/in=x0,z0,x1,z1` je lov, ki se ne podvoji in ne jemlje mož drugim ukazom; po 2 minutah brez boja gredo domov.

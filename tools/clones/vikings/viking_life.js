@@ -261,8 +261,8 @@ var VIKINGS = (function () {
   var s = state(npc), now = Number(npc.getWorld().getTotalTime());
   s.now = now;
   if (PLAN.log && now >= (stats.logged || 0)) { stats.logged = now + PLAN.log; Java.type('noppes.npcs.LogWriter').info('VIKINGS ' + dayTime(npc.getWorld()) + '\n' + report()); }
-  if (now >= W.next) { W.next = now + 20; direct(npc, now); }
-  if (s.c && s.c.tower) { look(npc, s, now); }
+  if (now >= W.next) { W.next = now + 20; direct(npc, now); defend(npc, now); }
+  if (s.c && s.c.tower) { look(npc, s, now); } else if (s.fighter) { patrol(npc, s, now); }
   if (npc.getAttackTarget() != null) { // a fight: that is the business of the CustomNPCs AI
    if (s.conv) { endTalk(s, s.conv.mate, now); }
    pose(npc, s, 0);
@@ -306,11 +306,14 @@ var VIKINGS = (function () {
  function round(p) { return [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])].join(' '); }
  function bearing(dx, dz) { return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(Math.atan2(dx, -dz) / Math.PI * 4 + 8) % 8]; }
 
+ // Their land: village, camp, both towers and the snow around them. Nobody who is not of theirs may set foot on it, whatever his faction is.
+ var LAND = [-715, 120, -300, 440], CHASE = 60, FOE = 'vik_foe';
+ function onLand(e) { return e.getX() > LAND[0] && e.getZ() > LAND[1] && e.getX() < LAND[2] && e.getZ() < LAND[3]; }
  function enemy(npc, e) {
   if (!e.isAlive()) { return false; }
   if (e.getType() === 1) { return seen(e) && npc.getFaction().playerStatus(e) < 0; }
   if (e.getFaction().getId() === faction()) { return false; }
-  return army(e) !== '' || Puppet.smart(e.getMCEntity()) || npc.getFaction().hostileToNpc(e);
+  return onLand(e) || army(e) !== '' || Puppet.smart(e.getMCEntity()) || npc.getFaction().hostileToNpc(e);
  }
  // How far off they make somebody out: less at night and in the rain, less when he creeps, more when he carries a light in the dark.
  function sight(e, dark) {
@@ -320,6 +323,19 @@ var VIKINGS = (function () {
   var hand = e.getMainhandItem(), off = e.getOffhandItem(), light = /torch|lantern|glowstone/;
   if (dark && (light.test(String(hand && hand.getName())) || light.test(String(off && off.getName())))) { r = 95; }
   return e.isSneaking() ? r * 0.55 : r;
+ }
+ // Whoever is seen on the land is marked; all who can be spared hunt the marked ones (/rwlive defend) until the land is clean, and a little beyond its border.
+ function mark(e, now) { if (onLand(e)) { if (!e.hasTag(FOE)) { e.addTag(FOE); } W.trespass = now; } }
+ function patrol(npc, s, now) { // everybody who bears arms has eyes too, not only the towers
+  if (now < (s.nextLook || 0)) { return; }
+  s.nextLook = now + 40;
+  for (var t = 1; t < 3; t++) { for (var l = near(npc, 40, t), i = 0; i < l.length; i++) { if (enemy(npc, l[i]) && onLand(l[i]) && npc.canSeeEntity(l[i])) { mark(l[i], now); } } }
+ }
+ function defend(npc, now) {
+  if (!W.trespass || now - W.trespass > 100 || now < (W.nextDefend || 0) || W.great) { return; }
+  W.nextDefend = now + 60;
+  var r = run(npc, 'rwlive defend vikings/not=tower,gate,sigurd,astrid,torsten,ylva tag:' + FOE + '/in=' + [LAND[0] - CHASE, LAND[1] - CHASE, LAND[2] + CHASE, LAND[3] + CHASE].join(','));
+  if (/hunt/.test(r)) { log('strangers on the land: ' + r); horn(npc, PLAN.gate, 'horn_charge'); }
  }
  function look(npc, s, now) {
   if (now < (s.nextLook || 0)) { return; }
@@ -333,7 +349,9 @@ var VIKINGS = (function () {
    id = String(e.getUUID());
    var k = W.known[id];
    // Whoever has been standing there since the last alarm is no news, as long as he is a soldier and stays where he is.
-   if (k && e.getType() !== 1 && !W.alert && now < k[2] && Math.abs(k[0] - e.getX()) + Math.abs(k[1] - e.getZ()) < 20) { continue; }
+   if (k && e.getType() !== 1 && !onLand(e) && !W.alert && now < k[2] && Math.abs(k[0] - e.getX()) + Math.abs(k[1] - e.getZ()) < 20) { continue; }
+   mark(e, now);
+   if (npc.getAttackTarget() == null && dist2(npc, e.getX(), e.getZ()) < 2700) { npc.setAttackTarget(e); }
    spot[id] = ((s.spot || {})[id] || 0) + 1;
    found.push(e);
   }
