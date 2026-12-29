@@ -10,7 +10,8 @@ var HELP = [
  'go <who> x y z [speed]  walk there, fight what is met, stay;   guard <who> x y z   the same;   follow <who> <whom>',
  'raid <team> <who> x y z [whom]   a smart general leads a planned attack with camp and signal',
  'recall <id|all>   everybody goes home;   drop <id|all>   let go on the spot;   orders;   log [since]',
- 'say <who> <text>;   set <who> hp|damage|speed|range|aggro|size|title|faction|main|off <value>;   tp <who> x y z;   spawn <tab> <clone_name> <n> x y z'].join('\n');
+ 'say <who> <text>;   set <who> hp|damage|speed|range|aggro|size|title|faction|main|off <value>;   tp <who> x y z;   spawn <tab> <clone_name> <n> x y z',
+ 'pace [percent]   how fast all slaves walk and work, 25 to 400'].join('\n');
 
 // ---- small things
 function now() { return Number(J.API.getIWorld(0).getTotalTime()); }
@@ -244,6 +245,7 @@ var DO = {
  drop: function (a) { return pickOrders(a[0]).map(function (o) { finish(o, 'let go'); return '#' + o.id + ' is free'; }).join('\n'); },
  say: function (a) { var l = npcs(a[0]), t = a.slice(1).join(' '); l.forEach(function (n) { n.say(t); }); return l.length + ' said it'; },
  set: function (a) { if (!SET[a[1]]) { throw 'set what? ' + Object.keys(SET).join(' '); } var l = npcs(a[0]), v = a.slice(2).join(' '); l.forEach(function (n) { SET[a[1]](n, v); n.updateClient(); }); return l.length + ' changed'; },
+ pace: function (a) { var C = Java.type('noppes.npcs.CustomNpcs'), was = C.RwSlavePace; if (a.length) { var v = num(a[0], 'percent'); if (v < 25 || v > 400) { throw 'percent from 25 to 400'; } C.RwSlavePace = v | 0; } return 'slaves at ' + C.RwSlavePace + ' percent (before ' + was + '); for good: RwSlavePace in config/CustomNpcs.cfg'; },
  tp: function (a) { var l = npcs(a[0]), p = place(a, 1); l.forEach(function (n, i) { var r = Math.sqrt(i) * 1.4, x = p[0] + 0.5 + Math.cos(i * 2.4) * r, z = p[2] + 0.5 + Math.sin(i * 2.4) * r; n.clearNavigation(); n.setPosition(x, ground(n.getWorld(), x, p[1], z), z); }); return l.length + ' moved to ' + at(p); },
  spawn: function (a) {
   var w = J.API.getIWorld(0), n = num(a[2], 'count'), p = place(a, 3), name = a[1].replace(/_/g, ' '), ok = 0;

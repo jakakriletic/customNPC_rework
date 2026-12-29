@@ -305,7 +305,7 @@ public class CustomNpcs {
     public static int RwBuilderWand = 1;
     @ConfigProp(info="Rework M26: the role Slave NPC, the slave whistle, the slave chest, the scaffold and the command /slave: crews that dig a mine, fell trees and build whole towns from previews. Registers one item and two blocks, so match client and server. Read at startup. 0 = none of it. Default 1")
     public static int RwSlaves = 1;
-    @ConfigProp(info="Rework M26 (server): how fast slaves work, in percent of their normal pace (25-400). Default 100")
+    @ConfigProp(info="Rework M26 (server): how fast slaves walk and work, in percent of their normal pace (25-400). Default 100")
     public static int RwSlavePace = 100;
     @ConfigProp(info="Rework M26 (server): 1 = the building sites, the mine and the paths of a crew at work stay loaded when no player is near. Default 1")
     public static int RwSlaveLoad = 1;

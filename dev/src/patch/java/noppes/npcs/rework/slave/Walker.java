@@ -123,8 +123,10 @@ final class Walker {
         }
     }
 
+    /** Slowed slaves walk as much slower as they work; hurried ones gain less with their legs than with their hands. */
+    static double legs(double haste) { return haste < 1 ? haste : Math.min(1.6, Math.sqrt(haste)); }
     private double pace() {
-        double v = (way.size() - at > 14 ? 0.25 : 0.205) * Math.min(1.6, Math.sqrt(me.haste())) * (me.life() == null ? 1 : me.life().walk());
+        double v = (way.size() - at > 14 ? 0.25 : 0.205) * legs(me.haste()) * (me.life() == null ? 1 : me.life().walk());
         npc.setSprinting(false);
         return v;
     }
