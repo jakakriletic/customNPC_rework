@@ -40,8 +40,8 @@ public class SlaveTest {
             if (raw != null) { int[] v = Price.value(Price.item(raw)); assertNotNull(s.toString(), v); assertEquals(s.toString(), c[0], v[0]); }
         } }
         for (net.minecraft.block.Block b : new net.minecraft.block.Block[] {Blocks.OAK_DOOR, Blocks.GLASS, Blocks.GLASS_PANE, Blocks.SEA_LANTERN, Blocks.IRON_BARS, Blocks.TORCH, Blocks.BED, Blocks.WOOL, Blocks.CHEST, Blocks.LADDER}) { assertEquals(b.toString(), 0, Price.cost(b.getDefaultState())[1]); }
-        assertArrayEquals(new int[] {Price.STONE, 4}, Price.cost(Blocks.QUARTZ_BLOCK.getDefaultState()));
-        assertArrayEquals(new int[] {Price.STONE, 4}, Price.cost(Blocks.CONCRETE.getDefaultState()));
+        assertArrayEquals(new int[] {Price.STONE, 2}, Price.cost(Blocks.QUARTZ_BLOCK.getDefaultState()));
+        assertArrayEquals(new int[] {Price.STONE, 2}, Price.cost(Blocks.CONCRETE.getDefaultState()));
         assertArrayEquals(new int[] {Price.WOOD, 2}, Price.cost(Blocks.SPRUCE_FENCE.getDefaultState()));
         assertTrue(Price.cost(Blocks.GOLD_BLOCK.getDefaultState())[1] > 0);
     }

@@ -34,23 +34,23 @@ final class Price {
 
     /**
      * M46: nobody crafts anything. Whatever is wood is paid with any wood, whatever is masonry with any stone, ground with earth or sand;
+     * a log makes four blocks, a stone or a piece of ground two;
      * what only furnishes a house (doors, glass, lamps, iron bars, beds, cloth, chests, plants) comes with it. No block ever asks for ore.
      */
     private static int[] ask(IBlockState s) {
         Block b = s.getBlock();
         Material m = s.getMaterial();
         if (m == Material.AIR || m.isLiquid()) { return FREE; }
-        if (m == Material.GROUND || m == Material.GRASS || m == Material.SAND || m == Material.CLAY || m == Material.SNOW || m == Material.CRAFTED_SNOW) { return c(EARTH, 4); }
+        if (m == Material.GROUND || m == Material.GRASS || m == Material.SAND || m == Material.CLAY || m == Material.SNOW || m == Material.CRAFTED_SNOW) { return c(EARTH, 2); }
         if (b instanceof BlockLog) { return c(WOOD, LOG); }
-        if (b instanceof BlockSlab) { boolean two = ((BlockSlab) b).isDouble(); return m == Material.WOOD ? c(WOOD, two ? 2 : 1) : c(STONE, two ? 4 : 2); }
-        if (b instanceof BlockStairs) { return m == Material.WOOD ? c(WOOD, 2) : c(STONE, 4); }
-        if (b instanceof BlockFence || b instanceof BlockWall) { return m == Material.WOOD ? c(WOOD, 2) : c(STONE, 4); }
+        if (b instanceof BlockSlab) { boolean two = ((BlockSlab) b).isDouble(); return m == Material.WOOD ? c(WOOD, two ? 2 : 1) : c(STONE, two ? 2 : 1); }
+        if (b instanceof BlockStairs || b instanceof BlockFence || b instanceof BlockWall) { return m == Material.WOOD ? c(WOOD, 2) : c(STONE, 2); }
         // A solid block of metal or gems is no furniture: it is worth a good heap of stone.
         if ((m == Material.IRON || m == Material.ANVIL) && s.isFullCube()) { return c(STONE, 36); }
         boolean wood = m == Material.WOOD;
         if (!wood && m != Material.ROCK && m != Material.PISTON || b instanceof BlockContainer || b instanceof BlockWorkbench || b instanceof BlockTorch || b instanceof BlockDoor || b instanceof BlockTrapDoor
                 || b instanceof BlockFenceGate || b instanceof BlockLadder || b instanceof BlockButton || b instanceof BlockBasePressurePlate || b instanceof BlockRailBase || b instanceof BlockFlowerPot) { return FREE; }
-        return wood ? c(WOOD, 2) : c(STONE, s.isFullCube() ? 4 : 2);
+        return wood ? c(WOOD, 2) : c(STONE, s.isFullCube() ? 2 : 1);
     }
     private static final int[] FREE = {EARTH, 0};
 
