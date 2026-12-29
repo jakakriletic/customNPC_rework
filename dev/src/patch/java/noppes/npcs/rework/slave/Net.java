@@ -83,6 +83,8 @@ public final class Net {
         Seen v = SEEN.get(p.getUniqueID());
         if (v != null) { v.stale = true; }
     }
+    /** Once the work is ordered the pale town makes room for the real one; with the whistle in his hand he still sees it. */
+    static void hide(UUID owner) { for (Shown w : SHOWN.values()) { if (owner.equals(w.owner)) { w.until = 0; } } }
     private static int shown(EntityPlayerMP p) { Shown w = SHOWN.get(p.getUniqueID()); return w == null ? 0 : Math.max(0, w.until - p.getServer().getTickCounter()); }
 
     private static boolean holds(EntityPlayerMP p) { return WhistleItem.held(p) || noppes.npcs.rework.builder.BuilderWand.held(p); }
@@ -93,7 +95,12 @@ public final class Net {
         Set<UUID> here = new HashSet<UUID>();
         for (EntityPlayerMP p : s.getPlayerList().getPlayers()) {
             here.add(p.getUniqueID());
-            if (!shows(p)) { continue; }
+            if (!shows(p)) {
+                // One last word, or his screen would show it until the old time runs out.
+                Shown w = SHOWN.remove(p.getUniqueID());
+                if (w != null && SEEN.containsKey(p.getUniqueID())) { send(p, state(Crews.of(w.owner), p, false)); }
+                continue;
+            }
             Seen v = SEEN.get(p.getUniqueID());
             if (v == null) { SEEN.put(p.getUniqueID(), v = new Seen()); }
             if (v.stale || s.getTickCounter() % 40 == 0) { send(p, Crews.of(holds(p) ? p.getUniqueID() : SHOWN.get(p.getUniqueID()).owner), v); }

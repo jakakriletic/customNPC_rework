@@ -48,6 +48,7 @@ final class Orders {
     /** Gives a plan to the slaves, or takes it back. */
     static void state(Crew c, Plan p, Plan.State s) {
         if (s == Plan.State.BUILD && p.state != Plan.State.BUILD) { for (Plan.Lot l : p.lots) { if (p.state == Plan.State.DONE) { l.done = false; } } }
+        if (s == Plan.State.BUILD && p.state != Plan.State.BUILD && !p.service) { Net.hide(c.owner); }
         p.state = s;
         p.recount();
         p.dirty = c.dirty = true;

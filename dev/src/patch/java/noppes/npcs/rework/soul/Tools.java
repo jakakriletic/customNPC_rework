@@ -540,7 +540,6 @@ final class Tools {
         switch (Mcp.str(a, "do", "show")) {
             case "build": case "resume": {
                 String r = f.build(p);
-                show(f);
                 plans.put(p.id, Plan.State.BUILD);
                 if (!s.p.how().equals("follow")) { rounds(f); }
                 return r + ". " + f.about(p) + "\n" + f.people();
