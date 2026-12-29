@@ -25,7 +25,7 @@ import noppes.npcs.entity.EntityNPCInterface;
 
 /** One slave at work: what the foreman gave him, what he carries and what his hands do. */
 final class Worker {
-    enum Job { REST, BUILD, MINE, WOOD }
+    enum Job { REST, BUILD, MINE, WOOD, HERD, FARM }
 
     private static final int LOAD = 64, BAG = 224;
 
@@ -39,6 +39,8 @@ final class Worker {
     Site.Op op;
     Woods.Tree tree;
     Mine.Task task;
+    /** M47: his work among beasts and on the field, null until he has some. */
+    Husbandry farm;
     private final List<ItemStack> goods = new ArrayList<ItemStack>();
     private int goodsCount, load, cool, failures, waits, noChest;
     private double breath;
@@ -182,6 +184,7 @@ final class Worker {
         op = null; site = null;
         if (tree != null) { tree.by = null; tree = null; }
         if (task != null) { task.by = null; task = null; }
+        if (farm != null) { farm.drop(); }
         felled = chops = 0;
         stopDig();
     }
@@ -233,6 +236,7 @@ final class Worker {
             case BUILD: build(); break;
             case WOOD: wood(); break;
             case MINE: mine(); break;
+            case HERD: case FARM: land(); break;
             default: rest();
         }
     }
@@ -466,6 +470,17 @@ final class Worker {
         if (crew.mine.work(this, task)) { task = null; }
     }
 
+    /** Whoever keeps the herd helps on the field when the beasts want nothing, and the other way round. */
+    private void land() {
+        if (goodsCount >= 48) { chest(); return; }
+        if (life != null && life.wantsOut() && (farm == null || farm.text().isEmpty()) && down()) { return; }
+        if (farm == null) { farm = new Husbandry(this); }
+        if (job == Job.HERD ? farm.herd() : farm.till()) { return; }
+        if (goodsCount > 0) { chest(); return; }
+        if (job == Job.HERD ? farm.till() : farm.herd()) { return; }
+        idle();
+    }
+
     private int downFrom, downNot;
     /** Down from the scaffold and up out of the pit, onto the open ground; true while he is on his way. */
     private boolean down() {
@@ -507,5 +522,5 @@ final class Worker {
         if (npc.world.isBlockLoaded(at)) { at = new BlockPos(at.getX(), Floor.ground(npc.world, at.getX(), at.getZ()), at.getZ()); rest = Math.abs(at.getY() - home.getY()) > 6 ? null : Floor.near(npc.world, at, 2); }
     }
 
-    String text() { return (life == null ? "" : life.text() + " | ") + npc.getName() + " " + (job == null ? role.order : job) + " | " + doing + " | bag " + goodsCount + " load " + load + (cool > 0 ? " cool " + cool : "") + " | " + walker.text() + " | " + Walker.cell(npc) + (op == null ? "" : " | " + op.what + " " + op.p + " x" + op.fails); }
+    String text() { return (life == null ? "" : life.text() + " | ") + npc.getName() + " " + (job == null ? role.order : job) + " | " + doing + (farm == null ? "" : " " + farm.text()) + " | bag " + goodsCount + " load " + load + (cool > 0 ? " cool " + cool : "") + " | " + walker.text() + " | " + Walker.cell(npc) + (op == null ? "" : " | " + op.what + " " + op.p + " x" + op.fails); }
 }

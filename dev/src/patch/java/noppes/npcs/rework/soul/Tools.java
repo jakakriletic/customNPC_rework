@@ -98,6 +98,9 @@ final class Tools {
         t("quiet", "Say nothing this time; call it when no word is needed, and always when a <maybe> was not for you. It ends your turn: whoever wants to say anything does not call it. If the words were plainly for another character here, name him.", "why:text:to whom or about what the words were, in a few words: 'to his mother', 'to Marko', 'curses the game', 'small event'", "meant_for?:text:only another character of yours whom these words were for, e.g. Marija");
     }
 
+    /** Only for those who lead a village. */
+    static final JsonObject VILLAGE = Mcp.tool("village", "The village you and the other leaders run: people, thralls, herds, fields, mine, stores. Day by day it runs by itself: the steward shares out the thralls; with this you see it and change it when your lord wishes, or when you judge it needful. order = one of: 'report' (everything, with numbers); 'thralls herd 3 farm 2 mine 3 wood 2 build 0' (only those named are fixed) or 'thralls auto' (the steward decides again); 'mine <x> <z>' (a new mine is dug there); 'grove <x> <z>' or 'grove near' (where trees are felled); 'herd <cow|sheep|pig|chicken|rabbit> <n>' (how many grown beasts are kept, the rest is slaughtered); 'crop <field number> <wheat|carrot|potato|beetroot>'; 'council' (all leaders meet now). The tools about slaves work on your thralls too.", "order:text");
+
     /** For whom may call nobody out of nowhere: the same without the tools that make men. */
     static final JsonArray LEADS = new JsonArray();
     private static final java.util.List<String> MAKES = java.util.Arrays.asList("soldiers", "raise_army", "garrison", "companions");
@@ -128,6 +131,11 @@ final class Tools {
         Foreman f = s.foreman();
         switch (tool) {
             case "quiet": return s.pass(Mcp.str(a, "meant_for", "")) ? "ok, the words were passed on; your turn is over, no text" : "ok; your turn is over, no text";
+            case "village": {
+                String q = Mcp.str(a, "order", "report"), r = noppes.npcs.rework.village.Villages.order(s.id, q);
+                if (r == null) { throw no("you lead no village"); }
+                return r;
+            }
             case "look": return look(Math.max(8, Math.min(96, Mcp.num(a, "radius", 40))));
             case "map": return map(Mcp.num(a, "x", me().getX()), Mcp.num(a, "z", me().getZ()), Math.max(8, Math.min(80, Mcp.num(a, "radius", 40))));
             case "move": return move(a);

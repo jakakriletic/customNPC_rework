@@ -18,7 +18,7 @@ public final class GuiSlaveRole extends GuiNPCInterface2 {
     public GuiSlaveRole(EntityNPCInterface npc) { super(npc); role = (RoleSlave) npc.roleInterface; }
 
     static String[] orders() {
-        return new String[] {Slaves.t("Sam odloča", "Decides himself"), Slaves.t("Gradi", "Builds"), Slaves.t("Koplje", "Mines"), Slaves.t("Seka les", "Fells trees"), Slaves.t("Sledi", "Follows"), Slaves.t("Stoji", "Stays"), Slaves.t("Počiva", "Rests")};
+        return new String[] {Slaves.t("Sam odloča", "Decides himself"), Slaves.t("Gradi", "Builds"), Slaves.t("Koplje", "Mines"), Slaves.t("Seka les", "Fells trees"), Slaves.t("Sledi", "Follows"), Slaves.t("Stoji", "Stays"), Slaves.t("Počiva", "Rests"), Slaves.t("Živina", "Herds"), Slaves.t("Polje", "Farms")};
     }
 
     @Override public void initGui() {

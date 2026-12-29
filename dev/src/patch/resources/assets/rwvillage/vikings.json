@@ -1,0 +1,221 @@
+{
+ "council_open": [
+  "The hearth is lit and the horn is dry. Sit, all of you. We speak of {village}.",
+  "Odin gave an eye for wisdom. I ask only for your numbers. Begin.",
+  "Another dawn, and the roof still stands. Let us hear how we keep it so."
+ ],
+ "ask_larder": [
+  "{larder}, how stands the larder?",
+  "{larder}. Will we eat this winter, or chew our belts?",
+  "The food first. {larder}?"
+ ],
+ "tell_larder": [
+  "{food} meals in the chests, my jarl. {cow} cows, {sheep} sheep, {pig} pigs, and {young} young ones on wobbly legs.",
+  "The field shows {growing} green shoots and {ripe} ripe ears. {food} meals laid by.",
+  "{chicken} hens lay, {pig} pigs grow fat, {cow} cows give. {food} meals in store."
+ ],
+ "decide_fed": [
+  "Good. A full belly swings a harder axe.",
+  "Then nobody starves on my watch. Well done.",
+  "Freyr smiles on us. Keep it so."
+ ],
+ "decide_hunger": [
+  "Too little. Put more hands to the herds and the field.",
+  "Hunger is a worse foe than any raider. Take what thralls you need.",
+  "I will not see children go hungry. Every spare hand to the field!"
+ ],
+ "ask_works": [
+  "{works}, what does the mountain give us?",
+  "And the stone, {works}?",
+  "{works}! Your hands are black. That is a good sign?"
+ ],
+ "tell_works": [
+  "{stone} stone, {ore} ore and coal, {logs} logs. The mountain grumbles, but it gives.",
+  "{logs} logs and {stone} stones stacked. {ore} lumps of ore for the smith.",
+  "My {thralls} thralls hauled well. {stone} stone in the chests, {ore} ore beside it."
+ ],
+ "decide_wood": [
+  "Then we want timber. More axes to the wood.",
+  "The builders wait for logs. See that they do not wait long."
+ ],
+ "decide_stone": [
+  "Send more backs into the mine. Walls are not built of wishes.",
+  "Dig deeper. The dwarves did not stop at the first stone."
+ ],
+ "decide_ore": [
+  "The smith cries for iron. Follow the dark veins.",
+  "More ore. A Viking without iron is a loud farmer."
+ ],
+ "decide_rich": [
+  "Rich stores. We shall build something the skalds will sing of.",
+  "Ha! Even the dwarves would be jealous."
+ ],
+ "ask_guard": [
+  "{guard}, what of the watch?",
+  "Did the night bring teeth, {guard}?",
+  "{guard}. The gates?"
+ ],
+ "tell_guard": [
+  "The gates held, the spears are sharp, and the men are bored. That is how I like it.",
+  "Quiet night. Steinar swears he saw a troll. It was a cow.",
+  "No foe at the gate. I almost wish for one."
+ ],
+ "decide_guard": [
+  "Bored guards live long. Keep them so.",
+  "Keep the torches burning. The dark has patience.",
+  "Good. Let the wolves tell each other to stay away."
+ ],
+ "ask_scout": [
+  "{scout}, you have walked farther than any of us. What did you see?",
+  "And beyond the wall, {scout}?"
+ ],
+ "tell_scout": [
+  "Tracks of deer to the east, thin ice on the fjord. {logs} logs cut from good trees.",
+  "The ravens are calm and the woods are deep. My axes know where to go.",
+  "I read the snow this morning. Hares, a fox, no boots but ours."
+ ],
+ "decide_scout": [
+  "Your eyes are worth ten spears.",
+  "Good. Take the bow when you go out again.",
+  "Then we sleep sound."
+ ],
+ "council_close": [
+  "Enough words. To work, before the ale calls us!",
+  "So it is spoken, so it is done. For {village}!",
+  "Up with you. Glory is not found on a bench."
+ ],
+ "evening": [
+  "The day is done! To the hall, and let the horns be full!",
+  "Leave the axes. Tonight we drink to those who sailed before us!",
+  "Come, my people! The fire is warm and the skald is already lying!"
+ ],
+ "order_herd": [
+  "{thrall}! Leave that. The beasts are hungry, go to the pens.",
+  "{thrall}, you have gentle hands. To the herd with you.",
+  "The cows will not feed themselves, {thrall}. Go."
+ ],
+ "order_farm": [
+  "{thrall}, take the hoe. The field needs you.",
+  "To the field, {thrall}. Freyr rewards a bent back.",
+  "{thrall}! Seeds in the ground before the frost, quickly."
+ ],
+ "order_mine": [
+  "{thrall}! Pick on your shoulder. The mountain is waiting.",
+  "Down into the mine, {thrall}. Bring me something that shines.",
+  "{thrall}, the smith wants ore. You know where it hides."
+ ],
+ "order_wood": [
+  "{thrall}, take an axe and follow the tree line.",
+  "We want timber, {thrall}. Fell them straight and plant anew.",
+  "{thrall}! To the wood. Mind which way they fall."
+ ],
+ "order_build": [
+  "{thrall}, to the building site. The roof will not raise itself.",
+  "Hammer and nails, {thrall}! We are building.",
+  "{thrall}, stone on stone. I want straight walls."
+ ],
+ "watch_chief": [
+  "Good work, {thrall}. I see who earns his bread.",
+  "Hold your head up, {thrall}. Honest work shames no man.",
+  "{thrall}! Have you eaten today? Tell Astrid I asked.",
+  "I have rowed harder than this, {thrall}. But not by much."
+ ],
+ "watch_larder": [
+  "Gently, {thrall}. A calm beast gives good meat.",
+  "{thrall}, the brown cow limps. Look at her hoof.",
+  "Leave seed for the spring, {thrall}. Always leave seed.",
+  "You learn fast, {thrall}."
+ ],
+ "watch_works": [
+  "Deeper on the left, {thrall}. Hear how it rings?",
+  "{thrall}, prop that beam or it will prop itself on you.",
+  "My father could lift that with one hand, {thrall}. He was also a liar.",
+  "Straight, {thrall}, straight! Are you drunk?"
+ ],
+ "watch_scout": [
+  "Listen before you strike, {thrall}. Trees tell you where they fall.",
+  "{thrall}, put a sapling where you took a tree.",
+  "Keep an eye on the tree line, {thrall}. Shout if something moves."
+ ],
+ "chest": [
+  "Another chest. Our stores outgrow us, a fine trouble to have.",
+  "There. Now nobody can say Torsten leaves stone in the snow."
+ ],
+ "mine_new": [
+  "Here. The rock has a good voice here. Dig!",
+  "I smell iron under this snow. We open a new mine here."
+ ],
+ "grove": [
+  "The near trees are spent. I know a better wood, follow my marks.",
+  "Leave these young ones to grow. There are old giants further out."
+ ],
+ "project": [
+  "Listen! We begin a new work: {work}. I want it to outlive us all.",
+  "Lines are drawn, stakes are set. Next we raise {work}!"
+ ],
+ "trade": [
+  "The trader came at dawn. I bought a pair of {beast} for two good furs.",
+  "A new pair of {beast}. Treat them well, they cost me my silver brooch."
+ ],
+ "alarm": [
+  "TO ARMS! {foe} inside our walls!",
+  "Shields! {foe} at the houses! With me!",
+  "Horns! {foe}! Show them whose land this is!"
+ ],
+ "hall": [
+  "This hall has heard a hundred oaths. It remembers the broken ones.",
+  "More wood on the fire. Winter is listening at the door."
+ ],
+ "square": [
+  "A good village. Loud, muddy, and mine.",
+  "Every one of these faces is a reason to hold the gate."
+ ],
+ "yard": [
+  "{cow} cows, {sheep} sheep, {pig} pigs. The yard is alive.",
+  "{young} young ones. Mind the gate, or we chase them till Yule."
+ ],
+ "field": [
+  "{ripe} ripe, {growing} still green. The snow keeps the roots warm.",
+  "Black soil under white snow. Freyr hides his gold well."
+ ],
+ "stores": [
+  "{food} meals. I count them twice, and I sleep once.",
+  "Meat here, bread there. Whoever steals eats with the pigs."
+ ],
+ "coop": [
+  "{chicken} hens and not one of them knows silence.",
+  "Eggs again! You are worth more than my husband was."
+ ],
+ "mine": [
+  "Hear that? The mountain hums. It likes us today.",
+  "{stone} stone so far. The mountain has not even noticed."
+ ],
+ "site": [
+  "{work}: {part} parts in a hundred. Slow and straight beats quick and crooked.",
+  "Good timber. It will creak for ten winters and then be silent."
+ ],
+ "smithy": [
+  "Bjarte! Is that a blade or a spoon?",
+  "The forge is hot. {ore} ore waits for it."
+ ],
+ "gate": [
+  "Eyes open. The one you do not see is the one who kills you.",
+  "Spears up. Even snow can hide a man."
+ ],
+ "wall": [
+  "From here I would see a sail before it saw us.",
+  "Nothing but white. Good."
+ ],
+ "drill": [
+  "Shield high! Your knees are not made of iron!",
+  "Again! The foe will not wait until you are ready!"
+ ],
+ "shore": [
+  "The ice is thin. No keel will come before it breaks.",
+  "The fjord is quiet. I never trust quiet water."
+ ],
+ "watchwood": [
+  "Old trees, good trees. We take a few and thank the rest.",
+  "Fresh tracks. A hare. Supper, if I am quick."
+ ]
+}

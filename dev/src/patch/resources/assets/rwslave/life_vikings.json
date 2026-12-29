@@ -1,0 +1,474 @@
+{
+ "pools": {
+  "ack_good": [
+   {
+    "en": "Aye, at once!"
+   },
+   {
+    "en": "As you say."
+   },
+   {
+    "en": "Consider it done."
+   },
+   {
+    "en": "On my way."
+   }
+  ],
+  "ack_ok": [
+   {
+    "en": "Aye."
+   },
+   {
+    "en": "Going."
+   },
+   {
+    "en": "If the jarl wishes it."
+   }
+  ],
+  "ack_bad": [
+   {
+    "en": "Again me?"
+   },
+   {
+    "en": "My back curses you. I go."
+   },
+   {
+    "en": "Fine. Fine!"
+   }
+  ],
+  "tired": [
+   {
+    "en": "Let me sit. Just a breath."
+   },
+   {
+    "en": "My arms are made of porridge."
+   },
+   {
+    "en": "Even oxen get to rest."
+   }
+  ],
+  "back": [
+   {
+    "en": "Right. Back to it."
+   },
+   {
+    "en": "Up again, old bones."
+   },
+   {
+    "en": "The work has not run away. Pity."
+   }
+  ],
+  "greet": [
+   {
+    "en": "You are back! The jarl spoke of you."
+   },
+   {
+    "en": "Hail, stranger. Mind the ice."
+   },
+   {
+    "en": "A guest! Is there news from the sea?"
+   }
+  ],
+  "danger": [
+   {
+    "en": "Monster! Fetch Gunnar!"
+   },
+   {
+    "en": "Something bites! Help!"
+   },
+   {
+    "en": "To the hall! Run!"
+   }
+  ],
+  "whipped": [
+   {
+    "en": "Ow! I work, I work!"
+   },
+   {
+    "en": "By Hel, that stings!"
+   },
+   {
+    "en": "No need for that!"
+   }
+  ],
+  "work_chop": [
+   {
+    "en": "Timber! Mind your heads!"
+   },
+   {
+    "en": "This one is older than the jarl."
+   },
+   {
+    "en": "Smells like a new longship."
+   }
+  ],
+  "work_mine": [
+   {
+    "en": "If I meet a dwarf, I am leaving."
+   },
+   {
+    "en": "Rock. Then more rock. Then, for a change, rock."
+   },
+   {
+    "en": "Was that a hiss?"
+   },
+   {
+    "en": "Torsten says it sings. I hear only my back."
+   }
+  ],
+  "work_build": [
+   {
+    "en": "Straight as an oath."
+   },
+   {
+    "en": "This beam will outlive my grandchildren."
+   },
+   {
+    "en": "A good roof is worth ten songs."
+   }
+  ],
+  "work_herd": [
+   {
+    "en": "Easy, girl. Easy."
+   },
+   {
+    "en": "That pig looks at me as if it knew."
+   },
+   {
+    "en": "Come, come! Fresh fodder!"
+   },
+   {
+    "en": "The ram and I have a feud."
+   }
+  ],
+  "work_farm": [
+   {
+    "en": "Grow, little ones. Grow."
+   },
+   {
+    "en": "The ground is hard as a jarl's heart."
+   },
+   {
+    "en": "One for the crow, one for the frost, one for us."
+   },
+   {
+    "en": "Mud to the knees. A good year!"
+   }
+  ],
+  "idle": [
+   {
+    "en": "Quiet day. The gods must be sleeping."
+   },
+   {
+    "en": "Nothing to do? Do not tell Torsten."
+   },
+   {
+    "en": "*hums a rowing song*"
+   }
+  ],
+  "night": [
+   {
+    "en": "The wolf chases the sun again."
+   },
+   {
+    "en": "Look, the green fires in the sky!"
+   },
+   {
+    "en": "Cold tonight. Move closer to the fire."
+   }
+  ],
+  "rain": [
+   {
+    "en": "Snow in my collar again."
+   },
+   {
+    "en": "Thor is in a mood."
+   },
+   {
+    "en": "Winter has teeth today."
+   }
+  ],
+  "happy": [
+   {
+    "en": "A good day, by Freyr!"
+   },
+   {
+    "en": "I have had worse masters. Far worse."
+   },
+   {
+    "en": "*whistles*"
+   }
+  ],
+  "grumpy": [
+   {
+    "en": "In my own land I was a fisherman."
+   },
+   {
+    "en": "Work, snow, work, snow."
+   },
+   {
+    "en": "One day I will buy my freedom. And a boat."
+   }
+  ],
+  "lunch": [
+   {
+    "en": "Food at last!"
+   },
+   {
+    "en": "Bread and meat. The gods are kind."
+   },
+   {
+    "en": "Mmh. Astrid counts every bite."
+   }
+  ],
+  "thanks": [
+   {
+    "en": "You are kind. I will not forget it."
+   },
+   {
+    "en": "Meat! Thank you!"
+   },
+   {
+    "en": "May the gods repay you."
+   }
+  ],
+  "hungry": [
+   {
+    "en": "My belly growls like a bear."
+   },
+   {
+    "en": "Is there bread in the chest?"
+   },
+   {
+    "en": "I could eat a longship."
+   }
+  ],
+  "sleep": [
+   {
+    "en": "Zzz ..."
+   },
+   {
+    "en": "... green hills ... home ..."
+   },
+   {
+    "en": "... one more oar ..."
+   }
+  ],
+  "morning": [
+   {
+    "en": "Up! The sun has outrun the wolf once more."
+   },
+   {
+    "en": "A warm bed. Who would have thought it."
+   },
+   {
+    "en": "I dreamt of the sea."
+   }
+  ],
+  "stiff": [
+   {
+    "en": "I am frozen to the ground."
+   },
+   {
+    "en": "A bed! My longship for a bed!"
+   },
+   {
+    "en": "The frost slept beside me."
+   }
+  ]
+ },
+ "chains": [
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Where did they take you from?"
+    },
+    {
+     "s": 1,
+     "en": "A green shore. Sheep, rain, a bell in the mist."
+    },
+    {
+     "s": 0,
+     "en": "Here you have two of the three."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Torsten says the mine sings."
+    },
+    {
+     "s": 1,
+     "en": "Torsten drinks before noon."
+    },
+    {
+     "s": 0,
+     "en": "So it does sing. After the third horn."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Do you think the jarl will free us?"
+    },
+    {
+     "s": 1,
+     "en": "He freed Hakon's man after seven winters."
+    },
+    {
+     "s": 0,
+     "en": "Then six to go. I can count, at least."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Did you see the lights last night?"
+    },
+    {
+     "s": 1,
+     "en": "Green as a drowned man."
+    },
+    {
+     "s": 0,
+     "en": "They say it is the shields of the Valkyries."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Ylva speaks with ravens."
+    },
+    {
+     "s": 1,
+     "en": "And do they answer?"
+    },
+    {
+     "s": 0,
+     "en": "She knew about my cheese. Somebody told her."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "What is that song you hum?"
+    },
+    {
+     "s": 1,
+     "en": "My mother's. About a boat that comes back."
+    },
+    {
+     "s": 0,
+     "en": "Sing it louder. I know nobody who came back."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "The ram threw me into the snow again."
+    },
+    {
+     "s": 1,
+     "en": "What did you say to him?"
+    },
+    {
+     "s": 0,
+     "en": "I said he smells like Gunnar."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Astrid gave me a second loaf."
+    },
+    {
+     "s": 1,
+     "en": "What did you do?"
+    },
+    {
+     "s": 0,
+     "en": "I pulled her calf out of the ice."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "How cold does it get here?"
+    },
+    {
+     "s": 1,
+     "en": "Last winter the ale froze in the horn."
+    },
+    {
+     "s": 0,
+     "en": "Then we are truly in Hel."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "If you were jarl, what would you do?"
+    },
+    {
+     "s": 1,
+     "en": "Sleep until noon."
+    },
+    {
+     "s": 0,
+     "en": "That is why you are not jarl."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Is it true they burn their dead in ships?"
+    },
+    {
+     "s": 1,
+     "en": "With sword, horse and all."
+    },
+    {
+     "s": 0,
+     "en": "And I get a hole and a turnip."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Keep your back straight when you lift."
+    },
+    {
+     "s": 1,
+     "en": "Says who?"
+    },
+    {
+     "s": 0,
+     "en": "Says my back, every night."
+    }
+   ]
+  }
+ ]
+}

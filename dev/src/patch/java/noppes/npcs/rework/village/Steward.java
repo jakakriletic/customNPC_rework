@@ -1,0 +1,379 @@
+package noppes.npcs.rework.village;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.AbstractMap;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.IMob;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
+import noppes.npcs.LogWriter;
+import noppes.npcs.controllers.data.Line;
+import noppes.npcs.entity.EntityNPCInterface;
+import noppes.npcs.rework.slave.Foreman;
+import noppes.npcs.rework.slave.Plan;
+import noppes.npcs.rework.smart.Puppet;
+
+/**
+ * How the leaders run their village. The sums are done here: what is in the stores, how the herds and the fields stand, who is needed where. But nothing
+ * changes by itself: one of the leaders walks to the thrall and tells him, sees to the mine, sets down the chest, and in the morning they hold council.
+ */
+final class Steward {
+    static final List<String> WORK = Arrays.asList("HERD", "FARM", "MINE", "WOOD", "BUILD");
+    private final Village v;
+    private final Map<String, List<String>> book = new HashMap<String, List<String>>();
+    private long t, nextOrder = 200, nextAlarm, nextCook;
+    private boolean errand;
+    private long errandAt;
+    private final Map<String, Long> rounds = new HashMap<String, Long>();
+
+    Steward(Village v) {
+        this.v = v;
+        String n = v.recipe.has("book") ? v.recipe.get("book").getAsString().replaceAll("[^a-z0-9_]", "") : "vikings";
+        try (InputStream in = Steward.class.getResourceAsStream("/assets/rwvillage/" + n + ".json")) {
+            for (Map.Entry<String, JsonElement> e : new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().entrySet()) { List<String> l = new ArrayList<String>(); for (JsonElement q : e.getValue().getAsJsonArray()) { l.add(q.getAsString()); } book.put(e.getKey(), l); }
+        } catch (Exception bad) { LogWriter.error("RWVILLAGE book " + n, bad); }
+    }
+
+    void tick(WorldServer w) {
+        t = w.getTotalWorldTime();
+        if (meeting != null) { meet(w); }
+        if (t % 20 != 0) { return; }
+        long hour = Math.floorMod(w.getWorldTime(), 24000L), day = w.getWorldTime() / 24000L;
+        boolean light = hour < 11600;
+        if (errand && t - errandAt > 2600) { errand = false; }
+        if (t >= nextAlarm) { alarm(w); }
+        if (t >= nextCook) { nextCook = t + 400; cook(); }
+        if (meeting == null && hour > 900 && hour < 2600 && last("council") != day) { mark("council", day); council(w, false); }
+        if (meeting != null) { return; }
+        if (hour > 11900 && hour < 12600 && last("evening") != day) { mark("evening", day); Puppet p = v.puppet(v.officer("chief")); if (free(p)) { say(p.npc(), line("evening", w)); } }
+        if (!light) { return; }
+        if (!errand && t >= nextOrder) { nextOrder = t + 300; if (!affairs(w)) { nextOrder = t + 700; } }
+        for (Village.Officer q : v.officers) { if (t >= rounds.getOrDefault(q.id, 0L)) { rounds.put(q.id, t + (q.office.equals("chief") ? 3600 : 1600) + w.rand.nextInt(2200)); round(w, q); } }
+    }
+    private long last(String k) { return v.state.has(k) ? v.state.get(k).getAsLong() : -1; }
+    private void mark(String k, long n) { v.state.addProperty(k, n); v.dirty = true; }
+    /** Whether one of them may be sent: at home, off duty, not in a fight or a talk, and not taken along by the lord. */
+    private static boolean free(Puppet p) { return p != null && p.ready() && p.npc().isEntityAlive() && p.idle() && p.how().equals("free") && !p.asleep() && p.working().isEmpty(); }
+
+    // ---- who works where
+
+    /** Shares of the work for so many hands: beasts and field first, for they feed all; then what the building sites lack; then the stores. */
+    Map<String, Integer> shares(WorldServer w, int n) {
+        Foreman f = v.foreman();
+        int[] have = f.goods(), lack = f.lacks(), field = f.fields(w);
+        int food = food();
+        double[] want = new double[5];
+        boolean herds = v.list("pens").size() > 0, fields = v.list("fields").size() > 0, builds = f.builds();
+        want[0] = herds ? 2 + (food < n * 4 ? 0.8 : 0) : 0;
+        want[1] = fields ? 1.6 + (field[0] > 30 || field[2] > 30 ? 1 : 0) + (food < n * 4 ? 0.8 : 0) : 0;
+        want[2] = f.mine() == 0 ? 0 : 1.2 + (lack[1] + lack[2] > 0 ? 1.6 : have[1] < 600 || have[2] < 150 ? 1.2 : 0);
+        want[3] = f.woodless(w) ? 0 : 1 + (lack[0] > 0 ? 1.8 : have[0] < 250 ? 1 : 0);
+        want[4] = builds ? 3 : 0;
+        JsonObject fixed = v.state.has("fixed") ? v.state.getAsJsonObject("fixed") : new JsonObject();
+        Map<String, Integer> r = new LinkedHashMap<String, Integer>();
+        int left = n;
+        double sum = 0;
+        for (int i = 0; i < 5; i++) { String k = WORK.get(i).toLowerCase(Locale.ROOT); if (fixed.has(k)) { int m = Math.min(left, fixed.get(k).getAsInt()); r.put(WORK.get(i), m); left -= m; } else { sum += want[i]; } }
+        // The largest remainders get what is over.
+        double[] rest = new double[5];
+        int over = left;
+        for (int i = 0; i < 5; i++) { if (r.containsKey(WORK.get(i))) { rest[i] = -1; continue; } double x = sum <= 0 ? 0 : left * want[i] / sum; int m = (int) x; r.put(WORK.get(i), m); rest[i] = want[i] > 0 ? x - m : -1; over -= m; }
+        while (over > 0) { int b = -1; for (int i = 0; i < 5; i++) { if (rest[i] >= 0 && (b < 0 || rest[i] > rest[b])) { b = i; } } if (b < 0) { break; } r.put(WORK.get(b), r.get(WORK.get(b)) + 1); rest[b] = 0; if (--over > 0 && rest[0] <= 0 && rest[1] <= 0 && rest[2] <= 0 && rest[3] <= 0 && rest[4] <= 0) { break; } }
+        return r;
+    }
+    /** At the founding everybody has his work at once. */
+    void first() { WorldServer w = v.world(); if (v.list("groves").size() > 0) { JsonArray g = v.list("groves").get(0).getAsJsonArray(); v.foreman().fell(w, new BlockPos(g.get(0).getAsInt(), 64, g.get(1).getAsInt())); mark("grove", 0); } Foreman f = v.foreman(); Map<Entity, String> l = f.hands(); Map<String, Integer> q = shares(w, l.size()); for (Entity e : l.keySet()) { for (String k : WORK) { if (q.get(k) > 0) { q.put(k, q.get(k) - 1); f.order(e, k); break; } } } }
+
+    private static String overseer(String work) { return work.equals("HERD") || work.equals("FARM") ? "larder" : work.equals("WOOD") ? "scout" : "works"; }
+
+    /** One matter that wants seeing to; false when all is well. */
+    private boolean affairs(final WorldServer w) {
+        final Foreman f = v.foreman();
+        final Puppet works = v.puppet(v.officer("works")), scout = v.puppet(v.officer("scout"));
+        if (f.chests() > 0 && f.chests() < 8 && f.room() < 8 && free(works)) {
+            final BlockPos home = f.home();
+            for (int i = 1; i < 9; i++) {
+                final BlockPos at = Foreman.stand(w, home.add(i % 3 * 2 - 2, 0, i / 3 * 2 - 2), 2);
+                if (at == null || at.equals(home) || !w.isAirBlock(at) || w.getTileEntity(at) != null) { continue; }
+                send(works, at, "set down a chest", Foreman.chestItem(), ok -> { if (f.chest(w, at, EnumFacing.getDirectionFromEntityLiving(at, works.npc()))) { say(works.npc(), line("chest", w)); } });
+                return true;
+            }
+        }
+        if (f.mine() == 0 && free(works)) {
+            JsonArray m = v.list("mines");
+            BlockPos at = null;
+            // First the places of the list, then ever wider rings round the last of them, one place at a time.
+            int i = (int) Math.max(-1, last("mine")) + 1;
+            if (i < m.size()) { JsonArray p = m.get(i).getAsJsonArray(); at = new BlockPos(p.get(0).getAsInt(), 0, p.get(1).getAsInt()); }
+            else if (m.size() > 0) { JsonArray p = m.get(m.size() - 1).getAsJsonArray(); int k = (i - m.size()) % 60; double r = 30 + k * 1.5, o = k * 2.4; at = new BlockPos(p.get(0).getAsInt() + Math.cos(o) * r, 0, p.get(1).getAsInt() + Math.sin(o) * r); }
+            if (at != null && !f.mineFits(w, at.getX(), at.getZ())) { mark("mine", i); at = null; }
+            if (at != null && w.isBlockLoaded(new BlockPos(at.getX(), 64, at.getZ()))) {
+                mark("mine", i);
+                final BlockPos p = new BlockPos(at.getX(), Foreman.ground(w, at.getX(), at.getZ()), at.getZ());
+                send(works, p, "choose a place for the mine", new ItemStack(Items.IRON_PICKAXE), ok -> { f.mine(w, p.getX(), p.getZ()); say(works.npc(), line("mine_new", w)); });
+                return true;
+            }
+        }
+        if (f.woodless(w) && last("grove") + 1 < v.list("groves").size() && free(scout)) {
+            int i = (int) last("grove") + 1;
+            mark("grove", i);
+            JsonArray p = v.list("groves").get(i).getAsJsonArray();
+            f.fell(w, new BlockPos(p.get(0).getAsInt(), 64, p.get(1).getAsInt()));
+            say(scout.npc(), line("grove", w));
+            return true;
+        }
+        if (!f.builds() && project(w, false)) { return true; }
+        // A pen that has died out: the trader brings a pair.
+        for (JsonElement e : v.list("pens")) {
+            String k = e.getAsJsonObject().get("beast").getAsString();
+            int[] h = f.herd(w, k);
+            Puppet p = v.puppet(v.officer("larder"));
+            long day = w.getWorldTime() / 24000L;
+            if (h[0] + h[1] < 2 && free(p) && last("trade_" + k) != day) { mark("trade_" + k, day); f.beast(w, k, 2); say(p.npc(), line("trade", w).replace("{beast}", beast(k))); return true; }
+        }
+        // And one thrall at a time gets other work.
+        Map<Entity, String> l = f.hands();
+        Map<String, Integer> want = shares(w, l.size()), is = new HashMap<String, Integer>();
+        for (String k : l.values()) { is.merge(k, 1, Integer::sum); }
+        for (final String k : WORK) {
+            if (is.getOrDefault(k, 0) >= want.get(k)) { continue; }
+            Entity best = null;
+            for (Map.Entry<Entity, String> e : l.entrySet()) {
+                boolean idle = !WORK.contains(e.getValue());
+                if (e.getValue().equals("FOLLOW") || e.getValue().equals("STAY") || f.asleep(e.getKey())) { continue; }
+                if (idle || is.getOrDefault(e.getValue(), 0) > want.get(e.getValue())) { best = e.getKey(); if (idle) { break; } }
+            }
+            if (best == null) { continue; }
+            final Entity him = best;
+            Puppet p = v.puppet(v.officer(overseer(k)));
+            if (!free(p)) { p = v.puppet(v.officer("chief")); }
+            if (!free(p)) { f.order(him, k); return true; }
+            final Puppet who = p;
+            send(p, new BlockPos(him), "tell " + him.getName() + " his work", null, ok -> {
+                f.order(him, k);
+                who.npc().getLookHelper().setLookPositionWithEntity(him, 30, 30);
+                say(who.npc(), line("order_" + k.toLowerCase(Locale.ROOT), w).replace("{thrall}", him.getName()));
+                later.add(new Object[] {t + 50, him});
+            });
+            return true;
+        }
+        return false;
+    }
+    private final ArrayDeque<Object[]> later = new ArrayDeque<Object[]>();
+
+    private interface Then { void on(boolean ok); }
+    private void send(Puppet p, BlockPos at, String text, ItemStack hold, final Then done) { errand = true; errandAt = t; p.errand(at, text, hold, ok -> { errand = false; done.on(ok); }); }
+
+    /** The next building of the list, or false when all stand. */
+    boolean project(WorldServer w, boolean quiet) {
+        JsonArray l = v.list("works");
+        int i = (int) last("work") + 1;
+        if (i >= l.size()) { return false; }
+        Puppet p = v.puppet(v.officer("works"));
+        if (!quiet && !free(p)) { return false; }
+        mark("work", i);
+        JsonObject o = l.get(i).getAsJsonObject();
+        List<IBlockState> pal = new ArrayList<IBlockState>();
+        for (JsonElement e : o.getAsJsonArray("palette")) { String[] a = e.getAsString().split(" "); Block b = Block.getBlockFromName(a[0]); if (b == null) { LogWriter.info("RWVILLAGE no such block " + a[0]); return false; } pal.add(b.getStateFromMeta(Integer.parseInt(a[1]))); }
+        Foreman.Part part = new Foreman.Part(o.get("name").getAsString(), "house");
+        for (JsonElement e : o.getAsJsonArray("cells")) { JsonArray a = e.getAsJsonArray(); part.cells.add(new AbstractMap.SimpleEntry<BlockPos, IBlockState>(new BlockPos(a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt()), pal.get(a.get(0).getAsInt()))); }
+        Plan q = v.foreman().plan(w, part.name, java.util.Collections.singletonList(part), 0);
+        if (q == null) { return false; }
+        v.foreman().build(q);
+        LogWriter.info("RWVILLAGE " + v.name + " builds: " + v.foreman().about(q));
+        if (!quiet) { say(p.npc(), line("project", w).replace("{work}", part.name)); }
+        return true;
+    }
+
+    // ---- the larder
+
+    int food() { return v.foreman().holds(s -> s.getItem() instanceof ItemFood && s.getItem() != Items.ROTTEN_FLESH && s.getItem() != Items.SPIDER_EYE); }
+    /** The women at the hearth: raw meat over the coals, three sheaves to a loaf. */
+    private void cook() {
+        Foreman f = v.foreman();
+        if (f.room() < 1) { return; }
+        ItemStack raw = f.take(s -> s.getItem() instanceof ItemFood && FurnaceRecipes.instance().getSmeltingResult(s).getItem() instanceof ItemFood && !(s.getItem() == Items.POTATO), 8);
+        if (!raw.isEmpty()) {
+            ItemStack coal = f.take(s -> s.getItem() == Items.COAL, 1);
+            if (coal.isEmpty()) { coal = f.take(s -> Block.getBlockFromItem(s.getItem()) instanceof net.minecraft.block.BlockLog, 1); }
+            if (coal.isEmpty()) { f.put(raw); return; }
+            ItemStack done = FurnaceRecipes.instance().getSmeltingResult(raw).copy();
+            done.setCount(raw.getCount() * done.getCount());
+            f.put(done);
+        }
+        // Half a chest of wheat stays for the beasts.
+        if (f.holds(s -> s.getItem() == Items.WHEAT) > 96) { ItemStack x = f.take(s -> s.getItem() == Items.WHEAT, 24); if (x.getCount() >= 3) { f.put(new ItemStack(Items.BREAD, x.getCount() / 3)); } if (x.getCount() % 3 > 0) { f.put(new ItemStack(Items.WHEAT, x.getCount() % 3)); } }
+    }
+
+    // ---- their rounds
+
+    private void round(final WorldServer w, final Village.Officer q) {
+        final Puppet p = v.puppet(q);
+        if (!free(p) || !v.recipe.has("rounds")) { return; }
+        // With a guest before him he does not walk away.
+        if (w.isAnyPlayerWithinRangeAt(p.npc().posX, p.npc().posY, p.npc().posZ, 9)) { return; }
+        JsonObject all = v.recipe.getAsJsonObject("rounds");
+        if (!all.has(q.office)) { return; }
+        JsonArray l = all.getAsJsonArray(q.office);
+        // Every other time to somebody at his work, not to a place.
+        final Foreman f = v.foreman();
+        if (w.rand.nextInt(q.office.equals("chief") ? 4 : 2) == 0 && !q.office.equals("guard")) {
+            List<Entity> own = new ArrayList<Entity>();
+            for (Map.Entry<Entity, String> e : f.hands().entrySet()) { if ((q.office.equals("chief") || overseer(e.getValue()).equals(q.office)) && !f.asleep(e.getKey()) && Math.abs(e.getKey().posY - q.at.getY()) < 14) { own.add(e.getKey()); } }
+            if (!own.isEmpty()) {
+                final Entity him = own.get(w.rand.nextInt(own.size()));
+                p.errand(new BlockPos(him), "look after " + him.getName(), null, ok -> { if (ok && him.getDistanceSq(p.npc()) < 100) { say(p.npc(), line("watch_" + q.office, w).replace("{thrall}", him.getName()).replace("{doing}", f.doing(him))); later.add(new Object[] {t + 55, him}); } });
+                return;
+            }
+        }
+        JsonArray s = l.get(w.rand.nextInt(l.size())).getAsJsonArray();
+        final String topic = s.get(3).getAsString();
+        p.errand(new BlockPos(s.get(0).getAsInt(), s.get(1).getAsInt(), s.get(2).getAsInt()), "rounds: " + topic, null, ok -> { if (ok) { String x = line(topic, w); if (!x.isEmpty()) { say(p.npc(), x); } } });
+    }
+
+    private void alarm(WorldServer w) {
+        nextAlarm = t + 60;
+        while (!later.isEmpty() && (Long) later.peek()[0] <= t) { v.foreman().answer((Entity) later.poll()[1], "ack_good"); }
+        if (t % 120 != 0) { return; }
+        Puppet p = v.puppet(v.officer("guard"));
+        if (!free(p)) { return; }
+        EntityLivingBase foe = null;
+        double low = 1e9;
+        int[] l = v.land;
+        for (EntityLivingBase e : w.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(l[0], 58, l[1], l[2], 100, l[3]), e -> e.isEntityAlive() && (e instanceof IMob || e instanceof EntityNPCInterface && ((EntityNPCInterface) e).faction.isAggressiveToNpc(p.npc())))) {
+            // What hides in a cave under the houses troubles nobody.
+            if (!w.canSeeSky(new BlockPos(e.posX, e.posY + 1, e.posZ))) { continue; }
+            double d = e.getDistanceSq(p.npc());
+            if (d < low) { low = d; foe = e; }
+        }
+        if (foe == null) { return; }
+        nextAlarm = t + 1200;
+        say(p.npc(), line("alarm", w).replace("{foe}", foe.getName()));
+        p.errand(new BlockPos(foe), "drive off " + foe.getName(), null, ok -> { });
+    }
+
+    // ---- the council
+
+    private static final class Meeting { final List<Village.Officer> who = new ArrayList<Village.Officer>(); final List<Object[]> lines = new ArrayList<Object[]>(); int came, i; long since, next; boolean begun; }
+    private Meeting meeting;
+
+    /** All leaders come together; what they say is how it is. */
+    String council(WorldServer w, boolean asked) {
+        if (meeting != null) { return "they are in council already"; }
+        JsonArray seats = v.list("council");
+        final Meeting m = new Meeting();
+        for (int i = 0; i < v.officers.size() && i < seats.size(); i++) {
+            Puppet p = v.puppet(v.officers.get(i));
+            if (!free(p)) { continue; }
+            m.who.add(v.officers.get(i));
+            p.errand(Village.pos(seats.get(i)), "council", null, ok -> m.came++);
+        }
+        if (m.who.size() < 2) { return "too few of the leaders are free"; }
+        m.since = t = w.getTotalWorldTime();
+        meeting = m;
+        return m.who.size() + " leaders go to council";
+    }
+    private void meet(WorldServer w) {
+        final Meeting m = meeting;
+        if (!m.begun) {
+            if (m.came < m.who.size() && t - m.since < 1800) { return; }
+            m.begun = true;
+            Village.Officer chief = m.who.get(0);
+            add(m, chief, line("council_open", w));
+            for (Village.Officer q : m.who) { if (q != chief) { add(m, chief, line("ask_" + q.office, w)); add(m, q, line("tell_" + q.office, w)); String more = decision(w, q.office); if (!more.isEmpty()) { add(m, chief, more); } } }
+            add(m, chief, line("council_close", w));
+            m.next = t + 20;
+        }
+        for (Village.Officer q : m.who) { Puppet p = v.puppet(q); if (p == null) { continue; } if (p.fights()) { meeting = null; return; } p.go(); if (m.i > 0 && m.i <= m.lines.size() && t % 5 == 0) { Puppet s = v.puppet((Village.Officer) m.lines.get(m.i - 1)[0]); Puppet to = s == p ? v.puppet(m.who.get(0) == q && m.who.size() > 1 ? next(m) : m.who.get(0)) : s; if (to != null && to != p) { p.attend(to.npc(), 40); } } }
+        if (t < m.next) { return; }
+        if (m.i >= m.lines.size()) { for (Village.Officer q : m.who) { Puppet p = v.puppet(q); if (p != null) { p.go(); } } meeting = null; nextOrder = t + 60; return; }
+        Object[] l = m.lines.get(m.i++);
+        Puppet p = v.puppet((Village.Officer) l[0]);
+        if (p != null) { say(p.npc(), (String) l[1]); if (w.rand.nextInt(3) > 0) { p.npc().swingArm(net.minecraft.util.EnumHand.MAIN_HAND); } }
+        m.next = t + 45 + (int) (((String) l[1]).length() * 1.1);
+    }
+    /** Whom the chief speaks to: the one who has the next word. */
+    private Village.Officer next(Meeting m) { for (int i = m.i; i < m.lines.size(); i++) { if (m.lines.get(i)[0] != m.who.get(0)) { return (Village.Officer) m.lines.get(i)[0]; } } return m.who.get(1); }
+    private static void add(Meeting m, Village.Officer who, String s) { if (!s.isEmpty()) { m.lines.add(new Object[] {who, s}); } }
+    /** What the chief makes of a report. */
+    private String decision(WorldServer w, String office) {
+        Foreman f = v.foreman();
+        int n = f.hands().size();
+        int[] have = f.goods(), lack = f.lacks();
+        if (office.equals("larder")) { return line(food() < n * 4 ? "decide_hunger" : "decide_fed", w); }
+        if (office.equals("works")) { return line(lack[0] > 0 ? "decide_wood" : lack[1] + lack[2] > 0 ? "decide_stone" : have[2] < 150 ? "decide_ore" : "decide_rich", w); }
+        return line("decide_" + office, w);
+    }
+
+    // ---- words
+
+    private static String beast(String k) { return k.substring(k.indexOf(':') + 1); }
+    private final Map<String, Integer> lastLine = new HashMap<String, Integer>();
+    /** A line of the book with the numbers of this hour in it. */
+    private String line(String pool, WorldServer w) {
+        List<String> l = book.get(pool);
+        if (l == null || l.isEmpty()) { return ""; }
+        int i = w.rand.nextInt(l.size());
+        if (l.size() > 1 && lastLine.getOrDefault(pool, -1) == i) { i = (i + 1) % l.size(); }
+        lastLine.put(pool, i);
+        String s = l.get(i);
+        Foreman f = v.foreman();
+        // Nothing is said of a work that is not under way, nor of a mine that is not there.
+        if (pool.equals("site") && !f.builds() || pool.equals("mine") && f.mine() == 0) { return ""; }
+        if (s.indexOf('{') < 0 || pool.equals("project")) { return s; }
+        int[] g = f.goods(), c = f.fields(w);
+        s = s.replace("{village}", v.name).replace("{logs}", "" + g[0]).replace("{stone}", "" + g[1]).replace("{ore}", "" + g[2]).replace("{ripe}", "" + c[0]).replace("{growing}", "" + c[1]).replace("{food}", "" + food()).replace("{thralls}", "" + f.hands().size());
+        for (String b : new String[] {"cow", "sheep", "pig", "chicken", "rabbit"}) { if (s.contains("{" + b + "}")) { int[] h = f.herd(w, "minecraft:" + b); s = s.replace("{" + b + "}", "" + (h[0] + h[1])); } if (s.contains("{young}")) { int k = 0; for (JsonElement e : v.list("pens")) { k += f.herd(w, e.getAsJsonObject().get("beast").getAsString())[1]; } s = s.replace("{young}", "" + k); } }
+        if (s.contains("{work}") && f.builds()) { for (Plan p : f.plans()) { if (p.state == Plan.State.BUILD) { s = s.replace("{work}", p.name).replace("{part}", "" + percent(f.about(p))); break; } } }
+        for (Village.Officer q : v.officers) { s = s.replace("{" + q.office + "}", q.name.split(" ")[0]); }
+        return s.replace("{work}", "the next house").replace("{part}", "0");
+    }
+    private static String percent(String about) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+) %").matcher(about); return m.find() ? m.group(1) : "0"; }
+
+    /** Over his head, for whoever stands near; the talk of the village does not fill the chat. */
+    private static void say(EntityNPCInterface n, String s) { if (n == null || s.isEmpty()) { return; } LogWriter.info("RWVILLAGE " + n.getName() + ": " + s); Line l = new Line(s); l.hideText = true; n.saySurrounding(l); }
+
+    String report(WorldServer w) {
+        Foreman f = v.foreman();
+        int[] g = f.goods(), k = f.lacks(), c = f.fields(w);
+        StringBuilder b = new StringBuilder(v.name);
+        b.append(v.founded() ? "" : " (being founded)").append(": ").append(food()).append(" meals, ").append(g[0]).append(" logs, ").append(g[1]).append(" stone, ").append(g[2]).append(" ore and coal in ").append(f.chests()).append(" chests, ").append(f.room()).append(" slots free");
+        if (k[0] + k[1] + k[2] > 0) { b.append("; the buildings still want ").append(k[0]).append(" logs, ").append(k[1]).append(" stone, ").append(k[2]).append(" ore"); }
+        b.append("\nbeasts (grown + young, kept):");
+        for (JsonElement e : v.list("pens")) { String q = e.getAsJsonObject().get("beast").getAsString(); int[] h = f.herd(w, q); b.append(" ").append(beast(q)).append(" ").append(h[0]).append("+").append(h[1]).append(" (").append(h[2]).append(")"); }
+        b.append("\nfields: ").append(c[0]).append(" ripe, ").append(c[1]).append(" growing, ").append(c[2]).append(" bare; mine: ").append(f.mine() == 0 ? "none" : (f.mine() == 1 ? "being dug" : "open") + (f.mineAt() == null ? "" : " at x " + f.mineAt().getX() + " z " + f.mineAt().getZ())).append("; trees known: ").append(f.trees());
+        b.append("\nthralls:");
+        Map<String, Integer> want = shares(w, f.hands().size());
+        for (Map.Entry<Entity, String> e : f.hands().entrySet()) { b.append(" ").append(e.getKey().getName()).append(" ").append(e.getValue().toLowerCase(Locale.ROOT)).append(" [").append(f.asleep(e.getKey()) ? "sleeps" : f.doing(e.getKey())).append("];"); }
+        b.append(" wanted ").append(want).append(v.state.has("fixed") ? " fixed " + v.state.get("fixed") : "");
+        for (Plan p : f.plans()) { b.append("\n").append(f.about(p)); }
+        b.append("\nleaders:");
+        for (Village.Officer q : v.officers) { Puppet p = v.puppet(q); b.append(" ").append(q.name).append(" (").append(q.office).append(") ").append(p == null ? "away" : p.npc().getPosition().getX() + " " + p.npc().getPosition().getY() + " " + p.npc().getPosition().getZ() + " " + p.status()).append(";"); }
+        return b.toString();
+    }
+}

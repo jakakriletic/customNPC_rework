@@ -125,6 +125,21 @@ final class Store {
     boolean food() { for (TileSlaveChest c : chests()) { for (int i = 0; i < c.getSizeInventory(); i++) { if (eats(c.getStackInSlot(i))) { return true; } } } return false; }
     ItemStack bite() { for (TileSlaveChest c : chests()) { for (int i = 0; i < c.getSizeInventory(); i++) { if (eats(c.getStackInSlot(i))) { changed(); return c.decrStackSize(i, 1); } } } return ItemStack.EMPTY; }
 
+    /** M47: whether there is such a thing, and up to n of it. */
+    boolean has(java.util.function.Predicate<ItemStack> f) { for (TileSlaveChest c : chests()) { for (int i = 0; i < c.getSizeInventory(); i++) { if (!c.getStackInSlot(i).isEmpty() && f.test(c.getStackInSlot(i))) { return true; } } } return false; }
+    int count(java.util.function.Predicate<ItemStack> f) { int n = 0; for (TileSlaveChest c : chests()) { for (int i = 0; i < c.getSizeInventory(); i++) { if (!c.getStackInSlot(i).isEmpty() && f.test(c.getStackInSlot(i))) { n += c.getStackInSlot(i).getCount(); } } } return n; }
+    ItemStack some(java.util.function.Predicate<ItemStack> f, int n) {
+        ItemStack r = ItemStack.EMPTY;
+        for (TileSlaveChest c : chests()) { for (int i = 0; i < c.getSizeInventory() && r.getCount() < n; i++) {
+            ItemStack s = c.getStackInSlot(i);
+            if (s.isEmpty() || !f.test(s) || !r.isEmpty() && !(ItemStack.areItemsEqual(r, s) && ItemStack.areItemStackTagsEqual(r, s))) { continue; }
+            ItemStack t = c.decrStackSize(i, Math.min(n, s.getMaxStackSize()) - r.getCount());
+            if (r.isEmpty()) { r = t; } else { r.grow(t.getCount()); }
+        } }
+        changed();
+        return r;
+    }
+
     /** Puts a stack away, nearest chest first. What does not fit comes back. */
     ItemStack put(ItemStack s, BlockPos near) {
         List<TileSlaveChest> l = chests();

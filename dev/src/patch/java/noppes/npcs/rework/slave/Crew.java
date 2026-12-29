@@ -34,6 +34,8 @@ public final class Crew {
     boolean free, dirty;
     /** M28: whether new slaves live as people beside their work; the whistle says so for all of them. */
     boolean human = true;
+    /** M47: herds, fields and beds of a village, null for the slaves of a player. */
+    Estate estate;
     final Set<BlockPos> chests = new LinkedHashSet<BlockPos>();
     final Store store = new Store(this);
     final Woods woods = new Woods(this);
@@ -91,6 +93,8 @@ public final class Crew {
 
     /** Asks the claims of other mods, in the owner's name. */
     boolean may(BlockPos p, IBlockState s) {
+        // A village is master of its own land.
+        if (estate != null && estate.holds(p)) { return true; }
         FakePlayer g = ghost();
         if (g == null) { return true; }
         boolean no = MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world(), p, s, g));
@@ -163,6 +167,7 @@ public final class Crew {
             if (!s.loaded()) { continue; }
             if (!s.tick()) { i.remove(); leave(s); done(s); }
         }
+        if (t % 10 == 3 && estate != null) { estate.gates(w); }
         if (t % 40 == 7) { evening(w); }
         if (Math.abs(t - planned) >= 40) { planned = t; assign(); }
     }
@@ -249,10 +254,13 @@ public final class Crew {
             switch (m.role.order) {
                 case AUTO: hands.add(m); break;
                 case BUILD: m.give(Worker.Job.BUILD); fixed[1]++; break;
-                case MINE: m.give(Worker.Job.MINE); fixed[2]++; break;
+                // As long as the shaft of a village is not open, its miners help to dig and build it.
+                case MINE: if (estate != null && !mine.open()) { hands.add(m); break; } m.give(Worker.Job.MINE); fixed[2]++; break;
                 // Where nothing grows a woodcutter does whatever there is to do.
                 case WOOD: if (treeless()) { hands.add(m); break; } m.give(Worker.Job.WOOD); fixed[3]++; break;
                 case REST: m.give(Worker.Job.REST); break;
+                case HERD: m.give(Worker.Job.HERD); break;
+                case FARM: m.give(Worker.Job.FARM); break;
                 default:
             }
         }
@@ -312,7 +320,7 @@ public final class Crew {
         if (rest > 0 && room > 0 && !broke) { build += rest; rest = 0; }
         int[] quota = {rest, build, st, wo};
         List<Worker> over = new ArrayList<Worker>();
-        for (Worker m : hands) { int j = m.job == null ? 0 : m.job.ordinal(); if (m.job != null && quota[j] > 0) { quota[j]--; } else { over.add(m); } }
+        for (Worker m : hands) { int j = m.job == null ? 0 : m.job.ordinal(); if (m.job != null && j < 4 && quota[j] > 0) { quota[j]--; } else { over.add(m); } }
         for (int j : new int[] {1, 2, 3, 0}) {
             while (quota[j] > 0 && !over.isEmpty()) {
                 Worker best = over.get(0);
@@ -388,6 +396,7 @@ public final class Crew {
         java.util.Set<BlockPos> taken = new java.util.HashSet<BlockPos>();
         for (Worker m : workers) { if (m.life() != null && m.life() != l && m.life().ownBed() != null) { taken.add(m.life().ownBed()); } }
         if (had != null && !taken.contains(had) && w.isBlockLoaded(had) && w.getBlockState(had).getBlock() instanceof net.minecraft.block.BlockBed) { return had; }
+        if (estate != null) { for (BlockPos q : estate.beds) { if (!taken.contains(q) && w.isBlockLoaded(q) && w.getBlockState(q).getBlock() instanceof net.minecraft.block.BlockBed && (best == null || q.distanceSq(h) < best.distanceSq(h))) { best = q; } } }
         for (Plan p : plans) {
             if (p.dim != dim) { continue; }
             for (Plan.Lot k : p.lots) {

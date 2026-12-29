@@ -50,7 +50,7 @@ public final class Crews {
     static void add(Crew c, Plan p) { load(); p.id = next++; p.owner = c.owner; p.dim = c.dim; p.dirty = true; c.plans.add(p); c.dirty = true; Net.changed(c); }
     static void remove(Crew c, Plan p) { c.plans.remove(p); c.strike(p); c.dirty = true; File f = file(p); if (f != null && f.exists()) { f.delete(); } Net.changed(c); }
 
-    static void tick() { for (Crew c : new ArrayList<Crew>(ALL.values())) { c.tick(); } }
+    static void tick() { for (Crew c : new ArrayList<Crew>(ALL.values())) { boolean was = Slaves.tongue(c); try { c.tick(); } finally { Slaves.foreign = was; } } }
 
     private static File file(Plan p) { return dir == null ? null : new File(dir, "plan-" + p.id + ".dat"); }
 

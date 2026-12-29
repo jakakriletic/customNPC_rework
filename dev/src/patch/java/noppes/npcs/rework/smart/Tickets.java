@@ -95,6 +95,7 @@ public final class Tickets {
             for (int k = 0; k <= 6; k++) { for (int x = -k; x <= k; x++) { for (int z = -k; z <= k; z++) { if (Math.max(Math.abs(x), Math.abs(z)) == k) { s.add(ChunkPos.asLong((g.getX() >> 4) + x, (g.getZ() >> 4) + z)); } } } }
         }
         noppes.npcs.rework.slave.Crews.chunks(want);
+        noppes.npcs.rework.village.Villages.chunks(want);
         for (int dim : want.keySet()) { if (DimensionManager.getWorld(dim) == null) { DimensionManager.initDimension(dim); } }
         for (Iterator<Map.Entry<Integer, Hold>> it = HOLDS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Hold> e = it.next();

@@ -1,0 +1,1 @@
+T=${O:-/c/Users/jakak/Desktop/customNPC_rework/.overnight}/vik-streznik/tek.log; sleep 8; for i in $(seq 95); do grep -qE "Done \(|crash report" $T && break; sleep 1; done; grep -E "Done \(|crash report" $T | cut -c1-150

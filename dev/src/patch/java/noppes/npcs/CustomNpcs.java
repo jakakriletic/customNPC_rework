@@ -309,6 +309,8 @@ public class CustomNpcs {
     public static int RwSlavePace = 100;
     @ConfigProp(info="Rework M26 (server): 1 = the building sites, the mine and the paths of a crew at work stay loaded when no player is near. Default 1")
     public static int RwSlaveLoad = 1;
+    @ConfigProp(info="Rework M47 (server): villages from world/customnpcs/villages that found and run themselves: a chief and his officers (smart NPCs) lead thralls at the herds, the fields, the mine and the building sites, and the village stays loaded. 0 = nobody leads and nothing stays loaded. Needs RwSlaves and RwSmart. Default 1")
+    public static int RwVillage = 1;
     @ConfigProp(info="Rework M21 (server): the role Smart NPC, an NPC who plays like a player (needs the mod NPC Baritone), and the command /smart. 0 = the role does nothing. Default 1")
     public static int RwSmart = 1;
     @ConfigProp(info="Rework M21 (server): at most this many smart NPCs with a task keep their land loaded when no player is near. Default 24")
@@ -569,6 +571,7 @@ public class CustomNpcs {
         noppes.npcs.rework.builder.BuilderWand.install();
         noppes.npcs.rework.smart.Smart.install();
         noppes.npcs.rework.slave.Slaves.install();
+        noppes.npcs.rework.village.Villages.install();
         noppes.npcs.rework.soul.Souls.install();
         if (RwAnimCore == 1) { noppes.npcs.rework.dragon.Dragons.install(ev.getSide().isClient()); }
         if (ev.getSide().isClient()) { try { Class.forName("noppes.npcs.rework.air.client.AirPose").getMethod("install").invoke(null); } catch (ReflectiveOperationException e) { LogWriter.error("RWAIR client", e); } }
@@ -732,6 +735,7 @@ public class CustomNpcs {
         ArmyMarches.releaseTickets();
         noppes.npcs.rework.soul.Souls.stopping();
         noppes.npcs.rework.smart.Smart.stopping();
+        noppes.npcs.rework.village.Villages.stopping();
         noppes.npcs.rework.slave.Slaves.stopping();
         noppes.npcs.rework.battle.Battles.clear();
         noppes.npcs.rework.climb.Climbs.clear();
@@ -746,6 +750,7 @@ public class CustomNpcs {
         ArmyMarches.clear();
         noppes.npcs.rework.smart.Smart.stopped();
         noppes.npcs.rework.soul.Souls.stopped();
+        noppes.npcs.rework.village.Villages.stopped();
         noppes.npcs.rework.slave.Slaves.stopped();
         noppes.npcs.rework.linked.LinkedUpdates.clear();
         noppes.npcs.rework.diag.LinkedProbeDiagnostics.stop();
@@ -770,7 +775,7 @@ public class CustomNpcs {
         event.registerServerCommand((ICommand)new CommandRwDiag());
         event.registerServerCommand((ICommand)new noppes.npcs.rework.smart.CommandSmart());
         event.registerServerCommand((ICommand)new noppes.npcs.rework.soul.CommandSoul());
-        if (RwSlaves == 1) { event.registerServerCommand((ICommand)new noppes.npcs.rework.slave.CommandSlave()); }
+        if (RwSlaves == 1) { event.registerServerCommand((ICommand)new noppes.npcs.rework.slave.CommandSlave()); event.registerServerCommand((ICommand)new noppes.npcs.rework.village.CommandVillage()); }
         DiagEventCollector.enableIfRequestedByProperty();
         // M3.3: nacin krmiljenja nosilca iz configa; /rwmount ga med tekom preklopi.
         event.registerServerCommand((ICommand)new CommandRwMount());

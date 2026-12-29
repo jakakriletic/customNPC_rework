@@ -115,6 +115,8 @@ final class Mine {
             return;
         }
         if (corner != null) { if (built && w.getTotalWorldTime() % 6000 == 0) { mend(w); } if (built && spent()) { LogWriter.info("RWSLAVE the mine at " + corner + " is worked out"); shut(); } return; }
+        // In a village its steward says where the ground may be opened.
+        if (crew.estate != null) { return; }
         if (tries == null) {
             if (crew.time() - again < 1200 && crew.time() >= again) { return; }
             boolean asked = false;
@@ -157,6 +159,23 @@ final class Mine {
         if (h[n / 2] < FIRST + 12 || h[n - 1] - h[0] > 7) { return; }
         if (d < low) { low = d; best = p; bestTurns = turns; bestFeet = h[n / 2]; }
     }
+    /** Whether the hut with everything round it finds free, fairly flat land with its middle at x z, and touches nobody's house. */
+    boolean fits(World w, int x, int z) {
+        int turns = turnsTo(new BlockPos(x, 0, z), crew.home() == null ? new BlockPos(x, 0, z - 1) : crew.home()), low = 999, high = 0;
+        for (int a = -4; a <= 14; a++) { for (int b = -6; b <= 8; b++) {
+            BlockPos q = middle(new BlockPos(x, 0, z), turns, a, b);
+            if (!w.isBlockLoaded(q)) { return false; }
+            int y = Floor.ground(w, q.getX(), q.getZ());
+            IBlockState s = w.getBlockState(new BlockPos(q.getX(), y - 1, q.getZ()));
+            // A roof is as good as a wall: what lies highest here has to be the ground itself, or a tree.
+            BlockPos t = new BlockPos(q.getX(), Math.max(y, w.getHeight(q.getX(), q.getZ()) - 1), q.getZ());
+            while (t.getY() > y && (w.isAirBlock(t) || w.getBlockState(t).getMaterial() == Material.LEAVES || w.getBlockState(t).getMaterial() == Material.SNOW)) { t = t.down(); }
+            if (t.getY() > y && !w.getBlockState(t).getBlock().isWood(w, t) || s.getMaterial().isLiquid() || !natural(s) || crew.covers(q.getX(), q.getZ(), 2)) { return false; }
+            low = Math.min(low, y); high = Math.max(high, y);
+        } }
+        return high - low <= 5 && low >= FIRST + 12;
+    }
+
     /** The hut's middle at p. */
     private static BlockPos middle(BlockPos p, int turns, int x, int z) { return p.add(new BlockPos(x - 5, 0, z - 2).rotate(Rotation.values()[turns & 3])); }
 

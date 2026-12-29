@@ -47,7 +47,10 @@ public final class Slaves {
         if (CustomNpcs.RwSlaves == 1) { Net.install(); }
     }
 
-    static boolean en() { return "en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage); }
+    /** M47: set while one of a crew that speaks English is at it, whatever the tongue of the server. */
+    static boolean foreign;
+    static boolean tongue(Crew c) { boolean was = foreign; foreign = c != null && c.estate != null && c.estate.english; return was; }
+    static boolean en() { return foreign || "en".equalsIgnoreCase(CustomNpcs.RwSmartLanguage); }
     public static String t(String sl, String en) { return en() ? en : sl; }
     static void tell(EntityPlayer p, String s) { p.sendMessage(new TextComponentString("§6" + s)); }
     static void tell(UUID who, String s) {
@@ -149,6 +152,8 @@ public final class Slaves {
         npc.advanced.setRole(RoleSlave.ID);
         RoleSlave role = (RoleSlave) npc.roleInterface;
         role.setUp();
+        Estate e = Crews.of(owner).estate;
+        if (e != null) { folk(npc, e, Crews.of(owner)); }
         role.own(owner);
         role.human = Crews.of(owner).human;
         npc.setHealth(npc.getMaxHealth());
@@ -158,6 +163,22 @@ public final class Slaves {
         Crews.of(owner).note(npc);
         npc.updateClient = true;
         return npc;
+    }
+    /** Names and faces of a people of their own; everybody a different one as long as there are enough. */
+    private static void folk(EntityCustomNpc npc, Estate e, Crew c) {
+        java.util.List<String> all = new java.util.ArrayList<String>(e.men);
+        all.addAll(e.women);
+        if (all.isEmpty()) { return; }
+        for (Crew.Member m : c.members.values()) { if (all.size() > 1) { all.remove(m.name); } }
+        String name = all.get(0);
+        boolean woman = e.women.contains(name);
+        java.util.List<String> skins = woman ? e.womanSkins : e.manSkins;
+        npc.display.setName(name);
+        npc.display.setTitle(e.title);
+        if (!skins.isEmpty()) { npc.display.setSkinTexture(skins.get((woman ? e.women : e.men).indexOf(name) % skins.size())); }
+        // An empty name is that of no entity: the common body of a man.
+        npc.modelData.setEntityName(woman ? "noppes.npcs.entity.EntityNpcAlex" : "");
+        if (e.faction >= 0) { npc.setFaction(e.faction); }
     }
     private static String two(int i) { return i < 10 ? "0" + i : "" + i; }
 

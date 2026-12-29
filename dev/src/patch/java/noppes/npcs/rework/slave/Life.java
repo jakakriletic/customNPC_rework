@@ -174,7 +174,7 @@ final class Life {
         else if (mood > 72 && chance(0.35F)) { say("happy", 1); }
         else if (mood < 32 && chance(0.45F)) { say("grumpy", 1); }
         else if (does == Does.FIRE) { say("night", 1); }
-        else if (works) { say(me.job == Worker.Job.MINE ? "work_mine" : me.job == Worker.Job.WOOD ? "work_chop" : "work_build", 1); }
+        else if (works) { say(me.job == Worker.Job.MINE ? "work_mine" : me.job == Worker.Job.WOOD ? "work_chop" : me.job == Worker.Job.HERD ? "work_herd" : me.job == Worker.Job.FARM ? "work_farm" : "work_build", 1); }
         else { say("idle", 1); }
     }
 
@@ -294,10 +294,13 @@ final class Life {
     /** A line over his head, not in the chat. */
     void say(String pool, float p) {
         if (!chance(p)) { return; }
-        String s = Phrases.line(pool, woman, npc.getRNG());
+        boolean was = Slaves.tongue(me.crew);
+        String s;
+        try { s = Phrases.line(book(), pool, woman, npc.getRNG()); } finally { Slaves.foreign = was; }
         if (s != null) { speak(s); }
     }
-    private void speak(String s) {
+    private String book() { return me.crew.estate == null ? "" : me.crew.estate.phrases; }
+    void speak(String s) {
         noppes.npcs.controllers.data.Line l = new noppes.npcs.controllers.data.Line(s);
         l.hideText = true;
         for (EntityPlayer p : npc.world.playerEntities) { if (p instanceof net.minecraft.entity.player.EntityPlayerMP && p.getDistanceSq(npc) < 20 * 20) { npc.say(p, l); } }
@@ -311,7 +314,7 @@ final class Life {
     }
     private void start(Life o, int t) {
         if (chain != null || o.chain != null) { return; }
-        chain = o.chain = Phrases.talk(npc.getRNG());
+        chain = o.chain = Phrases.talk(book(), npc.getRNG());
         if (chain == null) { o.chain = null; return; }
         leads = true; o.leads = false;
         friend = o; o.friend = this;
@@ -352,18 +355,25 @@ final class Life {
     // ---- food
 
     private ItemStack bite = ItemStack.EMPTY;
+    /** He has his meal in the hand and only looks for a place to sit down with it. */
+    private boolean served;
     private void meal() {
         begin(Does.EATS, 2400);
+        served = false;
         goal = me.crew.store.food() ? me.crew.store.nearest(me.walker.cell()) : null;
         say("lunch", 0.7F);
     }
     private void eats(int t) {
         me.doing = Slaves.t("jé", "eats");
         if (goal != null) {
-            if (t < until - 1200 && me.walker.near(goal, 2.3, false) == Walker.Go.MOVING) { return; }
-            bite = me.walker.cell().distanceSq(goal) < 12 ? me.crew.store.bite() : ItemStack.EMPTY;
-            goal = spot(goal, 4);
-            if (goal != null && me.walker.near(goal, 0.9, false) == Walker.Go.MOVING) { until = t + 1100; return; }
+            if (!served) {
+                if (t < until - 1200 && me.walker.near(goal, 2.3, false) == Walker.Go.MOVING) { return; }
+                served = true;
+                bite = me.walker.cell().distanceSq(goal) < 12 ? me.crew.store.bite() : ItemStack.EMPTY;
+                goal = spot(goal, 4);
+                until = t + 1100;
+            }
+            if (goal != null && t < until - 700 && me.walker.near(goal, 0.9, false) == Walker.Go.MOVING) { return; }
             goal = null;
         }
         if (me.walker.moving()) { me.walker.halt(); }

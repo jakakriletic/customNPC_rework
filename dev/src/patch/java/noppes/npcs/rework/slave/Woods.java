@@ -129,6 +129,8 @@ final class Woods {
     }
 
     private void look(World w, int cx, int cz) {
+        // The trees between the houses of a village stay; its own wood is there to be cut.
+        if (crew.estate != null && crew.estate.holds(new BlockPos(cx, 0, cz)) && !crew.estate.wood(cx, cz)) { return; }
         BlockPos p = new BlockPos(cx, 0, cz);
         if (!w.isBlockLoaded(p)) { dark++; return; }
         int top = w.getHeight(cx, cz);

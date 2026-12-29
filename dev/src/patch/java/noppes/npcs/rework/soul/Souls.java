@@ -197,6 +197,11 @@ public final class Souls implements Puppet.Souls {
     }
     @Override public void told(Puppet p, String event) { Soul s = on() ? of(p) : null; if (s != null) { s.event(event, true); } }
 
+    /** M47: a character by the name of his file, for others who bring him into the world; null when there is no such one. */
+    public static EntityNPCInterface bring(World w, BlockPos at, String id, UUID lord) { Character c = Character.get(id); return c == null ? null : spawn(w, at, c, lord); }
+    /** Files that came into the folder while the server ran. */
+    public static void reread() { Character.load(); Realm.reload(); }
+
     /** A character comes into the world. */
     static EntityNPCInterface spawn(World w, BlockPos at, Character c, UUID lord) {
         EntityNPCInterface n = Puppet.spawn(w, at, c.id, c.name, c.skin, c.skill, lord);

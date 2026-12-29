@@ -135,11 +135,13 @@ final class Soul implements Mcp.Kit, Session.Ear {
     EntityPlayerMP lord() { return p.lord() == null ? null : Souls.mc().getPlayerList().getPlayerByUUID(p.lord()); }
     /** The slaves he leads are those of his lord; without one he has his own. */
     Foreman foreman() {
+        UUID v = noppes.npcs.rework.village.Villages.crew(id);
+        if (v != null) { return Foreman.of(v, ""); }
         UUID o = p.lord() == null ? id : p.lord();
         EntityPlayerMP l = lord();
         return Foreman.of(o, l == null ? p.lord() == null ? p.name() : "" : l.getName());
     }
-    UUID owner() { return p.lord() == null ? id : p.lord(); }
+    UUID owner() { UUID v = noppes.npcs.rework.village.Villages.crew(id); return v != null ? v : p.lord() == null ? id : p.lord(); }
 
     // ---- what reaches him
 
@@ -432,7 +434,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
 
     // ---- his hands
 
-    @Override public JsonArray tools() { return who.calls ? Tools.LIST : Tools.LEADS; }
+    @Override public JsonArray tools() { JsonArray l = who.calls ? Tools.LIST : Tools.LEADS; if (noppes.npcs.rework.village.Villages.crew(id) == null) { return l; } JsonArray v = new JsonArray(); v.addAll(l); v.add(Tools.VILLAGE); return v; }
     @Override public JsonArray call(final String tool, final JsonObject a) throws Exception {
         return Souls.sync(new java.util.concurrent.Callable<JsonArray>() { @Override public JsonArray call() {
             note("  " + tool + " " + Board.clean(a.toString(), 200));

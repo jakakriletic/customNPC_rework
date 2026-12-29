@@ -264,4 +264,86 @@ public final class Foreman {
         }
         return null;
     }
+
+    // ---- M47: for whoever leads a village
+
+    /** Its herds, fields, beds and people; see {@link Estate}. */
+    public void estate(JsonObject o, int faction) { Estate old = c.estate; c.estate = Estate.read(o); c.estate.faction = faction; c.human = true; if (old != null) { c.estate.born = old.born; c.estate.slain = old.slain; c.estate.reaped = old.reaped; c.estate.sown = old.sown; } }
+    public void dim(int d) { if (c.chests.isEmpty() && c.workers.isEmpty()) { c.dim = d; } }
+    /** Grown and young ones of a kind in their pen, and how many are to stay. */
+    public int[] herd(World w, String beast) {
+        int[] n = new int[3];
+        for (Estate.Pen p : c.estate.pens) { if (p.beast.equals(beast)) { for (net.minecraft.entity.passive.EntityAnimal a : p.herd(w, false)) { n[a.isChild() ? 1 : 0]++; } n[2] += p.keep; } }
+        return n;
+    }
+    /** A beast of its own for a pen. */
+    public boolean beast(World w, String kind, int n) {
+        for (Estate.Pen p : c.estate.pens) {
+            if (!p.beast.equals(kind)) { continue; }
+            for (int i = 0; i < n; i++) {
+                net.minecraft.entity.Entity e = net.minecraft.entity.EntityList.createEntityByIDFromName(new net.minecraft.util.ResourceLocation(kind), w);
+                if (!(e instanceof net.minecraft.entity.passive.EntityAnimal)) { return false; }
+                BlockPos q = p.middle(w);
+                e.setLocationAndAngles(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, w.rand.nextFloat() * 360, 0);
+                e.getEntityData().setBoolean(Estate.TAG, true);
+                ((net.minecraft.entity.passive.EntityAnimal) e).onInitialSpawn(w.getDifficultyForLocation(q), null);
+                ((net.minecraft.entity.passive.EntityAnimal) e).setGrowingAge(0);
+                ((net.minecraft.entity.passive.EntityAnimal) e).enablePersistence();
+                w.spawnEntity(e);
+            }
+            return true;
+        }
+        return false;
+    }
+    /** Of all fields: cells ripe, growing, bare. */
+    public int[] fields(World w) {
+        int[] n = new int[3];
+        for (Estate.Field f : c.estate.fields) { if (!f.loaded(w)) { continue; } for (int x = f.x0; x <= f.x1; x++) { for (int z = f.z0; z <= f.z1; z++) {
+            if (f.wet(x, z)) { continue; }
+            IBlockState s = w.getBlockState(new BlockPos(x, f.y, z));
+            n[!(s.getBlock() instanceof net.minecraft.block.BlockCrops) ? 2 : ((net.minecraft.block.BlockCrops) s.getBlock()).isMaxAge(s) ? 0 : 1]++;
+        } } }
+        return n;
+    }
+    public int[] done() { Estate e = c.estate; int[] n = {e.born, e.slain, e.reaped, e.sown}; e.born = e.slain = e.reaped = e.sown = 0; return n; }
+    /** Logs, stones, ore and coal, earth in the chests. */
+    public int[] goods() { int[] s = c.store.stock(); return new int[] {s[Price.WOOD] / Price.LOG, s[Price.STONE] / Price.ROCK, s[Price.ORE] / Price.COAL, s[Price.EARTH] / Price.DIRT}; }
+    /** The same for what the buildings under way still want. */
+    public int[] lacks() { int[] s = c.missing(); return new int[] {s[Price.WOOD] / Price.LOG, s[Price.STONE] / Price.ROCK, s[Price.ORE] / Price.COAL, s[Price.EARTH] / Price.DIRT}; }
+    public boolean builds() { for (Plan p : c.building()) { if (!p.service) { return true; } } return false; }
+    public int room() { return c.store.freeSlots(); }
+    public int holds(java.util.function.Predicate<net.minecraft.item.ItemStack> f) { return c.store.count(f); }
+    public net.minecraft.item.ItemStack take(java.util.function.Predicate<net.minecraft.item.ItemStack> f, int n) { return c.store.some(f, n); }
+    public net.minecraft.item.ItemStack put(net.minecraft.item.ItemStack s) { BlockPos h = c.home(); return h == null ? s : c.store.put(s, h); }
+    /** 0 = none, 1 = being dug, 2 = stone and ore come out of it. */
+    public int mine() { return c.mine.wish != null ? 1 : c.mine.door() == null ? 0 : c.mine.open() ? 2 : 1; }
+    public boolean mineFits(World w, int x, int z) { return c.mine.fits(w, x, z); }
+    public BlockPos mineAt() { return c.mine.door(); }
+    public boolean woodless(World w) { return c.treeless(); }
+
+    /** The slaves at hand with the order each has. */
+    public Map<net.minecraft.entity.Entity, String> hands() { Map<net.minecraft.entity.Entity, String> m = new java.util.LinkedHashMap<net.minecraft.entity.Entity, String>(); for (Worker o : c.workers) { m.put(o.npc, o.role.order.name()); } return m; }
+    /** What one of them does now, in words; empty when he is none of them. */
+    public String doing(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m == null || m.crew != c ? "" : m.doing; }
+    /** Everything about everybody, for looking for faults. */
+    public String detail(World w) {
+        StringBuilder b = new StringBuilder();
+        for (Worker m : c.workers) { b.append(m.npc.getName()).append(" ").append(m.role.order).append(" at ").append(m.npc.getPosition().getX()).append(" ").append(m.npc.getPosition().getY()).append(" ").append(m.npc.getPosition().getZ()).append(": ").append(m.text()).append("\n"); }
+        for (Estate.Pen p : c.estate.pens) {
+            b.append(p.beast).append(" out:");
+            for (net.minecraft.entity.passive.EntityAnimal a : p.herd(w, true)) { b.append(" ").append(a.getPosition().getX()).append(" ").append(a.getPosition().getY()).append(" ").append(a.getPosition().getZ()).append(a.getLeashed() ? " led;" : ";"); }
+            b.append("\n");
+        }
+        return b.append(sites()).toString();
+    }
+    public boolean asleep(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m != null && m.life() != null && m.life().sleeps(); }
+    /** A new order to one of them, and his answer to whoever gave it. */
+    public boolean order(net.minecraft.entity.Entity e, String order) {
+        Worker m = Worker.of(e);
+        if (m == null || m.crew != c) { return false; }
+        try { m.role.order = RoleSlave.Order.valueOf(order); } catch (IllegalArgumentException bad) { return false; }
+        Net.changed(c);
+        return true;
+    }
+    public void answer(net.minecraft.entity.Entity e, String pool) { Worker m = Worker.of(e); if (m != null && m.life() != null && !m.life().sleeps()) { m.life().say(pool, 1); } }
 }

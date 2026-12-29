@@ -15,7 +15,7 @@ import noppes.npcs.roles.RoleInterface;
 public final class RoleSlave extends RoleInterface {
     public static final int ID = 9;
 
-    public enum Order { AUTO, BUILD, MINE, WOOD, FOLLOW, STAY, REST }
+    public enum Order { AUTO, BUILD, MINE, WOOD, FOLLOW, STAY, REST, HERD, FARM }
 
     public UUID owner;
     public Order order = Order.AUTO;
@@ -85,16 +85,21 @@ public final class RoleSlave extends RoleInterface {
             worker = new Worker(npc, c, this);
             c.join(worker);
         }
+        boolean was = Slaves.tongue(worker.crew);
         try { worker.tick(); }
         catch (RuntimeException e) {
             // Whatever goes wrong with one of them must not stop the world.
             worker.drop();
             if (npc.world.getTotalWorldTime() - failedAt > 200) { failedAt = npc.world.getTotalWorldTime(); noppes.npcs.LogWriter.error("RWSLAVE " + npc.getName() + " stumbled", e); }
-        }
+        } finally { Slaves.foreign = was; }
     }
 
     @Override public void interact(EntityPlayer p) {
         if (npc.world.isRemote || !(p instanceof EntityPlayerMP)) { return; }
+        boolean was = Slaves.tongue(owner == null ? null : Crews.of(owner));
+        try { talk(p); } finally { Slaves.foreign = was; }
+    }
+    private void talk(EntityPlayer p) {
         if (owner == null) {
             if (WhistleItem.is(p.getHeldItemMainhand())) { own(p.getUniqueID()); Crews.of(owner).name = p.getName(); if (worker != null) { worker.drop(); } npc.say(p, new noppes.npcs.controllers.data.Line(Slaves.t("Na ukaz, gospodar.", "At your orders, master."))); }
             return;
