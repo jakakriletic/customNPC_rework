@@ -913,6 +913,24 @@ A crew that digs its own mine, fells trees and builds whole towns from a preview
 
 [Checks and limits](meritve/2026-12-26-M26-suznji.md).
 
+### Villages that run themselves (M47, `RwVillage`)
+
+A file in `<world>/customnpcs/villages` founds a village of people, leaders and slaves at the next start of the server, and from then on it needs nobody. The Vikings of **Skarnvik** are the first one.
+
+- **Founding** goes in small steps and only once: people, five leaders, stores, beasts, ten thralls, the mine, the first building. A stop in the middle loses nothing. It takes about 15 seconds.
+- **The leaders manage it.** Every morning they hold council with the real numbers of the stores. The chief shares out the thralls: herds and fields first, then what the building sites lack, then the stores.
+  A leader walks to a thrall and tells him his new work. They also set up more chests, open a new mine when the old one is worked out, plant and look for wood, buy a pair of beasts when a kind has died out, and begin the next building.
+- **The thralls** feed, breed and slaughter (enough beasts are always kept), till, sow and reap, dig, fell, build, and live their day as other human slaves do. A mine is opened only where the land is level and touches no house.
+- **The land stays loaded** as long as the village has its chief, also with nobody on the server.
+- **Friend or enemy.** `"lord": "name"` in the file: the leaders have sworn to that player and obey him. Without it the village is free: nobody gives its leaders orders, not even an operator, and its `"faction"` decides how it takes players.
+  The Vikings hate them: whoever is seen in survival or adventure mode is attacked, the horn calls up to 14 men, women and children run. Soldiers of somebody's army on their land are enemies too.
+  **In creative and spectator mode they do not see or hear you at all.**
+- A warrior who falls stays dead; a leader stands up again after 20 minutes.
+- `/rwvillage` (op, works on any village): `list`, `report`, `detail`, `council`, `thralls <herd|farm|mine|wood|build> n … | auto`, `mine x z`, `grove x z`, `herd <beast> n`, `crop <field> <what>`, `load`.
+- `RwVillage` (default 1): 0 = villages stand still. It needs `RwSlaves=1` and `RwSmart` of at least 1.
+
+[Checks and limits](meritve/m47-vikingi-2026-12-29.md).
+
 ### Characters with a mind (M27, `RwSoul`)
 
 People of the world who really think: each one is a Claude session of its own that remembers you, speaks, leads slaves and armies, and has whatever you describe drawn and built.

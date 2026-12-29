@@ -156,6 +156,12 @@ final class Steward {
             long day = w.getWorldTime() / 24000L;
             if (h[0] + h[1] < 2 && free(p) && last("trade_" + k) != day) { mark("trade_" + k, day); f.beast(w, k, 2); say(p.npc(), line("trade", w).replace("{beast}", beast(k))); return true; }
         }
+        // Seed that ran out she buys, once a day.
+        Puppet larder = v.puppet(v.officer("larder"));
+        if (last("seeds") != w.getWorldTime() / 24000L && free(larder)) {
+            String crop = f.seedless(w);
+            if (crop != null) { mark("seeds", w.getWorldTime() / 24000L); f.seeds(crop, 40); say(larder.npc(), line("seeds", w).replace("{crop}", crop)); return true; }
+        }
         // And one thrall at a time gets other work.
         Map<Entity, String> l = f.hands();
         Map<String, Integer> want = shares(w, l.size()), is = new HashMap<String, Integer>();

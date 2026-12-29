@@ -295,6 +295,18 @@ public final class Foreman {
         }
         return false;
     }
+    /** The crop of a field that lies bare because nobody has a seed for it, or null. */
+    public String seedless(World w) {
+        for (Estate.Field f : c.estate.fields) {
+            final net.minecraft.item.Item i = Estate.seed(f.crop);
+            if (!f.loaded(w) || c.store.has(s -> s.getItem() == i)) { continue; }
+            int n = 0;
+            for (int x = f.x0; x <= f.x1; x++) { for (int z = f.z0; z <= f.z1; z++) { if (w.isAirBlock(new BlockPos(x, f.y, z)) && w.getBlockState(new BlockPos(x, f.y - 1, z)).getBlock() == net.minecraft.init.Blocks.FARMLAND) { n++; } } }
+            if (n >= 6) { return f.crop; }
+        }
+        return null;
+    }
+    public void seeds(String crop, int n) { put(new net.minecraft.item.ItemStack(Estate.seed(crop), n)); }
     /** Of all fields: cells ripe, growing, bare. */
     public int[] fields(World w) {
         int[] n = new int[3];

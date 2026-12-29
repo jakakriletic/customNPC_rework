@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**29. 12. — M47 sprejet: Skarnvik, vikinška vas, ki se vodi sama.** Jarl Sigurd in štirje poveljniki (Astrid, Torsten, Gunnar, Ylva) vodijo 32 ljudi in 10 sužnjev: živina, polja, rudnik, gozd, gradnje; vas drži svoje chunke. Vikingi so lastnikovi nasprotniki in ne ubogajo nikogar; v survivalu napadejo, v creativu ga ne zaznajo. Nov modul `rework/village` (`RwVillage`, `/rwvillage`), `Estate` in `Husbandry` pri sužnjih. [Zapis](meritve/m47-vikingi-2026-12-29.md), orodja `audit/m47-orodja`, podatki `tools/clones/vikings`.
+JAR brez M4.11.1, SHA-256 `8714c8d4…`, vsebuje M46; 1239 testov, 0 padlih. **Nameščeno 29. 12. ob 13:43** na klientu in strežniku; prejšnja JAR-a in `factions.dat` v `.overnight/vik-kopija-20261229-134303`. Vas se ustanovi ob prvem zagonu strežnika.
+
 **29. 12. — M46 sprejet: sužnji gradijo samo iz surovin.** Les, kamen in zemlja plačajo vse, okrasje je zastonj, rude ne rabi nobena kocka. Pristanišče M45 je načrt za sužnje (`Pristanisce pod gradom.plan`) in `.schematic`; na preizkusnem strežniku so ga sužnji zgradili v celoti, 25 od 34.525 kock drugače, same rože: [zapis](meritve/m46-suznji-iz-surovin-2026-12-29.md).
 JAR brez M4.11.1, SHA-256 `7b10bbaa…`, vsebuje M40.2; 1235 testov, 0 padlih. **Nameščeno 29. 12.** na klientu in strežniku; prejšnja JAR-a v `.overnight/m46-kopija-20261229-125159`.
 Postavljeno mestece je na željo lastnika podrto (AI Builder posel 98 razveljavljen, 33 od 34.525 kock drugače kot prej, večinoma pesek); zgradijo ga sužnji iz načrta.

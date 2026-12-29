@@ -72,8 +72,8 @@ final class Estate {
     void gates(World w) {
         for (Pen p : pens) {
             if (!p.loaded(w)) { continue; }
-            // Hens that slipped out beside somebody's legs are in again by themselves, as long as nobody looks on.
-            if (p.small()) { for (EntityAnimal a : p.herd(w, true)) { if (p.away(a) < 7 && !a.getLeashed() && w.getClosestPlayerToEntity(a, 14) == null) { BlockPos q = p.middle(w); a.setPositionAndUpdate(q.getX() + 0.5, q.getY() + 0.1, q.getZ() + 0.5); } } }
+            // What slipped out beside somebody's legs is in again by itself, as long as nobody looks on.
+            { for (EntityAnimal a : p.herd(w, true)) { if (p.away(a) < (p.small() ? 7 : 5) && !a.getLeashed() && w.getClosestPlayerToEntity(a, 14) == null) { BlockPos q = p.middle(w); a.setPositionAndUpdate(q.getX() + 0.5, q.getY() + 0.1, q.getZ() + 0.5); } } }
             for (int x = p.x0 - 2; x <= p.x1 + 2; x++) { for (int z = p.z0 - 2; z <= p.z1 + 2; z++) {
                 if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) { continue; }
                 BlockPos q = new BlockPos(x, p.y0, z);

@@ -219,7 +219,10 @@ public final class Crew {
         for (Plan p : building()) {
             boolean shaft = false;
             for (Plan.Lot l : p.lots) {
-                if (sites.size() >= most + (p.service ? 1 : 0)) { return; }
+                // In a village the shaft that goes ever deeper keeps no house waiting.
+                int busy = sites.size();
+                if (estate != null && !p.service) { for (Site s : sites) { if (s.plan.service) { busy--; } } }
+                if (busy >= most + (p.service ? 1 : 0)) { if (estate != null && p.service) { break; } return; }
                 if (l.done) { continue; }
                 boolean active = false;
                 for (Site s : sites) { active |= s.lot == l; }
@@ -245,6 +248,7 @@ public final class Crew {
             for (Worker o : workers) { if (o != m && o.site == s) { s.workers++; } }
             BlockPos c = s.lot.middle();
             double d = Math.sqrt(Math.pow(c.getX() - m.npc.posX, 2) + Math.pow(c.getZ() - m.npc.posZ, 2)) * 0.5 + Math.abs(s.lot.feet - m.npc.posY) * (s.lot.kind.equals("shaft") || m.npc.posY < s.lot.feet - 8 ? 2 : 0.5) + 30.0 * s.workers / room + (s.workers >= room ? 200 : 0);
+            if (estate != null && s.plan.service && s.workers >= 1 && mine.open()) { d += 200; }
             if (d < low) { low = d; best = s; }
         }
         return best;

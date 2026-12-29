@@ -157,6 +157,7 @@
   "The trader came at dawn. I bought a pair of {beast} for two good furs.",
   "A new pair of {beast}. Treat them well, they cost me my silver brooch."
  ],
+ "seeds": ["I bought {crop} seed from the trader. If one of you drops a grain, you will look for it with your nose.", "A sack of {crop} seed for one good knife. The bare rows shall be green yet."],
  "alarm": [
   "TO ARMS! {foe} inside our walls!",
   "Shields! {foe} at the houses! With me!",

@@ -244,7 +244,7 @@ final class Husbandry {
             if (!near(c, 2.3)) { if (since < 0) { cell = null; looked = now(); } return true; }
             if (!bag.isEmpty()) { me.get(bag); }
             final net.minecraft.item.Item i = Estate.seed(field.crop);
-            bag = me.crew.store.some(s -> s.getItem() == i, 48);
+            bag = me.crew.store.some(s -> s.getItem() == i, 16);
             me.look(c); me.swing(); me.cool(10); since = now();
             if (bag.isEmpty()) { cell = null; looked = now(); }
             return true;
