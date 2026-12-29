@@ -157,6 +157,12 @@ KILL = ["Tell Hel I sent you.", "The ravens eat tonight.", "Next!", "That was my
 DEATH = ["Valhalla... I see the gates...", "Tell the skald... make it a good verse...", "Odin... I come...", "Not... in the snow..."]
 
 
+def alex():
+    """The body with thin arms. A part without its size would be read as 0 and drawn at half size, so all sizes are written."""
+    part = {k: t("float", v) for k, v in dict(ScaleX=1.0, ScaleY=1.0, ScaleZ=1.0, TransX=0.0, TransY=0.0, TransZ=0.0).items()}
+    return t("compound", dict({p + "Config": t("compound", dict(part, NotShared=t("byte", 0))) for p in ("Arms", "Body", "Head", "Legs")}, EntityClass=t("string", "noppes.npcs.entity.EntityNpcAlex")))
+
+
 def clone(name, skin, hp, dmg, script=SCRIPT, speed=4, interval=24, reach=3, aggro=32, woman=False, fights=True, right=None, left=None, bow=None, resist=None, knock=0):
     weapons = [{"slot": s, "item": i, "count": 1, "damage": 0} for s, i in ((0, right), (1, MC + "arrow" if bow else None), (2, left)) if i]
     raw = {"SpawnCycle": t("int", 3), "HideBodyWhenKilled": t("byte", 0), "RwDeadBody": t("byte", 1), "PersistenceRequired": t("byte", 1),
@@ -166,7 +172,7 @@ def clone(name, skin, hp, dmg, script=SCRIPT, speed=4, interval=24, reach=3, agg
            "Resistances": t("compound", {k: t("float", v) for k, v in dict(dict(Melee=1.0, Arrow=1.0, Knockback=1.0, Explosion=1.0), **(resist or {})).items()}),
            "NpcAttackLines": lines(*ATTACK), "NpcKillLines": lines(*KILL), "NpcKilledLines": lines(*DEATH)}
     if woman:
-        raw["NpcModelData"] = t("compound", {"EntityClass": t("string", "noppes.npcs.entity.EntityNpcAlex")})
+        raw["NpcModelData"] = alex()
         raw["NpcHurtSound"] = t("string", "customnpcs:human.girl.hurt")
         raw["NpcDeathSound"] = t("string", "customnpcs:human.girl.death")
     if bow:
@@ -190,7 +196,7 @@ KINDS = [
     clone("Viking Shieldmaiden", "custom_viking_shieldmaiden", 85, 9, woman=True, right=LO + "sword_rohan", left=LO + "shield_rohan", interval=20, resist=dict(Melee=1.15, Arrow=1.2)),
     clone("Viking Berserker", "custom_viking_berserker", 130, 14, script=SCRIPT + RAGE, right=SW + "battleaxe_iron", interval=28, resist=dict(Knockback=1.6), knock=1),
     clone("Viking Bowman", "norska_bowman_1", 65, 6, right=SW + "longbow_iron", bow=8),
-    clone("Viking Bowwoman", "norska_bowman_6", 60, 6, woman=True, right=SW + "longbow_iron", bow=8),
+    clone("Viking Bowwoman", "norska_woman_7", 60, 6, woman=True, right=SW + "longbow_iron", bow=8),
 ]
 
 

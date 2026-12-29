@@ -43,6 +43,9 @@ var VIKINGS = (function () {
    if (c.right) { inv.setRightHand(w.createItem(c.right, 0, 1)); }
    if (c.left) { inv.setLeftHand(w.createItem(c.left, 0, 1)); }
   }
+  // the women of the first day came with a body of half its size, and a shield of the full one
+  for (var small = true, i = 0; i < 6 && small; i++) { small = disp.getModelScale(i)[1] <= 0.5; }
+  if (small) { for (i = 0; i < 6; i++) { disp.setModelScale(i, 1, 1, 1); } }
   npc.getAi().setReturnsHome(false);
   npc.getAi().setAnimation(0);
   npc.updateClient();
