@@ -1,10 +1,10 @@
-# Koraka s kračo v roki.
+# Širok, težak, grozeč korak: ramena se zibljejo, leva roka visi ob telesu.
 name: walk
-length: 1.05
+length: 1.15
 loop: true
-stride: 1.8
+stride: 1.9
 beats:
-  - {t: 0.0, pose: g_walk_r}
-  - {t: 0.27, pose: g_pass_l, ease: out}
-  - {t: 0.53, pose: g_walk_l, ease: in}
-  - {t: 0.8, pose: g_pass_r, ease: out}
+  - {t: 0.0, pose: g_walk_r, ease: in}
+  - {t: 0.29, pose: g_pass_l, ease: out}
+  - {t: 0.575, pose: g_walk_l, ease: in}
+  - {t: 0.865, pose: g_pass_r, ease: out}

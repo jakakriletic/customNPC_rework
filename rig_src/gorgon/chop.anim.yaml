@@ -10,7 +10,7 @@ beats:
   - {t: 1.85, pose: t_stand, add: {head.nod: -4}}
   - {t: 2.1, pose: t_stand, add: {head.nod: 10}}
   - {t: 2.4, pose: t_stand, add: {head.nod: -4}}
-  - {t: 2.8, pose: g_ham, ease: smooth}
+  - {t: 2.8, pose: g_rest, ease: smooth}
 events:
   - {t: 0.2, type: sound, sound: warg.growl, volume: 0.7, pitch: 0.6}
   - {t: 1.05, type: sound, sound: "minecraft:entity.generic.eat", volume: 1.8, pitch: 0.45}

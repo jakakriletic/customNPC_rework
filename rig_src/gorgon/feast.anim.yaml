@@ -2,7 +2,7 @@
 name: feast
 length: 4.6
 beats:
-  - {t: 0.0, pose: g_ham}
+  - {t: 0.0, pose: g_rest}
   - {t: 0.4, pose: g_bite, ease: in, hold: 0.15}
   - {t: 0.8, pose: g_tear, ease: back}
   - {t: 1.2, pose: g_bite, ease: in, hold: 0.1}
@@ -12,7 +12,7 @@ beats:
   - {t: 3.1, pose: g_chew, ease: out}
   - {t: 3.4, pose: g_ham_low, ease: smooth}
   - {t: 3.7, pose: laugh_up, ease: in, add: {ham.show: 1, arm_l.out: -20}, hold: 0.3}
-  - {t: 4.6, pose: g_ham, ease: smooth}
+  - {t: 4.6, pose: g_rest, ease: smooth}
 events:
   - {t: 0.45, type: sound, sound: "minecraft:entity.generic.eat", volume: 1.6, pitch: 0.55}
   - {t: 0.8, type: sound, sound: warg.snarl, volume: 0.8, pitch: 0.6}

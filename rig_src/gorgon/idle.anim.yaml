@@ -1,20 +1,20 @@
-# Stoji, gloda svinjsko kračo in trza z glavo.
+# Široko stoji z roko ob telesu, težko sope, vmes dvigne kračo in odtrga kos.
 name: idle
 length: 9.0
 loop: true
 beats:
-  - {t: 0.0, pose: g_ham}
-  - {t: 1.6, pose: g_ham_low, ease: smooth}
-  - {t: 2.6, pose: g_ham, ease: smooth}
+  - {t: 0.0, pose: g_rest}
+  - {t: 1.2, pose: g_rest_heave, ease: smooth}
+  - {t: 2.4, pose: g_rest, ease: smooth}
   - {t: 3.1, pose: g_bite, ease: in, hold: 0.25}
   - {t: 3.75, pose: g_tear, ease: back, hold: 0.1}
-  - {t: 4.3, pose: g_chew, ease: out}
-  - {t: 4.6, pose: g_ham_low, ease: smooth}
-  - {t: 4.9, pose: g_chew, ease: smooth}
-  - {t: 5.2, pose: g_ham_low, ease: smooth}
-  - {t: 5.6, pose: g_chew, ease: smooth}
-  - {t: 6.6, pose: g_ham, ease: smooth}
-  - {t: 6.75, pose: g_ham, add: {head.tilt: 24, head.turn: 20}, ease: strike}
-  - {t: 6.95, pose: g_ham, add: {head.tilt: -16}, ease: strike}
-  - {t: 7.3, pose: g_ham, ease: out}
-  - {t: 9.0, pose: g_ham}
+  - {t: 4.5, pose: g_rest_chew, ease: smooth}
+  - {t: 4.8, pose: g_rest, ease: smooth}
+  - {t: 5.1, pose: g_rest_chew, ease: smooth}
+  - {t: 5.4, pose: g_rest, ease: smooth}
+  - {t: 5.7, pose: g_rest_chew, ease: smooth}
+  - {t: 6.6, pose: g_rest_heave, ease: smooth}
+  - {t: 6.75, pose: g_rest_heave, add: {head.tilt: 24, head.turn: 20}, ease: strike}
+  - {t: 6.95, pose: g_rest_heave, add: {head.tilt: -16}, ease: strike}
+  - {t: 7.3, pose: g_rest_heave, ease: out}
+  - {t: 9.0, pose: g_rest, ease: smooth}

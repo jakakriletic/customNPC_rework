@@ -694,37 +694,102 @@ g_chop_in:
   elbow_l.turn: -32
   wrist_l.bend: -3
 
-g_walk_r:
-  base: t_walk_r
-  arm_l.raise: 40
-  arm_l.out: -4
-  elbow_l.bend: 62
-  elbow_l.turn: 24
+g_rest:
+  opis: široko stoji, leva roka težko visi ob telesu, krača v pesti proti tlom
+  base: t_stand
+  leg_r.out: 14
+  leg_l.out: 14
+  body.y: -0.6
+  torso.bend: 9
+  head.nod: -7
+  arm_l.raise: 0
+  arm_l.out: 20
+  elbow_l.bend: 18
+  wrist_l.bend: -62
   ham.show: 1
+
+g_rest_heave:
+  base: g_rest
+  torso.bend: 13
+  arm_l.out: 25
+  elbow_l.bend: 24
+  head.nod: -12
+
+g_rest_chew:
+  base: g_rest
+  head.nod: 1
+  head.tilt: 7
+
+g_walk_r:
+  opis: širok težak korak, telo se prevesi nad nogo, glava ostane na plenu
+  base: g_rest
+  leg_r.raise: 32
+  leg_r.out: 15
+  knee_r.bend: 6
+  leg_l.raise: -22
+  leg_l.out: 15
+  knee_l.bend: 18
+  body.y: -1.6
+  torso.bend: 13
+  torso.twist: -13
+  torso.lean: 8
+  head.turn: 12
+  head.tilt: -7
+  head.nod: -13
+  arm_l.raise: 20
+  arm_l.out: 24
 
 g_pass_l:
-  base: t_pass_l
-  arm_l.raise: 34
-  arm_l.out: -4
-  elbow_l.bend: 62
-  elbow_l.turn: 24
-  ham.show: 1
+  base: g_rest
+  leg_r.raise: 2
+  leg_r.out: 8
+  knee_r.bend: 6
+  leg_l.raise: 26
+  leg_l.out: 24
+  knee_l.bend: 56
+  body.y: 0.6
+  body.x: -1.4
+  torso.bend: 10
+  torso.lean: 9
+  head.tilt: -8
+  head.nod: -10
+  arm_l.raise: 2
+  arm_l.out: 28
 
 g_walk_l:
-  base: t_walk_l
-  arm_l.raise: 28
-  arm_l.out: -4
-  elbow_l.bend: 62
-  elbow_l.turn: 24
-  ham.show: 1
+  base: g_rest
+  leg_l.raise: 32
+  leg_l.out: 15
+  knee_l.bend: 6
+  leg_r.raise: -22
+  leg_r.out: 15
+  knee_r.bend: 18
+  body.y: -1.6
+  torso.bend: 13
+  torso.twist: 13
+  torso.lean: -8
+  head.turn: -12
+  head.tilt: 7
+  head.nod: -13
+  arm_l.raise: -20
+  arm_l.out: 24
 
 g_pass_r:
-  base: t_pass_r
-  arm_l.raise: 34
-  arm_l.out: -4
-  elbow_l.bend: 62
-  elbow_l.turn: 24
-  ham.show: 1
+  base: g_rest
+  leg_l.raise: 2
+  leg_l.out: 8
+  knee_l.bend: 6
+  leg_r.raise: 26
+  leg_r.out: 24
+  knee_r.bend: 56
+  body.y: 0.6
+  body.x: 1.4
+  torso.bend: 10
+  torso.lean: -9
+  head.tilt: 8
+  head.nod: -10
+  arm_l.raise: -2
+  arm_l.out: 19
 
 # ---------------------------------------------------------------- boj
 g_guard:
