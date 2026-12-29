@@ -69,7 +69,7 @@ Except for `RwTargetPrefilter`, value 2 on these keys is a verify mode for tests
 |---|---|---|---|
 | `RwSmart` | 1 | both | the NPC role "Smart NPC" (see [Smart NPCs](#smart-npcs-m21-rwsmart)); no cost without such an NPC |
 | `RwSlaves` | 1 | both | the NPC role "Slave", the slave whistle, slave chest and scaffold, and `/slave` (see [Slaves](#slaves-m26-rwslaves)); one item and two blocks, so match client and server; no cost without slaves |
-| `RwSlavePace` | 100 | server | how fast slaves work, in percent (25 to 400) |
+| `RwSlavePace` | 100 | server | how fast slaves walk and work, in percent (25 to 400); live without a restart: `/rwlive pace 70` |
 | `RwSlaveLoad` | 1 | server | building sites, mine and paths of a working crew stay loaded when no player is near |
 | `RwPathNegCache` | 1 | server | an NPC with no path to its target waits 20 ticks before searching again (reacts up to 20 ticks later) |
 | `RwHeadwearSkip` | 1 | client | 3D headwear skips fully transparent quads; single edge pixels may differ |

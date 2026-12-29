@@ -31,6 +31,12 @@ public class SlaveTest {
         return c.plan("Dom", null);
     }
 
+    @Test public void slowedSlavesWalkAsSlowlyAsTheyWork() {
+        assertEquals(0.7, Walker.legs(0.7), 1.0E-9);
+        assertEquals(1, Walker.legs(1), 1.0E-9);
+        assertEquals(1.6, Walker.legs(4), 1.0E-9);
+    }
+
     @Test public void everythingIsBuiltFromRawThings() {
         for (net.minecraft.block.Block b : net.minecraft.block.Block.REGISTRY) { for (IBlockState s : b.getBlockState().getValidStates()) {
             int[] c = Price.cost(s);
