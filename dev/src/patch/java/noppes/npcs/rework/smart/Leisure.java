@@ -39,6 +39,8 @@ final class Leisure {
     private BlockPos to, face;
     private int left = 60, step, phase, looked = -9999;
     private boolean there, sits;
+    /** His body sits or lies because of us, whatever else has happened meanwhile. */
+    private boolean posed;
     /** Sent to bed by day he sleeps a while all the same. */
     private int nap;
     private final List<EntityNPCInterface> men = new ArrayList<EntityNPCInterface>();
@@ -84,8 +86,8 @@ final class Leisure {
     private final int[] last = new int[Does.values().length];
     /** The food goes away before he does anything else. */
     private void clear(Mind m) { if (does == Does.EAT && there && m.npc.getHeldItemMainhand().getItem() instanceof net.minecraft.item.ItemFood) { m.hands.hold(ItemStack.EMPTY); } }
-    void up(Mind m) { if (sits) { sits = false; pose(m, 0); } }
-    private static void pose(Mind m, int n) { m.npc.ais.animationType = n; if (m.npc.currentAnimation != n) { m.npc.setCurrentAnimation(n); m.npc.updateHitbox(); } }
+    void up(Mind m) { if (sits || posed) { sits = false; pose(m, 0); } }
+    private void pose(Mind m, int n) { posed = n != 0; m.npc.ais.animationType = n; if (m.npc.currentAnimation != n) { m.npc.setCurrentAnimation(n); m.npc.updateHitbox(); } }
 
     void tick(Mind m) {
         World w = m.npc.world;

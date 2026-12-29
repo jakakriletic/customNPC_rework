@@ -147,6 +147,7 @@ public final class Mind {
         if (act == null) { act = Goals.of(this, team.task); }
         if (aside == null) { aside = company.passing(); }
         if (aside != null) {
+            if (puppet != null) { puppet.leisure.up(this); }
             if (aside.step(this) != Act.R.RUN) { aside.stop(this); aside = null; }
             settle();
             return;
@@ -166,7 +167,8 @@ public final class Mind {
     /** A word with somebody on the way; then he goes on with what he did. */
     private Act aside;
 
-    private void settle() { if (body != null) { body.settle(); } }
+    /** Nobody walks sitting: whoever sets off gets up first. */
+    private void settle() { if (body == null) { return; } if (puppet != null && body.moving()) { puppet.leisure.up(this); } body.settle(); }
 
     /** The start button of the editor: a team, friends and the order. */
     private void begin() {
