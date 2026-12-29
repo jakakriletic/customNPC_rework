@@ -9,7 +9,7 @@ var Roles = Java.type('noppes.npcs.rework.slave.RoleSlave'), Mob = Java.type('ne
 var Ender = Java.type('net.minecraft.entity.monster.EntityEnderman').class, PigMan = Java.type('net.minecraft.entity.monster.EntityPigZombie').class;
 var me, anim, pup, fight, held = null, hold = '', from = 0, led = false, lay = 0, turnTo = null;
 var ready = 0, nextLeap = 0, last = '', mode = '', wasWar = 0, killed = 0;
-var hunger = 40, rage = 0, nextFit = 0, truce = 0, warned = 0, prey = null, preyUntil = 0, nextAct = 0, nextBark = 0, nextGrunt = 0, saluted = {}, patted = {};
+var hunger = 40, rage = 0, nextFit = 0, truce = 0, orders = [], slain = [], ordered = false, warned = 0, prey = null, preyUntil = 0, nextAct = 0, nextBark = 0, nextGrunt = 0, saluted = {}, patted = {};
 
 var SAY = {
     hungry: ["Hungry. HUNGRY! Who has a pig?", "My belly growls louder than I do.", "I smell bacon. Where is it. WHERE IS IT.", "One ham a day, they said. One! I bit the man who said it."],
@@ -170,11 +170,13 @@ function animationEvent(e) {
         letGo();
         gore(h, h.getY() + h.getHeight() * .85, 60);
         if (fitting) {
-            var name = h.getName(), dies = h.getType() != 2 || slave(h) ? slave(h) || KILL_TOWNSFOLK || pig(h) : false;
+            var name = h.getName(), told = ordered, dies = told || (h.getType() != 2 || slave(h) ? slave(h) || KILL_TOWNSFOLK || pig(h) : false);
+            ordered = false;
             prey = null; drop(!dies);
             if (dies) { h.damage(h.getMaxHealth() * 20 + 100); } else { me.setAttackTarget(null); h.setHealth(Math.min(h.getHealth(), 1)); push(h, 1.2, .5); }
             hunger = Math.min(100, hunger + 15);
-            if (!pig(h)) {
+            if (told) { bark('after', true); slain.push(name); if (!orders.length) { report(dead('')); } }
+            else if (!pig(h)) {
                 bark('after', true);
                 if (Puppet.souls != null) { Puppet.souls.told(pup, 'You lost your temper over nothing and ' + (dies ? 'crushed the head of ' : 'nearly crushed the head of ') + name + ' with your bare hand. It is done; now you feel splendid. One short remark at most, or none.'); }
             } else { h.dropItem(me.getWorld().createItem('minecraft:porkchop', 0, 1)); hunger = 10; }
@@ -201,14 +203,16 @@ function wave() {
 // ---- twice a second: his belly, his temper, his company
 
 function tick(e) {
+    stature();
     if (!mind()) { return; }
+    obey();
     var w = me.getWorld(), now = w.getTotalTime(), war = pup.fights(), asleep = pup.asleep();
     dress(war ? 'war' : asleep ? 'sleep' : raw().currentAnimation == 1 ? 'sit' : 'peace');
     if (war) {
         if (wasWar == 0 && prey == null) { bark('war', false); sound('rwrig:troll.roar', 1.4, .62); }
         wasWar = now;
     }
-    if (prey != null && (!prey.isAlive() || now > preyUntil || distance(prey) > 26)) { prey = null; drop(); }
+    if (prey != null && (!prey.isAlive() || now > preyUntil || distance(prey) > (ordered ? 96 : 26))) { if (ordered) { report(prey.isAlive() ? 'You did not get at ' + prey.getName() + ', who still lives. Say so honestly.' : dead(prey.getName())); } prey = null; ordered = false; drop(); }
     if (anim.getClip() != '' || held != null) { return; }
     if (!war && wasWar > 0) {
         if (now - wasWar < 15) { return; }
@@ -216,7 +220,7 @@ function tick(e) {
         if (killed > 0) { killed = 0; hunger = Math.min(100, hunger + 20); play(Math.random() < .5 ? 'laugh' : 'feast'); bark('won', false); }
         return;
     }
-    if (war) { return; }
+    if (war || prey != null) { return; }
     if (asleep) { if (now >= nextGrunt) { nextGrunt = now + 80; sound('minecraft:entity.pig.ambient', .7, .5); } return; }
     if (now % 200 < 10) { hunger = Math.max(0, Math.min(100, hunger + (raw().currentAnimation == 1 ? -8 : 2.5))); me.getStoreddata().put('hunger', hunger); }
     var watcher = w.getClosestEntity(me.getPos(), SEEN, 1);
@@ -242,7 +246,7 @@ function tick(e) {
         if (warned == 0) { warned = now; turnTo = low[0]; bark('warn', true); play('twitch'); return; }
         if (now - warned > 80 && (rage >= 85 || Math.random() < .02)) { snap(low, now, wait); return; }
     }
-    if (hunger > 82 && pigs.length && free()) { prey = pigs[0]; preyUntil = now + 400; bark('pig', true); hunt(prey); return; }
+    if (hunger > 82 && pigs.length && free()) { prey = pigs[0]; ordered = false; preyUntil = now + 400; bark('pig', true); hunt(prey); return; }
     if (now >= nextGrunt) {
         nextGrunt = now + 140 + Math.floor(Math.random() * 200);
         var g = [['rwrig:troll.idle', .7, .55], ['minecraft:entity.pig.ambient', .9, .5], ['rwrig:warg.growl', .6, .5], ['rwrig:troll.grunt', .7, .55]][Math.floor(Math.random() * 4)];
@@ -260,13 +264,49 @@ function tick(e) {
     else if (x < .88) { play('laugh'); }
 }
 
+/** Taller than a door he finds no way at all: whatever the wand made of him, only his looks grow and not the room he needs. */
+function stature() {
+    var size = me.getDisplay().getSize();
+    if (size > 5) { me.getDisplay().setSize(5); Rig.setScale(me, raw().rwRig.scale * size / 5); }
+}
+function dead(name) { if (name) { slain.push(name); } var all = slain.join(', '); slain = []; return all + (all.indexOf(',') > 0 ? ' are' : ' is') + ' dead by your hand, as you were told. If your lord named others too, give yourself the next order at once, all of them in one: team_order "kill <name>, <name>". Else one short remark.'; }
+function report(text) { if (Puppet.souls != null) { Puppet.souls.told(pup, text); } }
+
+/**
+ * "kill <name>" from his lord: whoever stands there under that name dies now, villager, beast or man. His mind alone knows only players and
+ * soldiers, and would first go for wood and watch them for days. Players and names nobody near bears are left to it.
+ */
+function obey() {
+    var task = String(pup.task()).match(/^(?:kill|fight) ([^@].*)$/);
+    if (task != null) {
+        var all = me.getWorld().getNearbyEntities(me.getPos(), 48, 5), names = task[1].toLowerCase().split(/ *, *| and | & /), found = [];
+        for (var i = 0; i < all.length; i++) {
+            var o = all[i], name = String(o.getName()).toLowerCase(), kind = String(o.getMCEntity().getClass().getSimpleName()).toLowerCase();
+            if (!o.isAlive() || o.getType() == 1 || o.getUUID() == me.getUUID() || comrade(o)) { continue; }
+            for (var k = 0; k < names.length; k++) { var n = names[k].replace(/^(the|all) /, ''), one = n.replace(/s$/, ''); if (n && (name == n || name == one || kind == 'entity' + one)) { found.push(o); break; } }
+        }
+        if (found.length) {
+            var back = pup.getClass().getDeclaredMethod('serve'); back.setAccessible(true); back.invoke(pup);
+            found.sort(function (a, b) { return distance(a) - distance(b); });
+            orders = found.slice(0, 12); prey = null; ordered = false;
+        }
+    }
+    while (prey == null && held == null && orders.length) {
+        var next = orders.shift();
+        if (!next.isAlive()) { continue; }
+        prey = next; ordered = true; preyUntil = me.getWorld().getTotalTime() + 1200;
+        drop(); hunt(prey);
+    }
+}
+function comrade(o) { return o.getType() == 2 && !slave(o) && o.getFaction().getId() == me.getFaction().getId() && (Puppet.of(o.getMCEntity()) != null || Puppet.soldier(o.getMCEntity())); }
+
 /** Nobody has sent him anywhere: only then he follows his moods. */
 function free() { return pup.idle() || pup.how() == 'follow'; }
 
 function snap(low, now, wait) {
     var best = low[0];
     for (var i = 1; i < low.length; i++) { if (distance(low[i]) < distance(best)) { best = low[i]; } }
-    prey = best; preyUntil = now + 300; nextFit = now + wait; rage = 10; warned = 0;
+    prey = best; ordered = false; preyUntil = now + 300; nextFit = now + wait; rage = 10; warned = 0;
     turnTo = best;
     bark('snap', true);
     play('roar');
@@ -296,7 +336,7 @@ function damaged(e) {
     turnTo = null;
     play('roar');
 }
-function died(e) { lead(false); letGo(); prey = null; mode = ''; }
+function died(e) { lead(false); letGo(); prey = null; orders = []; ordered = false; mode = ''; }
 
 function dress(m) {
     if (m == mode) { return; }
