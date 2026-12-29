@@ -262,6 +262,14 @@ var VIKINGS = (function () {
    s.route = null; s.talk = 0; s.until = now + 60;
    return;
   }
+  if (String(npc.getMCEntity().getRwArmy()) !== '') { // called to arms: his general moves him now, not the day of the village
+   if (s.conv) { endTalk(s, s.conv.mate, now); }
+   if (!s.war) { s.war = true; npc.getAi().setMovingType(0); }
+   pose(npc, s, 0);
+   s.route = null; s.talk = 0; s.until = now + 40;
+   return;
+  }
+  if (s.war) { s.war = false; s.outside = !s.c || !inside(npc); if (s.outside) { npc.getAi().setMovingType(1); } }
   if (!s.c) { return; }
   if (s.talk > now) {
    if (npc.isNavigating()) { npc.clearNavigation(); }
