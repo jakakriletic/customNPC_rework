@@ -286,6 +286,9 @@ What a man does follows from what he holds:
   weapon of your mods as a pike.
 - Left as they are: NPCs with *Enemy response* other than *Fight*, flying and swimming ones, companions, men on a passive march,
   and men who carry out an order of the command staff.
+- Men of an army fight by the weapon in hand: swords cut from all sides, axes hew and break shields sooner, clubs and maces crush, spears and
+  rapiers thrust. A clip says which it is for with `with` (`sword axe blunt point`; none = all). NPCs outside an army fight as before.
+- Victory is quiet: a low horn and a soft cheer, at most once in two minutes.
 - The moves are data: `assets/rwbattle/moves.animation.json`. Your own go into
   `customnpcs/battle/moves.animation.json`; `/rwbattle reload` reads them again.
 - `/rwbattle` shows the running battles: how many men do what, time per tick, and how close they stand.
@@ -598,6 +601,9 @@ armour. Needs the LOTR gear in the JAR.
 skeleton), `Health` (float, default 60), `Armor` (double, default 8) and `Speed` (double, default 0.275);
 it drops nothing when it dies. **A clone horse always dies with its rider** (also when the rider is
 removed or despawned); a horse the rider mounted another way is not touched.
+**New skins from a soulstone:** an NPC whose clone script picks a random skin picks again each time he is let out; what he wears and holds stays.
+The script has to note its choice in the stored data as `videz` (`elza_variant` and `wallcity_variant` work too).
+
 **Rider and horse are one for a soulstone:** use an empty soulstone on the rider or on his horse and both go
 into the stone; let him out and he comes back in the saddle. The same holds when you save a rider with the cloner.
 

@@ -12,6 +12,8 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**29. 12. — M51: orožje v roki, umirjeni gibi, tiha zmaga, soulstone z novimi skini.** [Zapis](meritve/m51-orozja-gibi-soulstone-2026-12-29.md). JAR brez M4.11.1, vsebuje M50 (`91f3b0ed…`), SHA-256 `8a956e7c71a3…`, 1193 testov, 0 padlih. **Čaka na ugasnjena igra in strežnik**, namesti se za M50.
+
 **29. 12. — Sužnji 30 % počasnejši (želja lastnika).** `RwSlavePace=70` v obeh `CustomNpcs.cfg` in v živo (`/rwlive pace 70`, brez ponovnega zagona). Hoja je pod 100 prej padala s korenom (pri 70 le za 16 %), zdaj sorazmerno (`Walker.legs`). Preizkusna kopija živega naselja: sredinski korak pri 70 je 0,74 koraka pri 100 (majhen vzorec). Nastavitev velja; **JAR s popravkom hoje čaka**, da sta igra in strežnik zaprta (`.overnight/pocasi/namesti.py` zamenja samo `Walker.class`).
 
 **29. 12. — M50: Norman vodi naselje pod gradom.** En nadzornik (`sole`) za skladišče, rudnik, polja, peč in mesto; lakota in peka kot možnost; odri samo tam, kjer so potrebni; popravljena zastoj sužnjev v vodi in štirikratna počasnost brez igralca v bližini (`novaperf`). [Zapis](meritve/m50-norman-naselje-2026-12-29.md). JAR brez M4.11.1, SHA-256 `d0bd8c5701f7…`, polna gradnja uspešna. **Čaka na ugasnjena igra in strežnik:** `91f3b0edd476…` (prerisano mesto ohrani stene, predogled izgine ob naročilu, počasnejša hoja sužnjev). **Nameščeno 29. 12. ob 19:06** na klientu in strežniku; JAR-a pred M50 v `.overnight/m50-kopija-20261229-181452`, svet pred gradnjo v `.overnight/m50-svet-cist`. Na kopiji je mesto dokončano; gradnja na živem strežniku teče; v odjemalcu še ni pogledano.
