@@ -75,8 +75,17 @@ public final class RoleSlave extends RoleInterface {
     void own(UUID who) { if (!who.equals(owner)) { quit(); owner = who; } }
     private void quit() { if (worker != null) { if (worker.life() != null) { worker.life().quit(); lived = worker.life().write(); } worker.drop(); worker.crew.workers.remove(worker); worker = null; } }
 
+    private static final double STIR = 0.0040001;
+    /** Before the update of the NPC. Our own legs carry him, so he has no motion, and novaperf takes him for one who stands still: far from every player
+        it lets him live only every fourth tick, and all he does takes four times as long. A breath of motion shows that he is at work; it is taken back before he moves. */
+    public void stir() {
+        if (npc.world.isRemote || !npc.rwLed || worker == null || order == Order.STAY || worker.life() != null && worker.life().asleep()) { return; }
+        if (npc.motionX == 0 && npc.motionZ == 0) { npc.motionX = STIR; }
+    }
+
     /** Every server tick, before the NPC moves. */
     public void tick() {
+        if (npc.motionX == STIR) { npc.motionX = 0; }
         if (npc.world.isRemote || !npc.isEntityAlive()) { return; }
         if (owner == null) { npc.rwLed = false; return; }
         if (worker == null) {

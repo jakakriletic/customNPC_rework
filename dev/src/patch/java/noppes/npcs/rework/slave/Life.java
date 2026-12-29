@@ -94,6 +94,7 @@ final class Life {
         return woman ? p * 0.95 : p;
     }
     /** His legs. */
+    boolean asleep() { return does == Does.SLEEPS; }
     double walk() { return does == Does.FLEES ? 1.15 : hurry > now() ? 1 : does == Does.WORKS ? 0.72 + 0.1 * zeal : does == Does.STROLLS || does == Does.VISITS ? 0.5 : 0.65; }
 
     // ---- the day
@@ -135,12 +136,14 @@ final class Life {
         return Floor.stands(npc.world, c) && Floor.kind(npc.world, c) != Floor.CLIMB && Floor.kind(npc.world, c) != Floor.WATER && !(npc.world.getBlockState(c.down()).getBlock() instanceof BlockScaffold) && (me.site == null || !me.site.wants(c));
     }
     /** He would like to stop: takes no new block, tree or stretch of rock. */
-    boolean wantsOut() { return does == Does.WORKS && hurry < now() && (called || dusk() || npc.ticksExisted > nextBreak || energy < 12); }
+    boolean wantsOut() { return does == Does.WORKS && hurry < now() && (called || dusk() || npc.ticksExisted > nextBreak || energy < 12 || hungry(now())); }
+    /** His belly calls him away from the work, if there is something in the chests for it. */
+    private boolean hungry(int t) { return starves() && food < 30 && t > eatUntil + 1200 && me.crew.store.food(); }
 
     private void second(int t) {
         boolean works = does == Does.WORKS && me.job != null && me.job != Worker.Job.REST;
         double haste = me.haste();
-        if (works) { energy -= (0.07F + 0.07F * (1 - zeal)) * haste; food -= 0.075F * haste; }
+        if (works) { energy -= (0.07F + 0.07F * (1 - zeal)) * haste; food -= (starves() ? 0.05F : 0.075F) * haste; }
         else if (does == Does.SLEEPS) { energy += 0.4F * haste; food -= 0.01F * haste; }
         else if (npc.currentAnimation == SIT) { energy += 1.1F * haste; }
         else { energy += 0.25F; food -= 0.02F; }
@@ -164,7 +167,7 @@ final class Life {
         if (does == Does.WORKS && may()) {
             long day = npc.world.getWorldTime() / 24000L;
             if (days() && dusk()) { if (night() || !fireside()) { lie(); } }
-            else if (food < (starves() ? 30 : 12) && t > eatUntil + 1200 || days() && clock() > 5400 + (int) (social * 900) && clock() < 9000 && ate != day && (!starves() || food < 80)) { ate = day; meal(); }
+            else if (food < (starves() ? 30 : 12) && t > eatUntil + 1200 || days() && clock() > 5400 + (int) (social * 900) && clock() < 9000 && ate != day && (!starves() || food < 50)) { ate = day; meal(); }
             else if (energy < 14) { sit(t, 500 + rnd(400)); say("tired", 0.8F); }
             else if (t >= nextBreak || called) { pause(t); }
         }

@@ -12,7 +12,7 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
-**29. 12. — M50: Norman vodi naselje pod gradom.** En nadzornik (`sole`) za skladišče, rudnik, polja, peč in mesto; lakota in peka kot možnost; odri samo tam, kjer so potrebni; popravljen zastoj sužnjev v vodi. [Zapis](meritve/m50-norman-naselje-2026-12-29.md). JAR brez M4.11.1, SHA-256 `79778c91c239…`, polna gradnja uspešna. **Nameščeno 29. 12. ob 18:29** na klientu in strežniku; prejšnja JAR-a v `.overnight/m50-kopija-20261229-182906`, svet pred gradnjo v `.overnight/m50-svet-cist`. Gradnja na živem strežniku teče; v odjemalcu še ni pogledano.
+**29. 12. — M50: Norman vodi naselje pod gradom.** En nadzornik (`sole`) za skladišče, rudnik, polja, peč in mesto; lakota in peka kot možnost; odri samo tam, kjer so potrebni; popravljena zastoj sužnjev v vodi in štirikratna počasnost brez igralca v bližini (`novaperf`). [Zapis](meritve/m50-norman-naselje-2026-12-29.md). JAR brez M4.11.1, SHA-256 `aadd8bef090f…`, polna gradnja uspešna. **Nameščeno 29. 12. ob 18:41** na klientu in strežniku; JAR-a pred M50 v `.overnight/m50-kopija-20261229-181452`, svet pred gradnjo v `.overnight/m50-svet-cist`. Gradnja na živem strežniku teče; v odjemalcu še ni pogledano.
 
 **29. 12. — Sužnji orjak ima svoje napade.** Klon v zavihku 12 udari s kijem ob tla (krog okoli njega odleti), zamahne v krogu in ranjen zarjovi (pod 60 % in pod 30 % zdravja), v vojski in brez nje; stati so isti. Model `orjak` je v mapi `customnpcs/rigs` na strežniku in klientu (vir `rig_src/orjak`, `tools/rig/models/build_orjak.py`, skripta `rig_src/examples/rigs/orjak`), JAR se ni spremenil. Izmerjeno: nasprotniki brez ščita odletijo do 5,7 bloka od njega, dvignjen ščit udarec ustavi. Prejšnji klon: `.overnight/orjak-namestitev-20261229`.
 

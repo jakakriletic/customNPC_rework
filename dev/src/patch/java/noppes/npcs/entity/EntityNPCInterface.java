@@ -637,6 +637,7 @@ IAnimals {
     }
 
     public void onUpdate() {
+        if (noppes.npcs.rework.slave.RoleSlave.on(this)) { ((noppes.npcs.rework.slave.RoleSlave)this.roleInterface).stir(); }
         super.onUpdate();
         if (!this.world.isRemote && this.pendingCloneHorse != null && this.isEntityAlive()) {
             this.mountCloneHorse();
