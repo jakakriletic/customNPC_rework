@@ -12,7 +12,7 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
-**29. 12. — M51: orožje v roki, umirjeni gibi, tiha zmaga, soulstone z novimi skini.** [Zapis](meritve/m51-orozja-gibi-soulstone-2026-12-29.md). JAR brez M4.11.1, vsebuje M50 (`91f3b0ed…`), SHA-256 `df8d7c2cfe47…`, polna gradnja uspešna. Popravljen še Command Staff: izbira s krogom se je na namenskem strežniku sesula (`AxisAlignedBB(Vec3d, Vec3d)` obstaja samo v odjemalcu). **Čaka na ugasnjena igra in strežnik**, namesti se za M50.
+**29. 12. — M51: orožje v roki, umirjeni gibi, tiha zmaga, soulstone z novimi skini.** [Zapis](meritve/m51-orozja-gibi-soulstone-2026-12-29.md). JAR brez M4.11.1, vsebuje M50 (`91f3b0ed…`), SHA-256 `df8d7c2cfe47…`, polna gradnja uspešna. Popravljen še Command Staff: izbira s krogom se je na namenskem strežniku sesula (`AxisAlignedBB(Vec3d, Vec3d)` obstaja samo v odjemalcu). **Nameščeno 29. 12. ob 22:59** na klientu in strežniku; prejšnja JAR-a v `.overnight/duse-kopija-20261229-225926`. V AdvanturaMC je to 1.0.7.
 
 **29. 12. — Sužnji 30 % počasnejši (želja lastnika).** `RwSlavePace=70` v obeh `CustomNpcs.cfg` in v živo (`/rwlive pace 70`, brez ponovnega zagona). Hoja je pod 100 prej padala s korenom (pri 70 le za 16 %), zdaj sorazmerno (`Walker.legs`). Preizkusna kopija živega naselja: sredinski korak pri 70 je 0,74 koraka pri 100 (majhen vzorec). Nastavitev velja; **JAR s popravkom hoje čaka**, da sta igra in strežnik zaprta (`.overnight/pocasi/namesti.py` zamenja samo `Walker.class`).
 
