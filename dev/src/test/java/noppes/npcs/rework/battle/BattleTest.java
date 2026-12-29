@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.util.HashSet;
+import java.util.Random;
 import java.util.Set;
 import org.junit.Test;
 
@@ -16,6 +17,25 @@ public class BattleTest {
         s.armies(n, 30);
         for (int i = 0; i < seconds * 20; i++) { s.tick(); }
         return s;
+    }
+
+    @Test
+    public void everyWeaponIsUsedForWhatItIs() {
+        for (String w : new String[] {"iron_sword", "steel_bastardsword", "lotr/scimitar_near_harad", "saber_iron", "katana_lead", "diamond_claymore", "steel_zweihander"}) { assertEquals(w, Edge.SWORD, Edge.of(w)); }
+        for (String w : new String[] {"iron_axe", "lotr/axe_dwarven", "battleaxe_iron", "lotr/ice_battleaxe_uruk", "gold_concavehalberd", "glaive_stone", "lotr/poleaxe_near_harad"}) { assertEquals(w, Edge.AXE, Edge.of(w)); }
+        for (String w : new String[] {"barbedclub", "stone_heavymace", "hammer_iron", "steel_chainmorgenstern", "lotr/club_moredain", "stick"}) { assertEquals(w, Edge.BLUNT, Edge.of(w)); }
+        for (String w : new String[] {"spear_steel", "lotr/trident_pelargir", "lance_steel", "rapier_gold", "iron_dagger", "pitchfork", "gold_ranseur"}) { assertEquals(w, Edge.POINT, Edge.of(w)); }
+        Moves m = MoveFile.moves(MoveFile.read(new File("no-such-folder")));
+        Random r = new Random(5);
+        for (Arms a : new Arms[] {Arms.BLADE, Arms.SHIELD, Arms.HEAVY, Arms.SPEAR}) {
+            for (Edge e : Edge.values()) {
+                Set<String> names = new HashSet<String>();
+                for (int i = 0; i < 400; i++) { names.add(m.pick(Move.Kind.ATTACK, a, e, null, 0.5, r).name); }
+                assertTrue(a + " " + e + " " + names, names.size() >= 3);
+                assertFalse(a + " " + e + " " + names, e != Edge.SWORD && names.contains("slash"));
+                assertFalse(a + " " + e + " " + names, e != Edge.AXE && (names.contains("axe_hew") || names.contains("halberd_hew")));
+            }
+        }
     }
 
     @Test public void armsFollowTheHands() {
@@ -29,6 +49,9 @@ public class BattleTest {
         assertFalse(Arms.of("magistuarmory:spiked_club", "", false) == Arms.PIKE);
         assertEquals(Arms.BOW, Arms.of("bow", "", true));
         assertEquals(Arms.FISTS, Arms.of("", "", false));
+        assertEquals(Arms.HEAVY, Arms.of("lotr/axe_dwarven", "", false));
+        assertEquals(Arms.BLADE, Arms.of("iron_pickaxe", "", false));
+        assertEquals(Arms.HEAVY, Arms.of("steel_flamebladedsword", "", false));
     }
 
     @Test public void everyMoveOfTheLibraryIsUsable() {

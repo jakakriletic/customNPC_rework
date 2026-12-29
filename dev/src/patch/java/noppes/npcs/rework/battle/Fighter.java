@@ -24,6 +24,8 @@ final class Fighter extends Body {
     }
 
     Arms arms = Arms.BLADE;
+    /** What his weapon does; null: any move his arms allow. */
+    Edge edge;
     /** From his stats: reach of a blow and shot (blocks), ticks between blows and shots, running factor, share of health. */
     double reach = 2.1, range, pace = 1, health = 1;
     /** His own measure ({@link Tempo}) of blows and steps, and how tired the fight has made him, 0..1. */

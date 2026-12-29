@@ -13,6 +13,8 @@ final class Move {
     final Kind kind;
     /** Weapons it fits, one bit per {@link Arms}; how often it is chosen. */
     final int arms;
+    /** Weapons it is made for, one bit per {@link Edge}; 0 = all. */
+    int with;
     final double weight;
     /** Ticks: when it lands, when it is over. */
     final int hit, length;
@@ -26,4 +28,6 @@ final class Move {
     }
 
     boolean fits(Arms a) { return (arms & 1 << a.ordinal()) != 0; }
+
+    boolean fits(Arms a, Edge e) { return fits(a) && (with == 0 || e == null || (with & 1 << e.ordinal()) != 0); }
 }

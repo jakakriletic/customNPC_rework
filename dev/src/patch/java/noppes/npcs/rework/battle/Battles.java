@@ -416,6 +416,7 @@ public final class Battles {
             Fighter f = r.fighter;
             ItemStack main = npc.getHeldItemMainhand(), off = npc.getHeldItemOffhand();
             f.arms = npc.rwDuty.arms(name(main), name(off), npc.inventory.getProjectile() != null);
+            f.edge = Edge.of(name(main));
             double range = npc.stats.melee.getRange();
             f.reach = Math.max(1.9, Math.min(4.5, Math.sqrt(range * range + 0.6)));
             if (f.arms == Arms.PIKE) { if (f.mounted) { f.arms = Arms.SPEAR; } else { f.reach = 5; } }
@@ -433,7 +434,9 @@ public final class Battles {
             if (s == null || s.isEmpty() || s.getItem().getRegistryName() == null) { return ""; }
             String id = s.getItem().getRegistryName().getResourcePath();
             if (s.hasDisplayName() && Arms.pike(s.getDisplayName().toLowerCase(Locale.ROOT))) { id = "pike"; } // anything named so is one
-            return id.toLowerCase(Locale.ROOT);
+            id = id.toLowerCase(Locale.ROOT);
+            // An axe of a mod that calls it something else.
+            return s.getItem() instanceof net.minecraft.item.ItemAxe && Edge.of(id) == Edge.SWORD && !id.contains("sword") ? id + "_axe" : id;
         }
         @Override public void shy(Fighter f) {
             Entity horse = ((Entity) f.owner).getRidingEntity();

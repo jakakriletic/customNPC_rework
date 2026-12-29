@@ -12,6 +12,9 @@ enum Arms {
         return item.contains("sarissa") || item.contains("sarisa");
     }
 
+    /** An axe wherever the word stands in the name ("iron_axe", "lotr/axe_dwarven"); no pickaxe. */
+    static boolean axe(String item) { return item.replace("pickaxe", "").contains("axe") || item.contains("sekir"); }
+
     /** A ladder to climb walls with; the hands of its man are empty for fighting. */
     static boolean ladder(String item) { return item.contains("ladder") || item.contains("lestev") || item.contains("lojtr"); }
 
@@ -23,10 +26,10 @@ enum Arms {
         if (shoots && (main.isEmpty() || has(main, "bow", "gun", "musket", "rifle", "sling", "staff", "wand"))) { return BOW; }
         if (pike(main)) { return PIKE; }
         if (ladder(main)) { return has(off, "shield", "buckler") ? SHIELD : BLADE; }
-        if (has(main, "spear", "halberd", "lance", "trident", "partisan", "glaive", "naginata", "ranseur", "guisarme", "javelin", "pitchfork", "ahlspiess")) { return SPEAR; }
+        if (has(main, "spear", "halberd", "lance", "trident", "partisan", "glaive", "naginata", "ranseur", "guisarme", "javelin", "pitchfork", "ahlspiess", "sulic", "kopj")) { return SPEAR; }
         if (has(off, "shield", "buckler", "targe", "pavise", "pavese", "rondache", "tartsche")) { return SHIELD; }
-        if (has(main, "battleaxe", "greatsword", "claymore", "zweih", "flamberge", "hammer", "maul", "poleaxe", "bardiche", "scythe", "club", "mace", "morgenstern", "greataxe", "longsword")) { return HEAVY; }
-        if (off.isEmpty() && main.endsWith("axe") && !main.endsWith("pickaxe")) { return HEAVY; } // both hands on it
+        if (has(main, "battleaxe", "greatsword", "claymore", "zweih", "flamberge", "flameblad", "hammer", "maul", "poleaxe", "bardiche", "scythe", "club", "mace", "morgenstern", "greataxe", "longsword", "morningstar", "buzdovan", "kladiv")) { return HEAVY; }
+        if (off.isEmpty() && axe(main)) { return HEAVY; } // both hands on it
         if (main.isEmpty()) { return FISTS; }
         return BLADE;
     }

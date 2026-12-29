@@ -34,6 +34,28 @@ final class Baked {
                 f[SAYS + b] = says.contains(BONES[b]) ? 1 : 0;
             }
         }
+        flow();
+    }
+
+    /** Takes the corners out of the keys: a body has weight, its limbs neither start nor stop at once. The trunk and the legs are slower than arm and wrist. */
+    private void flow() {
+        int n = frames.length;
+        float[] line = new float[n];
+        for (int c = 0; c < SAYS; c++) {
+            int bone = c / 3, r = bone == ARM_R || bone == ARM_L || bone == HAND_R || bone == HAND_L ? 1 : 3;
+            for (int pass = 0; pass < 2; pass++) {
+                for (int i = 0; i < n; i++) { line[i] = frames[i][c]; }
+                for (int i = 0; i < n; i++) {
+                    float sum = 0;
+                    for (int k = -r; k <= r; k++) {
+                        int j = i + k;
+                        if (loop) { j = Math.floorMod(j, n - 1); } else { j = Math.max(0, Math.min(n - 1, j)); }
+                        sum += line[j];
+                    }
+                    frames[i][c] = sum / (2 * r + 1);
+                }
+            }
+        }
     }
 
     /** t: seconds. */

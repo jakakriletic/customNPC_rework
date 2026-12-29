@@ -19,7 +19,7 @@ import noppes.npcs.rework.rig.AnimLibrary;
 /**
  * The moves of an army: {@value #RESOURCE}, and over it {@code customnpcs/battle/moves.animation.json} of the game folder
  * (clips of the same name replace, others add). A clip is written like any M16 clip and carries a {@code battle} part:
- * kind, arms, hit (seconds), weight, step, push, ward, heavy, sound. Read by the server (timing) and the client (picture).
+ * kind, arms, with (sword axe blunt point; none = all), hit (seconds), weight, step, push, ward, heavy, sound. Read by the server (timing) and the client (picture).
  */
 public final class MoveFile {
     public static final String RESOURCE = "/assets/rwbattle/moves.animation.json";
@@ -74,8 +74,12 @@ public final class MoveFile {
             int arms = 0;
             String names = b.battle.has("arms") ? b.battle.get("arms").getAsString() : "all";
             for (Arms a : Arms.values()) { if (names.equals("all") || (" " + names + " ").contains(" " + a.name().toLowerCase(java.util.Locale.ROOT) + " ")) { arms |= 1 << a.ordinal(); } }
+            int with = 0;
+            if (b.battle.has("with")) { for (Edge a : Edge.values()) { if ((" " + b.battle.get("with").getAsString() + " ").contains(" " + a.name().toLowerCase(java.util.Locale.ROOT) + " ")) { with |= 1 << a.ordinal(); } } }
             int length = Math.max(1, Math.round(b.clip.length * 20)), hit = Math.min(length, Math.round(b.number("hit", 0) * 20));
-            out.add(new Move(out.size(), e.getKey(), kind, arms, b.number("weight", 1), hit, length, b.number("step", 0), b.number("push", 0), b.number("ward", 1), b.flag("heavy")));
+            Move m = new Move(out.size(), e.getKey(), kind, arms, b.number("weight", 1), hit, length, b.number("step", 0), b.number("push", 0), b.number("ward", 1), b.flag("heavy"));
+            m.with = with;
+            out.add(m);
         }
         return new Moves(out);
     }

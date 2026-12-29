@@ -13,12 +13,15 @@ final class Moves {
     Move get(int id) { return id >= 0 && id < all.size() ? all.get(id) : null; }
 
     /** One that fits what he holds; rarely the same twice, heavy ones where it is hot. Null when there is none. */
-    Move pick(Move.Kind kind, Arms arms, Move last, double heat, Random rnd) {
+    Move pick(Move.Kind kind, Arms arms, Move last, double heat, Random rnd) { return pick(kind, arms, null, last, heat, rnd); }
+
+    /** The same, and made for what his weapon does. */
+    Move pick(Move.Kind kind, Arms arms, Edge edge, Move last, double heat, Random rnd) {
         double sum = 0;
-        for (Move m : all) { if (m.kind == kind && m.fits(arms)) { sum += weight(m, last, heat); } }
+        for (Move m : all) { if (m.kind == kind && m.fits(arms, edge)) { sum += weight(m, last, heat); } }
         double at = rnd.nextDouble() * sum;
         for (Move m : all) {
-            if (m.kind != kind || !m.fits(arms)) { continue; }
+            if (m.kind != kind || !m.fits(arms, edge)) { continue; }
             at -= weight(m, last, heat);
             if (at < 0) { return m; }
         }

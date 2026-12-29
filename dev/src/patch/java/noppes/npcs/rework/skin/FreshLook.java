@@ -28,17 +28,23 @@ public final class FreshLook {
         return had;
     }
 
-    /** Lets the scripts of a just spawned NPC pick again; what he wears and holds stays as it was caught. */
-    public static void pick(EntityNPCInterface npc) {
+    /** What he wears and holds; asked before he enters the world, because his scripts may run while he does. */
+    public static ItemStack[] worn(EntityNPCInterface npc) {
         EntityEquipmentSlot[] slots = EntityEquipmentSlot.values();
         ItemStack[] had = new ItemStack[slots.length];
         for (int i = 0; i < slots.length; i++) {
             had[i] = npc.getItemStackFromSlot(slots[i]).copy();
         }
+        return had;
+    }
+
+    /** Lets the scripts of a just spawned NPC pick again, if they have not yet; what he wears and holds stays as it was caught. */
+    public static void pick(EntityNPCInterface npc, ItemStack[] worn) {
         EventHooks.onNPCInit(npc);
+        EntityEquipmentSlot[] slots = EntityEquipmentSlot.values();
         for (int i = 0; i < slots.length; i++) {
-            if (!ItemStack.areItemStacksEqual(had[i], npc.getItemStackFromSlot(slots[i]))) {
-                npc.setItemStackToSlot(slots[i], had[i]);
+            if (!ItemStack.areItemStacksEqual(worn[i], npc.getItemStackFromSlot(slots[i]))) {
+                npc.setItemStackToSlot(slots[i], worn[i]);
             }
         }
         npc.updateClient = true;

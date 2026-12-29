@@ -43,7 +43,7 @@ final class BattleSounds {
         }
     }
     private static final double NEAR = 22;
-    private static int left, voices, others, volleyAt, hornAt;
+    private static int left, voices, others, volleyAt, hornAt, gladAt;
     private static Loop din, far, rush;
     private static double fight, distant, running;
     private static double fx, fy, fz;
@@ -192,8 +192,7 @@ final class BattleSounds {
                 break;
             case "shout": if (voices < 5 && mine(npc, 18)) { voices++; play("cry", npc, 0.8f, p); } break;
             case "beat": if (mine(npc, 20)) { play("shield", npc, 0.6f, p); } break;
-            // One man's joy is one voice; the whole crowd is heard once, with the horn of victory.
-            case "cheer": if (voices < 5 && mine(npc, 18)) { voices++; play("cry", npc, 0.6f, p); } break;
+            // The joy of one man is seen, not heard; the crowd is heard once and softly.
             default: break;
         }
     }
@@ -224,9 +223,16 @@ final class BattleSounds {
 
     static void horn(int kind, float x, float y, float z) {
         hornAt = BattleClient.ticks;
-        far(kind == BattleNet.CHARGE ? "horn_charge" : kind == BattleNet.RETREAT ? "horn_retreat" : "horn_victory", x, y, z, 1.2f);
+        if (kind == BattleNet.VICTORY) {
+            // Owner, 29. 12. 2026: the celebration must not shout into one's ears. One soft horn far away, a murmur of the crowd, and then two minutes nothing.
+            if (BattleClient.ticks < gladAt) { return; }
+            gladAt = BattleClient.ticks + 2400;
+            far("horn_victory", x, y, z, 0.22f);
+            far("cheer", x, y, z, 0.14f);
+            return;
+        }
+        far(kind == BattleNet.CHARGE ? "horn_charge" : "horn_retreat", x, y, z, 1.2f);
         if (kind == BattleNet.CHARGE) { far("warcry", x, y, z, 1.1f); }
-        if (kind == BattleNet.VICTORY) { far("cheer", x, y, z, 1); }
     }
 
     /** The NPCs' own hurt, death and attack sounds: a few per tick are enough, the crowd is in the din. */

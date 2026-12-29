@@ -65,8 +65,12 @@ final class Posture {
         if (move != null && in < 0) { move = null; }
         if (move != null) {
             move.sample(in, tmp);
-            // The last fifth of a second belongs to the stance again.
-            float left = (move.length - in) / 0.2f, w = left >= 1 ? 1 : left * left * (3 - 2 * left);
+            // Behind a shield one strikes past its edge: it stays before him, unless it is the weapon itself.
+            if ((stance & 7) == 1 && tmp[Baked.SAYS + Baked.ARM_L] > 0 && now[Baked.SAYS + Baked.ARM_L] > 0 && !move.sound.equals("bash") && (move.kind.equals("attack") || move.kind.equals("charge"))) {
+                for (int c = Baked.ARM_L * 3; c < Baked.ARM_L * 3 + 3; c++) { tmp[c] += (now[c] - tmp[c]) * 0.75f; }
+            }
+            // The last quarter of a second belongs to the stance again.
+            float left = (move.length - in) / 0.25f, w = left >= 1 ? 1 : left * left * (3 - 2 * left);
             if (move.kind.equals("cheer") && in < 0.25f) { w = Math.min(w, in / 0.25f); }
             mix(now, tmp, w, now);
         }

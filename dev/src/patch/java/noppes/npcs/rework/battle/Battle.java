@@ -306,7 +306,7 @@ final class Battle {
                 double rush = 4.5 + 7 * f.bold, v = d > rush + 9 ? WALK : d > rush ? JOG : RUN;
                 f.runs = v > WALK;
                 tx = nx * v; tz = nz * v;
-                if (d < 2.9 && f.readyAt <= now + 12 && !f.busy(now)) { begin(f, moves.pick(Move.Kind.CHARGE, f.arms, f.last, 1, rnd)); state(f, Fighter.State.DUEL); }
+                if (d < 2.9 && f.readyAt <= now + 12 && !f.busy(now)) { begin(f, moves.pick(Move.Kind.CHARGE, f.arms, f.edge, f.last, 1, rnd)); state(f, Fighter.State.DUEL); }
                 nearer(f, d);
                 break;
             }
@@ -322,9 +322,9 @@ final class Battle {
                 double side = lunging ? 0 : f.hand * (0.014 + 0.024 * f.wild) * (heat > 0.33 ? 1 : 0.6);
                 tx = nx * in - nz * side; tz = nz * in + nx * side;
                 if (f.hitAt < 0 && !f.busy(now) && now >= f.reelUntil && now >= f.readyAt && d <= f.reach + 1.1) {
-                    begin(f, moves.pick(Move.Kind.ATTACK, f.arms, f.last, heat, rnd));
+                    begin(f, moves.pick(Move.Kind.ATTACK, f.arms, f.edge, f.last, heat, rnd));
                 } else if (!f.busy(now) && now + 14 < f.readyAt && rnd.nextInt(60) == 0) {
-                    show(f, moves.pick(Move.Kind.FEINT, f.arms, null, heat, rnd));
+                    show(f, moves.pick(Move.Kind.FEINT, f.arms, f.edge, null, heat, rnd));
                 }
                 nearer(f, d);
                 break;
@@ -338,7 +338,7 @@ final class Battle {
                 double side = f.drift * (0.035 + 0.075 * f.wild) * (r > 3 ? 0.5 : 1);
                 tx = nx * in - nz * side; tz = nz * in + nx * side;
                 if ((f.arms == Arms.SPEAR || f.arms == Arms.PIKE) && f.hitAt < 0 && !f.busy(now) && now >= f.readyAt && d <= f.reach + 1.0) {
-                    begin(f, moves.pick(Move.Kind.ATTACK, f.arms, f.last, heat, rnd)); // between the two before him
+                    begin(f, moves.pick(Move.Kind.ATTACK, f.arms, f.edge, f.last, heat, rnd)); // between the two before him
                 } else if (!f.busy(now) && rnd.nextInt(170) == 0) { show(f, moves.pick(Move.Kind.TAUNT, f.arms, null, heat, rnd)); }
                 break;
             }
@@ -646,7 +646,7 @@ final class Battle {
         if (rnd.nextDouble() > chance * by.move.ward) { return false; }
         if (o.arms == Arms.SHIELD) { // so many blows, and the arm gives in: he stands open for a while
             o.guard = Math.min(1, o.guard + (now - o.guardAt) / 260.0); o.guardAt = now;
-            o.guard -= by.move.heavy || by.arms == Arms.HEAVY ? 0.36 : 0.13;
+            o.guard -= by.move.heavy || by.arms == Arms.HEAVY ? 0.36 : by.edge == Edge.AXE ? 0.24 : by.edge == Edge.BLUNT ? 0.19 : 0.13;
             if (o.guard <= 0) { o.guard = 0.6; o.openUntil = now + 50; }
         }
         show(o, moves.pick(Move.Kind.BLOCK, o.arms, null, 0, rnd));
@@ -772,7 +772,7 @@ final class Battle {
         if (f.hitAt >= 0) { blows(f); }
         if (f.hitAt < 0 && now >= f.readyAt) {
             // The blow lands a good while after it begins: he strikes at the man he will be beside by then.
-            Move m = moves.pick(Move.Kind.RIDE, f.arms, f.last, 1, rnd);
+            Move m = moves.pick(Move.Kind.RIDE, f.arms, f.edge, f.last, 1, rnd);
             double lead = m == null ? 0 : Body.len(f.vx, f.vz) * ticks(f, m.hit);
             beside = null; besideAway = 1e9; reaching.f = f; reaching.x = f.lookX * lead; reaching.z = f.lookZ * lead;
             swarm.around(f, f.x + reaching.x, f.z + reaching.z, f.reach + 0.4, reaching);
