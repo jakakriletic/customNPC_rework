@@ -7,10 +7,15 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FrameNode;
+import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Dead body (13. 12. 2026, owner): client patch of {@code net.minecraft.client.model.ModelBiped}. Before every
@@ -18,7 +23,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code CorpseModelHook.limbs(this, entity)}, which poses head and limbs of a corpse stand-in and returns at
  * once for anything else. So the NPC body and every biped armour model (vanilla or modded, all of which call
  * ModelBiped.setRotationAngles) lie in the same pose. The call is stack neutral (two loads, a void static
- * call); only max stack is recomputed. Without the method or a return the original bytes are kept and
+ * call); max stack is recomputed, and {@link #keepEntity} corrects the stack map. Without the method or a return the original bytes are kept and
  * bodies lie with their limbs as standing. Result in the system property {@value #PROP_PATCH}.
  */
 public final class CorpseModelPatch {
@@ -29,6 +34,8 @@ public final class CorpseModelPatch {
     static final String HOOK_OWNER = "noppes/npcs/rework/corpse/client/CorpseModelHook";
     static final String HOOK_NAME = "limbs";
     static final String HOOK_DESC = "(Lnet/minecraft/client/model/ModelBiped;Lnet/minecraft/entity/Entity;)V";
+    private static final int ENTITY_SLOT = 7;
+    private static final String ENTITY = "net/minecraft/entity/Entity";
     private static final Logger LOG = LogManager.getLogger("customnpcs-rework-core");
 
     private CorpseModelPatch() {
@@ -38,7 +45,7 @@ public final class CorpseModelPatch {
     public static byte[] apply(byte[] basicClass) {
         try {
             ClassNode node = new ClassNode();
-            new ClassReader(basicClass).accept(node, 0);
+            new ClassReader(basicClass).accept(node, ClassReader.EXPAND_FRAMES);
             MethodNode target = null;
             for (MethodNode m : node.methods) {
                 if (TARGET_DESC.equals(m.desc) && (TARGET_METHOD[0].equals(m.name) || TARGET_METHOD[1].equals(m.name))) {
@@ -54,12 +61,15 @@ public final class CorpseModelPatch {
             if ((target.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0) {
                 return fail(basicClass, "setRotationAngles ni metoda primerka");
             }
+            if (!keepEntity(target)) {
+                return fail(basicClass, "mesto parametra entity je prepisano");
+            }
             int returns = 0;
             for (AbstractInsnNode n = target.instructions.getFirst(); n != null; n = n.getNext()) {
                 if (n.getOpcode() == Opcodes.RETURN) {
                     InsnList call = new InsnList();
                     call.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                    call.add(new VarInsnNode(Opcodes.ALOAD, 7));
+                    call.add(new VarInsnNode(Opcodes.ALOAD, ENTITY_SLOT));
                     call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK_OWNER, HOOK_NAME, HOOK_DESC, false));
                     target.instructions.insertBefore(n, call);
                     ++returns;
@@ -77,6 +87,45 @@ public final class CorpseModelPatch {
         } catch (Throwable t) {
             return fail(basicClass, "izjema: " + t);
         }
+    }
+
+    /**
+     * The stack map of the original game drops a parameter after its last use, so at the return the entity in
+     * slot 7 counts as gone, and loading it there is a VerifyError that stops the game while it starts. Nothing
+     * ever writes to the slot, so the entity is still in it: declare it in every frame.
+     *
+     * @return false, with nothing changed, when something does write to the slot
+     */
+    private static boolean keepEntity(MethodNode method) {
+        for (AbstractInsnNode n = method.instructions.getFirst(); n != null; n = n.getNext()) {
+            int op = n.getOpcode();
+            if (n instanceof IincInsnNode && ((IincInsnNode) n).var == ENTITY_SLOT) {
+                return false;
+            }
+            if (op >= Opcodes.ISTORE && op <= Opcodes.ASTORE) {
+                int var = ((VarInsnNode) n).var;
+                if (var == ENTITY_SLOT || var == ENTITY_SLOT - 1 && (op == Opcodes.LSTORE || op == Opcodes.DSTORE)) {
+                    return false;
+                }
+            }
+        }
+        for (AbstractInsnNode n = method.instructions.getFirst(); n != null; n = n.getNext()) {
+            if (!(n instanceof FrameNode)) {
+                continue;
+            }
+            FrameNode frame = (FrameNode) n;
+            List<Object> locals = new ArrayList<Object>();
+            int slot = 0;
+            for (Object local : frame.local) {
+                locals.add(slot == ENTITY_SLOT ? ENTITY : local);
+                slot += local == Opcodes.LONG || local == Opcodes.DOUBLE ? 2 : 1;
+            }
+            for (; slot <= ENTITY_SLOT; ++slot) {
+                locals.add(slot == ENTITY_SLOT ? ENTITY : Opcodes.TOP);
+            }
+            frame.local = locals;
+        }
+        return true;
     }
 
     private static byte[] fail(byte[] basicClass, String why) {
