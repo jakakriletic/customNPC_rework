@@ -15,7 +15,9 @@
 
 **Norman je obtičal v pristaniškem bazenu:** hodil je gledat čolne in rabil bazen kot bližnjico, ven pa zaradi navpičnih zidov ni mogel. Zdaj gleda s suhega, voditelji naselij se vodi izogibajo (profil `avoid_water`), po 15 s v vodi (40 s, če je kdo blizu) pa se prestavi na najbližje suho mesto. Po popravku je na istem svetu hodil po kopnem; opazovano dobro minuto pri 4×.
 
-**Brezdelni v svojem poklicu** dobijo od Normana drugo delo (tega na kopiji še ni bilo videti, ker so tam vsi na `AUTO`).
+**Nasedla ladja mu je zaprla pot:** njenega trupa v blokih sveta ni, zato je vsaj 7 minut rinil vanj na -71 68 958 in medtem ni delil dela. Če se med opravilom 25 s ne premakne, se zdaj prestavi na cilj; če je kdo blizu, pa samo na najbližje suho mesto brez ladje. Na kopiji ladij ni; po namestitvi v živo spet hodi in ukazuje, prestavitev same pa dnevnik še ne kaže.
+
+**Brezdelni v svojem poklicu** dobijo od Normana drugo delo, za polja pa vzame tudi drvarje in graditelje, ne samo prostih. Oboje videno na kopiji.
 
 **Preverjeno** na kopiji žive zemlje (4- do 14-kratna hitrost)
 - **Celo mesto dokončano:** 137 delov, 34.525 blokov, 24 sužnjev, približno 45 minut z vmesnimi popravki in ponovnimi zagoni. Po koncu v vsej okolici 0 odrov.

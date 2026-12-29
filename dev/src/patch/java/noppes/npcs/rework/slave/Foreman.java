@@ -341,6 +341,7 @@ public final class Foreman {
         } } }
         return null;
     }
+    public static boolean stands(World w, BlockPos p) { return Floor.stands(w, p); }
     private static boolean dry(World w, BlockPos p) { return !w.getBlockState(p).getMaterial().isLiquid() && !w.getBlockState(p.down()).getMaterial().isLiquid(); }
     /** Of all fields: cells ripe, growing, bare. */
     public int[] fields(World w) {

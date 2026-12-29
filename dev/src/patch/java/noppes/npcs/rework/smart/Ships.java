@@ -72,6 +72,9 @@ public final class Ships {
         return best;
     }
 
+    /** Whether no hull is at a place: the blocks of the world do not show one. */
+    public static boolean clear(World w, BlockPos p, double r) { return around(w, new Vec3d(p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5), r).isEmpty(); }
+
     /** Ships whose hull comes within r of a place. */
     static List<?> around(World w, Vec3d p, double r) {
         Object all = available() ? ask(manager, null, w) : null, l = all == null ? null : ask(near, all, new AxisAlignedBB(p.x - r, p.y - r, p.z - r, p.x + r, p.y + r, p.z + r));

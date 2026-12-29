@@ -98,10 +98,30 @@ final class Steward {
             BlockPos b = Foreman.dry(w, new BlockPos(p.npc().posX, Foreman.ground(w, (int) Math.floor(p.npc().posX), (int) Math.floor(p.npc().posZ)), p.npc().posZ), 24);
             if (b != null) { p.npc().getNavigator().clearPath(); p.npc().setPositionAndUpdate(b.getX() + 0.5, b.getY(), b.getZ() + 0.5); LogWriter.info("RWVILLAGE " + p.npc().getName() + " climbs ashore at " + b); }
         }
+        // A hull aground lies in no map of his: where one bars the way he would push against it all day.
+        if (p == null || !errand || errandTo == null || p.npc().getDistanceSq(stoodAt) > 2.5) { stood = 0; if (p != null) { stoodAt = new BlockPos(p.npc()); } }
+        else if (++stood > 25 && p.npc().getDistanceSq(errandTo) > 36) {
+            stood = 0;
+            boolean seen = w.isAnyPlayerWithinRangeAt(p.npc().posX, p.npc().posY, p.npc().posZ, 48) || w.isAnyPlayerWithinRangeAt(errandTo.getX(), errandTo.getY(), errandTo.getZ(), 48);
+            BlockPos b = free(w, seen ? new BlockPos(p.npc()) : errandTo);
+            if (b != null) { p.npc().getNavigator().clearPath(); p.npc().setPositionAndUpdate(b.getX() + 0.5, b.getY(), b.getZ() + 0.5); LogWriter.info("RWVILLAGE " + p.npc().getName() + " could not get on at " + stoodAt + ", goes round to " + b); }
+        }
         while (!later.isEmpty() && (Long) later.peek()[0] <= t) { Object[] o = later.poll(); if (p != null) { f.told((Entity) o[1], p.npc(), (String) o[2], (Boolean) o[3]); } }
         if (!light || !free(p) || errand) { return; }
         if (t >= nextOrder) { nextOrder = t + 100; if (matters(w, f, p)) { return; } nextOrder = t + 300; }
         if (t >= nextRound) { nextRound = t + 360 + w.rand.nextInt(500); goAbout(w, f, p); }
+    }
+    private BlockPos errandTo, stoodAt = BlockPos.ORIGIN;
+    private int stood;
+    /** The nearest dry place with no ship at it. */
+    private static BlockPos free(WorldServer w, BlockPos a) {
+        for (int k = 0; k <= 24; k += 4) { for (int i = 0; i < (k == 0 ? 1 : 8); i++) {
+            int x = a.getX() + (int) Math.round(Math.cos(i * Math.PI / 4) * k), z = a.getZ() + (int) Math.round(Math.sin(i * Math.PI / 4) * k);
+            BlockPos s = new BlockPos(x, a.getY(), z);
+            BlockPos b = w.isBlockLoaded(s) ? Foreman.dry(w, s, 2) : null;
+            if (b != null && Foreman.stands(w, b) && noppes.npcs.rework.smart.Ships.clear(w, b, 2)) { return b; }
+        } }
+        return null;
     }
     private boolean matters(final WorldServer w, final Foreman f, final Puppet p) {
         // The stores first: he sets the chests down himself.
@@ -183,9 +203,12 @@ final class Steward {
         }
         final String to = farm < want ? "FARM" : "AUTO";
         Entity best = null;
+        int rank = 9;
         for (Map.Entry<Entity, String> e : l.entrySet()) {
-            if (!e.getValue().equals(farm < want ? "AUTO" : "FARM") || f.asleep(e.getKey()) || Math.abs(e.getKey().posY - p.npc().posY) > 12) { continue; }
-            if (best == null || e.getKey().getDistanceSq(p.npc()) < best.getDistanceSq(p.npc())) { best = e.getKey(); }
+            // For the field first those without a trade, then woodcutters and builders.
+            int r = farm > want ? e.getValue().equals("FARM") ? 0 : -1 : e.getValue().equals("AUTO") ? 0 : e.getValue().equals("WOOD") ? 1 : e.getValue().equals("BUILD") ? 2 : -1;
+            if (r < 0 || r > rank || f.asleep(e.getKey()) || Math.abs(e.getKey().posY - p.npc().posY) > 12) { continue; }
+            if (best == null || r < rank || e.getKey().getDistanceSq(p.npc()) < best.getDistanceSq(p.npc())) { best = e.getKey(); rank = r; }
         }
         if (best == null) { return false; }
         final Entity him = best;
@@ -366,7 +389,7 @@ final class Steward {
         // He does not go into the water after anybody: from the bank he is heard as well. Boats and piers he looks at from there too.
         final BlockPos at = Foreman.dry(p.npc().world, to, 12);
         if (at == null) { done.on(p.npc().getDistanceSq(to) < 900); return; }
-        errand = true; errandAt = t; p.errand(at, text, hold, ok -> { errand = false; done.on(ok); });
+        errand = true; errandAt = t; errandTo = at; stood = 0; p.errand(at, text, hold, ok -> { errand = false; done.on(ok); });
     }
 
     /** The next building of the list, or false when all stand. */
