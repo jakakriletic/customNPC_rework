@@ -88,6 +88,8 @@ final class Body {
                 w.addListener(ears);
                 INpcNavigator nav = w.navigator();
                 if (nav != null) { nav.setSpeedMode(SpeedMode.PLAYER); nav.setDoorMode(DoorMode.WOODEN); }
+                // Who holds an office walks round a harbour and does not take the short way through its basin, where the walls let nobody out.
+                if (nav != null && noppes.npcs.rework.village.Villages.office(npc.getUniqueID()) && !nav.setProfile("avoid_water")) { LogWriter.info("RWSMART " + npc.getName() + " has no profile avoid_water"); }
                 key = "";
             }
             WorkView.on(npc, m.pack);

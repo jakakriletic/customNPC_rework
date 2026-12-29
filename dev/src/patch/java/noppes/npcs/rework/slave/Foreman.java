@@ -281,6 +281,8 @@ public final class Foreman {
     public int idles(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m == null || m.crew != c || m.life() == null || m.life().sleeps() ? 0 : m.life().slacks() ? 2 : m.life().does == Life.Does.WORKS && m.doing.equals(Slaves.t("čaka na delo", "waits for work")) ? 1 : 0; }
     /** What he works at now: BUILD, MINE, WOOD, HERD, FARM or REST. */
     public String job(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m == null || m.job == null ? "REST" : m.job.name(); }
+    /** He was given a trade for which there is nothing to do just now. */
+    public boolean spare(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m != null && (m.role.order == RoleSlave.Order.WOOD || m.role.order == RoleSlave.Order.MINE || m.role.order == RoleSlave.Order.BUILD) && m.idles; }
     public int belly(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m == null || m.life() == null ? 100 : (int) m.life().food; }
     /** The overseer speaks to him; hard = he bows his head and hurries. */
     public void told(net.minecraft.entity.Entity e, net.minecraft.entity.Entity by, String pool, boolean hard) { Worker m = Worker.of(e); if (m == null || m.life() == null) { return; } boolean was = Slaves.tongue(c); try { m.life().told(by, pool, hard); } finally { Slaves.foreign = was; } }
@@ -329,6 +331,17 @@ public final class Foreman {
         return null;
     }
     public void seeds(String crop, int n) { put(new net.minecraft.item.ItemStack(Estate.seed(crop), n)); }
+    /** The place itself, or the nearest on dry land within r when it lies in the water; null when there is none. */
+    public static BlockPos dry(World w, BlockPos p, int r) {
+        if (dry(w, p)) { return p; }
+        for (int k = 1; k <= r; k++) { for (int x = -k; x <= k; x++) { for (int z = -k; z <= k; z++) {
+            if (Math.max(Math.abs(x), Math.abs(z)) != k || !w.isBlockLoaded(p.add(x, 0, z))) { continue; }
+            BlockPos q = new BlockPos(p.getX() + x, Floor.ground(w, p.getX() + x, p.getZ() + z), p.getZ() + z);
+            if (Math.abs(q.getY() - p.getY()) <= 6 && Floor.stands(w, q) && Floor.kind(w, q) == Floor.OPEN && dry(w, q)) { return q; }
+        } } }
+        return null;
+    }
+    private static boolean dry(World w, BlockPos p) { return !w.getBlockState(p).getMaterial().isLiquid() && !w.getBlockState(p.down()).getMaterial().isLiquid(); }
     /** Of all fields: cells ripe, growing, bare. */
     public int[] fields(World w) {
         int[] n = new int[3];

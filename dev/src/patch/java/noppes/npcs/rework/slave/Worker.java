@@ -235,6 +235,7 @@ final class Worker {
             return;
         }
         if (job == null) { job = Job.REST; }
+        idles = false;
         switch (job) {
             case BUILD: build(); break;
             case WOOD: wood(); break;
@@ -513,7 +514,9 @@ final class Worker {
         return true;
     }
 
-    private void idle() { doing = Slaves.t("čaka na delo", "waits for work"); rest(); }
+    /** Whether he had nothing to do in his trade the last time he looked for work. */
+    boolean idles;
+    private void idle() { idles = true; doing = Slaves.t("čaka na delo", "waits for work"); rest(); }
 
     /** Nothing to do: home to the chests, a few steps now and then. */
     private void rest() {

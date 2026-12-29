@@ -77,6 +77,7 @@ public final class Villages {
         for (Village v : ALL.values()) { if (v.free() && v.leads(n.getUniqueID())) { return v.foe(e); } }
         return false;
     }
+    public static boolean office(UUID who) { for (Village v : ALL.values()) { if (v.leads(who)) { return true; } } return false; }
     /** A plain order of one of its leaders. */
     public static String order(UUID leader, String text) { for (Village v : ALL.values()) { if (v.leads(leader)) { return v.order(text); } } return null; }
     public static void chunks(Map<Integer, LinkedHashSet<Long>> want) { if (on()) { for (Village v : ALL.values()) { v.chunks(want); } } }

@@ -13,10 +13,14 @@
 
 **Lačni zdaj prekinejo delo**, če je v skrinjah hrana; poraba pri vklopljeni lakoti je 0,05/s namesto 0,075/s. Po popravkih ima najbolj lačen od 24 hrano 29–31, prej jih je bilo do 8 pod 7.
 
-**Preverjeno** na kopiji žive zemlje pri 14× hitrosti
-- Mesto 46 % po približno 20 minutah; končane stavbe brez preostalih odrov.
-- Hrana: zaloga z 128 pade na 37 in se nato drži pri 54–63 (24 ljudi, 184 polj).
-- Kolonija ladijskih sužnjev: pod zemljo sta rudnika ločena (med njima 16 blokov brez kopanja). Spremembe v koloniji delajo njeni sužnji sami (dnevnik `davincisvessels`); mesto sega v njeno zemljo samo na robu z ≤ 1000, kot je načrtovano. Preizkusa brez Normana za primerjavo ni bilo.
-- Živi strežnik: 20 TPS, 7–10 ms na tick z naloženo vasjo in brez igralcev.
+**Norman je obtičal v pristaniškem bazenu:** hodil je gledat čolne in rabil bazen kot bližnjico, ven pa zaradi navpičnih zidov ni mogel. Zdaj gleda s suhega, voditelji naselij se vodi izogibajo (profil `avoid_water`), po 15 s v vodi (40 s, če je kdo blizu) pa se prestavi na najbližje suho mesto. Po popravku je na istem svetu hodil po kopnem; opazovano dobro minuto pri 4×.
 
-**Omejitve:** v odjemalcu ni bilo pogledano. Na živem strežniku mesto raste v običajnem času, ponoči sužnji spijo. V jašku rudnika sužnje občasno prestavi reševanje (78-krat v 12 minutah pri 14×).
+**Brezdelni v svojem poklicu** dobijo od Normana drugo delo (tega na kopiji še ni bilo videti, ker so tam vsi na `AUTO`).
+
+**Preverjeno** na kopiji žive zemlje (4- do 14-kratna hitrost)
+- **Celo mesto dokončano:** 137 delov, 34.525 blokov, 24 sužnjev, približno 45 minut z vmesnimi popravki in ponovnimi zagoni. Po koncu v vsej okolici 0 odrov.
+- Hrana: zaloga pade z 128 na 37 in se nato drži med 54 in 90 (24 ljudi, 184 polj).
+- Kolonija ladijskih sužnjev: rudnika sta pod zemljo ločena (med njima 16 blokov brez kopanja). Spremembe v koloniji delajo njeni sužnji sami (dnevnik `davincisvessels`); mesto sega v njeno zemljo samo na robu z ≤ 1000, kot je načrtovano. Primerjave brez Normana ni bilo.
+- Živi strežnik: 20 TPS, 7–15 ms na tick z naloženo vasjo in brez igralcev. Norman (Claude) na vprašanje pravilno pove, kaj gradi, koliko je narejeno in da manjka kamna.
+
+**Omejitve:** v odjemalcu ni bilo pogledano. Ponoči sužnji spijo. V jašku rudnika jih občasno prestavi reševanje.

@@ -84,12 +84,20 @@ final class Steward {
 
     // ---- M50: one man over them all
 
+    private int wet;
     private long nextRound = 400, seenLord = -99999;
     /** His day: he sees to one matter after another, and in between he goes about among them. */
     private void sole(WorldServer w, boolean light) {
         Foreman f = v.foreman();
         Puppet p = v.puppet(v.officer(""));
         f.boss(p == null ? null : p.npc());
+        // Out of a harbour with walls all round no way leads: after a while he climbs ashore at the nearest place.
+        wet = p != null && p.npc().isInWater() ? wet + 1 : 0;
+        if (wet > (w.isAnyPlayerWithinRangeAt(p == null ? 0 : p.npc().posX, 64, p == null ? 0 : p.npc().posZ, 32) ? 40 : 15)) {
+            wet = 0;
+            BlockPos b = Foreman.dry(w, new BlockPos(p.npc().posX, Foreman.ground(w, (int) Math.floor(p.npc().posX), (int) Math.floor(p.npc().posZ)), p.npc().posZ), 24);
+            if (b != null) { p.npc().getNavigator().clearPath(); p.npc().setPositionAndUpdate(b.getX() + 0.5, b.getY(), b.getZ() + 0.5); LogWriter.info("RWVILLAGE " + p.npc().getName() + " climbs ashore at " + b); }
+        }
         while (!later.isEmpty() && (Long) later.peek()[0] <= t) { Object[] o = later.poll(); if (p != null) { f.told((Entity) o[1], p.npc(), (String) o[2], (Boolean) o[3]); } }
         if (!light || !free(p) || errand) { return; }
         if (t >= nextOrder) { nextOrder = t + 100; if (matters(w, f, p)) { return; } nextOrder = t + 300; }
@@ -158,7 +166,21 @@ final class Steward {
         if (v.list("fields").size() > 0) { int[] k = f.fields(w); want = Math.min(Math.max(1, (l.size() + 3) / 6), 1 + k[0] / 25 + (f.seedless(w) == null ? k[2] / 30 : 0)); }
         if (v.state.has("fixed") && v.state.getAsJsonObject("fixed").has("farm")) { want = v.state.getAsJsonObject("fixed").get("farm").getAsInt(); }
         want = Math.min(want, l.size());
-        if (farm == want) { return false; }
+        if (farm == want) {
+            // Whoever stands about because his trade has nothing for him goes where the work is.
+            for (Map.Entry<Entity, String> e : l.entrySet()) {
+                if (!f.spare(e.getKey()) || f.asleep(e.getKey())) { continue; }
+                final Entity him = e.getKey();
+                send(p, new BlockPos(him), "find " + him.getName() + " something to do", null, ok -> {
+                    f.order(him, "AUTO");
+                    face(p, him);
+                    say(p.npc(), line("order_spare", w).replace("{thrall}", him.getName()));
+                    later.add(new Object[] {t + 45, him, "ack_good", false});
+                });
+                return true;
+            }
+            return false;
+        }
         final String to = farm < want ? "FARM" : "AUTO";
         Entity best = null;
         for (Map.Entry<Entity, String> e : l.entrySet()) {
@@ -340,7 +362,12 @@ final class Steward {
     private final ArrayDeque<Object[]> later = new ArrayDeque<Object[]>();
 
     private interface Then { void on(boolean ok); }
-    private void send(Puppet p, BlockPos at, String text, ItemStack hold, final Then done) { errand = true; errandAt = t; p.errand(at, text, hold, ok -> { errand = false; done.on(ok); }); }
+    private void send(Puppet p, BlockPos to, String text, ItemStack hold, final Then done) {
+        // He does not go into the water after anybody: from the bank he is heard as well. Boats and piers he looks at from there too.
+        final BlockPos at = Foreman.dry(p.npc().world, to, 12);
+        if (at == null) { done.on(p.npc().getDistanceSq(to) < 900); return; }
+        errand = true; errandAt = t; p.errand(at, text, hold, ok -> { errand = false; done.on(ok); });
+    }
 
     /** The next building of the list, or false when all stand. */
     boolean project(WorldServer w, boolean quiet) {
