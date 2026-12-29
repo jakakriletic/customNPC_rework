@@ -1,0 +1,15 @@
+# Macola čez glavo v tla.
+name: smash
+length: 1.35
+beats:
+  - {t: 0.00, pose: g_guard}
+  - {t: 0.42, pose: smash_up, ease: out, hold: 0.08}
+  - {t: 0.68, pose: smash_down, ease: strike, hold: 0.22}
+  - {t: 1.35, pose: g_guard, ease: smooth}
+events:
+  - {t: 0.1, type: sound, sound: troll.angry, volume: 1.4, pitch: 0.62}
+  - {t: 0.55, type: sound, sound: siegius.cut, volume: 1.2, pitch: 0.45}
+  - {t: 0.68, type: hit, id: smash, shape: circle, forward: 1.8, side: 0.2, radius: 1.6, damage: 1.5, falloff: 0.4, knockback: 1.6, lift: 0.45}
+  - {t: 0.68, type: sound, sound: behemoth.whop, volume: 1.9, pitch: 0.85}
+  - {t: 0.68, type: camera_shake, forward: 2, strength: 2.2, radius: 16, duration: 0.4}
+  - {t: 0.68, type: script, do: wave}

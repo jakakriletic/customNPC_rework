@@ -1,0 +1,9 @@
+# Spi na hrbtu, macola ob njem.
+name: sleep
+length: 4.0
+loop: true
+ground: off
+beats:
+  - {t: 0.0, pose: g_sleep, airborne: true}
+  - {t: 2.0, pose: g_sleep_in, ease: smooth, airborne: true}
+  - {t: 4.0, pose: g_sleep, ease: smooth, airborne: true}

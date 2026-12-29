@@ -1,0 +1,15 @@
+# Od spodaj navzgor: kdor stoji pred njim, poleti v nebo.
+name: upper
+length: 1.4
+beats:
+  - {t: 0.00, pose: g_guard}
+  - {t: 0.42, pose: upper_low, ease: out, hold: 0.08}
+  - {t: 0.60, pose: upper_mid, ease: in}
+  - {t: 0.72, pose: upper_high, ease: out, hold: 0.24}
+  - {t: 1.4, pose: g_guard, ease: smooth}
+events:
+  - {t: 0.1, type: sound, sound: cave_bear.growl, volume: 1.5, pitch: 0.62}
+  - {t: 0.5, type: sound, sound: troll.swing, volume: 1.5, pitch: 0.6}
+  - {t: 0.62, type: hit, id: upper, shape: arc, radius: 2.7, arc: 90, damage: 1.2, knockback: 1.0, lift: 1.05}
+  - {t: 0.62, type: sound, sound: behemoth.whop, volume: 1.7, pitch: 1.2}
+  - {t: 0.62, type: camera_shake, forward: 1, strength: 1.8, radius: 16, duration: 0.3}

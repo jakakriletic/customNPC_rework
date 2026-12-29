@@ -1,0 +1,20 @@
+# Odpelje se mu.
+name: roar
+length: 1.9
+beats:
+  - {t: 0.00, pose: g_guard}
+  - {t: 0.25, pose: twitch_a, ease: strike}
+  - {t: 0.37, pose: twitch_b, ease: strike}
+  - {t: 0.70, pose: t_roar, ease: out}
+  - {t: 0.8, pose: t_roar, add: {head.tilt: 7, torso.bend: 2}}
+  - {t: 0.9, pose: t_roar, add: {head.tilt: -7, torso.bend: -2}}
+  - {t: 1.0, pose: t_roar, add: {head.tilt: 7, torso.bend: 2}}
+  - {t: 1.1, pose: t_roar, add: {head.tilt: -7, torso.bend: -2}}
+  - {t: 1.2, pose: t_roar, add: {head.tilt: 7, torso.bend: 2}}
+  - {t: 1.3, pose: t_roar, add: {head.tilt: -7, torso.bend: -2}}
+  - {t: 1.9, pose: g_guard, ease: smooth}
+events:
+  - {t: 0.2, type: sound, sound: warg.snarl, volume: 1.3, pitch: 0.55}
+  - {t: 0.62, type: sound, sound: troll.roar, volume: 2.4, pitch: 0.6}
+  - {t: 0.65, type: sound, sound: troll.roar_rumble, volume: 2.0, pitch: 0.7}
+  - {t: 0.65, type: camera_shake, forward: 0, strength: 1.6, radius: 16, duration: 0.8}

@@ -1,0 +1,7 @@
+# Komaj opazi.
+name: hurt
+length: 0.35
+beats:
+  - {t: 0.00, pose: g_guard}
+  - {t: 0.08, pose: g_guard, add: {torso.bend: -14, head.nod: -14, head.tilt: 12}, ease: out}
+  - {t: 0.35, pose: g_guard, ease: soft}

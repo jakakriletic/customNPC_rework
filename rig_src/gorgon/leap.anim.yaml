@@ -1,0 +1,17 @@
+# Skoči mednje.
+name: leap
+length: 1.8
+beats:
+  - {t: 0.00, pose: g_guard}
+  - {t: 0.35, pose: jump_low, ease: out}
+  - {t: 0.65, pose: jump_high, ease: out, airborne: true}
+  - {t: 1.05, pose: smash_down, ease: strike, hold: 0.3}
+  - {t: 1.8, pose: g_guard, ease: smooth}
+events:
+  - {t: 0.02, type: sound, sound: troll.roar, volume: 1.7, pitch: 0.75}
+  - {t: 0.36, type: lunge, forward: 0.75, up: 0.7}
+  - {t: 0.36, type: sound, sound: troll.stomp, volume: 1.2, pitch: 0.9}
+  - {t: 1.05, type: hit, id: leap, shape: circle, forward: 1.2, radius: 2.5, damage: 1.8, falloff: 0.5, knockback: 2.6, lift: 0.65}
+  - {t: 1.05, type: sound, sound: troll.ground_pound, volume: 2.0, pitch: 0.85}
+  - {t: 1.05, type: camera_shake, forward: 1, strength: 3.0, radius: 16, duration: 0.6}
+  - {t: 1.05, type: script, do: wave}

@@ -1,0 +1,14 @@
+# Sedi in je.
+name: sit
+length: 6.0
+loop: true
+ground: off
+beats:
+  - {t: 0.0, pose: g_sit, airborne: true}
+  - {t: 1.5, pose: g_sit_bite, airborne: true, ease: in, hold: 0.3}
+  - {t: 2.3, pose: g_sit_bite, airborne: true, add: {head.turn: 24, head.tilt: 12, head.nod: -20}, ease: back}
+  - {t: 3.2, pose: g_sit, airborne: true, ease: smooth}
+  - {t: 3.6, pose: g_sit, airborne: true, add: {head.nod: 8}, ease: smooth}
+  - {t: 4.0, pose: g_sit, airborne: true, ease: smooth}
+  - {t: 4.4, pose: g_sit, airborne: true, add: {head.nod: 8}, ease: smooth}
+  - {t: 6.0, pose: g_sit, airborne: true, ease: smooth}

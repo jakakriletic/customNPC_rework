@@ -190,6 +190,15 @@ public class SoulTest {
         assertTrue(!not.contains("raise_army") && !not.contains("garrison") && not.contains("cannot make soldiers appear"));
         for (String x : new String[] {may, not}) { assertFalse(x.contains("{calls}") || x.contains("{leads}") || x.contains("{/")); assertTrue(x.contains("{memory}")); }
     }
+    @Test public void aCaptainOfSoldiersHasNoHandInLabour() {
+        String all = Tools.of(false, false).toString();
+        for (String n : new String[] {"design", "plans", "plan", "town", "slaves", "recruit_slaves", "assign_slaves", "place_chests", "dig_mine", "fell_trees", "materials", "raise_army"}) { assertFalse(n, all.contains("\"name\":\"" + n + "\"")); }
+        for (String n : new String[] {"my_men", "army", "army_order", "army_create", "ship", "move", "work", "team_order"}) { assertTrue(n, all.contains("\"name\":\"" + n + "\"")); }
+        assertSame(Tools.LIST, Tools.of(true, true));
+        assertSame(Tools.LEADS, Tools.of(false, true));
+        assertTrue(Tools.toil("get log 8; build planks 1 2 3") && Tools.toil("Dig 1 2 3"));
+        assertFalse(Tools.toil("get porkchop 4; hunt pig 2; give food to builder"));
+    }
     @Test public void theStoryOfTheRealmGrowsAndEverybodyHearsOfIt() {
         Realm r = new Realm("test");
         assertNull(r.tell("The war now", "We wait for Williams.", false));

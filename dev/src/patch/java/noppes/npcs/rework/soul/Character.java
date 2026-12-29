@@ -38,6 +38,8 @@ final class Character {
     String men = "";
     /** Whether he can call soldiers and fighters out of nowhere; without it he leads only those who stand in the world already. */
     boolean calls = true;
+    /** Whether slaves, building and labour are his business; without it he commands soldiers and nothing else. */
+    boolean labour = true;
     /** Whose story and places he knows: a file in customnpcs/realm. */
     String realm = "story";
     final List<String> answers = new ArrayList<String>();
@@ -103,6 +105,7 @@ final class Character {
                 c.lively = Math.max(0, Math.min(240, Mcp.num(o, "lively", 9)));
                 c.men = Mcp.str(o, "men", "");
                 c.calls = Mcp.yes(o, "calls", Mcp.yes(shipped(c.id), "calls", true));
+                c.labour = Mcp.yes(o, "labour", true);
                 c.realm = Mcp.str(o, "realm", "story").replaceAll("[^A-Za-z0-9_-]", "");
                 if (c.realm.isEmpty()) { c.realm = "story"; }
                 if (o.has("answers")) { for (JsonElement e : o.getAsJsonArray("answers")) { c.answers.add(e.getAsString()); } }

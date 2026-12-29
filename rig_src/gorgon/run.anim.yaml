@@ -1,0 +1,10 @@
+# Juriš.
+name: run
+length: 0.7
+loop: true
+stride: 2.6
+beats:
+  - {t: 0.0, pose: g_run_r}
+  - {t: 0.18, pose: g_run_a, ease: out}
+  - {t: 0.35, pose: g_run_l, ease: in}
+  - {t: 0.53, pose: g_run_b, ease: out}

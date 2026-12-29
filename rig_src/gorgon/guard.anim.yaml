@@ -1,0 +1,8 @@
+# Sključen, težko sope.
+name: guard
+length: 1.6
+loop: true
+beats:
+  - {t: 0.0, pose: g_guard}
+  - {t: 0.8, pose: g_guard_heave, ease: smooth}
+  - {t: 1.6, pose: g_guard, ease: smooth}

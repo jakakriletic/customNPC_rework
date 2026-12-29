@@ -1,0 +1,29 @@
+# Zgrabi ga za glavo, dvigne, pogleda v oči in jo zdrobi.
+name: crush
+length: 3.0
+beats:
+  - {t: 0.00, pose: g_guard}
+  - {t: 0.16, pose: slap_back, ease: out, add: {arm_l.out: -50}}
+  - {t: 0.34, pose: grab_reach, ease: strike}
+  - {t: 0.75, pose: grab_lift, ease: out, hold: 0.15}
+  - {t: 1.2, pose: grab_near, ease: smooth, hold: 0.25}
+  - {t: 1.65, pose: grab_squeeze, ease: in}
+  - {t: 1.73, pose: grab_squeeze, add: {torso.lean: 4, arm_l.out: 4, head.tilt: 5}}
+  - {t: 1.81, pose: grab_squeeze, add: {torso.lean: -4, arm_l.out: -4, head.tilt: -5}}
+  - {t: 1.89, pose: grab_squeeze, add: {torso.lean: 4, arm_l.out: 4, head.tilt: 5}}
+  - {t: 1.97, pose: grab_squeeze, add: {torso.lean: -4, arm_l.out: -4, head.tilt: -5}}
+  - {t: 2.1, pose: grab_drop, ease: strike, hold: 0.2}
+  - {t: 3.0, pose: g_guard, ease: smooth}
+events:
+  - {t: 0.02, type: sound, sound: cave_bear.growl, volume: 1.4, pitch: 0.6}
+  - {t: 0.34, type: script, do: grab}
+  - {t: 0.34, type: sound, sound: "minecraft:item.armor.equip_iron", volume: 1.3, pitch: 0.5}
+  - {t: 0.8, type: sound, sound: troll.idle, volume: 1.4, pitch: 0.55}
+  - {t: 1.3, type: sound, sound: warg.growl, volume: 1.5, pitch: 0.5}
+  - {t: 1.65, type: sound, sound: troll.angry, volume: 1.7, pitch: 0.55}
+  - {t: 2.05, type: script, do: crush}
+  - {t: 2.05, type: sound, sound: "minecraft:entity.zombie.break_door_wood", volume: 0.9, pitch: 1.5}
+  - {t: 2.05, type: sound, sound: "minecraft:block.slime.break", volume: 2.0, pitch: 0.5}
+  - {t: 2.05, type: sound, sound: troll.wood_crack, volume: 1.8, pitch: 1.3}
+  - {t: 2.05, type: camera_shake, forward: 1, strength: 1.6, radius: 16, duration: 0.25}
+  - {t: 2.35, type: sound, sound: troll.grunt, volume: 1.3, pitch: 0.55}

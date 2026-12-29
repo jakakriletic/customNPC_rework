@@ -1,0 +1,12 @@
+# S hrbtom pesti čez obraz.
+name: backhand
+length: 0.95
+beats:
+  - {t: 0.00, pose: g_guard}
+  - {t: 0.24, pose: slap_back, ease: out}
+  - {t: 0.40, pose: slap_hit, ease: strike, hold: 0.1}
+  - {t: 0.95, pose: g_guard, ease: smooth}
+events:
+  - {t: 0.36, type: hit, id: slap, shape: arc, radius: 2.0, arc: 120, damage: 0.65, knockback: 2.6, lift: 0.35}
+  - {t: 0.36, type: sound, sound: troll.punch, volume: 1.6, pitch: 0.75}
+  - {t: 0.1, type: sound, sound: troll.grunt, volume: 1.1, pitch: 0.7}

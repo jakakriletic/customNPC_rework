@@ -1,0 +1,16 @@
+# Še zadnjič se zakrohota in pade na obraz.
+name: death
+length: 2.4
+beats:
+  - {t: 0.00, pose: t_stand}
+  - {t: 0.35, pose: laugh_up, ease: out}
+  - {t: 0.55, pose: laugh_down}
+  - {t: 0.75, pose: laugh_up}
+  - {t: 1.35, pose: t_kneel, ease: in}
+  - {t: 2.05, pose: death_fall, ease: strike, airborne: true, add: {body.y: 4}}
+  - {t: 2.4, pose: death_fall, airborne: true, add: {body.y: 4}}
+events:
+  - {t: 0.05, type: sound, sound: troll.idle, volume: 1.6, pitch: 0.55}
+  - {t: 0.9, type: sound, sound: troll.hurt, volume: 1.6, pitch: 0.6}
+  - {t: 2.0, type: sound, sound: troll.body_fall, volume: 1.8, pitch: 0.9}
+  - {t: 2.0, type: camera_shake, forward: 1, strength: 1.4, radius: 16, duration: 0.5}

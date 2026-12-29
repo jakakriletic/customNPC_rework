@@ -1,0 +1,14 @@
+# Z macolo pomete vse pred sabo.
+name: sweep
+length: 1.25
+beats:
+  - {t: 0.00, pose: g_guard}
+  - {t: 0.40, pose: sweep_back, ease: out, hold: 0.06}
+  - {t: 0.66, pose: sweep_through, ease: strike, hold: 0.12}
+  - {t: 1.25, pose: g_guard, ease: smooth}
+events:
+  - {t: 0.08, type: sound, sound: troll.grunt, volume: 1.4, pitch: 0.62}
+  - {t: 0.48, type: sound, sound: troll.swing, volume: 1.5, pitch: 0.7}
+  - {t: 0.58, type: hit, id: sweep, shape: arc, radius: 2.9, arc: 200, damage: 1.1, knockback: 3.2, lift: 0.4}
+  - {t: 0.58, type: sound, sound: troll.club_impact, volume: 1.5, pitch: 0.75}
+  - {t: 0.58, type: camera_shake, forward: 1, strength: 1.2, radius: 16, duration: 0.25}

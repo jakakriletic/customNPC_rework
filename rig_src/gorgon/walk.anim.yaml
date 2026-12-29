@@ -1,0 +1,10 @@
+# Koraka s kračo v roki.
+name: walk
+length: 1.05
+loop: true
+stride: 1.8
+beats:
+  - {t: 0.0, pose: g_walk_r}
+  - {t: 0.27, pose: g_pass_l, ease: out}
+  - {t: 0.53, pose: g_walk_l, ease: in}
+  - {t: 0.8, pose: g_pass_r, ease: out}

@@ -438,7 +438,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
 
     // ---- his hands
 
-    @Override public JsonArray tools() { JsonArray l = who.calls ? Tools.LIST : Tools.LEADS; if (noppes.npcs.rework.village.Villages.crew(id) == null) { return l; } JsonArray v = new JsonArray(); v.addAll(l); v.add(Tools.VILLAGE); return v; }
+    @Override public JsonArray tools() { JsonArray l = Tools.of(who.calls, who.labour); if (noppes.npcs.rework.village.Villages.crew(id) == null) { return l; } JsonArray v = new JsonArray(); v.addAll(l); v.add(Tools.VILLAGE); return v; }
     @Override public JsonArray call(final String tool, final JsonObject a) throws Exception {
         return Souls.sync(new java.util.concurrent.Callable<JsonArray>() { @Override public JsonArray call() {
             note("  " + tool + " " + Board.clean(a.toString(), 200));

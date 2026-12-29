@@ -111,6 +111,18 @@ final class Tools {
             LEADS.add(!n.equals("my_men") ? e : new com.google.gson.JsonParser().parse(e.toString().replace(" call = new ones come out of nowhere.", " Only men who stand in the world already; you cannot make new ones.").replace("\"gather\",\"call\",", "\"gather\",").replace(" call: kinds and numbers as in raise_army, default your usual men;", "")));
         }
     }
+    /** What an officer of soldiers has no hand in. */
+    private static final java.util.List<String> LABOUR = java.util.Arrays.asList("design", "plans", "plan", "town", "slaves", "recruit_slaves", "assign_slaves", "place_chests", "dig_mine", "fell_trees", "materials");
+    private static final String SOLDIER = "slaves, building and labour are not your business: you command soldiers and nothing else. Say so in a sentence, in your own way";
+    static JsonArray of(boolean calls, boolean labour) {
+        JsonArray all = calls ? LIST : LEADS;
+        if (labour) { return all; }
+        JsonArray l = new JsonArray();
+        for (com.google.gson.JsonElement e : all) { if (!LABOUR.contains(e.getAsJsonObject().get("name").getAsString())) { l.add(e); } }
+        return l;
+    }
+    /** Building, digging and tilling with his own hands; everything else a man does for himself or in a fight. */
+    static boolean toil(String jobs) { return java.util.regex.Pattern.compile("(?i)(?:^|;)\\s*(?:build|dig|field|harvest)\\b").matcher(jobs).find(); }
     private static final String NOBODY = "you cannot call new men out of nowhere; you lead only those who are here already (look, my_men gather, army, army_create)";
 
     private static Mcp.Refused no(String s) { return new Mcp.Refused(s); }
@@ -120,6 +132,7 @@ final class Tools {
 
     JsonArray call(String tool, JsonObject a, int power) {
         if (s.p.npc().isDead || s.p.npc().world == null) { throw no("you are not in the world just now"); }
+        if (!s.who.labour && (LABOUR.contains(tool) || tool.equals("work") && toil(Mcp.str(a, "jobs", "")))) { throw no(SOLDIER); }
         boolean harmless = java.util.Arrays.asList("look", "map", "scout", "plans", "slaves", "army", "soldiers", "team", "quiet", "remember", "man_says").contains(tool);
         if (power < Soul.TRUSTED && !harmless) { throw no(s.free() ? "Nobody but the jarl and the council of your village orders you to do that; this one is no friend of yours." : "This stranger may not order you to do that. Your lord or somebody he trusts must ask."); }
         String r = run(tool, a, power);
@@ -962,8 +975,8 @@ final class Tools {
     String brief() {
         Foreman f = s.foreman();
         StringBuilder b = new StringBuilder();
-        if (f.count() > 0) { b.append("; ").append(f.count()).append(" slaves, ").append(f.chests()).append(" slave chests"); }
-        for (Plan p : f.plans()) { if (p.state == Plan.State.BUILD) { b.append("; building \"").append(p.name).append("\" (plan ").append(p.id).append(") ").append((int) (100 * f.part(p))).append(" %"); } else if (p.state == Plan.State.DRAFT) { b.append("; preview \"").append(p.name).append("\" (plan ").append(p.id).append(") not ordered"); } }
+        if (s.who.labour && f.count() > 0) { b.append("; ").append(f.count()).append(" slaves, ").append(f.chests()).append(" slave chests"); }
+        if (s.who.labour) for (Plan p : f.plans()) { if (p.state == Plan.State.BUILD) { b.append("; building \"").append(p.name).append("\" (plan ").append(p.id).append(") ").append((int) (100 * f.part(p))).append(" %"); } else if (p.state == Plan.State.DRAFT) { b.append("; preview \"").append(p.name).append("\" (plan ").append(p.id).append(") not ordered"); } }
         if (architect != null) { b.append("; the architect draws ").append(architect.about()); }
         if (s.p.followers() > 0) { b.append("; your company: ").append(s.p.companyReport()); }
         else { int k = s.p.men(64).size(); if (k > 0) { b.append("; ").append(k).append(" of your men stand near here on their own"); } }
@@ -981,14 +994,14 @@ final class Tools {
             there.add(p.id);
             Plan.State was = plans.put(p.id, p.state);
             if (first || was == null || was == p.state) { continue; }
-            if (p.state == Plan.State.DONE) { s.event("The slaves have finished \"" + p.name + "\" (plan " + p.id + "). It stands complete.", true); }
+            if (s.who.labour && p.state == Plan.State.DONE) { s.event("The slaves have finished \"" + p.name + "\" (plan " + p.id + "). It stands complete.", true); }
         }
         plans.keySet().retainAll(there);
         int n = f.count();
-        if (slaves >= 0 && n < slaves) { s.event((slaves - n) + " of your slaves " + (slaves - n == 1 ? "is" : "are") + " gone, dead or sent away; " + n + " are left.", work(f)); }
+        if (s.who.labour && slaves >= 0 && n < slaves) { s.event((slaves - n) + " of your slaves " + (slaves - n == 1 ? "is" : "are") + " gone, dead or sent away; " + n + " are left.", work(f)); }
         slaves = n;
         // Trouble that lasts, once; it often passes while they fell the next tree.
-        String t = !work(f) ? "" : !f.trouble().isEmpty() ? f.trouble() : !f.free() && f.woodless() ? "the work needs much wood, but no trees grow within " + Foreman.WOODS + " blocks of where the woodcutters look; scout for woods and use fell_trees" : "";
+        String t = !s.who.labour || !work(f) ? "" : !f.trouble().isEmpty() ? f.trouble() : !f.free() && f.woodless() ? "the work needs much wood, but no trees grow within " + Foreman.WOODS + " blocks of where the woodcutters look; scout for woods and use fell_trees" : "";
         if (!t.equals(trouble)) { trouble = t; troubleSince = now; }
         if (!t.isEmpty() && now - troubleSince > 45000 && now - troubleTold > 600000) { troubleTold = now; s.event("Trouble at work that does not pass: " + t + ".", true); }
         MinecraftServer mc = Souls.mc();

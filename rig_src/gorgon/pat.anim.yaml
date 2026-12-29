@@ -1,0 +1,14 @@
+# Vojaka potreplja po rami, da zazveni oklep.
+name: pat
+length: 1.8
+beats:
+  - {t: 0.0, pose: t_stand}
+  - {t: 0.35, pose: pat_up, ease: out}
+  - {t: 0.55, pose: pat_down, ease: strike}
+  - {t: 0.8, pose: pat_up, ease: out}
+  - {t: 1.0, pose: pat_down, ease: strike, hold: 0.15}
+  - {t: 1.8, pose: t_stand, ease: smooth}
+events:
+  - {t: 0.55, type: sound, sound: "minecraft:item.armor.equip_iron", volume: 1.2, pitch: 0.8}
+  - {t: 1.0, type: sound, sound: "minecraft:item.armor.equip_iron", volume: 1.2, pitch: 0.7}
+  - {t: 1.1, type: sound, sound: troll.idle, volume: 0.9, pitch: 0.7}

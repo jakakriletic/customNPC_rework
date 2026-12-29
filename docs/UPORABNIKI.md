@@ -623,6 +623,9 @@ writes them from a copy of the old clones and keeps their skins and Armourer's W
 
 Skins that pointed to novask.in no longer load (the site refuses them), so those men got an installed skin.
 
+**Gorgon** (creature and character `gorgon`) is a mad, always hungry knight with a maul who also seizes heads with his bare hand. He leads soldiers only; `"labour": false` in a character file takes slaves, plans and building out of his hands. Now and then he loses his temper and seizes a slave or villager near him: *calm* in his window ends that, *lively* makes it more frequent.
+Place him with `/soul new gorgon x y z`, `/soul lord Gorgon <player>`, `/rwrig apply Gorgon gorgon.rig.json`.
+
 **Teptač** (creature `teptac`, `RwAnimCore=1`) is a brute of a man in a closed helmet with a flat-faced maul. Most of his blows go into the ground:
 one heavy slam, three slams in a row, and a jump on the spot when enemies are all round him; besides those a sweep, a boot, a trample, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
 Men placed before M42 keep their saved script (with the removed whirl), so place them anew from the clone.

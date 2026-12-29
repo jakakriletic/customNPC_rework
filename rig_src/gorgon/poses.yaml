@@ -1,0 +1,1109 @@
+# Knjižnica poz človeške družine (humanoid, knight, skeleton_warrior).
+# Vrednosti so kontrolniki iz rig.yaml v stopinjah, glede na NJEGOVO levo/desno.
+# Preveri:  py -3 tools/rig/anim/preview.py poses humanoid <ime>
+
+neutral: {}
+
+# ---------------------------------------------------------------- stoja
+stand:
+  opis: sproščena stoja, meč v desni s konico naprej-navzdol, ščit ob levi
+  leg_r.out: 3
+  leg_l.out: 3
+  knee_r.bend: 4
+  knee_l.bend: 4
+  leg_r.raise: 2
+  leg_l.raise: 2
+  arm_r.raise: 14
+  arm_r.out: 8
+  elbow_r.bend: 24
+  wrist_r.bend: -48
+  arm_l.raise: 6
+  arm_l.out: 8
+  elbow_l.bend: 14
+
+stand_breathe:
+  base: stand
+  torso.bend: 2
+  head.nod: -3
+  arm_r.out: 10
+  arm_l.out: 10
+  elbow_r.bend: 27
+
+guard:
+  opis: bojna drža, meč pred sabo konica gor, ščit pred prsmi
+  leg_r.raise: 18
+  leg_l.raise: -14
+  knee_r.bend: 18
+  knee_l.bend: 12
+  leg_r.out: 4
+  leg_l.out: 6
+  torso.twist: 12
+  torso.bend: 6
+  head.turn: -10
+  arm_r.raise: 40
+  arm_r.out: 10
+  elbow_r.bend: 62
+  wrist_r.bend: -18
+  arm_l.raise: 52
+  arm_l.out: -4
+  elbow_l.bend: 74
+
+guard_breathe:
+  base: guard
+  torso.bend: 8
+  knee_r.bend: 21
+  knee_l.bend: 15
+  wrist_r.bend: -22
+
+# ---------------------------------------------------------------- hoja
+walk_contact_r:
+  base: stand
+  leg_r.raise: 28
+  knee_r.bend: 6
+  leg_l.raise: -18
+  knee_l.bend: 14
+  arm_l.raise: 24
+  arm_r.raise: 2
+  torso.twist: -5
+
+walk_pass_l:
+  base: stand
+  leg_r.raise: 2
+  knee_r.bend: 6
+  leg_l.raise: 18
+  knee_l.bend: 55
+  arm_l.raise: 8
+  arm_r.raise: 14
+  body.y: 0.6
+
+walk_contact_l:
+  base: stand
+  leg_l.raise: 28
+  knee_l.bend: 6
+  leg_r.raise: -18
+  knee_r.bend: 14
+  arm_l.raise: -14
+  arm_r.raise: 32
+  torso.twist: 5
+
+walk_pass_r:
+  base: stand
+  leg_l.raise: 2
+  knee_l.bend: 6
+  leg_r.raise: 18
+  knee_r.bend: 55
+  arm_l.raise: 6
+  arm_r.raise: 16
+  body.y: 0.6
+
+# ---------------------------------------------------------------- poševni zamah
+slash_windup:
+  opis: meč visoko nad desno ramo, trup zasukan na desno
+  base: guard
+  torso.twist: -32
+  torso.lean: 6
+  arm_r.raise: 118
+  arm_r.out: 84
+  elbow_r.bend: 40
+  wrist_r.bend: 30
+  head.turn: 6
+
+slash_hit:
+  opis: meč je šel diagonalno čez telo do leve noge
+  base: guard
+  torso.twist: 42
+  torso.bend: 16
+  leg_r.raise: 34
+  knee_r.bend: 30
+  arm_r.raise: 52
+  arm_r.out: -26
+  arm_r.swing: 30
+  elbow_r.bend: 6
+  wrist_r.bend: -20
+  head.turn: -20
+
+# ---------------------------------------------------------------- udarec od zgoraj
+overhead_windup:
+  opis: meč za glavo, telo nazaj
+  base: guard
+  torso.bend: -12
+  torso.twist: -6
+  arm_r.raise: 196
+  arm_r.out: 12
+  elbow_r.bend: 64
+  wrist_r.bend: 40
+  head.nod: -12
+
+overhead_hit:
+  opis: meč udari v tla pred njim
+  base: guard
+  torso.bend: 26
+  torso.twist: 4
+  leg_r.raise: 40
+  knee_r.bend: 44
+  knee_l.bend: 20
+  arm_r.raise: 78
+  arm_r.out: 4
+  elbow_r.bend: 0
+  wrist_r.bend: -62
+  head.nod: 18
+
+# ---------------------------------------------------------------- vbod
+thrust_windup:
+  base: guard
+  torso.twist: -28
+  arm_r.raise: 24
+  arm_r.out: 16
+  elbow_r.bend: 96
+  wrist_r.bend: -78
+  leg_r.raise: 8
+  knee_l.bend: 22
+
+thrust_hit:
+  base: guard
+  torso.twist: 30
+  torso.bend: 12
+  leg_r.raise: 48
+  knee_r.bend: 34
+  leg_l.raise: -26
+  knee_l.bend: 8
+  arm_r.raise: 84
+  arm_r.out: -4
+  elbow_r.bend: 0
+  wrist_r.bend: -86
+  body.z: 3
+
+# ---------------------------------------------------------------- blok s ščitom
+block:
+  opis: ščit dvignjen pred obraz, meč umaknjen
+  base: guard
+  torso.twist: -18
+  torso.bend: 10
+  arm_l.raise: 86
+  arm_l.out: -12
+  elbow_l.bend: 70
+  arm_r.raise: 30
+  elbow_r.bend: 70
+  wrist_r.bend: 50
+  head.nod: 10
+  knee_r.bend: 26
+  knee_l.bend: 22
+
+# ---------------------------------------------------------------- brca
+kick_windup:
+  base: guard
+  leg_r.raise: 70
+  knee_r.bend: 100
+  torso.bend: -10
+  arm_l.out: 30
+
+kick_hit:
+  base: guard
+  leg_r.raise: 82
+  knee_r.bend: 6
+  leg_l.raise: -6
+  knee_l.bend: 10
+  torso.bend: -22
+  arm_l.out: 36
+  arm_r.out: 28
+  body.z: 2
+
+# ---------------------------------------------------------------- vrtinec (boss)
+spin_ready:
+  opis: meč iztegnjen vstran za vrtenje
+  base: guard
+  arm_r.raise: 10
+  arm_r.out: 86
+  elbow_r.bend: 0
+  wrist_r.bend: 0
+  arm_r.swing: 0
+  arm_l.raise: 70
+  arm_l.out: 60
+  elbow_l.bend: 10
+  torso.bend: 10
+  knee_r.bend: 30
+  knee_l.bend: 30
+
+# ---------------------------------------------------------------- skok in udarec
+crouch:
+  base: guard
+  leg_r.raise: 46
+  leg_l.raise: 30
+  knee_r.bend: 92
+  knee_l.bend: 92
+  torso.bend: 30
+  arm_r.raise: 30
+  elbow_r.bend: 90
+  wrist_r.bend: 60
+
+airborne:
+  base: overhead_windup
+  leg_r.raise: 50
+  knee_r.bend: 80
+  leg_l.raise: 20
+  knee_l.bend: 70
+
+# ---------------------------------------------------------------- bojni krik
+warcry:
+  opis: meč visoko v zrak, glava nazaj
+  base: stand
+  leg_r.raise: 12
+  leg_l.raise: -8
+  leg_r.out: 8
+  leg_l.out: 8
+  torso.bend: -14
+  head.nod: -30
+  arm_r.raise: 172
+  arm_r.out: 14
+  elbow_r.bend: 4
+  wrist_r.bend: -88
+  arm_l.raise: 40
+  arm_l.out: 60
+  elbow_l.bend: 40
+
+# ---------------------------------------------------------------- pozdrav
+salute:
+  opis: meč pokonci pred obrazom
+  base: stand
+  arm_r.raise: 70
+  arm_r.out: -18
+  elbow_r.bend: 124
+  wrist_r.bend: -30
+  head.nod: 6
+
+wave_up:
+  base: stand
+  arm_l.raise: 150
+  arm_l.out: 30
+  elbow_l.bend: 30
+
+wave_side:
+  base: stand
+  arm_l.raise: 150
+  arm_l.out: 50
+  elbow_l.bend: 50
+
+# ---------------------------------------------------------------- škoda in smrt
+hurt:
+  base: stand
+  torso.bend: -10
+  torso.lean: 6
+  head.nod: -24
+  head.tilt: 10
+  arm_l.out: 30
+  arm_l.raise: 24
+  arm_r.out: 26
+
+death_kneel:
+  base: stand
+  leg_r.raise: 6
+  leg_l.raise: 74
+  knee_r.bend: 104
+  knee_l.bend: 96
+  torso.bend: 26
+  head.nod: 22
+  arm_r.raise: 10
+  arm_r.out: 26
+  arm_l.out: 26
+  wrist_r.bend: 0
+
+death_fall:
+  base: death_kneel
+  body.pitch: 84
+  leg_l.raise: 10
+  knee_l.bend: 26
+  knee_r.bend: 26
+  arm_r.raise: 118
+  arm_l.raise: 104
+  arm_r.out: 30
+  arm_l.out: 40
+  head.nod: -16
+
+# ---------------------------------------------------------------- ščit (legionar)
+shield_wall:
+  opis: scutum pred telesom (zgornji del telesa; noge ostanejo hoji), gladius ob boku konica naprej
+  arm_l.swing: -90
+  arm_l.raise: 24
+  arm_l.out: -3
+  elbow_l.bend: 22
+  torso.twist: -8
+  torso.bend: 8
+  head.nod: 6
+  arm_r.raise: 18
+  arm_r.out: 6
+  elbow_r.bend: 84
+  wrist_r.bend: -72
+
+shield_wall_breathe:
+  base: shield_wall
+  torso.bend: 10
+  head.nod: 8
+  arm_l.raise: 30
+
+shield_stab_windup:
+  base: shield_wall
+  torso.twist: -22
+  arm_r.raise: 8
+  elbow_r.bend: 100
+  wrist_r.bend: -80
+
+shield_stab_hit:
+  opis: gladius sune naprej mimo desnega roba ščita
+  base: shield_wall
+  torso.twist: 8
+  torso.bend: 12
+  arm_r.raise: 74
+  arm_r.out: -4
+  elbow_r.bend: 0
+  wrist_r.bend: -74
+  body.z: 2
+
+shield_bash:
+  opis: sunek s ščitom naprej
+  base: shield_wall
+  arm_l.raise: 46
+  arm_l.out: -6
+  elbow_l.bend: 4
+  torso.twist: -26
+  torso.bend: 14
+  body.z: 3
+
+# ================================================================ teptač
+t_stand:
+  opis: široka stoja, macola na desni rami
+  leg_r.out: 7
+  leg_l.out: 7
+  leg_r.raise: 4
+  leg_l.raise: -2
+  knee_r.bend: 8
+  knee_l.bend: 6
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+  arm_l.raise: 6
+  arm_l.out: 16
+  elbow_l.bend: 24
+  torso.bend: 3
+
+t_breathe:
+  base: t_stand
+  torso.bend: 6
+  arm_l.out: 20
+  head.nod: -4
+  elbow_r.bend: 108
+
+t_walk_r:
+  base: t_stand
+  leg_r.raise: 30
+  knee_r.bend: 8
+  leg_l.raise: -20
+  knee_l.bend: 16
+  arm_l.raise: 26
+  torso.twist: -7
+  torso.lean: 4
+
+t_pass_l:
+  base: t_stand
+  leg_r.raise: 2
+  leg_l.raise: 24
+  knee_l.bend: 60
+  body.y: 0.8
+  arm_l.raise: 8
+
+t_walk_l:
+  base: t_stand
+  leg_l.raise: 30
+  knee_l.bend: 8
+  leg_r.raise: -20
+  knee_r.bend: 16
+  arm_l.raise: -18
+  torso.twist: 7
+  torso.lean: -4
+
+t_pass_r:
+  base: t_stand
+  leg_l.raise: 2
+  leg_r.raise: 24
+  knee_r.bend: 60
+  body.y: 0.8
+  arm_l.raise: 4
+
+smash_up:
+  opis: macola visoko za glavo, obe roki
+  leg_r.raise: -12
+  leg_l.raise: 20
+  leg_r.out: 8
+  leg_l.out: 8
+  knee_r.bend: 14
+  knee_l.bend: 22
+  torso.bend: -20
+  arm_r.raise: 158
+  arm_r.out: 4
+  elbow_r.bend: 18
+  wrist_r.bend: -16
+  arm_l.raise: 152
+  arm_l.out: -20
+  elbow_l.bend: 26
+  head.nod: -16
+
+smash_down:
+  opis: macola v tleh pred njim
+  leg_r.raise: 46
+  leg_l.raise: -22
+  leg_r.out: 6
+  leg_l.out: 10
+  knee_r.bend: 58
+  knee_l.bend: 26
+  torso.bend: 46
+  arm_r.raise: 76
+  elbow_r.bend: 4
+  wrist_r.bend: -38
+  arm_l.raise: 72
+  arm_l.out: -16
+  elbow_l.bend: 16
+  head.nod: 6
+
+sweep_back:
+  opis: macola daleč desno zadaj
+  leg_r.raise: -8
+  leg_l.raise: 22
+  leg_r.out: 12
+  leg_l.out: 10
+  knee_r.bend: 24
+  knee_l.bend: 24
+  torso.twist: -58
+  torso.bend: 10
+  arm_r.raise: 52
+  arm_r.out: 74
+  elbow_r.bend: 12
+  wrist_r.bend: -14
+  arm_l.raise: 60
+  arm_l.out: -20
+  elbow_l.bend: 50
+  head.turn: 40
+
+sweep_through:
+  opis: macola je pometla čez vse pred njim
+  leg_r.raise: 28
+  leg_l.raise: -10
+  leg_r.out: 12
+  leg_l.out: 10
+  knee_r.bend: 30
+  knee_l.bend: 14
+  torso.twist: 62
+  torso.bend: 16
+  arm_r.raise: 78
+  arm_r.out: -8
+  elbow_r.bend: 4
+  wrist_r.bend: -10
+  arm_l.raise: 20
+  arm_l.out: 60
+  head.turn: -40
+
+foot_up:
+  opis: koleno visoko, preden tresne ob tla
+  base: t_stand
+  leg_r.raise: 104
+  leg_r.out: 10
+  knee_r.bend: 96
+  leg_l.raise: 0
+  knee_l.bend: 10
+  torso.bend: -14
+  torso.lean: -8
+  arm_l.out: 58
+  arm_l.raise: 30
+  head.nod: 18
+
+foot_down:
+  opis: noga v tleh, telo za njo
+  base: t_stand
+  leg_r.raise: 34
+  knee_r.bend: 38
+  leg_l.raise: -14
+  knee_l.bend: 30
+  torso.bend: 30
+  arm_l.out: 40
+  arm_l.raise: -20
+  head.nod: 10
+
+boot_back:
+  base: t_stand
+  leg_r.raise: 64
+  knee_r.bend: 112
+  torso.bend: -8
+  arm_l.out: 44
+
+boot_out:
+  opis: škorenj naravnost v prsi
+  base: t_stand
+  leg_r.raise: 88
+  knee_r.bend: 4
+  leg_l.raise: -8
+  knee_l.bend: 12
+  torso.bend: -26
+  arm_l.out: 62
+  arm_l.raise: 24
+  body.z: 3
+
+jump_low:
+  opis: počep pred skokom
+  base: t_stand
+  leg_r.raise: 50
+  leg_l.raise: 40
+  knee_r.bend: 88
+  knee_l.bend: 80
+  torso.bend: 36
+  arm_l.raise: -40
+  arm_l.out: 30
+
+jump_high:
+  opis: v zraku, macola nad glavo, noge pod sabo
+  base: smash_up
+  leg_r.raise: 62
+  leg_l.raise: 34
+  knee_r.bend: 92
+  knee_l.bend: 86
+
+t_roar:
+  opis: macola v nebo, prsi naprej
+  leg_r.out: 12
+  leg_l.out: 12
+  knee_r.bend: 10
+  knee_l.bend: 10
+  torso.bend: -18
+  arm_r.raise: 168
+  arm_r.out: 22
+  elbow_r.bend: 8
+  wrist_r.bend: -84
+  arm_l.raise: 30
+  arm_l.out: 78
+  elbow_l.bend: 40
+  head.nod: -34
+
+t_hurt:
+  base: t_stand
+  torso.bend: -12
+  torso.lean: 8
+  head.nod: -20
+  head.tilt: 10
+  arm_l.out: 40
+
+t_kneel:
+  base: death_kneel
+  wrist_r.bend: -30
+  leg_l.raise: 74
+
+pound_up:
+  opis: macola do višine glave, za hiter udarec
+  base: smash_up
+  torso.bend: -6
+  arm_r.raise: 138
+  arm_l.raise: 132
+  elbow_r.bend: 34
+  elbow_l.bend: 36
+  wrist_r.bend: -6
+  head.nod: -4
+  leg_r.raise: 18
+  leg_l.raise: -8
+  knee_r.bend: 24
+  knee_l.bend: 14
+
+quake_low:
+  opis: počep pred skokom na mestu, macola ob nogah
+  base: jump_low
+  leg_r.raise: 46
+  leg_l.raise: 46
+  arm_r.raise: 40
+  arm_l.raise: 40
+  arm_l.out: -10
+  elbow_l.bend: 30
+
+quake_down:
+  opis: z vso težo v tla tik pred sabo
+  base: smash_down
+  leg_l.raise: 30
+  leg_r.raise: 52
+  knee_r.bend: 88
+  knee_l.bend: 84
+
+# ================================================================ Gorgon
+g_ham:
+  opis: macola na rami, v levi krača pred trebuhom
+  base: t_stand
+  arm_l.raise: 34
+  arm_l.out: -4
+  elbow_l.bend: 62
+  elbow_l.turn: 24
+  ham.show: 1
+
+g_ham_low:
+  base: g_ham
+  torso.bend: 6
+  arm_l.raise: 28
+  head.nod: -3
+
+g_bite:
+  opis: krača v režo čelade, glava naproti
+  base: g_ham
+  head.nod: 16
+  head.turn: -8
+  torso.bend: 10
+  arm_l.raise: 46
+  arm_l.out: 11
+  arm_l.swing: -12
+  elbow_l.bend: 23
+  elbow_l.turn: -40
+  wrist_l.bend: 32
+
+g_tear:
+  opis: meso odtrga z glavo vstran
+  base: g_bite
+  head.nod: -14
+  head.turn: 26
+  head.tilt: 14
+  torso.bend: 2
+  torso.twist: 8
+  arm_l.raise: 67
+  arm_l.out: 18
+  arm_l.swing: 35
+  elbow_l.bend: 25
+  elbow_l.turn: -36
+  wrist_l.bend: 30
+
+g_chew:
+  base: g_ham
+  head.nod: 6
+  head.tilt: 6
+
+g_chop:
+  base: g_ham
+  ham.show: 0
+  chop.show: 1
+
+g_chop_in:
+  opis: cel zrezek naenkrat
+  base: g_bite
+  ham.show: 0
+  chop.show: 1
+  head.nod: -24
+  arm_l.raise: 71
+  arm_l.out: 17
+  arm_l.swing: -5
+  elbow_l.bend: 63
+  elbow_l.turn: -32
+  wrist_l.bend: -3
+
+g_walk_r:
+  base: t_walk_r
+  arm_l.raise: 40
+  arm_l.out: -4
+  elbow_l.bend: 62
+  elbow_l.turn: 24
+  ham.show: 1
+
+g_pass_l:
+  base: t_pass_l
+  arm_l.raise: 34
+  arm_l.out: -4
+  elbow_l.bend: 62
+  elbow_l.turn: 24
+  ham.show: 1
+
+g_walk_l:
+  base: t_walk_l
+  arm_l.raise: 28
+  arm_l.out: -4
+  elbow_l.bend: 62
+  elbow_l.turn: 24
+  ham.show: 1
+
+g_pass_r:
+  base: t_pass_r
+  arm_l.raise: 34
+  arm_l.out: -4
+  elbow_l.bend: 62
+  elbow_l.turn: 24
+  ham.show: 1
+
+# ---------------------------------------------------------------- boj
+g_guard:
+  opis: sključen kot zver, macola ob desni nizko, leva dlan odprta
+  leg_r.raise: -10
+  leg_l.raise: 24
+  leg_r.out: 10
+  leg_l.out: 10
+  knee_r.bend: 26
+  knee_l.bend: 30
+  torso.bend: 20
+  torso.twist: -14
+  arm_r.raise: 30
+  arm_r.out: 26
+  elbow_r.bend: 40
+  wrist_r.bend: -10
+  arm_l.raise: 48
+  arm_l.out: 24
+  elbow_l.bend: 56
+  head.nod: -14
+  head.turn: 10
+
+g_guard_heave:
+  base: g_guard
+  torso.bend: 25
+  arm_l.out: 30
+  arm_r.raise: 36
+  head.tilt: 10
+  knee_r.bend: 32
+  knee_l.bend: 36
+
+g_run_r:
+  opis: juriš, telo daleč naprej
+  base: g_guard
+  torso.bend: 26
+  leg_r.raise: 46
+  knee_r.bend: 20
+  leg_l.raise: -34
+  knee_l.bend: 40
+  arm_l.raise: 70
+  torso.twist: -22
+
+g_run_a:
+  base: g_run_r
+  leg_r.raise: 0
+  knee_r.bend: 16
+  leg_l.raise: 34
+  knee_l.bend: 84
+  arm_l.raise: 40
+  body.y: 1.2
+
+g_run_l:
+  base: g_run_r
+  leg_l.raise: 46
+  knee_l.bend: 20
+  leg_r.raise: -34
+  knee_r.bend: 40
+  arm_l.raise: 0
+  torso.twist: 6
+
+g_run_b:
+  base: g_run_r
+  leg_l.raise: 0
+  knee_l.bend: 16
+  leg_r.raise: 34
+  knee_r.bend: 84
+  arm_l.raise: 30
+  body.y: 1.2
+
+upper_low:
+  opis: macola za desno nogo ob tleh
+  base: sweep_back
+  torso.bend: 34
+  torso.twist: -46
+  torso.lean: 14
+  arm_r.raise: -52
+  arm_r.out: 30
+  elbow_r.bend: 6
+  wrist_r.bend: -66
+  arm_l.raise: 30
+  arm_l.out: 30
+  knee_r.bend: 50
+  knee_l.bend: 44
+
+upper_mid:
+  base: upper_low
+  torso.twist: 0
+  torso.bend: 14
+  arm_r.raise: 62
+  arm_r.out: 0
+  wrist_r.bend: -40
+  knee_r.bend: 24
+  knee_l.bend: 22
+
+upper_high:
+  opis: macola je dvignila vse pred njim v zrak
+  base: smash_up
+  torso.bend: -26
+  torso.twist: 26
+  arm_r.raise: 172
+  arm_r.out: -6
+  elbow_r.bend: 4
+  wrist_r.bend: -30
+  arm_l.raise: -20
+  arm_l.out: 50
+  leg_r.raise: 14
+  leg_l.raise: -16
+  head.nod: -26
+
+butt_back:
+  opis: glavo in prsi potegne nazaj
+  base: g_guard
+  torso.bend: -26
+  head.nod: -36
+  arm_l.raise: 84
+  arm_l.out: 4
+  elbow_l.bend: 30
+  leg_l.raise: 30
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+butt_hit:
+  opis: s čelado naravnost v obraz
+  base: g_guard
+  torso.bend: 46
+  torso.twist: 0
+  head.nod: 34
+  arm_l.raise: 40
+  elbow_l.bend: 110
+  leg_l.raise: 44
+  knee_l.bend: 36
+  leg_r.raise: -26
+  body.z: 4
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+slap_back:
+  opis: leva pest daleč zadaj
+  base: g_guard
+  torso.twist: 52
+  torso.bend: 8
+  arm_l.raise: 74
+  arm_l.out: 76
+  elbow_l.bend: 40
+  head.turn: -34
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+slap_hit:
+  opis: hrbet pesti čez obraz
+  base: g_guard
+  torso.twist: -46
+  torso.bend: 18
+  arm_l.raise: 88
+  arm_l.out: -30
+  elbow_l.bend: 6
+  head.turn: 26
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+# ---------------------------------------------------------------- prijem za glavo
+grab_reach:
+  opis: leva roka plane naprej z odprto dlanjo
+  base: g_guard
+  torso.twist: -34
+  torso.bend: 24
+  arm_l.raise: 84
+  arm_l.out: -14
+  elbow_l.bend: 2
+  head.turn: 24
+  head.nod: -12
+  leg_l.raise: 42
+  body.z: 2
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+grab_lift:
+  opis: drži ga za glavo v zraku in ga gleda
+  base: g_guard
+  torso.twist: -22
+  torso.bend: -10
+  arm_l.raise: 124
+  arm_l.out: -8
+  elbow_l.bend: 6
+  head.turn: 16
+  head.nod: -20
+  head.tilt: 16
+  leg_l.raise: 14
+  leg_r.raise: -8
+  knee_l.bend: 12
+  knee_r.bend: 12
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+grab_near:
+  opis: potegne ga k obrazu
+  base: grab_lift
+  arm_l.raise: 100
+  elbow_l.bend: 34
+  head.nod: 4
+  torso.bend: 6
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+grab_squeeze:
+  opis: vsa moč v pest, telo se trese
+  base: grab_lift
+  arm_l.raise: 118
+  elbow_l.bend: 18
+  torso.bend: 4
+  head.nod: 14
+  head.tilt: -12
+  knee_l.bend: 26
+  knee_r.bend: 26
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+grab_drop:
+  opis: otrese roko
+  base: g_guard
+  torso.bend: 10
+  arm_l.raise: 50
+  arm_l.out: 40
+  elbow_l.bend: 10
+  head.nod: 26
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+slam_down:
+  opis: žrtev z glavo v tla pred njim
+  base: g_guard
+  torso.bend: 58
+  torso.twist: -28
+  arm_l.raise: 52
+  arm_l.out: -8
+  elbow_l.bend: 0
+  leg_l.raise: 58
+  knee_l.bend: 74
+  leg_r.raise: 4
+  knee_r.bend: 60
+  head.nod: -4
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+
+# ---------------------------------------------------------------- norost
+twitch_a:
+  base: t_stand
+  head.tilt: 26
+  head.turn: 24
+  torso.lean: 6
+  arm_l.raise: 20
+  elbow_l.bend: 50
+
+twitch_b:
+  base: t_stand
+  head.tilt: -22
+  head.turn: -26
+  torso.lean: -6
+  arm_l.raise: 26
+  elbow_l.bend: 60
+
+bonk_up:
+  opis: pest ob svoji čeladi
+  base: t_stand
+  arm_l.raise: 96
+  arm_l.out: 40
+  elbow_l.bend: 92
+
+bonk_hit:
+  base: t_stand
+  arm_l.raise: 112
+  arm_l.out: 14
+  elbow_l.bend: 132
+  head.tilt: -18
+  head.nod: 12
+
+laugh_up:
+  opis: krohot v nebo
+  base: t_stand
+  torso.bend: -20
+  head.nod: -34
+  arm_l.raise: 30
+  arm_l.out: 40
+  elbow_l.bend: 80
+  knee_r.bend: 14
+  knee_l.bend: 14
+
+laugh_down:
+  base: laugh_up
+  torso.bend: -8
+  head.nod: -16
+  arm_l.out: 30
+  knee_r.bend: 24
+  knee_l.bend: 22
+
+salute_chest:
+  opis: pest na srce, poklon poglavarju
+  base: t_stand
+  torso.bend: 22
+  head.nod: 22
+  arm_l.raise: 34
+  arm_l.out: -22
+  elbow_l.bend: 104
+
+pat_up:
+  base: t_stand
+  arm_l.raise: 110
+  arm_l.out: 20
+  elbow_l.bend: 40
+  torso.lean: -6
+
+pat_down:
+  opis: potreplja po rami
+  base: t_stand
+  arm_l.raise: 88
+  arm_l.out: -6
+  elbow_l.bend: 14
+  torso.bend: 10
+
+g_sleep:
+  opis: leži na hrbtu, macola ob njem
+  body.pitch: -86
+  body.y: 4.4
+  leg_r.out: 12
+  leg_l.out: 16
+  knee_l.bend: 14
+  arm_r.out: 40
+  arm_r.raise: 4
+  elbow_r.bend: 4
+  wrist_r.bend: -86
+  arm_l.raise: 20
+  arm_l.out: 4
+  elbow_l.bend: 78
+  elbow_l.turn: 40
+  head.tilt: 12
+
+g_sleep_in:
+  base: g_sleep
+  torso.bend: -5
+  arm_l.raise: 25
+
+g_sit:
+  opis: sedi na tleh, noge narazen, z obema rokama pri krači
+  base: g_ham
+  body.y: -6.6
+  leg_r.raise: 84
+  leg_l.raise: 84
+  leg_r.out: 20
+  leg_l.out: 20
+  knee_r.bend: 8
+  knee_l.bend: 14
+  torso.bend: 14
+
+g_sit_bite:
+  base: g_sit
+  head.nod: 14
+  arm_l.raise: 44
+  arm_l.out: 19
+  arm_l.swing: -12
+  elbow_l.bend: 29
+  elbow_l.turn: -32
+  wrist_l.bend: 33

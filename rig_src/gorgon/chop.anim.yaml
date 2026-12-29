@@ -1,0 +1,20 @@
+# Poduha svinjski zrezek in ga zbaše celega.
+name: chop
+length: 2.8
+beats:
+  - {t: 0.0, pose: g_chop}
+  - {t: 0.45, pose: g_chop, add: {head.nod: 14, arm_l.raise: 14}, ease: smooth, hold: 0.25}
+  - {t: 1.05, pose: g_chop_in, ease: in, hold: 0.2}
+  - {t: 1.27, pose: g_bite, add: {ham.show: -1, head.nod: -10}, ease: step}
+  - {t: 1.6, pose: t_stand, ease: smooth, add: {head.nod: 10}}
+  - {t: 1.85, pose: t_stand, add: {head.nod: -4}}
+  - {t: 2.1, pose: t_stand, add: {head.nod: 10}}
+  - {t: 2.4, pose: t_stand, add: {head.nod: -4}}
+  - {t: 2.8, pose: g_ham, ease: smooth}
+events:
+  - {t: 0.2, type: sound, sound: warg.growl, volume: 0.7, pitch: 0.6}
+  - {t: 1.05, type: sound, sound: "minecraft:entity.generic.eat", volume: 1.8, pitch: 0.45}
+  - {t: 1.6, type: sound, sound: "minecraft:entity.generic.eat", volume: 1.4, pitch: 0.5}
+  - {t: 2.1, type: sound, sound: "minecraft:entity.generic.eat", volume: 1.4, pitch: 0.55}
+  - {t: 1.1, type: script, do: chop}
+  - {t: 1.6, type: script, do: chop}
