@@ -51,7 +51,7 @@ final class Tools {
     static {
         t("look", "Who and what is around you: people, soldiers, slaves, beasts, buildings, and your own state.", "radius?:int:up to 96, default 40");
         t("map", "A map of the land in letters (heights, water, trees, buildings) and a list of the buildings, in world coordinates. Takes a moment.", "x:int", "z:int", "radius:int:up to 80");
-        t("move", "Where you yourself go or stay; your company comes along. guard = stand watch there without moving. free = off duty round that place: you stroll, train, see to your men, sit at the fire. rounds = walk among the building sites and watch over the slaves.", "how:follow|stay|goto|guard|rounds|free", "whom?:text:player to follow, default whoever speaks", "place?:text:one of the PLACES by its name, instead of x and z; the only way to a spot under a roof or a bridge", "x?:int", "z?:int");
+        t("move", "Where you yourself go or stay; your company comes along. come = you walk to whoever speaks and stay there: this is what 'come here' and 'come to me' mean. follow = you walk behind him wherever he goes until told otherwise: ONLY when he says so in plain words (follow me, come with me), never of your own accord. guard = stand watch there without moving. free = off duty round that place: you stroll, train, see to your men, sit at the fire. rounds = walk among the building sites and watch over the slaves.", "how:come|follow|stay|goto|guard|rounds|free", "whom?:text:player to come to or to follow, default whoever speaks", "place?:text:one of the PLACES by its name, instead of x and z; the only way to a spot under a roof or a bridge", "x?:int", "z?:int");
         t("story", "The story of the realm, which all who serve your lord know. set = this topic from now on reads so (the whole topic, also what stays true of it), add = some words more, drop = no longer true. Use it at once whenever your lord tells you something about the realm, the war, people or what has happened; not for orders and small talk. Keep his facts exactly, invent nothing, write in English, short.", "do:set|add|drop", "topic:text:an old one by its name, or a new one", "text?:text");
         t("place", "The PLACES you all know by name. set = a new one, or one that has moved or serves another purpose; without x z it is where the speaker stands (\"this is our armoury\"). drop = it is no more.", "do:set|drop", "name:text", "about?:text:what it is, who is there, what for", "x?:int", "y?:int", "z?:int");
         t("remember", "Keeps a fact for good, also after this talk is long forgotten: promises, names, wishes, places.", "fact:text");
@@ -129,6 +129,15 @@ final class Tools {
     private WorldServer w() { return (WorldServer) s.p.npc().world; }
     private EntityPlayerMP speaker() { return s.speaker == null ? null : Souls.mc().getPlayerList().getPlayerByUUID(s.speaker); }
     private BlockPos me() { return new BlockPos(s.p.npc()); }
+
+    private static final java.util.regex.Pattern NOT_ESCORT = java.util.regex.Pattern.compile("\\b(?:do not|don'?t|stop|quit|never|no more|ne|nehaj|nehi|neha)\\s+(?:\\p{L}+\\s+)?(?:follow\\w*|sledi\\p{L}*|hodi\\p{L}*\\s+za\\s+m\\p{L}+)");
+    private static final java.util.regex.Pattern ESCORT = java.util.regex.Pattern.compile("\\bfollow|\\bcome (?:along|with)\\b|\\b(?:with|behind|after|beside) me\\b|\\b(?:by|at) my (?:side|back|heels?)\\b|\\bstay (?:close|near|with)\\b|\\baccompan|\\bescort|\\btag along\\b|\\blet'?s go\\b"
+            + "|\\bsled|\\b(?:za|z|zraven|ob) (?:mano|menoj|meni|mene)\\b|\\bspremlja|\\bspremi me|\\bgremo\\b|\\bgreva\\b");
+    /** Whether these words ask him to walk behind somebody; "come here" does not. */
+    static boolean escort(String words) {
+        String t = words.toLowerCase(java.util.Locale.ROOT).replace('\u2019', '\'');
+        return ESCORT.matcher(NOT_ESCORT.matcher(t).replaceAll(" ")).find();
+    }
 
     JsonArray call(String tool, JsonObject a, int power) {
         if (s.p.npc().isDead || s.p.npc().world == null) { throw no("you are not in the world just now"); }
@@ -451,9 +460,17 @@ final class Tools {
         if (named != null) { x = named.getX(); z = named.getZ(); }
         final int px = x, pz = z;
         switch (how) {
-            case "follow": {
+            case "come": case "follow": {
                 EntityPlayerMP q = a.has("whom") ? Souls.mc().getPlayerList().getPlayerByUsername(Mcp.str(a, "whom", "")) : speaker() != null ? speaker() : s.lord();
                 if (q == null) { throw no("that player is not in the world"); }
+                boolean already = s.p.how().equals("follow") && s.p.serves();
+                if (how.equals("come") || !already && !escort(s.asked)) {
+                    if (q.world != s.p.npc().world) { throw no("he is in another world"); }
+                    final BlockPos to = under(q);
+                    s.p.go();
+                    if (to.distanceSq(me()) < 100) { s.p.stay(to); } else { by(Realm.of(s.who.realm).way(me(), to), to, new Runnable() { @Override public void run() { s.p.stay(to); } }); }
+                    return "you go to " + q.getName() + " and stay there" + (how.equals("follow") ? "; you do not follow, for nobody told you to in plain words" : "");
+                }
                 s.p.go();
                 s.p.follow(q.getName());
                 return "you follow " + q.getName() + " until you do something else";
@@ -492,6 +509,12 @@ final class Tools {
         Realm.Place p = Realm.of(s.who.realm).place(n);
         if (p == null) { throw no("you know no single place called " + n + "; places: " + Realm.of(s.who.realm).names()); }
         return p.at();
+    }
+    /** The ground right below him, also when he flies or stands under a roof. */
+    private BlockPos under(EntityPlayerMP q) {
+        BlockPos p = new BlockPos(q.posX, q.posY + 0.2, q.posZ);
+        for (int i = 0; i < 48 && p.getY() > 1; i++, p = p.down()) { if (!w().getBlockState(p.down()).getMaterial().isReplaceable()) { return p; } }
+        return spot((int) Math.floor(q.posX), (int) Math.floor(q.posZ));
     }
     private BlockPos spot(int x, int z) { return w().isBlockLoaded(new BlockPos(x, 64, z)) ? new BlockPos(x, Foreman.ground(w(), x, z), z) : new BlockPos(x, me().getY(), z); }
     private void rounds(final Foreman f) {
@@ -624,7 +647,7 @@ final class Tools {
                         s.event(k + " men have fallen in behind you" + (k < count ? "; " + (count - k) + " did not come" : "") + ". " + s.p.companyReport() + ". Now you may do what you gathered them for.", true);
                     }
                 });
-                return "you walk over to them: " + count + " men, " + far((int) x, (int) z) + ". You are told when they have fallen in; then go on with what you were asked (follow = back to whoever spoke).";
+                return "you walk over to them: " + count + " men, " + far((int) x, (int) z) + ". You are told when they have fallen in; then go on with what you were asked (move come = back to whoever spoke).";
             }
             case "call": {
                 String want = whom.isEmpty() ? s.who.men : whom;

@@ -704,7 +704,7 @@ g_rest:
   arm_l.raise: 0
   arm_l.out: 9
   elbow_l.bend: 10
-  wrist_l.bend: -70
+  ham.tilt: -70
   ham.show: 1
 
 g_rest_heave:

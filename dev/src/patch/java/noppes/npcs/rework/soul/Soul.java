@@ -36,7 +36,7 @@ import noppes.npcs.rework.smart.Puppet;
 final class Soul implements Mcp.Kit, Session.Ear {
     /** How much somebody's word counts. */
     static final int STRANGER = 0, TRUSTED = 1, LORD = 2;
-    private static final class Word { int power; String text; UUID by; boolean perhaps; UUID from; }
+    private static final class Word { int power; String text, bare = ""; UUID by; boolean perhaps; UUID from; }
 
     final UUID id;
     final Character who;
@@ -47,6 +47,8 @@ final class Soul implements Mcp.Kit, Session.Ear {
     volatile int power;
     /** Whoever he talks with; what he says reaches them wherever they are. */
     UUID speaker;
+    /** The last words of a player that he acts on, or the sign he was given; he walks behind somebody only when these say so. */
+    String asked = "";
     private String session = "";
     final List<String> memory = new ArrayList<String>();
     final Map<UUID, String> trusted = new HashMap<UUID, String>();
@@ -76,6 +78,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
     /** A sign from his window: done at once; he hears of it with the next thing. */
     void order(EntityPlayerMP from, int rank, String tool, JsonObject a, String label) {
         speaker = from.getUniqueID();
+        asked = tool.equals("move") && Mcp.str(a, "how", "").equals("follow") ? "follow me" : "";
         written(Chronicle.SAID, from.getName(), p.name(), "\u00bb " + label);
         String r = tools.call(tool, a, rank).get(0).getAsJsonObject().get("text").getAsString();
         p.attend(from, 20);
@@ -165,6 +168,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         if (w.power == STRANGER && inbox.size() > 6) { return true; }
         text = safe(text);
         if (text.length() > 1500) { text = text.substring(0, 1500); }
+        w.bare = text;
         w.perhaps = how != null;
         if (w.perhaps) { perhapsBy = from; perhapsText = text; perhapsVoice = voice; }
         Gossip.stop(this);
@@ -182,6 +186,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
     void console(String text, boolean stranger) {
         Word w = new Word();
         w.power = stranger ? STRANGER : LORD;
+        w.bare = text;
         w.text = (stranger ? "<said by=\"Neznanec\" rank=\"stranger\" distance=\"3\">" : "<said by=\"your lord\" rank=\"your lord\" distance=\"3\">") + safe(text) + "</said>";
         inbox.add(w);
         note("console: " + text);
@@ -190,7 +195,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
     /** The same for words that may be for somebody else. */
     void console(String text, int ago, boolean looks, String also) {
         Word w = new Word();
-        w.power = LORD; w.perhaps = true;
+        w.power = LORD; w.perhaps = true; w.bare = text;
         w.text = "<maybe by=\"your lord\" rank=\"your lord\" distance=\"4\" heard=\"by voice, words may be misheard\" looks_at_you=\"" + (looks ? "yes" : "no") + "\" last_talk_with_you=\"" + (ago < 0 ? "not lately" : ago + " s ago") + "\" also_there=\"" + also + "\">" + safe(text) + "</maybe>";
         inbox.add(w);
         note("console (perhaps to him): " + text);
@@ -249,9 +254,10 @@ final class Soul implements Mcp.Kit, Session.Ear {
         aside = null;
         boolean player = false;
         perhaps = true; acted = false; quiet = false;
-        StringBuilder b = new StringBuilder(now());
-        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == k || w.power < 0) { b.append('\n').append(w.text); if (w.power >= 0 && !w.perhaps) { perhaps = false; } if (w.by != null) { speaker = w.by; player = true; } if (w.from != null) { aside = w.from; } i.remove(); } }
+        StringBuilder b = new StringBuilder(now()), said = new StringBuilder();
+        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == k || w.power < 0) { b.append('\n').append(w.text); said.append(w.bare).append(' '); if (w.power >= 0 && !w.perhaps) { perhaps = false; } if (w.by != null) { speaker = w.by; player = true; } if (w.from != null) { aside = w.from; } i.remove(); } }
         if (player) { aside = null; }
+        if (said.toString().trim().length() > 0) { asked = said.toString(); }
         power = k;
         spoke = false;
         send(b.toString());
@@ -259,7 +265,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
     /** More from the same people while he is at it comes with the answer of the next tool. */
     String meanwhile() {
         StringBuilder b = new StringBuilder();
-        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == power || w.power < 0) { b.append('\n').append(w.text); if (w.power >= 0) { quiet = false; if (!w.perhaps) { perhaps = false; } } if (w.by != null) { speaker = w.by; } i.remove(); } }
+        for (Iterator<Word> i = inbox.iterator(); i.hasNext(); ) { Word w = i.next(); if (w.power == power || w.power < 0) { b.append('\n').append(w.text); if (!w.bare.isEmpty()) { asked += " " + w.bare; } if (w.power >= 0) { quiet = false; if (!w.perhaps) { perhaps = false; } } if (w.by != null) { speaker = w.by; } i.remove(); } }
         return b.length() == 0 ? "" : "\n\nMEANWHILE:" + b;
     }
 
