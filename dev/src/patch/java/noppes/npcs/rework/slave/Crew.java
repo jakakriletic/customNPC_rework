@@ -198,6 +198,7 @@ public final class Crew {
         s.lot.left = s.left;
         s.plan.recount();
         s.plan.dirty = dirty = true;
+        if (estate != null && !s.plan.service) { estate.news.add(new Object[] {s.lot.kind, s.lot.middle(), s.lot.name}); while (estate.news.size() > 4) { estate.news.poll(); } }
         noppes.npcs.LogWriter.info("RWSLAVE done " + s.text() + " at " + s.lot.middle());
         if (s.plan.doneLots() < s.plan.lots.size()) { return; }
         // What could not be done while the neighbours were at work gets one more turn at the end.

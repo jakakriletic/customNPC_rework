@@ -54,7 +54,8 @@ final class Site {
     private final TreeMap<Integer, Map<Long, Op>> todo = new TreeMap<Integer, Map<Long, Op>>();
     private int size;
     private final List<int[]> ring = new ArrayList<int[]>();
-    private final Set<Long> poles = new HashSet<Long>();
+    /** Columns of the present platforms that stand on a pole of their own. */
+    private final Set<Long> posts = new HashSet<Long>();
     /** Highest wanted block above the feet, per column, for the decks. */
     private final Map<Long, Integer> tops = new HashMap<Long, Integer>();
     private int decks, raised;
@@ -128,6 +129,7 @@ final class Site {
 
     private void begin(Phase next) {
         phase = next;
+        raised = 0;
         todo.clear();
         size = 0;
         if (next == Phase.CLEAR) {
@@ -180,32 +182,78 @@ final class Site {
 
     // ---- the scaffold
 
-    /** The next deck, once everything that can be reached from the one below stands. */
+    /** The lowest layer with something other than old scaffolds to take away. */
+    private int low() { for (Map.Entry<Integer, Map<Long, Op>> e : todo.entrySet()) { for (Op o : e.getValue().values()) { if (o.what != What.STRIKE) { return e.getKey(); } } } return Integer.MAX_VALUE; }
+
+    /** M50: the next storey, once everything that can be reached from the one below stands. Only where hands are wanted up there a small platform on a pole
+        goes up; one that is of no more use comes down at the same time. */
     private void raise() {
         if (phase != Phase.BUILD && phase != Phase.FIT || todo.isEmpty()) { return; }
-        while (raised < decks && todo.firstKey() > lot.feet + STOREY + raised * STOREY) {
+        int low = low();
+        while (low < Integer.MAX_VALUE && raised < decks && low > lot.feet + STOREY + raised * STOREY) {
             int k = ++raised, y = lot.feet + k * STOREY - 1;
+            Set<Long> wanted = towers(y);
             for (int[] c : ring) {
-                boolean need = false;
-                for (int a = -4; a <= 4 && !need; a++) { for (int b = -4; b <= 4 && !need; b++) { Integer t = tops.get(col(c[0] + a, c[1] + b)); need = t != null && t >= y; } }
-                if (!need) { continue; }
                 BlockPos p = new BlockPos(c[0], y, c[1]);
-                if (Floor.gives(w, p, w.getBlockState(p)) && !w.getBlockState(p).getMaterial().isLiquid()) { add(new Op(What.RAISE, p, null)); }
+                if (wanted.contains(col(c[0], c[1]))) {
+                    // They are at the height of layers that are done, so they are the first in the list.
+                    if (Floor.gives(w, p, w.getBlockState(p)) && !w.getBlockState(p).getMaterial().isLiquid()) { add(new Op(What.RAISE, p, null)); }
+                } else if (scaffolded(c[0], c[1])) { add(new Op(What.STRIKE, p, null)); }
             }
-            // They are at the height of layers that are done, so they are the first in the list.
         }
     }
+    private boolean scaffolded(int x, int z) { for (int y = lot.y1 + 6; y >= lot.feet - 24 && y > 0; y--) { if (w.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof BlockScaffold) { return true; } } return false; }
 
-    private static boolean pole(int x, int z) { return Math.floorMod(x + z, 3) == 0; }
+    /** The columns that get a deck at height y: as few platforms as reach all that is still to be done from there. Their poles are left in posts. */
+    private Set<Long> towers(int y) {
+        List<BlockPos> high = new ArrayList<BlockPos>();
+        for (Map<Long, Op> m : todo.subMap(y + 2, raised >= decks ? 256 : y + 6).values()) { for (Op o : m.values()) { if (o.what == What.PUT) { high.add(o.p); } } }
+        Set<Long> r = new HashSet<Long>();
+        posts.clear();
+        if (high.isEmpty()) { return r; }
+        Map<Long, java.util.BitSet> sees = new LinkedHashMap<Long, java.util.BitSet>();
+        for (int[] c : ring) {
+            BlockPos p = new BlockPos(c[0], y, c[1]);
+            IBlockState s = w.getBlockState(p);
+            if (s.getMaterial().isLiquid() || !(Floor.gives(w, p, s) || s.getBlock() instanceof BlockScaffold)) { continue; }
+            java.util.BitSet b = new java.util.BitSet(high.size());
+            for (int i = 0; i < high.size(); i++) { BlockPos q = high.get(i); double dx = q.getX() - c[0], dz = q.getZ() - c[1], dy = q.getY() + 0.5 - (y + 1 + 1.62); if (dx * dx + dy * dy + dz * dz <= REACH * REACH) { b.set(i); } }
+            if (!b.isEmpty()) { sees.put(col(c[0], c[1]), b); }
+        }
+        // A pole with a plank to either side of it.
+        Map<Long, java.util.BitSet> decks = new LinkedHashMap<Long, java.util.BitSet>();
+        for (Map.Entry<Long, java.util.BitSet> e : sees.entrySet()) {
+            java.util.BitSet b = (java.util.BitSet) e.getValue().clone();
+            for (long n : beside(e.getKey())) { if (sees.containsKey(n)) { b.or(sees.get(n)); } }
+            decks.put(e.getKey(), b);
+        }
+        java.util.BitSet left = new java.util.BitSet(high.size());
+        left.set(0, high.size());
+        while (!left.isEmpty()) {
+            long best = 0;
+            double top = 0;
+            for (Map.Entry<Long, java.util.BitSet> e : decks.entrySet()) {
+                java.util.BitSet b = (java.util.BitSet) e.getValue().clone();
+                b.and(left);
+                if (b.isEmpty()) { continue; }
+                int x = (int) (e.getKey() >> 32), z = (int) (long) e.getKey();
+                // Rather a storey more on a pole that stands than a new one.
+                double g = b.cardinality() * (w.getBlockState(new BlockPos(x, y - 1, z)).getBlock() instanceof BlockScaffold ? 1.5 : 1);
+                if (g > top) { top = g; best = e.getKey(); }
+            }
+            if (top == 0) { break; }
+            left.andNot(decks.get(best));
+            posts.add(best);
+            r.add(best);
+            for (long n : beside(best)) { if (sees.containsKey(n)) { r.add(n); } }
+        }
+        return r;
+    }
+    private static long[] beside(long c) { int x = (int) (c >> 32), z = (int) c; return new long[] {col(x + 1, z), col(x - 1, z), col(x, z + 1), col(x, z - 1)}; }
 
     private void raiseAt(BlockPos p) {
-        boolean corner = true;
-        for (int[] d : new int[][] {{1, 0}, {-1, 0}}) { corner &= !on(p.getX() + d[0], p.getZ()); }
-        boolean c2 = true;
-        for (int[] d : new int[][] {{0, 1}, {0, -1}}) { c2 &= !on(p.getX(), p.getZ() + d[1]); }
-        boolean turn = (on(p.getX() + 1, p.getZ()) ^ on(p.getX() - 1, p.getZ())) && (on(p.getX(), p.getZ() + 1) ^ on(p.getX(), p.getZ() - 1));
         put(p, true);
-        if (!(pole(p.getX(), p.getZ()) || turn || corner || c2)) { return; }
+        if (!posts.contains(col(p.getX(), p.getZ()))) { return; }
         for (BlockPos q = p.down(); q.getY() > 1 && p.getY() - q.getY() < 40; q = q.down()) {
             IBlockState s = w.getBlockState(q);
             if (s.getBlock() instanceof BlockScaffold) { break; }
@@ -213,7 +261,6 @@ final class Site {
             put(q, false);
         }
     }
-    private boolean on(int x, int z) { return !tops.containsKey(col(x, z)) && x >= lot.x0 - 1 && x <= lot.x1 + 1 && z >= lot.z0 - 1 && z <= lot.z1 + 1; }
     private void put(BlockPos p, boolean deck) { w.setBlockState(p, Slaves.scaffold.getDefaultState().withProperty(BlockScaffold.DECK, deck), 2); }
 
     boolean holds(BlockPos p) { return phase != Phase.DONE && lot.near(p.getX(), p.getZ(), 1) && p.getY() <= lot.y1 + 6 && p.getY() >= lot.feet - 24; }
@@ -276,8 +323,10 @@ final class Site {
             return l;
         }
         if (phase == Phase.STRIKE) { for (Map<Long, Op> m : todo.values()) { l.addAll(m.values()); } return l; }
-        int n = 0, low = todo.firstKey();
+        int n = 0, low = low();
         for (Map.Entry<Integer, Map<Long, Op>> e : todo.entrySet()) {
+            // Taking away an old scaffold keeps nobody waiting.
+            if (e.getKey() < low) { l.addAll(e.getValue().values()); continue; }
             // Whoever is ahead of the scaffold waits for it.
             if (n > 0 && (e.getKey() > low + 1 || raised < decks && e.getKey() > lot.feet + STOREY + raised * STOREY)) { break; }
             l.addAll(e.getValue().values());
@@ -349,7 +398,7 @@ final class Site {
 
     void give(Op o) { if (o != null) { o.by = null; } }
     void failed(Op o) { o.by = null; o.fails++; if (o.fails > 2) { far++; } }
-    void done(Op o) { drop(o); if (o.what == What.PUT) { left = Math.max(0, left - 1); } if (o.what == What.RAISE) { return; } raise(); }
+    void done(Op o) { drop(o); if (o.what == What.PUT) { left = Math.max(0, left - 1); } if (o.what == What.RAISE || o.what == What.STRIKE) { return; } raise(); }
 
     /** One stroke at a cell in reach. True when it is finished, false when he has to go on or try again. */
     boolean work(Worker m, Op o) {

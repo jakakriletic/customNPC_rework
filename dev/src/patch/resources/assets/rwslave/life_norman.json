@@ -1,0 +1,536 @@
+{
+ "pools": {
+  "feared": [
+   {
+    "en": "Yes, General! I was just getting up!"
+   },
+   {
+    "en": "Norman! Up, up, up!"
+   },
+   {
+    "en": "I wasn't sitting! I was ... measuring."
+   },
+   {
+    "en": "Sorry, General! Working!"
+   },
+   {
+    "en": "He's coming! Look busy!"
+   }
+  ],
+  "near": [
+   {
+    "en": "He's watching. Don't look."
+   },
+   {
+    "en": "Yes, General."
+   },
+   {
+    "en": "Straight lines ... he likes straight lines."
+   },
+   {
+    "en": "Breathe. Just keep working."
+   },
+   {
+    "en": "Good day, General Norman."
+   }
+  ],
+  "whipped": [
+   {
+    "en": "Yes, General! At once!"
+   },
+   {
+    "en": "Please, General, I'm going!"
+   },
+   {
+    "en": "It won't happen again, General!"
+   },
+   {
+    "en": "Forgive me! I'm on it!"
+   },
+   {
+    "en": "Yes! Yes! Faster, I know!"
+   }
+  ],
+  "praised": [
+   {
+    "en": "Thank you, General!"
+   },
+   {
+    "en": "He ... he praised me?"
+   },
+   {
+    "en": "For the king, General."
+   },
+   {
+    "en": "Did you hear that? Good work, he said!"
+   }
+  ],
+  "ack_good": [
+   {
+    "en": "Yes, General."
+   },
+   {
+    "en": "At once, General."
+   },
+   {
+    "en": "As you say."
+   },
+   {
+    "en": "It will be done, General."
+   }
+  ],
+  "ack_ok": [
+   {
+    "en": "Yes."
+   },
+   {
+    "en": "Understood."
+   },
+   {
+    "en": "Going."
+   }
+  ],
+  "ack_bad": [
+   {
+    "en": "Yes ... General."
+   },
+   {
+    "en": "My back ... yes. Going."
+   }
+  ],
+  "empty": [
+   {
+    "en": "The chests are empty ... no bread."
+   },
+   {
+    "en": "Nothing to eat again."
+   },
+   {
+    "en": "I'd give my shoes for a loaf."
+   }
+  ],
+  "hungry": [
+   {
+    "en": "When is the wheat ripe?"
+   },
+   {
+    "en": "My stomach sounds like the mine."
+   },
+   {
+    "en": "Bread ... I can smell it already. Or I'm dreaming."
+   },
+   {
+    "en": "The General eats too, doesn't he?"
+   }
+  ],
+  "baked": [
+   {
+    "en": "Fresh bread! Hands off, it goes to the chest!"
+   },
+   {
+    "en": "Mind, it's hot!"
+   },
+   {
+    "en": "Smell that? That's my work."
+   },
+   {
+    "en": "One loaf for each. I counted, he counts too."
+   }
+  ],
+  "smelted": [
+   {
+    "en": "Iron! Real iron, look how it shines."
+   },
+   {
+    "en": "Hot metal coming through!"
+   },
+   {
+    "en": "The General will like this."
+   }
+  ],
+  "thanks": [
+   {
+    "en": "Thank you, General! Thank you!"
+   },
+   {
+    "en": "Bread! I'll carry two stones for that."
+   },
+   {
+    "en": "So he does have a heart."
+   }
+  ],
+  "lunch": [
+   {
+    "en": "Bread first, then stones."
+   },
+   {
+    "en": "Quick, before he looks."
+   },
+   {
+    "en": "Is there any left?"
+   }
+  ],
+  "tired": [
+   {
+    "en": "Just a moment ... tell me if he comes."
+   },
+   {
+    "en": "My arms are made of clay."
+   },
+   {
+    "en": "Is he looking? No? Then I sit."
+   }
+  ],
+  "back": [
+   {
+    "en": "Back to it, before he sees me."
+   },
+   {
+    "en": "Enough. My neck feels cold when I sit."
+   }
+  ],
+  "greet": [
+   {
+    "en": "My king!"
+   },
+   {
+    "en": "The king is here! Stand straight!"
+   },
+   {
+    "en": "Your Majesty."
+   }
+  ],
+  "danger": [
+   {
+    "en": "Monster! General!"
+   },
+   {
+    "en": "Run! Behind the General!"
+   }
+  ],
+  "work_build": [
+   {
+    "en": "One day ships will come in right here."
+   },
+   {
+    "en": "Hold it ... hold it ... there."
+   },
+   {
+    "en": "A town by the sea. I'd like to live in it."
+   },
+   {
+    "en": "Pass me that one. No, the flat one."
+   }
+  ],
+  "work_mine": [
+   {
+    "en": "Listen ... water behind that wall?"
+   },
+   {
+    "en": "Red dust in this one. Iron!"
+   },
+   {
+    "en": "It's cooler down here. And he rarely comes down."
+   }
+  ],
+  "work_chop": [
+   {
+    "en": "Stand back!"
+   },
+   {
+    "en": "This one will be somebody's roof."
+   }
+  ],
+  "work_farm": [
+   {
+    "en": "Grow, little ones. We're hungry."
+   },
+   {
+    "en": "Wheat, then flour, then bread. I dream in that order."
+   },
+   {
+    "en": "Water it well. The old man in my village sang to it."
+   }
+  ],
+  "idle": [
+   {
+    "en": "Quiet day. I don't trust it."
+   },
+   {
+    "en": "What do we do now?"
+   }
+  ],
+  "happy": [
+   {
+    "en": "We're good at this, you know."
+   },
+   {
+    "en": "Look at that wall! We did that!"
+   },
+   {
+    "en": "Even the General nodded. I swear."
+   }
+  ],
+  "grumpy": [
+   {
+    "en": "Stone, stone, stone."
+   },
+   {
+    "en": "He counts everything. Even our sighs."
+   }
+  ],
+  "night": [
+   {
+    "en": "The sea is loud tonight."
+   },
+   {
+    "en": "Did he say dawn? He always says dawn."
+   },
+   {
+    "en": "Play the one about home."
+   }
+  ],
+  "rain": [
+   {
+    "en": "At least the field is happy."
+   },
+   {
+    "en": "Wet stones slip. Careful."
+   }
+  ],
+  "sleep": [
+   {
+    "en": "Zzz ... yes General ... zzz"
+   },
+   {
+    "en": "Zzz ... bread ..."
+   }
+  ],
+  "morning": [
+   {
+    "en": "Up! Before he comes round!"
+   },
+   {
+    "en": "Good morning. Did you hear his boots?"
+   }
+  ],
+  "stiff": [
+   {
+    "en": "The ground here has too many stones. I should know, I dig them."
+   },
+   {
+    "en": "Morning already?"
+   }
+  ]
+ },
+ "chains": [
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Have you ever seen him laugh?"
+    },
+    {
+     "s": 1,
+     "en": "Once. A creeper fell into the harbour."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "What will this be?"
+    },
+    {
+     "s": 1,
+     "en": "A harbour. For the king's ships."
+    },
+    {
+     "s": 0,
+     "en": "And we?"
+    },
+    {
+     "s": 1,
+     "en": "We'll have built it. That's something."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "He's coming."
+    },
+    {
+     "s": 1,
+     "en": "Where?"
+    },
+    {
+     "s": 0,
+     "en": "I don't know. I always say it. It keeps us awake."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "They say he once held a gate alone."
+    },
+    {
+     "s": 1,
+     "en": "Who says?"
+    },
+    {
+     "s": 0,
+     "en": "The men who were behind the gate."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "What do you do first when the bread is ready?"
+    },
+    {
+     "s": 1,
+     "en": "Smell it."
+    },
+    {
+     "s": 0,
+     "en": "And then?"
+    },
+    {
+     "s": 1,
+     "en": "Then I'm sad that I have to share it."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "My hands know every stone in that wall."
+    },
+    {
+     "s": 1,
+     "en": "Then tell them to know faster. He's looking."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Do you miss home?"
+    },
+    {
+     "s": 1,
+     "en": "I miss the evenings. You?"
+    },
+    {
+     "s": 0,
+     "en": "My mother's soup."
+    },
+    {
+     "s": 1,
+     "en": "Tell me about it. Slowly."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "I found iron today."
+    },
+    {
+     "s": 1,
+     "en": "Did he say anything?"
+    },
+    {
+     "s": 0,
+     "en": "He said: more."
+    },
+    {
+     "s": 1,
+     "en": "From him that is a poem."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Which house would you take?"
+    },
+    {
+     "s": 1,
+     "en": "The one with the blue door."
+    },
+    {
+     "s": 0,
+     "en": "There is no blue door."
+    },
+    {
+     "s": 1,
+     "en": "Not yet."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "Why does he never sit?"
+    },
+    {
+     "s": 1,
+     "en": "Because then we would."
+    },
+    {
+     "s": 0,
+     "en": "Ah."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "How many loaves are left?"
+    },
+    {
+     "s": 1,
+     "en": "Enough till tomorrow."
+    },
+    {
+     "s": 0,
+     "en": "And after tomorrow?"
+    },
+    {
+     "s": 1,
+     "en": "Then the field had better hurry."
+    }
+   ]
+  },
+  {
+   "lines": [
+    {
+     "s": 0,
+     "en": "I counted the steps to the mine."
+    },
+    {
+     "s": 1,
+     "en": "And?"
+    },
+    {
+     "s": 0,
+     "en": "Too many."
+    }
+   ]
+  }
+ ]
+}

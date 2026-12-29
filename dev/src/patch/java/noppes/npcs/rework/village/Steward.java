@@ -67,11 +67,13 @@ final class Steward {
         boolean light = hour < 11600;
         if (errand && t - errandAt > 2600) { errand = false; }
         if (t >= nextAlarm) { alarm(w); }
-        if (t >= nextCook) { nextCook = t + 400; cook(); }
+        if (v.sole) { sole(w, light); }
+        if (t >= nextCook) { nextCook = t + 400; if (!v.recipe.has("bakes")) { cook(); } }
         if (meeting == null && hour > 900 && hour < 2600 && last("council") != day) { mark("council", day); council(w, false); }
         if (meeting != null) { return; }
         if (hour > 11900 && hour < 12600 && last("evening") != day) { mark("evening", day); Puppet p = v.puppet(v.officer("chief")); if (free(p)) { say(p.npc(), line("evening", w)); } }
         if (!light) { return; }
+        if (v.sole) { return; }
         if (!errand && t >= nextOrder) { nextOrder = t + 300; if (!affairs(w)) { nextOrder = t + 700; } }
         for (Village.Officer q : v.officers) { if (t >= rounds.getOrDefault(q.id, 0L)) { rounds.put(q.id, t + (q.office.equals("chief") ? 3600 : 1600) + w.rand.nextInt(2200)); round(w, q); } }
     }
@@ -79,6 +81,150 @@ final class Steward {
     private void mark(String k, long n) { v.state.addProperty(k, n); v.dirty = true; }
     /** Whether one of them may be sent: at home, off duty, not in a fight or a talk, and not taken along by the lord. */
     private static boolean free(Puppet p) { return p != null && p.ready() && p.npc().isEntityAlive() && p.idle() && p.how().equals("free") && !p.asleep() && p.working().isEmpty(); }
+
+    // ---- M50: one man over them all
+
+    private long nextRound = 400, seenLord = -99999;
+    /** His day: he sees to one matter after another, and in between he goes about among them. */
+    private void sole(WorldServer w, boolean light) {
+        Foreman f = v.foreman();
+        Puppet p = v.puppet(v.officer(""));
+        f.boss(p == null ? null : p.npc());
+        while (!later.isEmpty() && (Long) later.peek()[0] <= t) { Object[] o = later.poll(); if (p != null) { f.told((Entity) o[1], p.npc(), (String) o[2], (Boolean) o[3]); } }
+        if (!light || !free(p) || errand) { return; }
+        if (t >= nextOrder) { nextOrder = t + 100; if (matters(w, f, p)) { return; } nextOrder = t + 300; }
+        if (t >= nextRound) { nextRound = t + 360 + w.rand.nextInt(500); goAbout(w, f, p); }
+    }
+    private boolean matters(final WorldServer w, final Foreman f, final Puppet p) {
+        // The stores first: he sets the chests down himself.
+        JsonArray c = v.list("chests");
+        if (f.chests() < c.size() || f.room() < 8 && f.chests() < c.size() + 6) {
+            for (int i = 0; i < c.size() + 6; i++) {
+                JsonArray a = c.get(Math.min(i, c.size() - 1)).getAsJsonArray();
+                final BlockPos at = new BlockPos(a.get(0).getAsInt() + Math.max(0, i - c.size() + 1) * 2, a.get(1).getAsInt(), a.get(2).getAsInt());
+                final EnumFacing face = EnumFacing.byName(a.get(3).getAsString());
+                if (w.getTileEntity(at) != null || !w.getBlockState(at).getBlock().isReplaceable(w, at)) { continue; }
+                send(p, at, "set down a chest", Foreman.chestItem(), ok -> {
+                    if (!f.chest(w, at, face == null ? EnumFacing.NORTH : face)) { return; }
+                    p.npc().swingArm(net.minecraft.util.EnumHand.MAIN_HAND);
+                    if (f.chests() == 1 || w.rand.nextInt(3) == 0) { say(p.npc(), line("chest", w)); }
+                    if (!v.state.has("stocked")) { mark("stocked", 1); for (JsonElement e : v.list("stock")) { ItemStack s = Village.thing(e.getAsString()); while (!s.isEmpty()) { f.put(s.splitStack(s.getMaxStackSize())); } } }
+                });
+                return true;
+            }
+        }
+        if (f.chests() == 0) { return false; }
+        if (f.mine() == 0 && affairs(w)) { return true; }
+        if (v.list("works").size() > (int) last("work") + 1) { JsonObject n = v.list("works").get((int) last("work") + 1).getAsJsonObject(); if ((!f.builds() || n.has("also")) && project(w, false)) { return true; } }
+        if (f.woodless(w) && last("grove") + 1 < v.list("groves").size()) {
+            int i = (int) last("grove") + 1;
+            mark("grove", i);
+            JsonArray g = v.list("groves").get(i).getAsJsonArray();
+            f.fell(w, new BlockPos(g.get(0).getAsInt(), 64, g.get(1).getAsInt()));
+            say(p.npc(), line("grove", w));
+            return true;
+        }
+        if (last("seeds") != w.getWorldTime() / 24000L) {
+            String crop = f.seedless(w);
+            if (crop != null) { mark("seeds", w.getWorldTime() / 24000L); f.seeds(crop, 40); say(p.npc(), line("seeds", w).replace("{crop}", crop)); return true; }
+        }
+        // What has been finished he looks over himself.
+        final Object[] n = f.news();
+        if (n != null) {
+            BlockPos at = (BlockPos) n[1], to = Foreman.stand(w, at, 9);
+            final String x = line("finished", w).replace("{lot}", ((String) n[2]).startsWith("the ") ? ((String) n[2]).substring(4).replace("General's ", "") : kind((String) n[0]));
+            send(p, to == null ? at : to, "look over what is finished", null, ok -> { if (ok) { say(p.npc(), x); for (Entity e : near(f, p.npc(), 14)) { f.told(e, p.npc(), "praised", false); break; } } });
+            return true;
+        }
+        // Those who still stand where the king has left them: he calls them together, once.
+        if (!v.state.has("mustered")) {
+            Entity first = null;
+            for (Map.Entry<Entity, String> e : f.hands().entrySet()) { if (e.getValue().equals("STAY") || e.getValue().equals("REST")) { if (first == null || e.getKey().getDistanceSq(p.npc()) < first.getDistanceSq(p.npc())) { first = e.getKey(); } } }
+            if (first == null) { if (f.hands().size() > 0) { mark("mustered", 1); } return false; }
+            final Entity him = first;
+            send(p, new BlockPos(him), "call the slaves together", null, ok -> {
+                mark("mustered", 1);
+                face(p, him);
+                say(p.npc(), line("muster", w));
+                int i = 0;
+                for (Map.Entry<Entity, String> e : f.hands().entrySet()) { if (e.getValue().equals("STAY") || e.getValue().equals("REST")) { f.order(e.getKey(), "AUTO"); later.add(new Object[] {t + 30 + i++ * 7, e.getKey(), "ack_good", true}); } }
+            });
+            return true;
+        }
+        // So many hands for field and hearth; the others go where the work is, one man at a time gets another order.
+        Map<Entity, String> l = f.hands();
+        int farm = 0, want = 0;
+        for (String o : l.values()) { if (o.equals("FARM")) { farm++; } }
+        if (v.list("fields").size() > 0) { int[] k = f.fields(w); want = Math.min(Math.max(1, (l.size() + 3) / 6), 1 + k[0] / 25 + (f.seedless(w) == null ? k[2] / 30 : 0)); }
+        if (v.state.has("fixed") && v.state.getAsJsonObject("fixed").has("farm")) { want = v.state.getAsJsonObject("fixed").get("farm").getAsInt(); }
+        want = Math.min(want, l.size());
+        if (farm == want) { return false; }
+        final String to = farm < want ? "FARM" : "AUTO";
+        Entity best = null;
+        for (Map.Entry<Entity, String> e : l.entrySet()) {
+            if (!e.getValue().equals(farm < want ? "AUTO" : "FARM") || f.asleep(e.getKey()) || Math.abs(e.getKey().posY - p.npc().posY) > 12) { continue; }
+            if (best == null || e.getKey().getDistanceSq(p.npc()) < best.getDistanceSq(p.npc())) { best = e.getKey(); }
+        }
+        if (best == null) { return false; }
+        final Entity him = best;
+        send(p, new BlockPos(him), "tell " + him.getName() + " his work", null, ok -> {
+            f.order(him, to);
+            face(p, him);
+            say(p.npc(), line(to.equals("FARM") ? "order_farm" : "order_build", w).replace("{thrall}", him.getName()));
+            later.add(new Object[] {t + 45, him, "ack_good", false});
+        });
+        return true;
+    }
+    private static String kind(String k) { return k.equals("street") ? "street" : k.equals("well") ? "well" : k.equals("church") ? "church" : k.equals("tower") ? "tower" : k.equals("quay") ? "quay" : k.equals("pier") ? "pier" : k.equals("wall") ? "wall" : k.equals("house") ? "house" : "work"; }
+    private static void face(Puppet p, Entity e) { p.npc().getLookHelper().setLookPositionWithEntity(e, 30, 30); p.npc().swingArm(net.minecraft.util.EnumHand.MAIN_HAND); }
+    private static List<Entity> near(Foreman f, Entity to, double r) { List<Entity> l = new ArrayList<Entity>(); for (Entity e : f.hands().keySet()) { if (e.getDistanceSq(to) < r * r && !f.asleep(e)) { l.add(e); } } l.sort((x, y) -> Double.compare(x.getDistanceSq(to), y.getDistanceSq(to))); return l; }
+
+    /** Among his people: first to whoever idles, then to whoever starves, else to anybody at his work or to a place he likes to see. */
+    private void goAbout(final WorldServer w, final Foreman f, final Puppet p) {
+        Entity idle = null, thin = null, any = null;
+        int seen = 0;
+        for (Entity e : f.hands().keySet()) {
+            if (f.asleep(e) || Math.abs(e.posY - p.npc().posY) > 14 || e.getDistanceSq(p.npc()) > 90 * 90) { continue; }
+            if (f.idles(e) == 2 && (idle == null || e.getDistanceSq(p.npc()) < idle.getDistanceSq(p.npc()))) { idle = e; }
+            if (f.belly(e) < 18 && (thin == null || f.belly(e) < f.belly(thin))) { thin = e; }
+            if (w.rand.nextInt(++seen) == 0) { any = e; }
+        }
+        if (thin != null && f.hungers() && food() > 0) {
+            final Entity him = thin;
+            send(p, new BlockPos(him), "give " + him.getName() + " to eat", new ItemStack(Items.BREAD), ok -> { if (him.getDistanceSq(p.npc()) > 100) { return; } face(p, him); if (f.feed(him, p.npc())) { say(p.npc(), line("feed", w).replace("{thrall}", him.getName())); } });
+            return;
+        }
+        if (idle != null) {
+            final Entity him = idle;
+            // From afar his voice is enough to make the man look up; he comes all the same.
+            send(p, new BlockPos(him), "call " + him.getName() + " to order", null, ok -> {
+                if (him.getDistanceSq(p.npc()) > 144) { return; }
+                face(p, him);
+                say(p.npc(), line("scold", w).replace("{thrall}", him.getName()));
+                later.add(new Object[] {t + 12, him, "whipped", true});
+            });
+            return;
+        }
+        JsonArray places = v.recipe.has("rounds") && v.recipe.getAsJsonObject("rounds").has("overseer") ? v.recipe.getAsJsonObject("rounds").getAsJsonArray("overseer") : new JsonArray();
+        if (any != null && (places.size() == 0 || w.rand.nextInt(3) > 0)) {
+            final Entity him = any;
+            final String job = f.job(him).toLowerCase(Locale.ROOT);
+            send(p, new BlockPos(him), "look after " + him.getName(), null, ok -> {
+                if (him.getDistanceSq(p.npc()) > 144) { return; }
+                boolean good = w.rand.nextInt(3) == 0;
+                String x = line(good ? "praise" : "watch_" + job, w);
+                if (x.isEmpty()) { x = line("watch_build", w); }
+                face(p, him);
+                say(p.npc(), x.replace("{thrall}", him.getName()).replace("{doing}", f.doing(him)));
+                later.add(new Object[] {t + 40, him, good ? "praised" : "ack_good", false});
+            });
+            return;
+        }
+        if (places.size() == 0) { return; }
+        JsonArray s = places.get(w.rand.nextInt(places.size())).getAsJsonArray();
+        final String topic = s.get(3).getAsString();
+        send(p, new BlockPos(s.get(0).getAsInt(), s.get(1).getAsInt(), s.get(2).getAsInt()), "rounds: " + topic, null, ok -> { if (ok) { String x = line(topic, w); if (!x.isEmpty()) { say(p.npc(), x); } } });
+    }
 
     // ---- who works where
 
@@ -139,6 +285,7 @@ final class Steward {
                 return true;
             }
         }
+        if (v.sole) { return false; }
         if (f.woodless(w) && last("grove") + 1 < v.list("groves").size() && free(scout)) {
             int i = (int) last("grove") + 1;
             mark("grove", i);
@@ -204,6 +351,16 @@ final class Steward {
         if (!quiet && !free(p)) { return false; }
         mark("work", i);
         JsonObject o = l.get(i).getAsJsonObject();
+        if (o.has("file")) {
+            try {
+                Plan q = v.foreman().file(w, o.get("file").getAsString(), Village.pos(o.get("at")));
+                if (q == null) { return false; }
+                v.foreman().build(q);
+                LogWriter.info("RWVILLAGE " + v.name + " builds: " + v.foreman().about(q));
+                if (!quiet) { say(p.npc(), line("project", w).replace("{work}", o.get("name").getAsString())); }
+                return true;
+            } catch (java.io.IOException bad) { LogWriter.info("RWVILLAGE " + v.name + ": " + bad.getMessage()); return false; }
+        }
         List<IBlockState> pal = new ArrayList<IBlockState>();
         for (JsonElement e : o.getAsJsonArray("palette")) { String[] a = e.getAsString().split(" "); Block b = Block.getBlockFromName(a[0]); if (b == null) { LogWriter.info("RWVILLAGE no such block " + a[0]); return false; } pal.add(b.getStateFromMeta(Integer.parseInt(a[1]))); }
         Foreman.Part part = new Foreman.Part(o.get("name").getAsString(), "house");
@@ -264,7 +421,7 @@ final class Steward {
 
     private void alarm(WorldServer w) {
         nextAlarm = t + 60;
-        while (!later.isEmpty() && (Long) later.peek()[0] <= t) { v.foreman().answer((Entity) later.poll()[1], "ack_good"); }
+        while (!v.sole && !later.isEmpty() && (Long) later.peek()[0] <= t) { v.foreman().answer((Entity) later.poll()[1], "ack_good"); }
 
         // A fallen leader of a free village lies long before he stands again.
         if (v.free()) { for (Village.Officer q : v.officers) { Puppet x = v.puppet(q); if (x != null && x.npc().stats.respawnTime < 1200) { x.npc().stats.respawnTime = 1200; } } }

@@ -933,6 +933,13 @@ A file in `<world>/customnpcs/villages` founds a village of people, leaders and 
 
 [Checks and limits](meritve/m47-vikingi-2026-12-29.md).
 
+**One overseer for everything (M50).** With `"sole": true` in the file a single character does what the officers share elsewhere, and `"crew"` names the slaves he gets. **Norman** leads *The harbour below the castle* this way: he puts up his storehouse and its chests, opens the mine, shares out the work, looks over every finished house, feeds whoever starves, scolds idlers and praises good workers. Slaves near him do not dare to sit.
+- **Hunger and bread:** `"hunger": true` – slaves get hungry, eat only what is in the chests and slow down when there is nothing; `"bakes": true` with `"hearth": [x, y, z]` – the field hands bake bread from wheat, cook meat and smelt ore at that furnace. On the way: `/rwvillage <id> hunger on|off`.
+- `/rwvillage <id> on|off` starts and stops the whole settlement; `"awake": [x0, z0, x1, z1]` is the land that stays loaded.
+- **Scaffolds** (all slaves): a small platform on a pole where somebody has to reach higher, no longer a ring round the house; it goes away when it is of no more use.
+
+[Checks and limits](meritve/m50-norman-naselje-2026-12-29.md).
+
 ### Characters with a mind (M27, `RwSoul`)
 
 People of the world who really think: each one is a Claude session of its own that remembers you, speaks, leads slaves and armies, and has whatever you describe drawn and built.

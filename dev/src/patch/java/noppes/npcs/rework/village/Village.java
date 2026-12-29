@@ -54,6 +54,7 @@ final class Village {
     final JsonObject recipe;
     final int dim;
     final int[] land;
+    final boolean sole;
     final List<Officer> officers = new ArrayList<Officer>();
     /** What changes: how far the founding is, numbers fixed by the lord, places chosen since. */
     JsonObject state = new JsonObject();
@@ -67,7 +68,9 @@ final class Village {
         this.id = id;
         recipe = read(f);
         name = recipe.get("name").getAsString();
-        crew = UUID.nameUUIDFromBytes(("rwvillage:" + id).getBytes(StandardCharsets.UTF_8));
+        // M50: a settlement of slaves that somebody owns already, under one overseer who is there already.
+        sole = recipe.has("sole") && recipe.get("sole").getAsBoolean();
+        crew = recipe.has("crew") ? UUID.fromString(recipe.get("crew").getAsString()) : UUID.nameUUIDFromBytes(("rwvillage:" + id).getBytes(StandardCharsets.UTF_8));
         dim = recipe.has("dim") ? recipe.get("dim").getAsInt() : 0;
         JsonArray l = recipe.getAsJsonArray("land");
         land = new int[] {l.get(0).getAsInt(), l.get(1).getAsInt(), l.get(2).getAsInt(), l.get(3).getAsInt()};
@@ -108,10 +111,12 @@ final class Village {
     static BlockPos pos(JsonElement e) { JsonArray a = e.getAsJsonArray(); return new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()); }
     JsonArray list(String k) { return recipe.has(k) ? recipe.getAsJsonArray(k) : new JsonArray(); }
     WorldServer world() { return DimensionManager.getWorld(dim); }
-    Foreman foreman() { return Foreman.of(crew, name); }
+    Foreman foreman() { return Foreman.of(crew, recipe.has("crew") ? "" : name); }
+    /** M50: switched off, it stays as it is and its slaves are ordinary ones again. */
+    boolean off() { return state.has("off"); }
     boolean founded() { return stage >= STAGES; }
     boolean leads(UUID who) { for (Officer q : officers) { if (who != null && who.equals(q.body)) { return true; } } return false; }
-    Officer officer(String office) { for (Officer q : officers) { if (q.office.equals(office)) { return q; } } return null; }
+    Officer officer(String office) { if (sole) { return officers.get(0); } for (Officer q : officers) { if (q.office.equals(office)) { return q; } } return null; }
     Puppet puppet(Officer q) { if (q == null || q.body == null) { return null; } WorldServer w = world(); Entity e = w == null ? null : w.getEntityFromUuid(q.body); return e instanceof EntityNPCInterface ? Puppet.of((EntityNPCInterface) e) : null; }
 
     /** Herds, fields and beds for the thralls, with what has been changed since the founding. */
@@ -119,6 +124,8 @@ final class Village {
         JsonObject o = new JsonParser().parse(recipe.toString()).getAsJsonObject();
         if (state.has("keep")) { for (JsonElement e : o.getAsJsonArray("pens")) { JsonObject p = e.getAsJsonObject(); String k = p.get("beast").getAsString(); if (state.getAsJsonObject("keep").has(k)) { p.add("keep", state.getAsJsonObject("keep").get(k)); } } }
         if (state.has("crops")) { int i = 1; for (JsonElement e : o.getAsJsonArray("fields")) { String k = "" + i++; if (state.getAsJsonObject("crops").has(k)) { e.getAsJsonObject().add("crop", state.getAsJsonObject("crops").get(k)); } } }
+        if (state.has("hunger")) { o.add("hunger", state.get("hunger")); }
+        if (off()) { foreman().leave(); return; }
         foreman().estate(o, faction());
     }
     /** The player whom the leaders have sworn to, by his name. */
@@ -159,10 +166,11 @@ final class Village {
 
     /** The chief keeps the village awake: as long as it has one. */
     void chunks(Map<Integer, LinkedHashSet<Long>> want) {
-        if (founded() && (officers.isEmpty() || officers.get(0).body == null)) { return; }
+        if (off() || founded() && (officers.isEmpty() || officers.get(0).body == null)) { return; }
         LinkedHashSet<Long> s = want.get(dim);
         if (s == null) { want.put(dim, s = new LinkedHashSet<Long>()); }
         int m = recipe.has("margin") ? recipe.get("margin").getAsInt() : 1;
+        if (recipe.has("awake")) { JsonArray a = recipe.getAsJsonArray("awake"); for (int x = a.get(0).getAsInt() >> 4; x <= a.get(2).getAsInt() >> 4; x++) { for (int z = a.get(1).getAsInt() >> 4; z <= a.get(3).getAsInt() >> 4; z++) { s.add(ChunkPos.asLong(x, z)); } } }
         for (int x = (land[0] >> 4) - m; x <= (land[2] >> 4) + m; x++) { for (int z = (land[1] >> 4) - m; z <= (land[3] >> 4) + m; z++) { s.add(ChunkPos.asLong(x, z)); } }
         BlockPos p = foreman().mineAt();
         if (p != null) { for (int x = -2; x <= 2; x++) { for (int z = -2; z <= 2; z++) { s.add(ChunkPos.asLong((p.getX() >> 4) + x, (p.getZ() >> 4) + z)); } } }
@@ -172,7 +180,7 @@ final class Village {
 
     void tick() {
         WorldServer w = world();
-        if (w == null) { return; }
+        if (w == null || off()) { return; }
         if (founded()) { steward.tick(w); return; }
         if (w.getTotalWorldTime() % 5 != 0) { return; }
         if (!w.isAreaLoaded(new BlockPos(land[0] - 16, 64, land[1] - 16), new BlockPos(land[2] + 16, 64, land[3] + 16))) { ready = -1; return; }
@@ -204,9 +212,12 @@ final class Village {
                 if (step >= officers.size()) { return false; }
                 Officer q = officers.get(step++);
                 BlockPos p = Foreman.stand(w, q.at, 3);
-                EntityNPCInterface n = Souls.bring(w, p == null ? q.at : p, q.id, lord(w));
+                EntityNPCInterface n = sole ? there(w, q) : null;
+                boolean known = n != null;
+                if (n == null) { n = Souls.bring(w, p == null ? q.at : p, q.id, lord(w)); }
                 if (n == null) { n = Puppet.spawn(w, p == null ? q.at : p, q.id, q.name, "", 3, lord(w)); }
-                if (faction() >= 0) { n.setFaction(faction()); }
+                if (known) { LogWriter.info("RWVILLAGE " + name + ": " + n.getName() + " takes charge"); }
+                if (faction() >= 0 && !known) { n.setFaction(faction()); }
                 n.ais.setStartPos(q.at);
                 q.body = n.getUniqueID();
                 Puppet u = Puppet.of(n);
@@ -215,6 +226,8 @@ final class Village {
             }
             case 3: { // the stores
                 f.dim(dim);
+                // An overseer sets his chests down himself.
+                if (sole) { return false; }
                 JsonArray l = list("chests");
                 if (step < l.size()) { JsonArray c = l.get(step++).getAsJsonArray(); BlockPos p = new BlockPos(c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt()); w.setBlockToAir(p); if (!f.chest(w, p, EnumFacing.byName(c.get(3).getAsString()))) { LogWriter.info("RWVILLAGE no room for the chest at " + p); } return true; }
                 for (JsonElement e : list("stock")) { ItemStack s = thing(e.getAsString()); while (!s.isEmpty()) { ItemStack t = s.splitStack(s.getMaxStackSize()); f.put(t); } }
@@ -235,14 +248,21 @@ final class Village {
             }
             case 6: { // the mine and the first building
                 JsonArray m = list("mines");
-                if (m.size() > 0) { JsonArray p = m.get(0).getAsJsonArray(); if (!f.mineFits(w, p.get(0).getAsInt(), p.get(1).getAsInt())) { LogWriter.info("RWVILLAGE the first mine does not fit"); } else f.mine(w, p.get(0).getAsInt(), p.get(1).getAsInt()); }
-                steward.first();
+                if (m.size() > 0 && !sole) { JsonArray p = m.get(0).getAsJsonArray(); if (!f.mineFits(w, p.get(0).getAsInt(), p.get(1).getAsInt())) { LogWriter.info("RWVILLAGE the first mine does not fit"); } else f.mine(w, p.get(0).getAsInt(), p.get(1).getAsInt()); }
+                // Under an overseer they go where the work is, but for those he sends to the field.
+                if (!sole) { steward.first(); }
                 return false;
             }
             default: steward.project(w, true); return false;
         }
     }
 
+    /** M50: the character himself when he is near his post already: there is only one of him. */
+    private EntityNPCInterface there(WorldServer w, Officer q) {
+        EntityNPCInterface best = null;
+        for (Puppet p : Puppet.all()) { if (p.npc().world == w && q.id.equals(p.soul()) && p.npc().getDistanceSq(q.at) < 96 * 96 && (best == null || p.npc().getDistanceSq(q.at) < best.getDistanceSq(q.at))) { best = p.npc(); } }
+        return best;
+    }
     private static void block(World w, String n, int meta, BlockPos p) {
         Block b = Block.getBlockFromName(n);
         if (b == null) { LogWriter.info("RWVILLAGE no such block " + n); return; }
@@ -280,6 +300,9 @@ final class Village {
         Foreman f = foreman();
         WorldServer w = world();
         if (w == null) { return "the village sleeps"; }
+        if (a[0].equals("on") || a[0].equals("off")) { if (a[0].equals("on")) { state.remove("off"); } else { state.addProperty("off", true); } dirty = true; estate(); return name + " is " + a[0]; }
+        if (off()) { return name + " is switched off; \"on\" wakes it"; }
+        if (a[0].equals("hunger") && a.length > 1) { state.addProperty("hunger", a[1].equals("on")); dirty = true; estate(); return a[1].equals("on") ? "they eat from the stores and go hungry when these are empty" : "they need no food from the stores"; }
         try {
             switch (a[0]) {
                 case "": case "report": return steward.report(w);
@@ -312,7 +335,7 @@ final class Village {
                     state.getAsJsonObject("crops").addProperty("" + i, a[2]); dirty = true; estate();
                     return "field " + i + " bears " + a[2] + " after the next harvest";
                 }
-                default: return "report | council | thralls <herd|farm|mine|wood|build> <n> ... | thralls auto | mine <x> <z> | grove <x> <z> | grove near | herd <beast> <n> | crop <field> <wheat|carrot|potato|beetroot>";
+                default: return "report | on | off | hunger <on|off> | council | thralls <herd|farm|mine|wood|build> <n> ... | thralls auto | mine <x> <z> | grove <x> <z> | grove near | herd <beast> <n> | crop <field> <wheat|carrot|potato|beetroot>";
             }
         } catch (RuntimeException bad) { return "that is not understood: " + text; }
     }

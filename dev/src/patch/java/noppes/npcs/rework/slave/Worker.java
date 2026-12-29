@@ -136,6 +136,9 @@ final class Worker {
     /** Adds the worth of what he carries. */
     void worth(int[] to) { for (ItemStack g : goods) { int[] v = Price.value(g); if (v != null) { to[v[0]] += v[1] * g.getCount(); } } }
     boolean full() { return goodsCount >= BAG; }
+    /** M50: what he has goes to the chest before anything else. */
+    void bring() { bringing = true; }
+    private boolean bringing;
 
     /** Fells a tree he stands at: some blows with the axe, then it comes down from the top. */
     boolean fell(Woods.Tree t, boolean plant) {
@@ -472,7 +475,8 @@ final class Worker {
 
     /** Whoever keeps the herd helps on the field when the beasts want nothing, and the other way round. */
     private void land() {
-        if (goodsCount >= 48) { chest(); return; }
+        if (goodsCount == 0) { bringing = false; }
+        if (goodsCount >= 48 || bringing) { chest(); return; }
         if (life != null && life.wantsOut() && (farm == null || farm.text().isEmpty()) && down()) { return; }
         if (farm == null) { farm = new Husbandry(this); }
         if (job == Job.HERD ? farm.herd() : farm.till()) { return; }
@@ -486,7 +490,9 @@ final class Worker {
     private boolean down() {
         World w = npc.world;
         BlockPos c = walker.cell();
-        if (Floor.stands(w, c) && Floor.kind(w, c) != Floor.CLIMB && !(w.getBlockState(c.down()).getBlock() instanceof BlockScaffold) && (site == null || !site.wants(c)) && Math.abs(c.getY() - Floor.ground(w, c.getX(), c.getZ())) <= 1) { downFrom = 0; walker.stand(); return true; }
+        // Nobody rests in the water (Life.may): who stands in it goes on until he is on dry land, or he would wait there for good.
+        boolean wet = npc.isInWater() || Floor.stands(w, c) && Floor.kind(w, c) == Floor.WATER;
+        if (!wet && Floor.stands(w, c) && Floor.kind(w, c) != Floor.CLIMB && !(w.getBlockState(c.down()).getBlock() instanceof BlockScaffold) && (site == null || !site.wants(c)) && Math.abs(c.getY() - Floor.ground(w, c.getX(), c.getZ())) <= 1) { downFrom = 0; walker.stand(); return true; }
         if (npc.ticksExisted < downNot) { return false; }
         if (downFrom == 0) { downFrom = npc.ticksExisted; }
         if (npc.ticksExisted - downFrom > 700) { downFrom = 0; downNot = npc.ticksExisted + 1200; return false; }
@@ -498,7 +504,12 @@ final class Worker {
             @Override public boolean at(BlockPos q) { return Math.abs(q.getY() - Floor.ground(npc.world, q.getX(), q.getZ())) <= 1 && Floor.stands(npc.world, q) && Floor.kind(npc.world, q) == Floor.OPEN && !(npc.world.getBlockState(q.down()).getBlock() instanceof BlockScaffold) && (s == null || !s.wants(q)); }
             @Override public double left(int x, int y, int z) { return 0; }
         }, true);
-        if (g == Walker.Go.FAILED) { downFrom = 0; downNot = npc.ticksExisted + 600; return false; }
+        if (g == Walker.Go.FAILED) {
+            downFrom = 0;
+            if (wet && home != null) { rescued(); if (walker.rescue(home, 3)) { return true; } }
+            downNot = npc.ticksExisted + 600;
+            return false;
+        }
         return true;
     }
 

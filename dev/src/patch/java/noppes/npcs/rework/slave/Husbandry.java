@@ -44,6 +44,7 @@ final class Husbandry {
         if (leads && beast != null) { beast.clearLeashed(true, false); }
         leads = false; what = null; beast = null; thing = null; spot = null; cell = null; blows = 0;
         if (!bag.isEmpty()) { me.get(bag); bag = ItemStack.EMPTY; }
+        oven = null; stands = 0;
     }
 
     // ---- the herds
@@ -217,7 +218,9 @@ final class Husbandry {
     /** False when nothing is to be done on any field. */
     boolean till() {
         Estate e = land();
-        if (e == null || e.fields.isEmpty()) { return false; }
+        if (e == null || e.fields.isEmpty() && !e.bakes) { return false; }
+        if (cell == null && e.bakes && bake(e)) { return true; }
+        if (e.fields.isEmpty()) { return false; }
         if (cell == null) {
             if (now() - looked < 60 && looked <= now()) { return false; }
             double low = 1e9;
@@ -299,8 +302,67 @@ final class Husbandry {
         cell = null;
         return true;
     }
+    // ---- M50: the hearth
+
+    private BlockPos oven;
+    private int stands, idleHearth;
+    private ItemStack done = ItemStack.EMPTY;
+    private static boolean ore(ItemStack s) { net.minecraft.item.Item i = net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingResult(s).getItem(); return i == Items.IRON_INGOT || i == Items.GOLD_INGOT; }
+    private static boolean raw(ItemStack s) { return s.getItem() instanceof net.minecraft.item.ItemFood && s.getItem() != Items.POTATO && net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingResult(s).getItem() instanceof net.minecraft.item.ItemFood; }
+    /** Three sheaves make a loaf, raw meat gets over the fire, and when all have bread the ore becomes iron. One of them at a time; true while he is at it. */
+    private boolean bake(Estate e) {
+        if (oven == null) {
+            if (now() < idleHearth) { return false; }
+            idleHearth = now() + 100;
+            for (Worker o : me.crew.workers) { if (o != me && o.farm != null && o.farm.oven != null) { return false; } }
+            Store s = me.crew.store;
+            int bread = s.count(x -> x.getItem() == Items.BREAD), wheat = s.count(x -> x.getItem() == Items.WHEAT), men = Math.max(4, me.crew.members.size());
+            java.util.function.Predicate<ItemStack> f = wheat >= 3 && bread < men * 4 ? x -> x.getItem() == Items.WHEAT : s.has(Husbandry::raw) ? Husbandry::raw : s.count(Husbandry::ore) >= 8 && s.has(x -> x.getItem() == Items.COAL) ? Husbandry::ore : null;
+            if (f == null) { return false; }
+            wants = f;
+            oven = e.hearth != null && w.isBlockLoaded(e.hearth) ? e.hearth : s.nearest(me.walker.cell());
+            if (oven == null) { return false; }
+            stands = 0; since = now(); done = ItemStack.EMPTY;
+            if (!bag.isEmpty()) { me.get(bag); bag = ItemStack.EMPTY; }
+        }
+        if (now() - since > 1600) { drop(); idleHearth = now() + 1200; return true; }
+        me.doing = done.isEmpty() ? Slaves.t("gre po zaloge za ognjišče", "fetches for the hearth") : done.getItem() == Items.BREAD ? Slaves.t("peče kruh", "bakes bread") : done.getItem() instanceof net.minecraft.item.ItemFood ? Slaves.t("kuha", "cooks") : Slaves.t("tali rudo", "smelts ore");
+        if (bag.isEmpty()) {
+            BlockPos c = me.crew.store.nearest(oven);
+            if (c == null) { drop(); return true; }
+            if (!near(c, 2.3)) { return true; }
+            bag = me.crew.store.some(wants, 24);
+            me.look(c); me.swing(); me.cool(10);
+            w.playSound(null, c, SoundEvents.BLOCK_CHEST_OPEN, SoundCategory.BLOCKS, 0.3F, 1.1F);
+            if (bag.isEmpty() || bag.getItem() == Items.WHEAT && bag.getCount() < 3) { drop(); return true; }
+            if (bag.getItem() == Items.WHEAT) { done = new ItemStack(Items.BREAD, bag.getCount() / 3); int over = bag.getCount() % 3; if (over > 0) { bag.shrink(over); me.get(new ItemStack(Items.WHEAT, over)); } }
+            else { done = net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingResult(bag).copy(); done.setCount(done.getCount() * bag.getCount()); if (ore(bag)) { me.crew.store.some(x -> x.getItem() == Items.COAL, Math.max(1, bag.getCount() / 8)); } }
+            return true;
+        }
+        me.show(bag);
+        if (stands == 0 && !near(oven, 2.3)) { return true; }
+        me.walker.halt(); me.walker.stand(); me.look(oven);
+        stands++;
+        if (stands % 14 == 1) { me.swing(); w.playSound(null, oven, done.getItem() == Items.BREAD && stands < 90 ? SoundEvents.BLOCK_CLOTH_HIT : SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE, SoundCategory.BLOCKS, 0.8F, 0.9F + me.npc.getRNG().nextFloat() * 0.2F); }
+        if (stands % 6 == 0) { ((WorldServer) w).spawnParticle(stands < 90 && done.getItem() == Items.BREAD ? EnumParticleTypes.CLOUD : EnumParticleTypes.SMOKE_NORMAL, oven.getX() + 0.5, oven.getY() + 1.1, oven.getZ() + 0.5, 2, 0.2, 0.1, 0.2, 0.01); if (stands > 90) { ((WorldServer) w).spawnParticle(EnumParticleTypes.FLAME, oven.getX() + 0.5, oven.getY() + 0.5, oven.getZ() + 0.5, 1, 0.3, 0.2, 0.3, 0.01); } }
+        if (stands < 200) { return true; }
+        if (done.getItem() == Items.IRON_INGOT || done.getItem() == Items.GOLD_INGOT) { e.smelted += done.getCount(); } else { e.baked += done.getCount(); }
+        noppes.npcs.LogWriter.info("RWSLAVE hearth " + me.npc.getName() + ": " + done);
+        bag = ItemStack.EMPTY;
+        me.get(done);
+        me.show(done);
+        w.playSound(null, oven, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.NEUTRAL, 0.5F, 1);
+        if (me.life() != null) { me.life().say(e.smelted > 0 && !(done.getItem() instanceof net.minecraft.item.ItemFood) ? "smelted" : "baked", 0.8F); }
+        done = ItemStack.EMPTY;
+        // To the chest with it at once, for somebody is hungry.
+        me.bring();
+        drop();
+        return true;
+    }
+    private java.util.function.Predicate<ItemStack> wants;
+
     private boolean holds(Estate.Field f) { return !bag.isEmpty() && bag.getItem() == Estate.seed(f.crop); }
     private boolean seeds(final Estate.Field f) { return holds(f) || me.crew.store.has(s -> s.getItem() == Estate.seed(f.crop)); }
 
-    String text() { return what != null ? what + (pen == null ? "" : " " + pen.beast) : cell != null ? "field " + cell : ""; }
+    String text() { return oven != null ? "hearth " + stands : what != null ? what + (pen == null ? "" : " " + pen.beast) : cell != null ? "field " + cell : ""; }
 }

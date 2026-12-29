@@ -60,6 +60,14 @@ final class Estate {
     String title = "", phrases = "";
     boolean english;
     int[] land, wood;
+    /** M50: the choices of a settlement: whether its people go hungry when the stores are empty, whether they bake and smelt themselves, and where. */
+    boolean hunger, bakes, lorded;
+    BlockPos hearth;
+    /** M50: the one they have to fear, as long as he is near; the steward keeps it. */
+    net.minecraft.entity.EntityLivingBase boss;
+    /** M50: what has been finished since the last look, kind and place. */
+    final java.util.ArrayDeque<Object[]> news = new java.util.ArrayDeque<Object[]>();
+    int baked, smelted;
     int faction = -1;
     /** What they did since the last question, for the talk of those who lead them. */
     int born, slain, reaped, sown;
@@ -115,6 +123,10 @@ final class Estate {
             e.title = t.has("title") ? t.get("title").getAsString() : "";
             e.phrases = t.has("phrases") ? t.get("phrases").getAsString() : "";
         }
+        e.hunger = o.has("hunger") && o.get("hunger").getAsBoolean();
+        e.bakes = o.has("bakes") && o.get("bakes").getAsBoolean();
+        e.lorded = o.has("lord") && !o.get("lord").getAsString().isEmpty();
+        if (o.has("hearth")) { JsonArray b = o.getAsJsonArray("hearth"); e.hearth = new BlockPos(b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt()); }
         e.english = o.has("language") && o.get("language").getAsString().equals("en");
         if (o.has("wood")) { JsonArray b = o.getAsJsonArray("wood"); e.wood = new int[] {b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt(), b.get(3).getAsInt()}; }
         if (o.has("land")) { JsonArray b = o.getAsJsonArray("land"); e.land = new int[] {b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt(), b.get(3).getAsInt()}; }

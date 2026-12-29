@@ -269,10 +269,31 @@ public final class Foreman {
 
     /** Its herds, fields, beds and people; see {@link Estate}. */
     public void estate(JsonObject o, int faction) { Estate old = c.estate; c.estate = Estate.read(o); c.estate.faction = faction; c.human = true; if (old != null) { c.estate.born = old.born; c.estate.slain = old.slain; c.estate.reaped = old.reaped; c.estate.sown = old.sown; } }
+    /** M50: no longer a settlement: its slaves are what they were before. */
+    public void leave() { c.estate = null; }
+    /** M50: whom they fear; null when he is not there. */
+    public void boss(net.minecraft.entity.EntityLivingBase e) { if (c.estate != null) { c.estate.boss = e; } }
+    /** What was finished last: kind, place, name; null when there is nothing new. */
+    public Object[] news() { return c.estate == null ? null : c.estate.news.poll(); }
+    public int[] hearth() { return new int[] {c.estate.baked, c.estate.smelted}; }
+    public boolean hungers() { return c.estate != null && c.estate.hunger; }
+    /** 0 = at work or asleep, 1 = has nothing to do, 2 = idles though there is work. */
+    public int idles(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m == null || m.crew != c || m.life() == null || m.life().sleeps() ? 0 : m.life().slacks() ? 2 : m.life().does == Life.Does.WORKS && m.doing.equals(Slaves.t("čaka na delo", "waits for work")) ? 1 : 0; }
+    /** What he works at now: BUILD, MINE, WOOD, HERD, FARM or REST. */
+    public String job(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m == null || m.job == null ? "REST" : m.job.name(); }
+    public int belly(net.minecraft.entity.Entity e) { Worker m = Worker.of(e); return m == null || m.life() == null ? 100 : (int) m.life().food; }
+    /** The overseer speaks to him; hard = he bows his head and hurries. */
+    public void told(net.minecraft.entity.Entity e, net.minecraft.entity.Entity by, String pool, boolean hard) { Worker m = Worker.of(e); if (m == null || m.life() == null) { return; } boolean was = Slaves.tongue(c); try { m.life().told(by, pool, hard); } finally { Slaves.foreign = was; } }
+    /** He gets something to eat out of the stores. */
+    public boolean feed(net.minecraft.entity.Entity e, net.minecraft.entity.Entity by) { Worker m = Worker.of(e); if (m == null || m.life() == null || !c.store.food()) { return false; } net.minecraft.item.ItemStack s = c.store.bite(); if (s.isEmpty()) { return false; } m.life().given(s, by); return true; }
+    /** M50: a plan kept as a file, drawn for this place. */
+    public Plan file(World w, String name, BlockPos at) throws java.io.IOException { Plan q = Files.load(w, name, at, new ArrayList<String>()); if (q != null) { Orders.take(c, w, q); } return q; }
     public void dim(int d) { if (c.chests.isEmpty() && c.workers.isEmpty()) { c.dim = d; } }
     /** Grown and young ones of a kind in their pen, and how many are to stay. */
     public int[] herd(World w, String beast) {
         int[] n = new int[3];
+        // Switched off while somebody was still on his way: no land, no fields.
+        if (c.estate == null) { return n; }
         for (Estate.Pen p : c.estate.pens) { if (p.beast.equals(beast)) { for (net.minecraft.entity.passive.EntityAnimal a : p.herd(w, false)) { n[a.isChild() ? 1 : 0]++; } n[2] += p.keep; } }
         return n;
     }
@@ -297,6 +318,7 @@ public final class Foreman {
     }
     /** The crop of a field that lies bare because nobody has a seed for it, or null. */
     public String seedless(World w) {
+        if (c.estate == null) { return null; }
         for (Estate.Field f : c.estate.fields) {
             final net.minecraft.item.Item i = Estate.seed(f.crop);
             if (!f.loaded(w) || c.store.has(s -> s.getItem() == i)) { continue; }
@@ -310,6 +332,8 @@ public final class Foreman {
     /** Of all fields: cells ripe, growing, bare. */
     public int[] fields(World w) {
         int[] n = new int[3];
+        // Switched off while somebody was still on his way: no land, no fields.
+        if (c.estate == null) { return n; }
         for (Estate.Field f : c.estate.fields) { if (!f.loaded(w)) { continue; } for (int x = f.x0; x <= f.x1; x++) { for (int z = f.z0; z <= f.z1; z++) {
             if (f.wet(x, z)) { continue; }
             IBlockState s = w.getBlockState(new BlockPos(x, f.y, z));
@@ -317,7 +341,7 @@ public final class Foreman {
         } } }
         return n;
     }
-    public int[] done() { Estate e = c.estate; int[] n = {e.born, e.slain, e.reaped, e.sown}; e.born = e.slain = e.reaped = e.sown = 0; return n; }
+    public int[] done() { Estate e = c.estate; if (e == null) { return new int[4]; } int[] n = {e.born, e.slain, e.reaped, e.sown}; e.born = e.slain = e.reaped = e.sown = 0; return n; }
     /** Logs, stones, ore and coal, earth in the chests. */
     public int[] goods() { int[] s = c.store.stock(); return new int[] {s[Price.WOOD] / Price.LOG, s[Price.STONE] / Price.ROCK, s[Price.ORE] / Price.COAL, s[Price.EARTH] / Price.DIRT}; }
     /** The same for what the buildings under way still want. */

@@ -29,7 +29,7 @@ import noppes.npcs.entity.EntityNPCInterface;
  */
 final class Life {
     enum Does { WORKS, SITS, STROLLS, VISITS, EATS, FIRE, SLEEPS, FLEES }
-    private static final int NORMAL = 0, SIT = 1, LIE = 2, DANCE = 5;
+    private static final int NORMAL = 0, SIT = 1, LIE = 2, BOW = 4, DANCE = 5;
 
     private final Worker me;
     private final EntityNPCInterface npc;
@@ -54,7 +54,10 @@ final class Life {
         Random r = new Random(npc.getUniqueID().getMostSignificantBits() ^ npc.getUniqueID().getLeastSignificantBits());
         courage = two(r); social = two(r); zeal = two(r); cheer = two(r); talks = two(r);
         woman = npc instanceof noppes.npcs.entity.EntityCustomNpc && ("" + ((noppes.npcs.entity.EntityCustomNpc) npc).modelData.getEntityClass()).contains("Alex");
+        // Not all of them hungry in the same hour.
+        food = 50 + r.nextInt(50);
         mood = usual();
+        if (npc.currentAnimation == BOW) { npc.setCurrentAnimation(NORMAL); }
         nextBreak = now() + rest();
         nextWord = now() + 200 + rnd(1200);
     }
@@ -87,6 +90,7 @@ final class Life {
         double p = 0.6 + 0.2 * zeal + 0.16 * mood / 100;
         if (energy < 30) { p *= 0.8; }
         if (food < 20) { p *= 0.85; }
+        if (food < 3 && starves()) { p *= 0.6; }
         return woman ? p * 0.95 : p;
     }
     /** His legs. */
@@ -106,6 +110,8 @@ final class Life {
         if (hurry > t && does != Does.WORKS && does != Does.FLEES) { works(); }
         if ((t + npc.getEntityId()) % 20 == 0) { second(t); }
         if (looksUntil > t && looksAt != null && looksAt.isEntityAlive()) { turn(looksAt); }
+        if (bow > t) { me.held = t; me.doing = Slaves.t("se priklanja", "bows his head"); me.walker.stand(); return true; }
+        if (bow != 0) { bow = 0; pose(NORMAL); }
         if (does == Does.WORKS) { return false; }
         me.held = t;
         switch (does) {
@@ -147,6 +153,7 @@ final class Life {
         double away = owner == null ? 1e9 : owner.getDistance(npc);
         fear(t);
         if (does == Does.FLEES) { return; }
+        watched(t);
         if (does == Does.SLEEPS) { if (chance(0.03F)) { say("sleep", 1); } return; }
         // The master is back: a look, a wave and a word.
         if (away < 8) {
@@ -157,7 +164,7 @@ final class Life {
         if (does == Does.WORKS && may()) {
             long day = npc.world.getWorldTime() / 24000L;
             if (days() && dusk()) { if (night() || !fireside()) { lie(); } }
-            else if (food < 12 && t > eatUntil + 1200 || days() && clock() > 5400 + (int) (social * 900) && clock() < 9000 && ate != day) { ate = day; meal(); }
+            else if (food < (starves() ? 30 : 12) && t > eatUntil + 1200 || days() && clock() > 5400 + (int) (social * 900) && clock() < 9000 && ate != day && (!starves() || food < 80)) { ate = day; meal(); }
             else if (energy < 14) { sit(t, 500 + rnd(400)); say("tired", 0.8F); }
             else if (t >= nextBreak || called) { pause(t); }
         }
@@ -378,6 +385,8 @@ final class Life {
         }
         if (me.walker.moving()) { me.walker.halt(); }
         me.walker.stand();
+        // M50: nothing in the chests and nobody who pities him: back to work with an empty belly.
+        if (bite.isEmpty() && starves()) { eatUntil = t; mood = Math.max(0, mood - 6); say("empty", 1); works(); return; }
         if (npc.currentAnimation != SIT) {
             pose(SIT);
             eatUntil = t + 70 + rnd(40);
@@ -565,8 +574,43 @@ final class Life {
         int t = now();
         mood = Math.max(0, mood - 9);
         if (does == Does.SLEEPS) { rise(); }
-        if (by instanceof EntityPlayer && me.crew.estate == null) { hurry(200); look(by, 25); say("whipped", 0.8F); }
+        if (by instanceof EntityPlayer && (me.crew.estate == null || me.crew.estate.lorded)) { hurry(200); look(by, 25); say("whipped", 0.8F); }
         else if (by != null) { run(t, by); }
+    }
+    // ---- M50: under somebody's eye
+
+    private int bow, minded;
+    private boolean starves() { return me.crew.estate != null && me.crew.estate.hunger; }
+    /** He has sat down, strolls or talks while others work. */
+    boolean slacks() { return bow <= now() && clock() < 11800 && (does == Does.SITS && energy > 25 || does == Does.STROLLS || does == Does.VISITS); }
+    /** The one they fear comes by: whoever idles is on his feet at once, the others bend lower over their work. */
+    private void watched(int t) {
+        EntityLivingBase b = me.crew.estate == null ? null : me.crew.estate.boss;
+        if (b == null || does == Does.SLEEPS || does == Does.EATS || !b.isEntityAlive() || b.world != npc.world || b.getDistanceSq(npc) > 64 || t < minded) { return; }
+        if (slacks()) { if (npc.canEntityBeSeen(b)) { minded = t + 300; works(); look(b, 40); hurry(300); say("feared", 0.8F); } return; }
+        if (does != Does.WORKS || !chance(0.12F)) { return; }
+        minded = t + 500;
+        look(b, 25);
+        say("near", 0.5F);
+    }
+    /** Called to order, or praised, by the one who stands over them. */
+    void told(Entity by, String pool, boolean hard) {
+        int t = now();
+        if (does == Does.SLEEPS) { return; }
+        if (does != Does.WORKS) { works(); }
+        look(by, 45);
+        minded = t + 400;
+        if (hard) { mood = Math.max(0, mood - 4); if (me.op == null && Floor.stands(npc.world, me.walker.cell())) { me.walker.halt(); pose(BOW); bow = t + 34; } hurry(900); nextBreak = Math.max(nextBreak, t + 900); }
+        else { mood = Math.min(100, mood + 5); }
+        say(pool, 1);
+    }
+    /** Bread out of the hand of the one who leads them. */
+    void given(ItemStack s, Entity by) {
+        food = Math.min(100, food + 14 * ((ItemFood) s.getItem()).getHealAmount(s));
+        mood = Math.min(100, mood + 10);
+        look(by, 50);
+        npc.world.playSound(null, npc.posX, npc.posY, npc.posZ, SoundEvents.ENTITY_GENERIC_EAT, SoundCategory.NEUTRAL, 0.6F, 1);
+        say("thanks", 1);
     }
     void hurry(int ticks) { hurry = Math.max(hurry, now() + ticks); if (does == Does.SLEEPS) { rise(); } if (does != Does.WORKS) { works(); } }
     /** An order: up, a look, and an answer in the mood he is in. */
