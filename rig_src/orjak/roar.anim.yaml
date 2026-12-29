@@ -1,0 +1,10 @@
+# Ranjen: kij v nebo, prsi naprej, rjovenje.
+name: roar
+length: 1.5
+beats:
+  - {t: 0.00, pose: stand}
+  - {t: 0.36, pose: roar, ease: out, hold: 0.70}
+  - {t: 1.50, pose: stand, ease: smooth}
+events:
+  - {t: 0.30, type: sound, sound: troll.roar, volume: 1.8, pitch: 1.05}
+  - {t: 0.36, type: camera_shake, forward: 0, strength: 0.8, radius: 16, duration: 0.7}

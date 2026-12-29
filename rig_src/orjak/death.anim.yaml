@@ -1,0 +1,11 @@
+# Na kolena, nato na obraz.
+name: death
+length: 1.5
+beats:
+  - {t: 0.00, pose: stand}
+  - {t: 0.55, pose: kneel, ease: in}
+  - {t: 1.20, pose: death_fall, ease: strike, airborne: true, add: {body.y: 3}}
+  - {t: 1.50, pose: death_fall, airborne: true, add: {body.y: 3}}
+events:
+  - {t: 0.00, type: sound, sound: troll.hurt, volume: 1.3, pitch: 1.0}
+  - {t: 1.15, type: sound, sound: troll.body_fall, volume: 1.4, pitch: 1.1}

@@ -1,0 +1,255 @@
+# Poze orjaka; kontrolniki iz rig.yaml v stopinjah, glede na NJEGOVO levo/desno. Stoja, hoja in padec so teptačevi.
+
+stand:
+  opis: široka stoja, macola na desni rami
+  leg_r.out: 7
+  leg_l.out: 7
+  leg_r.raise: 4
+  leg_l.raise: -2
+  knee_r.bend: 8
+  knee_l.bend: 6
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+  arm_l.raise: 6
+  arm_l.out: 16
+  elbow_l.bend: 24
+  torso.bend: 3
+
+breathe:
+  leg_r.out: 7
+  leg_l.out: 7
+  leg_r.raise: 4
+  leg_l.raise: -2
+  knee_r.bend: 8
+  knee_l.bend: 6
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 108
+  wrist_r.bend: 14
+  arm_l.raise: 6
+  arm_l.out: 20
+  elbow_l.bend: 24
+  torso.bend: 6
+  head.nod: -4
+
+walk_r:
+  leg_r.out: 7
+  leg_l.out: 7
+  leg_r.raise: 30
+  leg_l.raise: -20
+  knee_r.bend: 8
+  knee_l.bend: 16
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+  arm_l.raise: 26
+  arm_l.out: 16
+  elbow_l.bend: 24
+  torso.bend: 3
+  torso.twist: -7
+  torso.lean: 4
+
+pass_l:
+  leg_r.out: 7
+  leg_l.out: 7
+  leg_r.raise: 2
+  leg_l.raise: 24
+  knee_r.bend: 8
+  knee_l.bend: 60
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+  arm_l.raise: 8
+  arm_l.out: 16
+  elbow_l.bend: 24
+  torso.bend: 3
+  body.y: 0.8
+
+walk_l:
+  leg_r.out: 7
+  leg_l.out: 7
+  leg_r.raise: -20
+  leg_l.raise: 30
+  knee_r.bend: 16
+  knee_l.bend: 8
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+  arm_l.raise: -18
+  arm_l.out: 16
+  elbow_l.bend: 24
+  torso.bend: 3
+  torso.twist: 7
+  torso.lean: -4
+
+pass_r:
+  leg_r.out: 7
+  leg_l.out: 7
+  leg_r.raise: 24
+  leg_l.raise: 2
+  knee_r.bend: 60
+  knee_l.bend: 6
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+  arm_l.raise: 4
+  arm_l.out: 16
+  elbow_l.bend: 24
+  torso.bend: 3
+  body.y: 0.8
+
+slam_up:
+  opis: macola visoko za glavo, obe roki
+  leg_r.raise: -12
+  leg_l.raise: 20
+  leg_r.out: 8
+  leg_l.out: 8
+  knee_r.bend: 14
+  knee_l.bend: 22
+  torso.bend: -20
+  arm_r.raise: 158
+  arm_r.out: 4
+  elbow_r.bend: 18
+  wrist_r.bend: -16
+  arm_l.raise: 152
+  arm_l.out: -30
+  elbow_l.bend: 26
+  head.nod: -16
+
+slam_down:
+  opis: macola v tleh pred njim
+  leg_r.raise: 46
+  leg_l.raise: -22
+  leg_r.out: 6
+  leg_l.out: 10
+  knee_r.bend: 58
+  knee_l.bend: 26
+  torso.bend: 46
+  arm_r.raise: 76
+  elbow_r.bend: 4
+  wrist_r.bend: -38
+  arm_l.raise: 72
+  arm_l.out: -28
+  elbow_l.bend: 16
+  head.nod: 6
+
+whirl_back:
+  opis: macola daleč desno zadaj
+  leg_r.raise: -8
+  leg_l.raise: 22
+  leg_r.out: 12
+  leg_l.out: 10
+  knee_r.bend: 24
+  knee_l.bend: 24
+  torso.twist: -58
+  torso.bend: 10
+  arm_r.raise: 52
+  arm_r.out: 74
+  elbow_r.bend: 12
+  wrist_r.bend: -60
+  arm_l.raise: 60
+  arm_l.out: -30
+  elbow_l.bend: 50
+  head.turn: 40
+
+roar:
+  opis: macola v nebo, prsi naprej
+  leg_r.out: 12
+  leg_l.out: 12
+  knee_r.bend: 10
+  knee_l.bend: 10
+  torso.bend: -18
+  arm_r.raise: 168
+  arm_r.out: 22
+  elbow_r.bend: 8
+  wrist_r.bend: -84
+  arm_l.raise: 30
+  arm_l.out: 78
+  elbow_l.bend: 40
+  head.nod: -34
+
+hurt:
+  leg_r.out: 7
+  leg_l.out: 7
+  leg_r.raise: 4
+  leg_l.raise: -2
+  knee_r.bend: 8
+  knee_l.bend: 6
+  arm_r.raise: 46
+  arm_r.out: 10
+  elbow_r.bend: 104
+  wrist_r.bend: 14
+  arm_l.raise: 6
+  arm_l.out: 40
+  elbow_l.bend: 24
+  torso.bend: -12
+  torso.lean: 8
+  head.nod: -20
+  head.tilt: 10
+
+kneel:
+  leg_r.out: 3
+  leg_l.out: 3
+  knee_r.bend: 104
+  knee_l.bend: 96
+  leg_r.raise: 6
+  leg_l.raise: 74
+  arm_r.raise: 10
+  arm_r.out: 26
+  elbow_r.bend: 24
+  wrist_r.bend: -30
+  arm_l.raise: 6
+  arm_l.out: 26
+  elbow_l.bend: 14
+  torso.bend: 26
+  head.nod: 22
+
+death_fall:
+  leg_r.out: 3
+  leg_l.out: 3
+  knee_r.bend: 26
+  knee_l.bend: 26
+  leg_r.raise: 6
+  leg_l.raise: 10
+  arm_r.raise: 118
+  arm_r.out: 30
+  elbow_r.bend: 24
+  wrist_r.bend: 0
+  arm_l.raise: 104
+  arm_l.out: 40
+  elbow_l.bend: 14
+  torso.bend: 26
+  head.nod: -16
+  body.pitch: 84
+
+whirl_a:
+  opis: kij iztegnjen v višini pasu, telo nagnjeno ven, teža na desni nogi
+  leg_r.out: 14
+  leg_l.out: 16
+  leg_r.raise: 26
+  leg_l.raise: -14
+  knee_r.bend: 34
+  knee_l.bend: 26
+  torso.bend: 16
+  torso.twist: 14
+  arm_r.raise: 66
+  arm_r.out: 34
+  elbow_r.bend: 6
+  wrist_r.bend: -66
+  arm_l.raise: 58
+  arm_l.out: -26
+  elbow_l.bend: 24
+  head.turn: 14
+
+whirl_b:
+  base: whirl_a
+  leg_r.raise: -12
+  leg_l.raise: 30
+  knee_r.bend: 24
+  knee_l.bend: 50

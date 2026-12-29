@@ -1,0 +1,14 @@
+# Kij z obema rokama nad glavo in v tla: kdor je okoli njega, odleti.
+name: slam
+length: 1.5
+beats:
+  - {t: 0.00, pose: stand}
+  - {t: 0.50, pose: slam_up, ease: out, hold: 0.10}
+  - {t: 0.80, pose: slam_down, ease: strike, hold: 0.24}
+  - {t: 1.50, pose: stand, ease: smooth}
+events:
+  - {t: 0.14, type: sound, sound: troll.grunt, volume: 1.2, pitch: 1.0}
+  - {t: 0.64, type: sound, sound: siegius.cut, volume: 1.1, pitch: 0.6}
+  - {t: 0.80, type: hit, id: slam, shape: circle, radius: 2.9, damage: 1.15, falloff: 0.6, knockback: 5, lift: 0.5}
+  - {t: 0.80, type: sound, sound: behemoth.whop, volume: 1.5, pitch: 1.15}
+  - {t: 0.80, type: camera_shake, forward: 2, strength: 1.6, radius: 14, duration: 0.4}

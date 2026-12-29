@@ -12,6 +12,8 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**29. 12. — Sužnji orjak ima svoje napade.** Klon v zavihku 12 udari s kijem ob tla (krog okoli njega odleti), zamahne v krogu in ranjen zarjovi (pod 60 % in pod 30 % zdravja), v vojski in brez nje; stati so isti. Model `orjak` je v mapi `customnpcs/rigs` na strežniku in klientu (vir `rig_src/orjak`, `tools/rig/models/build_orjak.py`, skripta `rig_src/examples/rigs/orjak`), JAR se ni spremenil. Izmerjeno: nasprotniki brez ščita odletijo do 5,7 bloka od njega, dvignjen ščit udarec ustavi. Prejšnji klon: `.overnight/orjak-namestitev-20261229`.
+
 **29. 12. — M48: številke ±116 nad Vikingi (Damage Indicators).** Nadomestna entiteta modela je v odjemalcu dobila številko drugega NPC-ja; zdaj ima svojo. [Zapis](meritve/m48-indikator-stevilke-2026-12-29.md). JAR brez M4.11.1, SHA-256 `157891008c…`, od M47 se razlikuje samo v `EntityCustomNpc.class`; 1239 testov, 0 padlih. **Namestitev čaka**, da lastnik ugasne igro in strežnik (`.overnight/m48-namesti.py`); v odjemalcu še ni pogledano.
 
 **29. 12. — M47 sprejet: Skarnvik, vikinška vas, ki se vodi sama.** Jarl Sigurd in štirje poveljniki (Astrid, Torsten, Gunnar, Ylva) vodijo 32 ljudi in 10 sužnjev: živina, polja, rudnik, gozd, gradnje; vas drži svoje chunke. Vikingi so lastnikovi nasprotniki in ne ubogajo nikogar; v survivalu napadejo, v creativu ga ne zaznajo. Nov modul `rework/village` (`RwVillage`, `/rwvillage`), `Estate` in `Husbandry` pri sužnjih. [Zapis](meritve/m47-vikingi-2026-12-29.md), orodja `audit/m47-orodja`, podatki `tools/clones/vikings`.
