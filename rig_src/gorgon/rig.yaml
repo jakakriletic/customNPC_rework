@@ -43,6 +43,7 @@ controls:
   torso.twist:   [torso, rotation, y, -1]
   torso.lean:    [torso, rotation, z, -1]
   ham.show:      [prop_ham, scale, xyz, 1]
+  ham.tilt:      [prop_ham, rotation, x, -1]   # krača v pesti, zapestje ostane ravno
   chop.show:     [prop_chop, scale, xyz, 1]
   elbow_l.turn:  [lowerArmL, rotation, y, -1]
   wrist_l.in:    [handL, rotation, y, 1]

@@ -199,6 +199,11 @@ public class SoulTest {
         assertTrue(Tools.toil("get log 8; build planks 1 2 3") && Tools.toil("Dig 1 2 3"));
         assertFalse(Tools.toil("get porkchop 4; hunt pig 2; give food to builder"));
     }
+    @Test public void heFollowsOnlyWhenToldSo() {
+        for (String x : new String[] {"Follow me, Norman.", "come with me", "Norman, stay close!", "sledi mi", "Norman, sledite mi", "pojdi z mano", "hodi za mano", "Let\u2019s go!"}) { assertTrue(x, Tools.escort(x)); }
+        for (String x : new String[] {"", "All right, Norman, leave the slaves to work and you come here.", "Norman, prudi do mene!", "pridi sem", "Great job on the church, Norman.", "Stop following me and come here", "don't follow me", "ne sledi mi vec", "nehaj mi slediti"}) { assertFalse(x, Tools.escort(x)); }
+        assertTrue(Tools.LIST.toString().contains("come|follow|stay") || Tools.LIST.toString().contains("\"come\""));
+    }
     @Test public void theStoryOfTheRealmGrowsAndEverybodyHearsOfIt() {
         Realm r = new Realm("test");
         assertNull(r.tell("The war now", "We wait for Williams.", false));
