@@ -736,7 +736,7 @@ var VIKINGS = (function () {
     var brought = wares(c.load); c.load = store(w, PLAN.trade[key === 'k' ? 's' : 'k'].chests, c.load); on('sell'); c.said = 0; bubble(lead.npc, pick(X.arrive));
     log('the caravan ' + key + ' is there after ' + Math.round((now - (c.began || now)) / 20) + ' s and brings ' + brought);
    } else if (c.phase === 'sell') {
-    if (now - c.t > 100 * ((c.said || 0) + 1) && (c.said || 0) < 4) { c.said = (c.said || 0) + 1; var o = near(lead.npc, 10, 2).map(function (e) { return S[String(e.getUUID())]; }).filter(function (s) { return s && s.c && !s.c.beast && s.c.caravan !== key; })[0]; if (c.said % 2 === 0) { bubble(lead.npc, pick(X.sell)); } else if (o) { face(o.npc, lead.npc.getX(), lead.npc.getZ()); bubble(o.npc, pick(X.buy)); } }
+    if (now - c.t > 100 * ((c.said || 0) + 1) && (c.said || 0) < 4) { c.said = (c.said || 0) + 1; var o = Java.from(near(lead.npc, 10, 2)).map(function (e) { return S[String(e.getUUID())]; }).filter(function (s) { return s && s.c && !s.c.beast && s.c.caravan !== key; })[0]; if (c.said % 2 === 0) { bubble(lead.npc, pick(X.sell)); } else if (o) { face(o.npc, lead.npc.getX(), lead.npc.getZ()); bubble(o.npc, pick(X.buy)); } }
     if (now - c.t < 700) { continue; }
     c.load = c.load.concat(take(w, PLAN.trade[key === 'k' ? 's' : 'k'])); on('back'); bubble(lead.npc, pick(X.back)); log('the caravan ' + key + ' goes home with ' + wares(c.load));
    } else if (dist2(lead.npc, home[0], home[2]) < 200) {
@@ -770,6 +770,16 @@ var VIKINGS = (function () {
   for (var i in S) { var s = S[i]; out.push(s.name + ' ' + Math.round(s.npc.getX()) + ' ' + Math.round(s.npc.getY()) + ' ' + Math.round(s.npc.getZ()) + ' ' + (s.pose === 2 ? 'sleeps' : s.pose === 1 ? 'sits' : s.route ? 'walks to ' + s.at + ' ' + s.ri + '/' + s.route.length : 'at ' + s.at) + (s.lastStuck ? ' stuck ' + s.lastStuck : '')); }
   return out.join('\n') + '\ntalks ' + stats.talks + ' lines ' + stats.lines + ' jumps ' + stats.jumps;
  }
- return {init: init, tick: tick, interact: interact, damaged: damaged, cfg: CFG, states: S, stats: stats, war: W, report: report};
+ // One slip must not stop a man for good (the mod switches a script off after its first error): it is written down once and life goes on.
+ var slips = {};
+ function safe(f, what) {
+  return function (e) {
+   try { return f(e); } catch (x) {
+    var t = what + ': ' + x + ' ' + String(x.stack || (x.getStackTrace ? x.getStackTrace()[0] : '')).split('\n').slice(0, 4).join(' < ');
+    if (!slips[t]) { slips[t] = 1; log('SLIP of ' + nameOf(e.npc) + ' ' + t); }
+   }
+  };
+ }
+ return {init: safe(init, 'init'), tick: safe(tick, 'tick'), interact: safe(interact, 'interact'), damaged: safe(damaged, 'damaged'), cfg: CFG, states: S, stats: stats, war: W, report: report};
 })();
 VIKINGS;
