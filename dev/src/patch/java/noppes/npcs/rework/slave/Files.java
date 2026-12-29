@@ -73,6 +73,12 @@ final class Files {
             if (p.at.length == 0) { throw new IOException("empty"); }
             p.state = Plan.State.DRAFT; p.service = false;
             for (Plan.Lot l : p.lots) { l.done = false; }
+            if (p.near(w, at)) {
+                out.add(Slaves.t("Načrt je narisan za ta kraj in stoji natanko tam, kjer je bil narisan.", "This plan was drawn for this place and stands exactly where it was drawn."));
+                p.version++;
+                p.dirty = true;
+                return p;
+            }
             int feet = p.lots.get(0).feet;
             p.move(at.getX() - (p.x0 + p.x1 >> 1), at.getY() - feet, at.getZ() - (p.z0 + p.z1 >> 1), 0);
             if (p.wish != null && !Terrain.fits(w, p)) {
@@ -87,13 +93,16 @@ final class Files {
             Terrain.settle(w, p);
             return p;
         }
-        List<Map.Entry<BlockPos, IBlockState>> cells = name.endsWith(".nbt") ? structure(c) : schematic(c);
+        Map<BlockPos, NBTTagCompound> extra = new java.util.HashMap<BlockPos, NBTTagCompound>();
+        List<Map.Entry<BlockPos, IBlockState>> cells = name.endsWith(".nbt") ? structure(c, extra) : schematic(c, extra);
         if (cells.isEmpty()) { throw new IOException("empty"); }
         int x = 0, z = 0;
         for (Map.Entry<BlockPos, IBlockState> e : cells) { x = Math.max(x, e.getKey().getX()); z = Math.max(z, e.getKey().getZ()); }
         List<Map.Entry<BlockPos, IBlockState>> there = new ArrayList<Map.Entry<BlockPos, IBlockState>>();
         for (Map.Entry<BlockPos, IBlockState> e : cells) { there.add(new AbstractMap.SimpleEntry<BlockPos, IBlockState>(e.getKey().add(at.getX() - x / 2, at.getY(), at.getZ() - z / 2), e.getValue())); }
-        return Terrain.of(w, plain, there, at.getY());
+        Plan p = Terrain.of(w, plain, there, at.getY());
+        for (Map.Entry<BlockPos, NBTTagCompound> e : extra.entrySet()) { p.extra(e.getKey().add(at.getX() - x / 2, at.getY(), at.getZ() - z / 2), e.getValue()); }
+        return p;
     }
 
     private static void add(List<Map.Entry<BlockPos, IBlockState>> to, BlockPos p, IBlockState s) throws IOException {
@@ -102,7 +111,7 @@ final class Files {
         to.add(new AbstractMap.SimpleEntry<BlockPos, IBlockState>(p, s));
     }
 
-    private static List<Map.Entry<BlockPos, IBlockState>> structure(NBTTagCompound c) throws IOException {
+    private static List<Map.Entry<BlockPos, IBlockState>> structure(NBTTagCompound c, Map<BlockPos, NBTTagCompound> extra) throws IOException {
         List<IBlockState> pal = new ArrayList<IBlockState>();
         NBTTagList ps = c.getTagList("palette", 10), bs = c.getTagList("blocks", 10);
         for (int i = 0; i < ps.tagCount(); i++) { pal.add(NBTUtil.readBlockState(ps.getCompoundTagAt(i))); }
@@ -111,13 +120,14 @@ final class Files {
             NBTTagCompound b = bs.getCompoundTagAt(i);
             NBTTagList q = b.getTagList("pos", 3);
             int s = b.getInteger("state");
+            if (b.hasKey("nbt", 10)) { extra.put(new BlockPos(q.getIntAt(0), q.getIntAt(1), q.getIntAt(2)), b.getCompoundTag("nbt")); }
             if (s >= 0 && s < pal.size()) { add(l, new BlockPos(q.getIntAt(0), q.getIntAt(1), q.getIntAt(2)), pal.get(s)); }
         }
         return l;
     }
 
     @SuppressWarnings("deprecation")
-    private static List<Map.Entry<BlockPos, IBlockState>> schematic(NBTTagCompound c) throws IOException {
+    private static List<Map.Entry<BlockPos, IBlockState>> schematic(NBTTagCompound c, Map<BlockPos, NBTTagCompound> extra) throws IOException {
         int w = c.getShort("Width") & 0xFFFF, h = c.getShort("Height") & 0xFFFF, d = c.getShort("Length") & 0xFFFF;
         byte[] b = c.getByteArray("Blocks"), m = c.getByteArray("Data"), more = c.getByteArray("AddBlocks");
         if ((long) w * h * d != b.length || m.length != b.length) { throw new IOException("schematic: " + w + "x" + h + "x" + d + " but " + b.length + " blocks"); }
@@ -129,6 +139,7 @@ final class Files {
             try { s = Block.getBlockById(id).getStateFromMeta(m[i] & 15); } catch (RuntimeException odd) { continue; }
             add(l, new BlockPos(i % w, i / w / d, i / w % d), s);
         }
+        for (net.minecraft.nbt.NBTBase t : c.getTagList("TileEntities", 10)) { NBTTagCompound e = (NBTTagCompound) t; extra.put(new BlockPos(e.getInteger("x"), e.getInteger("y"), e.getInteger("z")), e); }
         return l;
     }
 

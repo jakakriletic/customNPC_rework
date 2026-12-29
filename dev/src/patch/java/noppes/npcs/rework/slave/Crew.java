@@ -148,7 +148,11 @@ public final class Crew {
         int[] need = new int[4], have = store.stock().clone();
         for (Worker m : workers) { m.worth(have); }
         for (Plan p : building()) { int[] b = p.bill(); for (int i = 0; i < 4; i++) { need[i] += b[i]; } }
+        // Too much earth makes up for too little stone, and the other way about.
+        int over = have[Price.EARTH] - need[Price.EARTH], rock = have[Price.STONE] - need[Price.STONE];
         for (int i = 0; i < 4; i++) { need[i] = Math.max(0, need[i] - have[i]); }
+        if (over > 0) { need[Price.STONE] = Math.max(0, need[Price.STONE] - over); }
+        if (rock > 0) { need[Price.EARTH] = Math.max(0, need[Price.EARTH] - rock); }
         return need;
     }
 
@@ -285,12 +289,12 @@ public final class Crew {
         double wood = 0, stone = 0;
         if (want) {
             wood = miss[Price.WOOD] / 7.0;
-            stone = (miss[Price.STONE] + miss[Price.EARTH] + miss[Price.ORE] * 4) / 4.0 * 1.2;
+            stone = (miss[Price.STONE] + miss[Price.EARTH]) / 4.0 * 1.2;
             if (plans && wood == 0 && have[Price.WOOD] < 512) { wood = 40; }
             if (plans && stone == 0 && have[Price.STONE] < 512) { stone = 60; }
             if (!plans || room + serve == 0) {
                 if (have[Price.WOOD] < 2048) { wood = Math.max(wood, (2048 - have[Price.WOOD]) / 7.0); }
-                if (have[Price.STONE] < 4096 || have[Price.ORE] < 1024) { stone = Math.max(stone, (Math.max(0, 4096 - have[Price.STONE]) + Math.max(0, 1024 - have[Price.ORE]) * 4) / 4.0); }
+                if (have[Price.STONE] < 4096) { stone = Math.max(stone, (4096 - have[Price.STONE]) / 4.0); }
             }
             if (store.freeSlots() < 2 && !broke) { stone = Math.min(stone, 1); }
         }

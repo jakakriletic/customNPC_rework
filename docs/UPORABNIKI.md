@@ -899,7 +899,11 @@ A crew that digs its own mine, fells trees and builds whole towns from a preview
 - **Two ways to live (M28):** *human* or *robot*, for all in the whistle's tab *Slaves*, for one in the editor, or `/slave human on|off [name]`. A robot only works, as fast as he can.
   A human one works too, but gets tired and hungry, sits down, strolls to a friend and talks, eats at noon, comes to the campfire at dusk, where somebody plays, sleeps in a bed of a house he has built, and runs from monsters.
   He has a character, moods and friends; food from your hand makes him happy, a blow makes him hurry for a while and like you less. Crews you already have stay robots, a new crew of a player is human.
-- **Material:** blocks are paid for from all slave chests together, with the thing itself or with raw goods (wood, stone, ore, earth). *Free* switches that off (operators and creative).
+- **Material (M46):** nothing is ever crafted. The slaves bring raw wood, stone and earth or sand into the chests, and under their hands it turns into the block of the drawing:
+  any log makes four blocks of wood (planks, stairs, fences, also of mods), any stone makes two blocks of masonry (marble, tiles, concrete, quartz, bricks …). Doors, glass, lamps, iron bars, beds, cloth,
+  chests and plants come with the house. Ore is never needed. Stone and earth stand in for one another, and where no tree grows, stone stands in for wood (three for one).
+  A finished block that already lies in the chest is used first. *Free* switches paying off (operators and creative).
+- **A plan for one place (M46):** a `.plan` drawn on the very ground where it is to stand (`Drawn`) is set exactly there when you open it within 48 blocks of it; farther away it is fitted to the ground like any other.
 - **Kinds:** village, harbour (needs a shore with open water nearby, otherwise a village is laid out), fort with walls, hamlet. **Styles:** rural, coast, north, south, desert.
 - **Your own drawings:** put `.schematic`, `.nbt`, `.plan` or `.json` into `<world>/customnpcs/slaves/files`; they appear in the tab *Kept*. The `.json` is either a wish
   (`{"kind":"HARBOUR","theme":"SOUTH","size":2,"houses":14,"lighthouse":true}`) or a drawing
@@ -1406,7 +1410,7 @@ Not proven, so not claimed:
   A slave who finds no way for a while (mostly in an attic he has just closed) is lifted to his work.
   Keep the chests near the site: with long walks they are several times slower. Creepers can damage their work; the repair button (or `/slave build` again) mends it.
   A kept town is built the same on similar ground; where the ground differs it is laid out anew from the same wish. When something cannot be placed, the message at the end says how many blocks.
-  Tile entities of a `.schematic` (contents of chests, texts of signs) are not taken over. [Evidence](meritve/2026-12-26-M26-suznji.md).
+  Of the tile entities of a `.schematic` or `.nbt` only the colours of beds and banners, flowers in pots and heads are taken over, not the contents of chests or the texts of signs. [Evidence](meritve/2026-12-26-M26-suznji.md).
 
 The full list of behaviour changes is in the [changelog](CHANGELOG.md) and in
 [04-REGISTRI.md](04-REGISTRI.md#sprejete-spremembe-obnašanja).

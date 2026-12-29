@@ -83,16 +83,16 @@ final class Store {
     }
 
     private boolean points(int kind, int n) {
-        while (purse[kind] < n) { if (!change(kind)) { break; } }
-        if (purse[kind] >= n) { spend(kind, n); return true; }
-        // Without it, the most plentiful will do at a worse rate: nobody stands about for want of a flower pot.
-        if (kind == Price.EARTH || kind == Price.ORE || kind == Price.WOOD && crew.treeless()) {
-            int k = kind == Price.EARTH ? 1 : 3;
-            while (purse[Price.STONE] < n * k) { if (!change(Price.STONE)) { return false; } }
-            spend(Price.STONE, n * k);
-            return true;
-        }
-        return false;
+        if (draw(kind, n)) { return true; }
+        // M46: stone and earth are as good as one another (walls of mud brick, banks of rubble), and where no tree grows stone stands in for wood
+        // at a worse rate: nobody stands about while there is anything raw in the chests.
+        if (kind == Price.EARTH || kind == Price.STONE) { return draw(Price.STONE + Price.EARTH - kind, n); }
+        return kind == Price.WOOD && crew.treeless() && (draw(Price.STONE, n * 3) || draw(Price.EARTH, n * 3));
+    }
+    private boolean draw(int kind, int n) {
+        while (purse[kind] < n) { if (!change(kind)) { return false; } }
+        spend(kind, n);
+        return true;
     }
     private void spend(int kind, int n) { purse[kind] -= n; stock[kind] -= n; }
 
@@ -116,8 +116,8 @@ final class Store {
         if (crew.free) { return true; }
         int[] c = Price.cost(s), n = stock();
         if (c[1] == 0 || n[c[0]] >= c[1]) { return true; }
-        if (c[0] == Price.EARTH) { return n[Price.STONE] >= c[1]; }
-        return (c[0] == Price.ORE || c[0] == Price.WOOD && crew.treeless()) && n[Price.STONE] >= c[1] * 3;
+        int k = c[0] == Price.WOOD ? crew.treeless() ? 3 : 0 : 1;
+        return k > 0 && (n[Price.STONE] >= c[1] * k || n[Price.EARTH] >= c[1] * k);
     }
 
     /** M28: something to eat, never what heals too well to waste nor what makes ill. */
