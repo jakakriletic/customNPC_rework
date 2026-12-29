@@ -31,6 +31,34 @@ public class SlaveTest {
         return c.plan("Dom", null);
     }
 
+    @Test public void everythingIsBuiltFromRawThings() {
+        for (net.minecraft.block.Block b : net.minecraft.block.Block.REGISTRY) { for (IBlockState s : b.getBlockState().getValidStates()) {
+            int[] c = Price.cost(s);
+            assertTrue(s + " asks for ore", c[0] != Price.ORE);
+            IBlockState raw = Price.raw(s);
+            assertEquals(s.toString(), c[1] == 0, raw == null);
+            if (raw != null) { int[] v = Price.value(Price.item(raw)); assertNotNull(s.toString(), v); assertEquals(s.toString(), c[0], v[0]); }
+        } }
+        for (net.minecraft.block.Block b : new net.minecraft.block.Block[] {Blocks.OAK_DOOR, Blocks.GLASS, Blocks.GLASS_PANE, Blocks.SEA_LANTERN, Blocks.IRON_BARS, Blocks.TORCH, Blocks.BED, Blocks.WOOL, Blocks.CHEST, Blocks.LADDER}) { assertEquals(b.toString(), 0, Price.cost(b.getDefaultState())[1]); }
+        assertArrayEquals(new int[] {Price.STONE, 4}, Price.cost(Blocks.QUARTZ_BLOCK.getDefaultState()));
+        assertArrayEquals(new int[] {Price.STONE, 4}, Price.cost(Blocks.CONCRETE.getDefaultState()));
+        assertArrayEquals(new int[] {Price.WOOD, 2}, Price.cost(Blocks.SPRUCE_FENCE.getDefaultState()));
+        assertTrue(Price.cost(Blocks.GOLD_BLOCK.getDefaultState())[1] > 0);
+    }
+
+    @Test public void aBedKeepsItsColour() {
+        Plan p = hut();
+        net.minecraft.nbt.NBTTagCompound bed = new net.minecraft.nbt.NBTTagCompound(), chest = new net.minecraft.nbt.NBTTagCompound();
+        bed.setString("id", "minecraft:bed"); bed.setInteger("color", 11); chest.setString("id", "minecraft:chest");
+        p.extra(new BlockPos(-3, 64, 10), bed); p.extra(new BlockPos(8, 64, 10), chest);
+        assertEquals(1, p.extra.size());
+        p.move(5, 2, -3, 1);
+        long at = 0;
+        for (int i = 0; i < p.at.length; i++) { if (p.state(i).getBlock() == Blocks.OAK_STAIRS) { at = p.at[i]; } }
+        Plan q = Plan.read(p.write(true));
+        assertEquals(11, q.extra.get(at).getInteger("color"));
+    }
+
     @Test public void aCellBelongsToWhoDrewItFirst() {
         Plan p = hut();
         assertEquals(2, p.lots.size());

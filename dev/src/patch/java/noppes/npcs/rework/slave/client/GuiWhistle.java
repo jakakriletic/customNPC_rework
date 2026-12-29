@@ -150,7 +150,7 @@ final class GuiWhistle extends GuiScreen {
         int[] bill = p.getIntArray("Bill"), have = s.getIntArray("Stock");
         if (bill.length == 4 && have.length == 4 && !service) {
             String[] what = {t("les", "wood"), t("kamen", "stone"), t("ruda", "ore"), t("zemlja", "earth")};
-            for (int i = 0, q = x; i < 4; i++) { String a = what[i] + " " + bill[i] / PER[i]; text(a, q, low + 3, have[i] >= bill[i] || s.getBoolean("Free") ? SEA : RED, end - q - 6); q += fontRenderer.getStringWidth(a) + 8; }
+            for (int i = 0, q = x; i < 4; i++) { if (bill[i] == 0) { continue; } String a = what[i] + " " + bill[i] / PER[i]; text(a, q, low + 3, have[i] >= bill[i] || s.getBoolean("Free") ? SEA : RED, end - q - 6); q += fontRenderer.getStringWidth(a) + 8; }
         }
         int y = low + 14, b = (w - 4) / 3;
         if (draft) {

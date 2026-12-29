@@ -108,6 +108,8 @@ final class Site {
     }
 
     private void add(Op o) {
+        // Below the water nobody can stand next to his work: from the start he reaches as far as one who has tried in vain.
+        if (o.what == What.PUT && o.p.getY() < lot.feet - 2 && w.getBlockState(o.p).getMaterial().isLiquid()) { o.fails = 1; }
         Map<Long, Op> m = todo.get(o.p.getY());
         if (m == null) { todo.put(o.p.getY(), m = new LinkedHashMap<Long, Op>()); }
         if (m.put(o.p.toLong(), o) == null) { size++; }
@@ -386,9 +388,13 @@ final class Site {
                 if (o.want.getMaterial().blocksMovement() && occupied(o)) { give(o); o.until = 0; o.rest = w.getTotalWorldTime() + 12; return true; }
                 if (!plan.service && !crew.store.pay(o.want)) { give(o); ready = false; return true; }
                 m.look(o.p);
-                m.show(Price.item(o.want));
+                // He brings the raw thing; under his hand it turns into the block of the drawing.
+                IBlockState raw = Price.raw(o.want);
+                m.show(Price.item(raw == null ? o.want : raw));
                 m.swing();
                 w.setBlockState(o.p, o.want, 2);
+                if (raw != null && raw.getBlock() != o.want.getBlock() && w instanceof net.minecraft.world.WorldServer) { ((net.minecraft.world.WorldServer) w).spawnParticle(net.minecraft.util.EnumParticleTypes.BLOCK_CRACK, o.p.getX() + 0.5, o.p.getY() + 0.5, o.p.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02, Block.getStateId(raw)); }
+                plan.dress(w, o.p);
                 net.minecraft.tileentity.TileEntity t = w.getTileEntity(o.p);
                 if (t instanceof TileSlaveChest) { ((TileSlaveChest) t).own(crew.owner); }
                 m.sound(o.p, o.want.getBlock().getSoundType(o.want, w, o.p, null), true);

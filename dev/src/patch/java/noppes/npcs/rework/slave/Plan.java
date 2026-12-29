@@ -15,6 +15,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 /** A town, a street or a single hut that is not there yet: blocks at their places, in lots that are built one after another. */
 public final class Plan {
@@ -48,6 +49,8 @@ public final class Plan {
     public long[] at = new long[0];
     public short[] what = new short[0];
     public final List<IBlockState> palette = new ArrayList<IBlockState>();
+    /** What a block cannot say by itself: the colour of a bed or a banner, the flower in a pot, a head. By cell. */
+    final java.util.Map<Long, NBTTagCompound> extra = new java.util.HashMap<Long, NBTTagCompound>();
     public int x0, y0, z0, x1, y1, z1;
     boolean dirty = true;
     private int[] bill;
@@ -87,6 +90,29 @@ public final class Plan {
     }
     void recount() { bill = null; }
 
+    private static final List<String> HARMLESS = Arrays.asList("minecraft:bed", "minecraft:banner", "minecraft:flower_pot", "minecraft:skull");
+    /** Keeps what belongs to a cell; never the inside of a chest or anything that could run a command. */
+    void extra(BlockPos p, NBTTagCompound t) {
+        if (!HARMLESS.contains(t.getString("id"))) { return; }
+        t = t.copy();
+        t.removeTag("x"); t.removeTag("y"); t.removeTag("z");
+        extra.put(p.toLong(), t);
+    }
+    void dress(World w, BlockPos p) {
+        NBTTagCompound t = extra.get(p.toLong());
+        net.minecraft.tileentity.TileEntity e = t == null ? null : w.getTileEntity(p);
+        if (e == null || !e.getClass().getName().startsWith("net.minecraft.")) { return; }
+        t = t.copy();
+        t.setInteger("x", p.getX()); t.setInteger("y", p.getY()); t.setInteger("z", p.getZ());
+        e.readFromNBT(t);
+        e.markDirty();
+        IBlockState s = w.getBlockState(p);
+        w.notifyBlockUpdate(p, s, s, 2);
+    }
+
+    /** M46: a plan drawn on the very ground where it is to stand is set there and nowhere else, if one is near it. */
+    boolean near(World w, BlockPos p) { return drawn && dim == w.provider.getDimension() && p.getX() >= x0 - 48 && p.getX() <= x1 + 48 && p.getZ() >= z0 - 48 && p.getZ() <= z1 + 48; }
+
     /** Elsewhere, or turned about its middle by quarters. */
     void move(int dx, int dy, int dz, int turns) {
         net.minecraft.util.Rotation r = net.minecraft.util.Rotation.values()[turns & 3];
@@ -95,6 +121,12 @@ public final class Plan {
             BlockPos p = pos(i);
             BlockPos q = new BlockPos(p.getX() - cx, p.getY(), p.getZ() - cz).rotate(r);
             at[i] = new BlockPos(q.getX() + cx + dx, q.getY() + dy, q.getZ() + cz + dz).toLong();
+        }
+        java.util.Map<Long, NBTTagCompound> old = new java.util.HashMap<Long, NBTTagCompound>(extra);
+        extra.clear();
+        for (java.util.Map.Entry<Long, NBTTagCompound> e : old.entrySet()) {
+            BlockPos p = BlockPos.fromLong(e.getKey()), q = new BlockPos(p.getX() - cx, p.getY(), p.getZ() - cz).rotate(r);
+            extra.put(new BlockPos(q.getX() + cx + dx, q.getY() + dy, q.getZ() + cz + dz).toLong(), e.getValue());
         }
         for (Lot l : lots) { l.feet += dy; }
         if ((turns & 3) != 0) { for (int i = 0; i < palette.size(); i++) { palette.set(i, palette.get(i).withRotation(r)); } }
@@ -130,6 +162,11 @@ public final class Plan {
             for (int i = 0; i < at.length; i++) { BlockPos p = pos(i); o.writeShort(p.getX() - x0); o.writeByte(p.getY() - y0); o.writeShort(p.getZ() - z0); o.writeShort(what[i]); }
         } catch (IOException never) { throw new IllegalStateException(never); }
         c.setByteArray("Cells", b.toByteArray());
+        if (!extra.isEmpty()) {
+            NBTTagList es = new NBTTagList();
+            for (java.util.Map.Entry<Long, NBTTagCompound> e : extra.entrySet()) { BlockPos p = BlockPos.fromLong(e.getKey()); NBTTagCompound t = new NBTTagCompound(); t.setIntArray("At", new int[] {p.getX() - x0, p.getY() - y0, p.getZ() - z0}); t.setTag("Is", e.getValue()); es.appendTag(t); }
+            c.setTag("Extra", es);
+        }
         return c;
     }
 
@@ -149,6 +186,7 @@ public final class Plan {
             DataInputStream in = new DataInputStream(new ByteArrayInputStream(b));
             for (int i = 0; i < n; i++) { p.at[i] = new BlockPos(base[0] + in.readUnsignedShort(), base[1] + in.readUnsignedByte(), base[2] + in.readUnsignedShort()).toLong(); p.what[i] = in.readShort(); if (p.what[i] < 0 || p.what[i] >= p.palette.size()) { p.what[i] = 0; } }
         } catch (IOException never) { throw new IllegalStateException(never); }
+        for (net.minecraft.nbt.NBTBase x : c.getTagList("Extra", 10)) { int[] q = ((NBTTagCompound) x).getIntArray("At"); if (q.length == 3 && base.length == 3) { p.extra(new BlockPos(base[0] + q[0], base[1] + q[1], base[2] + q[2]), ((NBTTagCompound) x).getCompoundTag("Is")); } }
         for (net.minecraft.nbt.NBTBase x : c.getTagList("Lots", 10)) {
             NBTTagCompound t = (NBTTagCompound) x;
             Lot l = new Lot();
