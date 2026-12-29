@@ -8,7 +8,7 @@ var HELP = [
  'look [who]              everybody in groups, with orders and players;   who <who>   one line for each',
  'hunt <who> <whom> [speed]    go after a player or NPCs wherever they go, kill them, go home',
  'defend <who> <whom>     a hunt that is never doubled and takes no man from another order;   marks: tag:X, box: /in=x0,z0,x1,z1',
- 'go <who> x y z [speed]  walk there, fight what is met, stay;   guard <who> x y z   the same;   follow <who> <whom>',
+ 'go <who> x y z [speed]  walk there, fight what is met, stay;   guard <who> x y z   the same;   follow <who> <whom>;   gather <who> x y z   folk too, they come and wait',
  'raid <team> <who> x y z [whom]   a smart general leads a planned attack with camp and signal',
  'recall <id|all>   everybody goes home;   drop <id|all>   let go on the spot;   orders;   log [since]',
  'say <who> <text>;   set <who> hp|damage|speed|range|aggro|size|title|faction|main|off <value>;   tp <who> x y z;   spawn <tab> <clone_name> <n> x y z',
@@ -241,11 +241,12 @@ var DO = {
  defend: function (a) {
   if (D.orders.some(function (o) { return o.kind === 'hunt' && o.whom === a[1]; })) { return 'they are at it'; }
   some(a[1]);
-  var l = npcs(a[0], true).filter(function (n) { var h = holder(String(n.getUUID())); return !h || h.kind === 'home'; });
+  var l = npcs(a[0], true).filter(function (n) { var h = holder(String(n.getUUID())); return !h || h.kind === 'home' || h.kind === 'gather'; });
   return l.length ? started(order('hunt', l, {whom: a[1], speed: 1.4, patience: 2400})) : 'nobody is free';
  },
  go: function (a) { return started(order('go', npcs(a[0], true), {spot: place(a, 1), speed: Number(a[4] || 1.3)})); },
  guard: function (a) { return DO.go(a); },
+ gather: function (a) { return started(order('gather', npcs(a[0]), {spot: place(a, 1), speed: Number(a[4] || 1)})); },
  follow: function (a) { some(a[1]); return started(order('follow', npcs(a[0], true), {whom: a[1]})); },
  raid: function (a) {
   var p = place(a, 2), o = order('raid', npcs(a[1], true).filter(function (n) { return !smart(n); }), {team: a[0], spot: p, goal: p, whom: a[5] || ''});

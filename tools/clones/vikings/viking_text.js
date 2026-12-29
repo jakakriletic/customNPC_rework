@@ -14,6 +14,18 @@ var TEXT = {
   called: ['The jarl calls! Wolfgard goes to war!', 'Axes, shields, and no weeping! Sigurd wants us at his side!', 'War at last! I had begun to fear I would die in bed!'],
   home: ['Enough. Home, wolves. The fire is waiting.', 'Nobody left to kill. Shameful. Home!', 'Back to camp! Whoever is last chops the wood!']
  },
+ // the dead: {b} = who is buried
+ funeral: {
+  call: ['Lay down your work. We have dead to bury.', 'Come. The dead have waited long enough.'],
+  open: ['Hel keeps the quiet ones, Odin the loud. Tonight both halls set out more cups.', 'Stand close. Nobody of Skarnvik goes into the ground alone.', 'The thread was cut. We do not ask the Norns why. We remember the cloth.'],
+  warrior: ['{b} fell with a wound in front and none behind. Write that in the stone!', '{b}! The Valkyries argued over who might carry you.', 'I will make a verse of {b}, and it will be longer than any I made for a king.', 'Hold the bench for us, {b}. We bring the mead when our time comes.'],
+  folk: ['{b} never asked for a war. The war came over our wall and asked for {b}.', '{b} had warm hands and an open door. The village is colder now.', 'No sword, no shield, and still {b} did not run. Remember that.', '{b} leaves work unfinished. We shall finish it together.'],
+  weep: ['We shared bread only yesterday, {b}...', 'Sleep, {b}. We keep your fire burning.', 'It should have been me on that wall.', 'Whoever did this will bleed for {b}. I swear it on this stone.', 'Goodbye, old friend...', 'I still owe {b} a horn of mead.'],
+  close: ['Cattle die, kinsmen die, and so shall we. But a good name does not die.', 'The earth has them, and the gods have the rest. Go home, and be kind to each other tonight.'],
+  all: ['To Valhalla!', 'We remember!', 'Rest, friends.', 'Skarnvik remembers!'],
+  day: ['It is so quiet without {b}.', 'I set out a cup for {b} this morning. Out of habit.', 'I keep looking round for {b}.', '{b} would have laughed at this snow.', 'I put a flower on the stone of {b}.', 'We should not have lost {b}. Not like that.', 'The skald is making a verse for {b}. He weeps while he does it.'],
+  guard: ['For {b}. The next one who comes over that hill pays.', 'I sharpen my axe and think of {b}.', 'I should have stood beside {b}.', '{b} drinks with Odin now. Lucky dog.']
+ },
  jobs: {
   'Smith': ['Iron remembers every blow. So do I.', 'A blade without a name is just a long knife.', 'Feed the forge, and the forge feeds the raid.', 'Hammer, tongs, fire. The gods need no more to make a world.', 'Bring me your dull axe and I will give it back angry.', 'The thralls dug good ore today. Look how it glows!'],
   'Mead-keeper': ['The mead is older than your beard, and far stronger!', 'Drink deep! Odin gave an eye for less than this.', 'Empty horns are bad luck. Hold still.', 'Who has been at the feast barrel? I count the taps, you know!', 'Honey, water, patience. The patience is the hard part.'],
