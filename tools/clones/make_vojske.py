@@ -22,6 +22,7 @@ CLOAK = "customnpcs:textures/entity/npc_war_skin_pack_cloaks/%s.png"
 HORSE = "customnpcs:textures/rig/vojske/%s.png"
 SW, SS, MA, VC, LO, MC = ("spartanweaponry:", "spartanshields:", "magistuarmory:", "variedcommodities:", "customnpcs:lotr/", "minecraft:")
 PACK = Path(__file__).resolve().parents[2] / "rig_src/examples/creatures/teptac"
+OGRE = Path(__file__).resolve().parents[2] / "rig_src/examples/rigs/orjak"      # its rig files belong in customnpcs/rigs of the server and the client
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 # Skins from novask.in are gone (403): such a man stood there as Steve. Each gets one of the installed skins.
@@ -461,7 +462,9 @@ def slaves():
     put(12, make(MAN, "Sužnji gladiator", hp=172, dmg=10, interval=34, skin="gladiator8", arms=hold(LO + "trident_pelargir", SS + "shield_basic_bronze"),
                  resist=dict(melee=1.15, knock=1.4), script=[variety(pit, [LO + "trident_pelargir", MC + "iron_sword", SW + "battleaxe_iron", SW + "saber_iron", MA + "iron_morgenstern"]), wild], **f))
     put(12, make(MAN, "Sužnji orjak", hp=285, dmg=16, interval=52, size=8, rng=4, knock=2, skin="marauder5", arms=hold(LO + "club_moredain"),
-                 scale=dict(Head=(.8, .8, .8), Body=(1.25, 1, 1.25), Arms=(1.25, 1.1, 1.25), Legs=(1.1, .95, 1.1)), resist=dict(knock=1.9), script=[variety(BRUTES), wild], **f))
+                 scale=dict(Head=(.8, .8, .8), Body=(1.25, 1, 1.25), Arms=(1.25, 1.1, 1.25), Legs=(1.1, .95, 1.1)), resist=dict(knock=1.9),
+                 rig={"model": "orjak", "texture": "", "scale": 1.0, "idle": "idle", "walk": "walk", "hurt": "hurt", "death": "death"},
+                 script=[variety(BRUTES), (OGRE / "script.js").read_text(encoding="utf-8"), wild], **f))
     put(12, make(MAN, "Spartak", title="Vodja sužnjev", hp=800, dmg=22, interval=32, size=6, skin="gladiator9", cloak="fur_cloak1", arms=hold(SW + "greatsword_steel"),
                  boss=(2, 2), resist=dict(melee=1.3, arrow=1.3, knock=1.8), script=[leader(reach=18, level=1), rage(50, 8)], **f))
 
