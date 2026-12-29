@@ -59,7 +59,7 @@ var VIKINGS = (function () {
    s = S[id] = {id: id, name: name, c: c, first: name.split(' ')[0], late: rnd(600) - 300, route: null, ri: 0, until: 0, leg: 0, stuck: 0, talk: 0, conv: null, nextTalk: 0, nextBark: 0, greeted: {}, mate: null, npc: npc, now: 0, pose: 0, hops: 0};
    s.fighter = !!(c && c.fighter);
    if (c && c.child) { npc.getAi().setRetaliateType(2); } // children run, whoever comes
-   s.outside = !c || !inside(npc, c); // summoned somewhere else: just wanders about there
+   s.outside = !c || !!c.roam || !inside(npc, c); // summoned somewhere else: just wanders about there
    if (s.outside) { npc.getAi().setMovingType(1); }
   }
   s.npc = npc;
@@ -261,7 +261,7 @@ var VIKINGS = (function () {
   var s = state(npc), now = Number(npc.getWorld().getTotalTime());
   s.now = now;
   if (PLAN.log && now >= (stats.logged || 0)) { stats.logged = now + PLAN.log; Java.type('noppes.npcs.LogWriter').info('VIKINGS ' + dayTime(npc.getWorld()) + '\n' + report()); }
-  if (now >= W.next) { W.next = now + 20; direct(npc, now); defend(npc, now); }
+  if (now >= W.next) { W.next = now + 20; direct(npc, now); hearth(npc, now); defend(npc, now); grow(npc, now); }
   if (s.c && s.c.tower) { look(npc, s, now); } else if (s.fighter) { patrol(npc, s, now); }
   if (npc.getAttackTarget() != null) { // a fight: that is the business of the CustomNPCs AI
    if (s.conv) { endTalk(s, s.conv.mate, now); }
@@ -276,7 +276,7 @@ var VIKINGS = (function () {
    s.route = null; s.talk = 0; s.until = now + 40;
    return;
   }
-  if (s.war) { s.war = false; s.outside = !s.c || !inside(npc, s.c); if (s.outside) { npc.getAi().setMovingType(1); } }
+  if (s.war) { s.war = false; s.outside = !s.c || !!s.c.roam || !inside(npc, s.c); if (s.outside) { npc.getAi().setMovingType(1); } }
   if (!s.c) { return; }
   if (s.talk > now) {
    if (npc.isNavigating()) { npc.clearNavigation(); }
@@ -308,7 +308,17 @@ var VIKINGS = (function () {
 
  // Their land: village, camp, both towers and the snow around them. Nobody who is not of theirs may set foot on it, whatever his faction is.
  var LAND = [-715, 120, -300, 440], CHASE = 60, FOE = 'vik_foe';
- function onLand(e) { return e.getX() > LAND[0] && e.getZ() > LAND[1] && e.getX() < LAND[2] && e.getZ() < LAND[3]; }
+ function inLand(x, z) { return x > LAND[0] && z > LAND[1] && x < LAND[2] && z < LAND[3]; }
+ function onLand(e) { return inLand(e.getX(), e.getZ()); }
+ // Close to the village nobody gets by unseen, whether a guard looks his way or not: dogs, tracks, children. Under the open sky only, not down in a cave.
+ function open(w, x, y, z) { for (var k = 0; k < 20; k += 2) { var b = w.getBlock(x, y + k, z); if (!b.isAir() && !/leaves/.test(String(b.getName()))) { return false; } } return true; }
+ var HEART = [[-460, 215, 100], [-550, 265, 100]];
+ function hearth(npc, now) {
+  if (now < (W.nextHearth || 0)) { return; }
+  W.nextHearth = now + 100;
+  var w = npc.getWorld();
+  HEART.forEach(function (h) { for (var t = 1; t < 3; t++) { for (var l = w.getNearbyEntities(h[0], 70, h[1], h[2], t), i = 0; i < l.length; i++) { var e = l[i]; if (enemy(npc, e) && onLand(e) && open(w, Math.floor(e.getX()), Math.floor(e.getY()) + 2, Math.floor(e.getZ()))) { mark(e, now); } } } });
+ }
  function enemy(npc, e) {
   if (!e.isAlive()) { return false; }
   if (e.getType() === 1) { return seen(e) && npc.getFaction().playerStatus(e) < 0; }
@@ -332,10 +342,29 @@ var VIKINGS = (function () {
   for (var t = 1; t < 3; t++) { for (var l = near(npc, 40, t), i = 0; i < l.length; i++) { if (enemy(npc, l[i]) && onLand(l[i]) && npc.canSeeEntity(l[i])) { mark(l[i], now); } } }
  }
  function defend(npc, now) {
-  if (!W.trespass || now - W.trespass > 100 || now < (W.nextDefend || 0) || W.great) { return; }
+  if (!W.trespass || now - W.trespass > 100 || now < (W.nextDefend || 0) || W.phase === 'war') { return; }
   W.nextDefend = now + 60;
   var r = run(npc, 'rwlive defend vikings/not=tower,gate,sigurd,astrid,torsten,ylva tag:' + FOE + '/in=' + [LAND[0] - CHASE, LAND[1] - CHASE, LAND[2] + CHASE, LAND[3] + CHASE].join(','));
   if (/hunt/.test(r)) { log('strangers on the land: ' + r); horn(npc, PLAN.gate, 'horn_charge'); }
+ }
+ // The land grows: when Torsten's thralls have finished a camp or a house, the people for it come. Each building brings them once.
+ function grow(npc, now) {
+  if (!PLAN.growth || now < (W.nextGrow || 0)) { return; }
+  W.nextGrow = now + 600;
+  var w = npc.getWorld(), d = w.getStoreddata(), said = null;
+  PLAN.growth.forEach(function (g) {
+   if (d.has('vik ' + g.work)) { return; }
+   if (said === null) { said = run(npc, 'rwvillage vikings report'); }
+   if (said.indexOf('"' + g.work + '" finished') < 0) { return; }
+   d.put('vik ' + g.work, 1);
+   g.men.forEach(function (m) {
+    var n = w.spawnClone(m[2] + 0.5, m[3], m[4] + 0.5, 14, m[0]);
+    if (n == null) { log('no clone ' + m[0]); return; }
+    n.getDisplay().setName(m[1]); n.setFaction(faction()); n.setHome(m[2], m[3], m[4]);
+    n.getAi().setWanderingRange(m[5]); n.getAi().setMovingType(1); n.updateClient();
+   });
+   log(g.work + ' is finished, ' + g.men.length + ' move in');
+  });
  }
  function look(npc, s, now) {
   if (now < (s.nextLook || 0)) { return; }
@@ -428,6 +457,8 @@ var VIKINGS = (function () {
   if (a && now - l.t > 1200 && !busy && !W.great) { W.alert = a = null; log('nobody is seen any more'); }
   // the server was stopped in the middle of a war: whoever is still under arms goes on or goes home
   if (called && !W.great) { W.great = now; }
+  // a war that nobody has followed is none, and must not keep the others from defending the land
+  if (W.great && !called && W.phase !== 'war' && now - W.great > 200) { run(npc, 'smart ' + PLAN.chiefs.jarl.team + ' general off'); run(npc, 'smart ' + PLAN.chiefs.jarl.team + ' serve'); W.great = 0; log('the war of the jarl is off, nobody follows'); }
   if (!W.phase && !a && !called && camp.some(function (s) { return army(s.npc) === CAMP; })) { enlist(npc, camp, CAMP); march(npc, PLAN.camp, 'engage'); step2(npc, 'home', now); return; }
   // the jarl calls: everybody of the camp goes with him, whatever else there is
   if (called && W.phase !== 'war' && camp.length) {
@@ -449,9 +480,9 @@ var VIKINGS = (function () {
    }
    return;
   }
-  if (a && !W.great && home.length && l.n >= 6 && now - l.t < 100 && now - l.still > 800) { // a host that has sat down in the land
+  if (a && !W.great && home.length && l.n >= 6 && !inLand(l.x, l.z) && now - l.t < 100 && now - l.still > 800) { // a host that has sat down in the land
    j = chief(npc, 'jarl');
-   if (j) {
+   if (j && home.length > 5) {
     var go = home.filter(function (s) { return s.c.post !== 'gate' && s.c.post !== 'southgate' && s.npc.getAttackTarget() == null; });
     W.great = now; enlist(npc, go, HOST);
     run(npc, 'effect ' + j.getUUID() + ' minecraft:night_vision 1000 0 true');
