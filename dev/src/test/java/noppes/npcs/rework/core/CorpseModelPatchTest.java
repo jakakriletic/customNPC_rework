@@ -82,6 +82,23 @@ public class CorpseModelPatchTest {
         assertTrue(found);
     }
 
+    /** Java checks a class when it is first used. A wrong stack map stopped the game while it started. */
+    @Test
+    public void javaAcceptsThePatchedClass() throws Exception {
+        final String name = CorpseModelPatch.TARGET_CLASS;
+        final byte[] patched = CorpseModelPatch.apply(bytes());
+        assertTrue(CorpseModelPatch.patched());
+        ClassLoader loader = new ClassLoader(getClass().getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String n, boolean resolve) throws ClassNotFoundException {
+                if (!name.equals(n)) { return super.loadClass(n, resolve); }
+                Class<?> c = findLoadedClass(n);
+                return c != null ? c : defineClass(n, patched, 0, patched.length);
+            }
+        };
+        assertSame(loader, Class.forName(name, true, loader).getClassLoader());
+    }
+
     @Test
     public void otherBytesStayUnchanged() {
         byte[] junk = {1, 2, 3};
