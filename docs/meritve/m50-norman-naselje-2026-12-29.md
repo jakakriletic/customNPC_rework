@@ -26,3 +26,9 @@
 - Živi strežnik: 20 TPS, 7–15 ms na tick z naloženo vasjo in brez igralcev. Norman (Claude) na vprašanje pravilno pove, kaj gradi, koliko je narejeno in da manjka kamna.
 
 **Omejitve:** v odjemalcu ni bilo pogledano. Ponoči sužnji spijo. V jašku rudnika jih občasno prestavi reševanje.
+
+## Prerisano mesto (29. 12. zvečer)
+
+Lastnik je Normanu v igri naročil belo terakoto namesto svetlo belih blokov. Arhitekt je mesto prerisal, sužnji menjajo (ob 21:43 stoji 3150 od 4731 blokov bele terakote).
+- **Napaka:** risba je izpustila bloke, ki že stojijo, kot je treba, priprava zemljišča pa jih je nato označila za podiranje (156 blokov Hiše 12, 38 drugje). Načrt je bil popravljen v živo, Hiša 12 je ostala cela. Popravek v `Board.parts`; ista risba na kopiji: prej 32 blokov sten v zrak, zdaj 0.
+- **Predogled** je po naročilu gradnje ostal viden še 8 minut. Zdaj izgine ob naročilu; s piščalko v roki se še vidi. V odjemalcu še ni preverjeno.
