@@ -12,6 +12,9 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**29. 12. — M46 sprejet: sužnji gradijo samo iz surovin.** Les, kamen in zemlja plačajo vse, okrasje je zastonj, rude ne rabi nobena kocka. Pristanišče M45 je načrt za sužnje (`Pristanisce pod gradom.plan`) in `.schematic`; na preizkusnem strežniku so ga sužnji zgradili v celoti, 25 od 34.525 kock drugače, same rože: [zapis](meritve/m46-suznji-iz-surovin-2026-12-29.md).
+JAR brez M4.11.1, SHA-256 `7b10bbaa…`, vsebuje M40.2; 1235 testov, 0 padlih. **Nameščeno 29. 12.** na klientu in strežniku; prejšnja JAR-a v `.overnight/m46-kopija-20261229-125159`.
+
 **29. 12. — M40.2: gospodarjevi sužnji se Normana bojijo.** Sužnji Davinci's Vessels so ga napadli, ko ga je gospodar udaril ali ko je imel za tarčo igralca ali sužnja; pobil je dva. Zdaj ga ne vzamejo za tarčo (`soul/Awe.java`), zbežijo pred njim, on pa ne udari ničesar, kar je gospodarjevo: [zapis](meritve/2026-12-28-M40-zgodba-in-kraji.md).
 JAR brez M4.11.1, SHA-256 `687b81d5…`, vsebuje M44; 1233 testov, 0 padlih. **Nameščeno 29. 12.** na klientu in strežniku; prejšnja JAR-a v `.overnight/m402-kopija-20261229-000919`. Sesutje strežnika 28. 12. ob 23:49 je iz AdvanturaWeapons 1.1.0 (kosa v rokah sužnja, igralec brez povezave), popravek 1.1.1 je od 29. 12. ob 00:16 na klientu in strežniku (prej: `.overnight/orozje111-kopija-20261229-001653`) in v Jakobovem gitu.
 

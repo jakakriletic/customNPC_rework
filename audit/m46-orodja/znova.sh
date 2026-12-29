@@ -1,0 +1,2 @@
+# svet nazaj v stanje pred mestecem, nov jar
+cd /c/Users/jakak/Desktop/customNPC_rework/.overnight/m46-streznik; rm -rf svet/region svet/customnpcs svet/entities; mkdir -p svet/region svet/customnpcs/slaves/files; cp ../m45-pristanisce/varnostna-kopija/r.*.mca svet/region/; cp ../m45-pristanisce/pristanisce.plan "svet/customnpcs/slaves/files/Pristanisce pod gradom.plan"; cp ../m45-pristanisce/pristanisce.schematic "svet/customnpcs/slaves/files/Pristanisce pod gradom.schematic"; cp ../m41-izdaja/dev/build/libs/koncni/*.jar mods/; cp tek.log tek-prej.log
