@@ -695,101 +695,77 @@ g_chop_in:
   wrist_l.bend: -3
 
 g_rest:
-  opis: široko stoji, leva roka težko visi ob telesu, krača v pesti proti tlom
+  opis: stoji pokončno, leva roka mirno visi ob telesu, krača v pesti proti tlom
   base: t_stand
-  leg_r.out: 14
-  leg_l.out: 14
-  body.y: -0.6
-  torso.bend: 9
-  head.nod: -7
+  leg_r.out: 5
+  leg_l.out: 5
+  torso.bend: 4
+  head.nod: 5
   arm_l.raise: 0
-  arm_l.out: 20
-  elbow_l.bend: 18
-  wrist_l.bend: -62
+  arm_l.out: 9
+  elbow_l.bend: 10
+  wrist_l.bend: -70
   ham.show: 1
 
 g_rest_heave:
   base: g_rest
-  torso.bend: 13
-  arm_l.out: 25
-  elbow_l.bend: 24
-  head.nod: -12
+  torso.bend: 6
+  arm_l.out: 11
+  elbow_l.bend: 13
 
 g_rest_chew:
   base: g_rest
-  head.nod: 1
-  head.tilt: 7
+  head.nod: 9
+  head.tilt: 4
+
+g_stride:
+  opis: miren pokončen korak, glava malo sklonjena, pogled izpod čela, roka prazna ob telesu
+  base: t_stand
+  leg_r.out: 3
+  leg_l.out: 3
+  torso.bend: 5
+  head.nod: 6
+  arm_l.raise: 0
+  arm_l.out: 8
+  elbow_l.bend: 12
 
 g_walk_r:
-  opis: širok težak korak, telo se prevesi nad nogo, glava ostane na plenu
-  base: g_rest
-  leg_r.raise: 32
-  leg_r.out: 15
-  knee_r.bend: 6
-  leg_l.raise: -22
-  leg_l.out: 15
-  knee_l.bend: 18
-  body.y: -1.6
-  torso.bend: 13
-  torso.twist: -13
-  torso.lean: 8
-  head.turn: 12
-  head.tilt: -7
-  head.nod: -13
-  arm_l.raise: 20
-  arm_l.out: 24
+  base: g_stride
+  leg_r.raise: 25
+  knee_r.bend: 3
+  leg_l.raise: -23
+  knee_l.bend: 10
+  body.y: -0.8
+  torso.twist: -4
+  head.turn: 4
+  arm_l.raise: 13
 
 g_pass_l:
-  base: g_rest
-  leg_r.raise: 2
-  leg_r.out: 8
-  knee_r.bend: 6
-  leg_l.raise: 26
-  leg_l.out: 24
-  knee_l.bend: 56
-  body.y: 0.6
-  body.x: -1.4
-  torso.bend: 10
-  torso.lean: 9
-  head.tilt: -8
-  head.nod: -10
-  arm_l.raise: 2
-  arm_l.out: 28
+  base: g_stride
+  leg_r.raise: 0
+  knee_r.bend: 2
+  leg_l.raise: 14
+  knee_l.bend: 38
+  arm_l.raise: 1
 
 g_walk_l:
-  base: g_rest
-  leg_l.raise: 32
-  leg_l.out: 15
-  knee_l.bend: 6
-  leg_r.raise: -22
-  leg_r.out: 15
-  knee_r.bend: 18
-  body.y: -1.6
-  torso.bend: 13
-  torso.twist: 13
-  torso.lean: -8
-  head.turn: -12
-  head.tilt: 7
-  head.nod: -13
-  arm_l.raise: -20
-  arm_l.out: 24
+  base: g_stride
+  leg_l.raise: 25
+  knee_l.bend: 3
+  leg_r.raise: -23
+  knee_r.bend: 10
+  body.y: -0.8
+  torso.twist: 4
+  head.turn: -4
+  arm_l.raise: -13
 
 g_pass_r:
-  base: g_rest
-  leg_l.raise: 2
-  leg_l.out: 8
-  knee_l.bend: 6
-  leg_r.raise: 26
-  leg_r.out: 24
-  knee_r.bend: 56
-  body.y: 0.6
-  body.x: 1.4
-  torso.bend: 10
-  torso.lean: -9
-  head.tilt: 8
-  head.nod: -10
-  arm_l.raise: -2
-  arm_l.out: 19
+  base: g_stride
+  leg_l.raise: 0
+  knee_l.bend: 2
+  leg_r.raise: 14
+  knee_r.bend: 38
+  arm_l.raise: -1
 
 # ---------------------------------------------------------------- boj
 g_guard:
