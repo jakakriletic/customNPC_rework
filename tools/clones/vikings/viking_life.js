@@ -234,9 +234,10 @@ var VIKINGS = (function () {
   s.nextTalk = now + 500 + rnd(900); o.nextTalk = now + 500 + rnd(900);
  }
  function bark(npc, s, now) {
-  var ph = phase(npc.getWorld()), b = TEXT.barks, job = s.c.job;
+  var ph = phase(npc.getWorld()), b = TEXT.barks, job = s.c.job, lost;
   s.nextBark = now + 500 + rnd(1100);
   if (s.pose === 2) { if (Math.random() < 0.3) { bubble(npc, 'Zzz...'); } }
+  else if (Math.random() < 0.4 && (lost = mourned(now)) !== null) { bubble(npc, fill(pick(s.fighter ? TEXT.funeral.guard : TEXT.funeral.day), s.first, lost.n.split(' ')[0], '')); }
   else if (s.fighter) { bubble(npc, pick(ph === 'night' ? b.guardNight : ph === 'evening' ? b.guardEvening : b.guardDay)); }
   else if (TEXT.jobs[job] && (s.c.child || Math.random() < 0.6)) { bubble(npc, fill(pick(TEXT.jobs[job]), s.first, '', '')); }
   else { bubble(npc, pick(b[ph])); }
@@ -261,7 +262,7 @@ var VIKINGS = (function () {
   var s = state(npc), now = Number(npc.getWorld().getTotalTime());
   s.now = now;
   if (PLAN.log && now >= (stats.logged || 0)) { stats.logged = now + PLAN.log; Java.type('noppes.npcs.LogWriter').info('VIKINGS ' + dayTime(npc.getWorld()) + '\n' + report()); }
-  if (now >= W.next) { W.next = now + 20; direct(npc, now); hearth(npc, now); defend(npc, now); grow(npc, now); }
+  if (now >= W.next) { W.next = now + 20; direct(npc, now); hearth(npc, now); defend(npc, now); grow(npc, now); funerals(npc, now); }
   if (s.c && s.c.tower) { look(npc, s, now); } else if (s.fighter) { patrol(npc, s, now); }
   if (npc.getAttackTarget() != null) { // a fight: that is the business of the CustomNPCs AI
    if (s.conv) { endTalk(s, s.conv.mate, now); }
@@ -515,6 +516,88 @@ var VIKINGS = (function () {
    }
   }
  }
+
+
+ // ---- the dead: nobody is forgotten. Whoever falls is written down, buried by day in the graveyard before the south gate, and mourned for a day.
+ var F = null;
+ function dead(npc) {
+  if (!W.dead) { var v = npc.getWorld().getStoreddata().get('vik dead'); W.dead = v ? JSON.parse(String(v)) : (PLAN.fallen || []).map(function (f) { return {n: f[0], t: f[1], at: 0, grave: -1}; }); }
+  return W.dead;
+ }
+ function keep(npc) { npc.getWorld().getStoreddata().put('vik dead', JSON.stringify(W.dead)); }
+ function funerals(npc, now) {
+  if (!PLAN.yard) { return; }
+  var l = dead(npc), i, s;
+  for (i in S) {
+   s = S[i];
+   if (s.c && !s.fell && s.npc.getHealth() <= 0) { s.fell = true; l.push({n: s.name, t: s.c.title, at: now, grave: -1}); keep(npc); W.wept = now; log(s.name + ' has fallen'); }
+  }
+  if (F) { rite(npc, now); return; }
+  if (now < (W.nextRite || 0)) { return; }
+  W.nextRite = now + 200;
+  var open = l.filter(function (d) { return d.grave < 0; }).slice(0, 5), t = dayTime(npc.getWorld()), a = PLAN.yard.at, q = [], id;
+  if (!open.length || t < 1000 || t > 9500 || trouble(now) || now - (W.wept || 0) < 1200) { return; }
+  if (!npc.getWorld().getStoreddata().has('vik yard')) {
+   if (run(npc, 'rwvillage vikings report').indexOf('"' + PLAN.yard.work + '" finished') < 0) { W.nextRite = now + 600; return; }
+   npc.getWorld().getStoreddata().put('vik yard', 1);
+  }
+  for (i in S) { s = S[i]; if (s.c && !s.c.tower && !s.c.child && !/gate/.test(s.c.post || '') && now - s.now < 200 && s.npc.isAlive() && army(s.npc) === '' && dist2(s.npc, a[0], a[2]) < 90000) { q.push([/Groa|Egil/.test(s.name) ? -1e9 : dist2(s.npc, a[0], a[2]) + (s.fighter ? 4000 : 0), s]); } }
+  q.sort(function (x, y) { return x[0] - y[0]; }); q = q.slice(0, 14).map(function (x) { return x[1]; });
+  if (q.length < 4) { return; }
+  q.forEach(function (s) { if (s.conv) { endTalk(s, s.conv.mate, now); } pose(s.npc, s, 0); });
+  id = /#(\d+)/.exec(run(npc, 'rwlive gather ' + q.map(function (s) { return s.name.replace(/ /g, '_'); }).join('+') + ' ' + a.join(' ') + ' 1'));
+  if (!id) { W.nextRite = now + 1200; return; }
+  F = {id: id[1], who: q.map(function (s) { return s.id; }), t: now, open: open, lines: null, next: 0, k: 0};
+  horn(npc, PLAN.gate && [-484, 72, 205], 'horn_long');
+  bubble(q[0].npc, pick(TEXT.funeral.call));
+  log('a funeral for ' + open.map(function (d) { return d.n; }).join(', ') + ' with ' + q.length + ' mourners');
+ }
+ function trouble(now) { return !!W.phase || !!W.great || now - (W.trespass || -9999) < 400; }
+ function part(npc, now, wait) { run(npc, 'rwlive recall ' + F.id); F = null; W.nextRite = now + wait; }
+ function rite(npc, now) {
+  var a = PLAN.yard.at, X = TEXT.funeral, l = F.who.map(function (i) { return S[i]; }).filter(function (s) { return s && s.npc.isAlive() && now - s.now < 200; }), here;
+  if (trouble(now) || l.length < 2) { log('the funeral is broken off'); part(npc, now, 1200); return; }
+  here = l.filter(function (s) { return dist2(s.npc, a[0], a[2]) < 150; });
+  if (!F.lines) {
+   if (here.length < l.length * 0.8 && now - F.t < 2400) { return; }
+   if (here.length < 3) { log('too few came to the graveyard'); part(npc, now, 6000); return; }
+   F.who = here.map(function (s) { return s.id; });
+   F.lines = [['w', ''], ['p', pick(X.open)]];
+   F.open.forEach(function (d) { F.lines.push(['g', d], ['s', pick(/Child|wife|Weaver|Smith|Farmer|Horse|Ship|Elder|Mead|Trader|Fish|Tanner|Wood/.test(d.t) ? X.folk : X.warrior), d], ['m', pick(X.weep), d]); });
+   F.lines.push(['p', pick(X.close)], ['a', ''], ['w', '']);
+   log('the rite begins, ' + here.length + ' are there');
+  }
+  var g = F.at || [a[0], a[1], a[2]], priest = here.filter(function (s) { return s.first === 'Groa'; })[0] || here[0], skald = here.filter(function (s) { return s.first === 'Egil'; })[0] || here[here.length - 1];
+  here.forEach(function (s, i) { // they stand on the path in a half circle and look at the grave
+   var u = a[0] + 0.5 + (i % 3 - 1) * 1.2, v = g[2] + 0.5 + (i < 3 ? 0 : Math.ceil((i - 2) / 3) * (i % 2 ? 1.3 : -1.3));
+   if (dist2(s.npc, u, v) > 2.5) { s.npc.navigateTo(u, s.npc.getY(), v, 0.8); } else { s.npc.clearNavigation(); face(s.npc, g[0] + 0.5, g[2] + 0.5); }
+  });
+  if (now < F.next) { return; }
+  if (F.k >= F.lines.length) { W.mourned = F.open.map(function (d) { return d.n; }); log('the dead are buried: ' + W.mourned.join(', ')); part(npc, now, 2400); return; }
+  var o = F.lines[F.k++], other = here.filter(function (s) { return s !== priest && s !== skald; });
+  F.next = now + 90;
+  if (o[0] === 'g') { grave(npc, o[1], now); F.next = now + 50; }
+  else if (o[0] === 'p') { bubble(priest.npc, o[1]); }
+  else if (o[0] === 's') { bubble(skald.npc, fill(o[1], '', o[2].n, '')); }
+  else if (o[0] === 'm') { if (other.length) { bubble(pick(other).npc, fill(o[1], '', o[2].n.split(' ')[0], '')); } }
+  else if (o[0] === 'a') { horn(npc, a, 'horn_long'); here.forEach(function (s, i) { if (i % 2 === 0) { bubble(s.npc, pick(X.all)); } }); }
+ }
+ // A mound, a stone at its head and the name on it.
+ function grave(npc, d, now) {
+  var l = dead(npc), used = {}, P = PLAN.yard.plots, i, p, n = d.n.split(' '), txt = function (s) { return '"{\\"text\\":\\"' + s + '\\"}"'; };
+  l.forEach(function (x) { if (x.grave >= 0) { used[x.grave] = 1; } });
+  for (i = 0; i < P.length && used[i]; i++) { }
+  if (i >= P.length) { i = P.length - 1; }
+  p = P[i]; F.at = [p[0], p[1], p[2] - 1];
+  run(npc, 'setblock ' + [p[0], p[3] - 1, p[2] - 1].join(' ') + ' dirt 1'); run(npc, 'setblock ' + [p[0], p[4] - 1, p[2] - 2].join(' ') + ' dirt 1');
+  run(npc, 'setblock ' + [p[0], p[1], p[2]].join(' ') + ' stone 5'); run(npc, 'setblock ' + [p[0], p[1] + 1, p[2]].join(' ') + ' stone 6'); run(npc, 'setblock ' + [p[0], p[1] + 2, p[2]].join(' ') + ' stone_slab 3');
+  run(npc, 'setblock ' + [p[0], p[1] + 1, p[2] - 1].join(' ') + ' wall_sign 2 replace {Text1:' + txt(n[0]) + ',Text2:' + txt(n.slice(1).join(' ')) + ',Text3:' + txt(d.t) + ',Text4:' + txt('rests here') + '}');
+  run(npc, 'setblock ' + [p[0], p[4], p[2] - 2].join(' ') + ' red_flower ' + pick([0, 3, 8]));
+  npc.getWorld().playSoundAt(API.Instance().getIPos(p[0], p[1], p[2]), 'minecraft:block.gravel.place', 1.5, 0.7);
+  l.forEach(function (x) { if (x.n === d.n && x.grave < 0) { x.grave = i; x.laid = now; } }); keep(npc);
+ }
+ // For a day after the burial, and as long as somebody lies unburied, they talk of the dead.
+ function mourned(now) { var l = (W.dead || []).filter(function (d) { return d.grave < 0 || now - (d.laid || -99999) < 24000; }); return l.length ? pick(l) : null; }
 
  function interact(e) {
   if (!seen(e.player)) { return; }

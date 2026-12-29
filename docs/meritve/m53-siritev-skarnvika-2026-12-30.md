@@ -8,3 +8,8 @@ Izdelava: `tools/clones/vikings/sirjenje` (`nacrt.py` riše po živi zemlji, `ma
 
 **Popravljena obramba:** ob 23:39 je Jarl razglasil vojno z 0 možmi, ker so bili vsi že na lovu; zastavica `W.great` je nato blokirala samodejno obrambo in napada 37 sužnjev ob 00:14 ni prijavila.
 Vojna brez mož zdaj ugasne, tujci na domači zemlji so naloga obrambe, ob vasi (`HEART`) pa opazijo vsakogar pod milim nebom.
+
+## Pogrebi in žalovanje
+Kdor od vaščanov ali borcev pade, se zapiše (`vik dead` v podatkih sveta). Podnevi, ko ni boja in stoji pokopališče (-534 72 348, pred južnimi vrati), gre do 14 ljudi na pogreb (`/rwlive gather`):
+Groa začne, Egil pove o vsakem nekaj besed, na grob pridejo kamen, tabla z imenom in roža, na koncu rog. Dan po pogrebu govorijo o mrtvih. Napad pogreb prekine, obramba vzame tudi pogrebce. Do 5 mrtvih naenkrat, 24 grobov.
+Prvih deset padlih (zadnji napadi 29. in 30. 12.) je vpisanih v `PLAN.fallen`. Voditelji (Sigurd in drugi) in sužnji niso zajeti.
