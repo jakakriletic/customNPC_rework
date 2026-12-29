@@ -144,7 +144,11 @@ public final class Crew {
         int[] need = new int[4], have = store.stock().clone();
         for (Worker m : workers) { m.worth(have); }
         for (Plan p : building()) { int[] b = p.bill(); for (int i = 0; i < 4; i++) { need[i] += b[i]; } }
+        // Too much earth makes up for too little stone, and the other way about.
+        int over = have[Price.EARTH] - need[Price.EARTH], rock = have[Price.STONE] - need[Price.STONE];
         for (int i = 0; i < 4; i++) { need[i] = Math.max(0, need[i] - have[i]); }
+        if (over > 0) { need[Price.STONE] = Math.max(0, need[Price.STONE] - over); }
+        if (rock > 0) { need[Price.EARTH] = Math.max(0, need[Price.EARTH] - rock); }
         return need;
     }
 
