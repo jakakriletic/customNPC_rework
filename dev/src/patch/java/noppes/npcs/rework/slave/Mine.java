@@ -191,7 +191,7 @@ final class Mine {
         for (int i = 0; i < n; i++) { Level l = new Level(); l.depth = FIRST + STEP * i; levels.add(l); }
         lay();
         Canvas c = new Canvas();
-        Houses.mine(new Frame(c, w, corner, turns), n);
+        Houses.mine(new Frame(c, w, corner, turns), n, crew.estate != null && crew.estate.phrases.equals("vikings"));
         Plan p = c.plan(Slaves.t("Rudnik", "Mine"), w);
         p.service = true;
         p.state = Plan.State.BUILD;

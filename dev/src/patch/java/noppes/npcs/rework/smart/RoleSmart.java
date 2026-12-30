@@ -231,5 +231,16 @@ public final class RoleSmart extends RoleInterface {
     public static boolean on(EntityNPCInterface npc) { return CustomNpcs.RwSmart >= 1 && is(npc); }
     public static boolean is(EntityNPCInterface npc) { return npc.advanced != null && npc.advanced.role == ID && npc.roleInterface instanceof RoleSmart; }
     /** Whether the blow of one NPC on another counts although they are of one faction. */
-    public static boolean foes(EntityNPCInterface a, EntityNPCInterface b) { return (is(a) || is(b)) && !Teams.friends(a, b); }
+    public static boolean foes(EntityNPCInterface a, EntityNPCInterface b) { return (is(a) || is(b)) && !Teams.friends(a, b) && !stray(a, b); }
+    /** People of one faction round a character with a soul serve one side: a blow that was meant for somebody else does not start a quarrel among them. */
+    private static boolean stray(EntityNPCInterface a, EntityNPCInterface b) {
+        return a.faction != null && b.faction != null && a.faction.id == b.faction.id && (soul(a) || soul(b)) && !after(a, b) && !after(b, a);
+    }
+    private static boolean soul(EntityNPCInterface n) { return is(n) && !((RoleSmart) n.roleInterface).soul.isEmpty(); }
+    /** Whether a really wants to fight b, by an order or because b wants to fight him. */
+    private static boolean after(EntityNPCInterface a, EntityNPCInterface b) {
+        if (a.getAttackTarget() == b) { return true; }
+        Mind m = is(a) ? ((RoleSmart) a.roleInterface).mind : null;
+        return m != null && m.fight != null && (m.fight.target() == b || m.fight.hunting(b));
+    }
 }

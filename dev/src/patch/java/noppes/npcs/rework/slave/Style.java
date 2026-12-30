@@ -30,6 +30,9 @@ final class Style {
     IBlockState base, wall, upper, roofFull, roofSlab;
     Block roof, edge, baseStairs, baseWall;
     boolean flat;
+    /** As the Vikings build: lattice in place of panes, no shutters, no flower boxes. */
+    boolean norse;
+    IBlockState pane() { return norse ? SPRUCE.fence.getDefaultState() : Blocks.GLASS_PANE.getDefaultState(); }
     EnumDyeColor colour;
 
     static IBlockState stone(BlockStoneSlab.EnumType t) { return Blocks.STONE_SLAB.getDefaultState().withProperty(BlockStoneSlab.VARIANT, t); }

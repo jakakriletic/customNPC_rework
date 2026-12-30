@@ -42,7 +42,7 @@ final class Houses {
             if (i >= 0) { for (int a = lo + 1; a < hi; a++) { set(f, alongX, a, yy, b0, gable); set(f, alongX, a, yy, b1, gable); } }
         }
         int mid = (a0 + a1) / 2;
-        if (window && a1 - a0 >= 6) { for (int b : new int[] {b0, b1}) { set(f, alongX, mid, y + 1, b, GLASS); if (((a1 - a0) & 1) == 1) { set(f, alongX, mid + 1, y + 1, b, GLASS); } } }
+        if (window && a1 - a0 >= 6) { for (int b : new int[] {b0, b1}) { set(f, alongX, mid, y + 1, b, s.pane()); if (((a1 - a0) & 1) == 1) { set(f, alongX, mid + 1, y + 1, b, s.pane()); } } }
         return y + i;
     }
     private static void set(Frame f, boolean alongX, int a, int y, int b, IBlockState s) { if (alongX) { f.put(b, y, a, s); } else { f.put(a, y, b, s); } }
@@ -77,8 +77,9 @@ final class Houses {
     }
 
     private static void window(Frame f, Style s, Random r, int x, int y, int z, EnumFacing out, boolean shutters, boolean both) {
-        f.put(x, y + 1, z, GLASS);
-        f.put(x, y + 2, z, GLASS);
+        f.put(x, y + 1, z, s.pane());
+        f.put(x, y + 2, z, s.pane());
+        if (s.norse) { return; }
         int ox = x + out.getFrontOffsetX(), oz = z + out.getFrontOffsetZ();
         EnumFacing side = out.rotateY();
         if (shutters) {
@@ -582,10 +583,11 @@ final class Houses {
     // ---- the mine of the crew
 
     /** Hut and shaft; the corner of the shaft is the origin. Lots: the hut, then the shaft in pieces of six, each with its steps before the next is dug. */
-    static void mine(Frame f, int levels) {
+    static void mine(Frame f, int levels, boolean norse) {
         Style.Wood o = Style.SPRUCE;
         Style s = new Style();
         s.theme = Style.Theme.NORDIC; s.frame = Style.DARK; s.trim = o; s.base = st(Blocks.COBBLESTONE); s.wall = s.upper = o.planks; s.roof = Blocks.DARK_OAK_STAIRS; s.roofFull = Style.DARK.planks; s.roofSlab = Style.DARK.slab; s.edge = o.stairs; s.colour = EnumDyeColor.BROWN;
+        if (norse) { s.norse = true; s.edge = Style.OAK.stairs; }
         Random r = new Random(f.at.toLong());
         int deep = Mine.FIRST + Mine.STEP * (levels - 1);
         int feet = f.at.getY();
@@ -609,6 +611,7 @@ final class Houses {
         for (int x = x0 + 1; x < x1; x++) { g.put(x, 0, z1, s.base); if (x != door) { g.put(x, 0, z0, s.base); } }
         for (int z = z0 + 1; z < z1; z++) { g.put(x0, 0, z, s.base); g.put(x1, 0, z, s.base); }
         roof(g, s, x0, z0, x1, z1, 4, true, s.upper, true);
+        if (norse) { staves(g, o, x0, z0, x1, z1); dragon(g, x0 - 2, 8, (z0 + z1) / 2, E); dragon(g, x1 + 2, 8, (z0 + z1) / 2, W); }
         g.door(door, 0, z0, o.door, N, false);
         g.put(door, 2, z0, s.frame.planks);
         for (int x = door - 1; x <= door + 1; x++) { g.put(x, 3, z0 - 1, stairs(s.edge, S, false)); }
@@ -654,6 +657,22 @@ final class Houses {
             boolean a = d % 12 == 0;
             for (int y = 0; y < 2; y++) { own(f, -d + y); force(f, a ? -1 : 5, -d + y, a ? 0 : 4, AIR); }
         }
+    }
+    /** Every second plank of a wall is an upright log. */
+    private static void staves(Frame f, Style.Wood o, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) { for (int z = z0; z <= z1; z++) {
+            if (x != x0 && x != x1 && z != z0 && z != z1 || (x + z & 1) != 0) { continue; }
+            for (int y = 1; y <= 2; y++) { if (f.get(x, y, z) == o.planks) { f.put(x, y, z, o.log); } }
+        } }
+    }
+    /** A dragon's head before the end of a ridge at height y; in: towards the house. */
+    private static void dragon(Frame f, int x, int y, int z, EnumFacing in) {
+        int n = x + in.getFrontOffsetX();
+        f.put(x, y - 1, z, stairs(Blocks.DARK_OAK_STAIRS, in, true));
+        f.put(x, y, z, Style.SPRUCE.log);
+        f.put(x, y + 1, z, stairs(Blocks.DARK_OAK_STAIRS, in, false));
+        f.put(n, y - 1, z, Style.DARK.planks);
+        f.put(n, y, z, st(Style.DARK.fence));
     }
     private static void own(Frame f, int y) { int part = Math.max(0, (-2 - y) / 6); f.c.at(part + 1); }
     private static void force(Frame f, int x, int y, int z, IBlockState s) { f.c.over(f.p(x, y, z), s.withRotation(f.r)); }
