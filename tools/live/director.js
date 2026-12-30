@@ -12,6 +12,8 @@ var HELP = [
  'raid <team> <who> x y z [whom]   a smart general leads a planned attack with camp and signal',
  'recall <id|all>   everybody goes home;   drop <id|all>   let go on the spot;   orders;   log [since]',
  'say <who> <text>;   set <who> hp|damage|speed|range|aggro|size|title|faction|main|off <value>;   tp <who> x y z;   spawn <tab> <clone_name> <n> x y z',
+ 'ground x y z r   heights and top blocks around a spot;   post <tab> <clone_name> <army|-> <class|auto> <yaw> x,y,z;x,y,z...   one man on each spot, with his class in the army;   stand <who> [yaw]   no more strolling, back to their places at once',
+ 'home <who> x y z [range]   from now on a smart NPC spends his free time round this place',
  'pace [percent]   how fast all slaves walk and work, 25 to 400'].join('\n');
 
 // ---- small things
@@ -258,7 +260,26 @@ var DO = {
  say: function (a) { var l = npcs(a[0]), t = a.slice(1).join(' '); l.forEach(function (n) { n.say(t); }); return l.length + ' said it'; },
  set: function (a) { if (!SET[a[1]]) { throw 'set what? ' + Object.keys(SET).join(' '); } var l = npcs(a[0]), v = a.slice(2).join(' '); l.forEach(function (n) { SET[a[1]](n, v); n.updateClient(); }); return l.length + ' changed'; },
  pace: function (a) { var C = Java.type('noppes.npcs.CustomNpcs'), was = C.RwSlavePace; if (a.length) { var v = num(a[0], 'percent'); if (v < 25 || v > 400) { throw 'percent from 25 to 400'; } C.RwSlavePace = v | 0; } return 'slaves at ' + C.RwSlavePace + ' percent (before ' + was + '); for good: RwSlavePace in config/CustomNpcs.cfg'; },
+ home: function (a) { var l = npcs(a[0]).filter(smart), p = place(a, 1), r = a[4] ? num(a[4], 'range') : 22; if (!l.length) { throw 'only smart NPCs have such a home'; } l.forEach(function (n) { var u = J.Puppet.of(n.getMCEntity()), was = u.post(); u.free(new (Java.type('net.minecraft.util.math.BlockPos'))(p[0], p[1], p[2]), r); note(null, nameOf(n) + ' lives at ' + at(p) + ', before ' + was); }); return l.length + ' live round ' + at(p) + ' within ' + r; },
  tp: function (a) { var l = npcs(a[0]), p = place(a, 1); l.forEach(function (n, i) { var r = Math.sqrt(i) * 1.4, x = p[0] + 0.5 + Math.cos(i * 2.4) * r, z = p[2] + 0.5 + Math.sin(i * 2.4) * r; n.clearNavigation(); n.setPosition(x, ground(n.getWorld(), x, p[1], z), z); }); return l.length + ' moved to ' + at(p); },
+ ground: function (a) {
+  var w = J.API.getIWorld(0), p = place(a, 0).map(Math.floor), R = Math.min(num(a[3], 'radius'), 40), key = [], out = [];
+  for (var z = p[2] - R; z <= p[2] + R; z++) { var row = [];
+   for (var x = p[0] - R; x <= p[0] + R; x++) { var y = p[1] + 20; while (y > p[1] - 20 && w.getBlock(x, y, z).isAir()) { y--; } var b = String(w.getBlock(x, y, z).getName()), k = key.indexOf(b); if (k < 0) { k = key.push(b) - 1; } row.push((y - p[1]) + ':' + k); }
+   out.push(row.join(' ')); }
+  return 'KEY ' + key.join(' ') + '\n' + out.join('\n');
+ },
+ stand: function (a) {
+  var l = npcs(a[0]);
+  l.forEach(function (n) { n.getAi().setMovingType(0); n.clearNavigation(); var m = n.getMount(); (m === null ? n : m).setPosition(n.getHomeX() + 0.5, n.getHomeY(), n.getHomeZ() + 0.5); if (a.length > 1) { n.setRotation(num(a[1], 'yaw')); } n.updateClient(); });
+  return l.length + ' stand in their places';
+ },
+ post: function (a) {
+  var w = J.API.getIWorld(0), tab = num(a[0], 'tab'), name = a[1].replace(/_/g, ' '), duty = Java.type('noppes.npcs.rework.battle.Duty').find(a[3]), yaw = num(a[4], 'yaw'), ok = 0;
+  if (duty === null) { throw 'no class ' + a[3]; }
+  a[5].split(';').forEach(function (t) { var q = t.split(',').map(Number), n = w.spawnClone(q[0] + 0.5, q[1], q[2] + 0.5, tab, name); if (n === null) { return; } n.setRotation(yaw); if (a[2] !== '-') { if (!J.Army.assign(n, a[2])) { throw 'no army ' + a[2] + ' after ' + ok; } n.getMCEntity().setRwDuty(duty, ''); } ok++; });
+  return ok + ' ' + name;
+ },
  spawn: function (a) {
   var w = J.API.getIWorld(0), n = num(a[2], 'count'), p = place(a, 3), name = a[1].replace(/_/g, ' '), ok = 0;
   if (n > 200) { throw 'at most 200 at once'; }
