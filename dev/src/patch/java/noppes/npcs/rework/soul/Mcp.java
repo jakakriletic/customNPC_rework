@@ -55,12 +55,14 @@ final class Mcp implements HttpHandler {
     static synchronized void close(String key) { if (one != null && key != null) { one.kits.remove(key); } }
     static synchronized void stop() { if (one != null) { one.server.stop(0); one.threads.shutdownNow(); one = null; } }
 
+    static synchronized String url() { return "http://127.0.0.1:" + one.server.getAddress().getPort() + "/mcp"; }
+
     /** What the program is told about it. */
     static synchronized String config(String key) {
         JsonObject h = new JsonObject(), w = new JsonObject(), s = new JsonObject(), all = new JsonObject();
         h.addProperty("Authorization", "Bearer " + key);
         w.addProperty("type", "http");
-        w.addProperty("url", "http://127.0.0.1:" + one.server.getAddress().getPort() + "/mcp");
+        w.addProperty("url", url());
         w.add("headers", h);
         s.add("world", w);
         all.add("mcpServers", s);

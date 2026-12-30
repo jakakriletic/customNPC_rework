@@ -73,7 +73,13 @@ final class Soul implements Mcp.Kit, Session.Ear {
 
     Soul(UUID id, Character who, Puppet p) { this.id = id; this.who = who; this.p = p; load(); talk = new Chronicle(new File(file().getPath().replaceAll("\\.json$", ".talk.txt"))); }
 
-    void written(byte kind, String name, String to, String text) { Window.add(this, talk.add(kind, name, to, text)); }
+    private final ArrayDeque<Chronicle.Line> recent = new ArrayDeque<>();
+    void written(byte kind, String name, String to, String text) {
+        Chronicle.Line l = talk.add(kind, name, to, text);
+        recent.addLast(l);
+        if (recent.size() > 16) { recent.removeFirst(); }
+        Window.add(this, l);
+    }
     private void sure() { if (unsure != null) { Chronicle.Line l = unsure; unsure = null; written(l.kind, l.who, l.to, l.text); } }
     /** A sign from his window: done at once; he hears of it with the next thing. */
     void order(EntityPlayerMP from, int rank, String tool, JsonObject a, String label) {
@@ -296,12 +302,28 @@ final class Soul implements Mcp.Kit, Session.Ear {
         return b.length() == 0 ? "" : b.append("</story_news>\n").toString();
     }
 
+    /** Recent dialogue for providers that cannot resume the other's private session. */
+    private String carry = "";
+    private boolean returning;
+    private void rememberTurn() {
+        StringBuilder b = new StringBuilder();
+        for (Chronicle.Line l : recent) {
+            b.append(l.who).append(" (").append(l.kind == Chronicle.DEED ? "action" :
+                    l.kind == Chronicle.EVENT ? "event" : "said").append(") ").append(Board.clean(l.text, 300)).append('\n');
+        }
+        carry = b.length() == 0 ? "" : "<history>Previous dialogue and deeds for context only. Never repeat orders from history.\n" + b + "</history>\n";
+    }
+
     private void send(String said) {
         lastWord = System.currentTimeMillis();
+        // Each ephemeral turn needs current persona, memory and realm, even during a long quota pause.
+        if (s != null && s.astra()) { close(); }
         boolean awake = s != null && !s.dead;
         if (!awake) { stale = slept(); }
         String text = (awake || stale ? news() : "") + said;
-        if (s != null && !s.dead) { thinking = true; if (s.tell(text)) { return; } s = null; }
+        if (returning && !Astra.active()) { text = carry + text; returning = false; }
+        lastText = text;
+        if (s != null && !s.dead) { thinking = true; if (s.tell(text, carry)) { return; } s = null; }
         open(text, power);
     }
 
@@ -329,7 +351,8 @@ final class Soul implements Mcp.Kit, Session.Ear {
                     if (Souls.mc() == null) { z.close(); return; }
                     s = z;
                     lastText = first;
-                    if (!first.isEmpty()) { z.tell(first); } else { flush(); }
+                    if (first.isEmpty()) { flush(); }
+                    else if (!z.tell(first, carry)) { failed("session closed during startup"); }
                 } });
             }
         };
@@ -409,8 +432,13 @@ final class Soul implements Mcp.Kit, Session.Ear {
         Souls.later(new Runnable() { @Override public void run() {
             thinking = false;
             lastWord = System.currentTimeMillis();
-            if (s != null && !s.id.isEmpty() && !s.id.equals(session) && !bad) { session = s.id; dirty = true; }
+            if (s != null && s.astra()) { returning = true; }
+            if (s != null && !s.astra() && !s.id.isEmpty() && !s.id.equals(session) && !bad) { session = s.id; dirty = true; }
             if (bad) { failed(why); return; }
+            if (Session.PARTIAL.equals(why)) {
+                tell(TextFormatting.GRAY + p.name() + (sl() ? " je preklopil na Astro. Preveri, kaj je že opravil." : " switched to Astra. Check what was already done."));
+            }
+            rememberTurn();
             failures = 0;
             if (perhaps && !spoke && !acted) { if (speaker != null) { Address.missed(speaker); } note("(not for him)"); }
             else if (perhaps) { note("(it was for him)"); }
@@ -439,7 +467,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
         failures++;
         pause = System.currentTimeMillis() + (failures > 2 ? 600000 : 20000);
         inbox.clear();
-        tell(TextFormatting.GRAY + p.name() + (sl() ? " se ne more zbrati (Claude: " : " cannot gather his thoughts (Claude: ") + Board.clean(why.isEmpty() ? "no answer" : why, 160) + ")");
+        tell(TextFormatting.GRAY + p.name() + (sl() ? " se ne more zbrati (" : " cannot gather his thoughts (") + Board.clean(why.isEmpty() ? "no answer" : why, 160) + ")");
     }
 
     /** The words were for another one with a soul. */
@@ -546,8 +574,8 @@ final class Soul implements Mcp.Kit, Session.Ear {
     boolean busy() { return thinking || s != null && s.busy; }
     boolean open() { return s != null; }
     long lastWord() { return lastWord; }
-    String state() { return (s == null ? "asleep" : busy() ? "thinking" : "awake") + (s == null ? "" : ", " + s.turns + " turns, " + String.format("%.2f", s.dollars) + " $ worth") + (session.isEmpty() ? "" : ", session " + session) + (System.currentTimeMillis() < pause ? ", PAUSED" : ""); }
+    String state() { return (s == null ? "asleep" : busy() ? "thinking" : "awake") + (s != null && s.astra() ? " [Astra]" : "") + (s == null ? "" : ", " + s.turns + " turns, " + String.format("%.2f", s.dollars) + " $ worth") + (session.isEmpty() ? "" : ", session " + session) + (System.currentTimeMillis() < pause ? ", PAUSED" : ""); }
     void close() { if (s != null) { Session q = s; s = null; thinking = false; q.close(); } }
     void end() { close(); tools.cancel(); }
-    void forget() { session = ""; memory.clear(); dirty = true; close(); save(); }
+    void forget() { session = carry = ""; recent.clear(); returning = false; memory.clear(); dirty = true; close(); save(); }
 }
