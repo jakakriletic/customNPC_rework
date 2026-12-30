@@ -133,8 +133,8 @@ final class Tools {
         for (com.google.gson.JsonElement e : LIST) {
             if (CIVIL.contains(e.getAsJsonObject().get("name").getAsString())) { out.add(e); }
         }
-        out.add(Mcp.tool("freight", "Civilian ship and porters. report shows available workers and cargo. board takes you and existing porters aboard and remembers home. sail boards if needed and pilots to the coast at place or x z, staying aboard. fetch goes ashore if needed, visits the exact chests in order, loads real cargo (9 slots each), boards the same ship, sails HOME (override destination with place or x z), lands and delivers to your lord or a specified chest. deliver unloads retained cargo locally. ashore leaves the ship. stop cancels the route. Wait for the result event.",
-                "do:report|board|sail|ashore|fetch|deliver|stop", "porters?:int:total number, default keep current crew",
+        out.add(Mcp.tool("freight", "Civilian ship and porters. report shows available workers and cargo. board takes you and existing porters aboard and remembers home. sail boards if needed and pilots to the coast at place or x z, staying aboard. fetch goes ashore if needed, visits the exact chests in order, loads real cargo (9 slots each, you yourself carry too), boards the same ship, sails HOME (override destination with place or x z), lands and delivers to your lord or a specified chest. deliver unloads retained cargo locally. ashore leaves the ship. stop cancels the route. Wait for the result event.",
+                "do:report|board|sail|ashore|fetch|deliver|stop", "porters?:int:total number, default keep current crew", "names?:text:porters your lord named or pointed out, separated by commas; always give the names when you or he spoke of certain slaves",
                 "together?:bool:for sail when your lord is travelling with you, wait for him aboard before sailing",
                 "ship_x?:int", "ship_z?:int", "place?:text:destination harbour", "x?:int", "z?:int",
                 "chests?:text:source x y z triples separated by semicolons", "item?:text:all, food or registry id",
@@ -175,7 +175,7 @@ final class Tools {
         if (Mcp.num(a,"count",1) < 1) { throw no("positive item count required"); }
         try {
             return s.p.freight().order(Mcp.str(a,"do","report"), f, s.lord(), Mcp.num(a,"porters",-1), ship, at,
-                    boxes, drop, Mcp.str(a,"item","all").trim().toLowerCase(Locale.ROOT), Mcp.num(a,"count",Integer.MAX_VALUE), Mcp.yes(a,"together",false),
+                    boxes, drop, Mcp.str(a,"item","all").trim().toLowerCase(Locale.ROOT), Mcp.num(a,"count",Integer.MAX_VALUE), Mcp.yes(a,"together",false), Mcp.str(a,"names",""),
                     text -> s.event(text, true));
         } catch (IllegalStateException bad) { throw no(bad.getMessage()); }
     }

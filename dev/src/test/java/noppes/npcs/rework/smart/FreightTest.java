@@ -28,6 +28,14 @@ public class FreightTest {
         assertEquals(0, Freight.transfer(saved, dock, "all", 100));
     }
 
+    @Test public void theNamedPortersAreTaken() {
+        java.util.List<String> there = java.util.Arrays.asList("Zola", "Faro", "Kwame", "Imani");
+        java.util.List<Integer> chosen = new java.util.ArrayList<>();
+        org.junit.Assert.assertTrue(Freight.named("kwame, Imani", there, chosen).isEmpty());
+        org.junit.Assert.assertEquals(java.util.Arrays.asList(2, 3), chosen);
+        org.junit.Assert.assertEquals(java.util.Arrays.asList("Harry"), Freight.named("Harry", there, chosen));
+        org.junit.Assert.assertTrue(Freight.named("", there, chosen).isEmpty());
+    }
     @Test public void severalCarriersAndNamedItems() {
         ItemStackHandler source = new ItemStackHandler(2), a = new ItemStackHandler(1), b = new ItemStackHandler(1);
         source.setStackInSlot(0, new ItemStack(Items.DIAMOND, 42).setStackDisplayName("Otok"));

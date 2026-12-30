@@ -10,6 +10,10 @@ odprta vprašanja in odprti pojavi.
 
 ---
 
+## Harryjev prevoz: javi zastoj, nalaga sam, vzame imenovana nosača (30. 12. 2026)
+
+`Freight` po 20 s zastoja pri nalaganju, vkrcanju ali predaji gospodarju enkrat pove, kdo ali kaj ga drži. Pri skrinji delajo tisti, ki so tam, tudi Harry sam; po 20 s gre naprej brez nosačev, ki je niso dosegli. Orodje `freight` ima nov parameter `names`. Izdaja: 1259 testov uspešnih; preizkus v igri še ni narejen. JAR `47c4edb0…` nameščen 30. 12. ob 16:21 na klientu in strežniku, prejšnji v `.overnight/m56-kopija-20261230-162121`.
+
 ## Trenutno stanje
 
 **30. 12. — Vsak registrski vnos na vsakem odjemalcu.** Jakoba je strežnik zavračal s »Fatally missing registry entries«, ker so bili vnosi vezani na nastavitve. Zdaj gredo vsi skozi `rework/core/Entries.here` (na odjemalcu vedno, na strežniku samo z nastavitvijo): zvoki `rwrig`, štiri bitja, recept generalske palice, bloki, piščalka in recepti sužnjev, gradbena palica. Izklopljena funkcija ostane izklopljena. `EntriesTest` primerja odjemalca z vsem ugasnjenim s strežnikom z vsem prižganim. Preneseno v AdvanturaMC kot CustomNPCs 1.0.10. JAR brez M4.11.1, 1250 testov, 0 padlih, SHA-256 `15f07aa87dd7…`; vsebuje tudi `da6ccdc0992e…` in ga nadomesti. **Nameščeno 30. 12. ob 14:23** na klientu in strežniku, prejšnji v `.overnight/m55-kopija-20261230-142331`.

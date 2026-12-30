@@ -35,6 +35,9 @@ public final class Freight {
     private String item;
     private int remaining, age, loaded, delivered;
     private boolean deliver, together;
+    /** So long he waits for those who do not come (ticks); then he says so and, when loading, goes on without them. */
+    static final int PATIENCE = 400;
+    private boolean noted;
 
     Freight(Puppet p) { this.p = p; me = p.npc(); }
     private Ferry ferry() { return p.m.team.ferry; }
@@ -72,8 +75,7 @@ public final class Freight {
         int moved = 0;
         for (int i = 0; i < from.getSlots() && moved < limit; i++) {
             ItemStack s = from.extractItem(i, limit - moved, true);
-            if (s.isEmpty() || !("all".equals(item) || "food".equals(item) && Know.edible(s)
-                    || item.equals(Know.name(s)) || item.equals(String.valueOf(s.getItem().getRegistryName())))) { continue; }
+            if (s.isEmpty() || !fits(s, item)) { continue; }
             int fit = s.getCount() - ItemHandlerHelper.insertItemStacked(into, s.copy(), true).getCount();
             if (fit == 0) { continue; }
             ItemStack taken = from.extractItem(i, fit, false);
@@ -85,6 +87,29 @@ public final class Freight {
         return moved;
     }
 
+    private static boolean fits(ItemStack s, String item) {
+        return "all".equals(item) || "food".equals(item) && Know.edible(s) || item.equals(Know.name(s)) || item.equals(String.valueOf(s.getItem().getRegistryName()));
+    }
+    static boolean holds(IItemHandler from, String item) {
+        for (int i = 0; i < from.getSlots(); i++) { ItemStack s = from.getStackInSlot(i); if (!s.isEmpty() && fits(s, item)) { return true; } }
+        return false;
+    }
+    /** The names of a list that nobody bears; whoever is named comes first in the list of porters. */
+    static List<String> named(String names, List<String> there, List<Integer> chosen) {
+        List<String> lost = new ArrayList<>();
+        for (String raw : names.split(",| and | in ")) {
+            String name = raw.trim();
+            if (name.isEmpty()) { continue; }
+            int at = -1;
+            for (int i = 0; i < there.size() && at < 0; i++) { if (there.get(i).equalsIgnoreCase(name) && !chosen.contains(i)) { at = i; } }
+            if (at < 0) { lost.add(name); } else { chosen.add(at); }
+        }
+        return lost;
+    }
+    /** Says once in every stage that something is stuck, at once and not only when it has failed. */
+    private void note(String what) { if (!noted) { noted = true; tell.accept("Still at " + step + ", but stuck: " + what + ". Tell your lord honestly in one short sentence."); } }
+    private static String names(List<EntityNPCInterface> l) { StringBuilder b = new StringBuilder(); for (EntityNPCInterface n : l) { b.append(b.length() > 0 ? ", " : "").append(n.getName()).append(" at ").append((int) n.posX).append(' ').append((int) n.posY).append(' ').append((int) n.posZ); } return b.toString(); }
+
     private IItemHandler chest(BlockPos pos) {
         World w = me.world;
         need(w.isBlockLoaded(pos) && w.getBlockState(pos).getBlock() instanceof BlockChest, "no loaded chest at " + pos);
@@ -95,7 +120,7 @@ public final class Freight {
     }
 
     public String order(String action, Foreman f, EntityPlayer lord, int hands, BlockPos near, BlockPos to,
-                        List<BlockPos> boxes, BlockPos deposit, String filter, int limit, boolean together, Consumer<String> done) {
+                        List<BlockPos> boxes, BlockPos deposit, String filter, int limit, boolean together, String who, Consumer<String> done) {
         if ("report".equals(action)) {
             StringBuilder b = new StringBuilder(step + ", " + ferry().report());
             b.append(" cargo on ").append(me.getName()).append(" ").append(cargo(me));
@@ -130,7 +155,18 @@ public final class Freight {
         for (EntityNPCInterface n : available) {
             if (aboard.contains(n) || cargo(n) > 0) { party.add(n); }
         }
-        if (hands < 0) { hands = party.size(); }
+        List<String> there = new ArrayList<>();
+        for (EntityNPCInterface n : available) { there.add(n.getName()); }
+        List<Integer> chosen = new ArrayList<>();
+        List<String> lost = named(who, there, chosen);
+        need(lost.isEmpty(), "no porter of your crew named " + lost + " within reach; there are " + there);
+        for (int i : chosen) {
+            EntityNPCInterface n = available.get(i);
+            if (party.contains(n)) { continue; }
+            need(!n.isRiding(), n.getName() + " sits elsewhere");
+            party.add(n);
+        }
+        if (hands < 0 || !chosen.isEmpty()) { hands = Math.max(hands, party.size()); }
         need(hands >= party.size() && hands <= 32, "keep all loaded or embarked porters together");
         for (EntityNPCInterface n : available) {
             if (party.size() >= hands) { break; }
@@ -177,7 +213,7 @@ public final class Freight {
         String side = Ships.captain(ship);
         need(side.isEmpty() || side.equals("ALLY"), "not an allied ship");
     }
-    private void next(Step s) { step = s; age = 0; }
+    private void next(Step s) { step = s; age = 0; noted = false; }
     private void board() {
         checkShip();
         Vessel v = vessel();
@@ -230,7 +266,14 @@ public final class Freight {
                 else { next(sources.isEmpty() ? Step.UNLOAD : Step.LOAD); }
             } else if (step == Step.BOARD) {
                 need(v != null, "ship gone");
-                if (ferry().transferring(v)) { return; }
+                if (ferry().transferring(v)) {
+                    if (age > PATIENCE) {
+                        List<EntityNPCInterface> out = new ArrayList<>();
+                        for (EntityNPCInterface n : party) { if (!v.aboard(n)) { out.add(n); } }
+                        if (!out.isEmpty()) { note("not yet aboard: " + names(out)); }
+                    }
+                    return;
+                }
                 need(allIn(v), "not everyone aboard, staying put");
                 if (goal == null) { finish("All aboard", true); return; }
                 checkShip();
@@ -255,10 +298,14 @@ public final class Freight {
             } else {
                 if (p.fights()) { return; }
                 if (me.getDistanceSq(at) > 16 && (!at.equals(p.post()) || age % 200 == 5)) { p.walk(at, "prenašam tovor", ok -> {}); }
-                for (EntityNPCInterface n : party) { if (n.getDistanceSq(at) > 16) { return; } }
                 boolean loading = step == Step.LOAD;
+                List<EntityNPCInterface> away = new ArrayList<>();
+                for (EntityNPCInterface n : party) { if (n.getDistanceSq(at) > 16 && (loading || cargo(n) > 0)) { away.add(n); } }
+                if (away.contains(me) || away.size() == party.size()) { if (age > PATIENCE) { note("cannot get to " + at.getX() + " " + at.getY() + " " + at.getZ() + ": " + names(away)); } return; }
                 IItemHandler inv = !loading && drop == null ? new PlayerMainInvWrapper(player.inventory) : chest(at);
+                // Whoever is there sets to work, he himself too; nobody waits for the last one.
                 for (EntityNPCInterface n : party) {
+                    if (away.contains(n)) { continue; }
                     ItemStackHandler b = bag(n);
                     if (loading) {
                         int k = transfer(inv, b, item, remaining);
@@ -268,10 +315,15 @@ public final class Freight {
                     n.getEntityData().setString(CARRIER, n.getUniqueID().toString());
                     n.getEntityData().setTag(BAG, b.serializeNBT());
                 }
+                if (!away.isEmpty() && (!loading || remaining > 0 && holds(inv, item))) {
+                    if (age <= PATIENCE) { return; }
+                    note((loading ? "going on without porters who did not reach the chest: " : "waiting for porters with cargo: ") + names(away));
+                    if (!loading) { return; }
+                }
                 if (!loading) { finish(total() == 0 ? "Delivery complete" : "No room for the rest", true); }
                 else {
                     sources.remove(0);
-                    if (!sources.isEmpty() && remaining > 0) { age = 0; return; }
+                    if (!sources.isEmpty() && remaining > 0) { next(Step.LOAD); return; }
                     need(loaded > 0, "nothing matched or no carrying space");
                     board();
                 }
