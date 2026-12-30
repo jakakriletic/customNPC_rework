@@ -12,6 +12,8 @@ odprta vprašanja in odprti pojavi.
 
 ## Trenutno stanje
 
+**30. 12. — Vikingi: konec prepirov in rudarska koča v njihovem slogu.** Udarec med ljudmi iste frakcije okoli lika z dušo šteje samo, če eden drugega res napada (`RoleSmart.stray`); nov rudnik vasi s knjigo `vikings` dobi vikinško kočo (`Style.norse`). JAR brez M4.11.1, 1247 testov, 0 padlih, SHA-256 `da6ccdc0992e…`; vsebuje vse iz `c41663293f37…` in ga nadomesti. **Čaka, da sta igra in strežnik ugasnjena** (`.overnight/vik-namesti2.py`).
+
 **30. 12. — M54: Kaldbek, cesta s stolpi in karavanami, Bjarngrim z dolgim mečem.** Druga vikinška vas pod Sigurdom, trgovina s pravim blagom, prvak Skarnvika; samo skripte in podatki, v živo. [Zapis](meritve/m54-kaldbek-2026-12-30.md).
 
 **30. 12. — Liki sledijo samo na ukaz.** »Pridi sem« je bil doslej za lika isto kot »sledi mi«; zdaj je `move come` (pride do tal pod igralcem in tam ostane), `follow` pa se odpre samo, če igralčeve zadnje besede to res pravijo ali je kliknil »Sledi mi« (`Tools.escort`). Izjema: po vkrcanju se na ladji še vedno drži gospodarja. Gorgon: zapestje ravno, krača se obrača v pesti (že v živo). JAR brez M4.11.1, SHA-256 `dd0b2fa84165…`, vsebuje tudi popravek `CorpseModelPatch`; **čaka, da sta igra in strežnik ugasnjena** (nadomesti čakajoči `9e456676…`).
