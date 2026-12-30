@@ -53,6 +53,8 @@ public final class BuilderClient {
 
     public static void install() {
         BuilderClient client = new BuilderClient();
+        // Switched off here the wand is only an item with its picture, known to a server that has it.
+        if (noppes.npcs.CustomNpcs.RwBuilderWand != 1) { MinecraftForge.EVENT_BUS.register(client); return; }
         ClientRegistry.registerKeyBinding(client.place);
         ClientRegistry.registerKeyBinding(client.rotate);
         MinecraftForge.EVENT_BUS.register(client);

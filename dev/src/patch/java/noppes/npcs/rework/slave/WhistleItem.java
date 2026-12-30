@@ -13,6 +13,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import noppes.npcs.CustomNpcs;
 
 /** In the hand it shows all previews; a click calls the menu of the crew; sneaking, a click on the ground says where the mine goes. */
 public final class WhistleItem extends Item {
@@ -31,12 +32,13 @@ public final class WhistleItem extends Item {
     @Override public String getItemStackDisplayName(ItemStack s) { return Slaves.t("Piščalka za sužnje", "Slave Whistle"); }
 
     @Override public ActionResult<ItemStack> onItemRightClick(World w, EntityPlayer p, EnumHand hand) {
-        if (!w.isRemote) { blow(w, p); Net.open((EntityPlayerMP) p, Crews.of(p.getUniqueID())); }
+        if (!w.isRemote && CustomNpcs.RwSlaves != 1) { Slaves.tell(p, Slaves.t("Sužnji so izklopljeni.", "Slaves are switched off.")); }
+        else if (!w.isRemote) { blow(w, p); Net.open((EntityPlayerMP) p, Crews.of(p.getUniqueID())); }
         return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, p.getHeldItem(hand));
     }
 
     @Override public EnumActionResult onItemUse(EntityPlayer p, World w, BlockPos at, EnumHand hand, EnumFacing f, float x, float y, float z) {
-        if (!p.isSneaking()) { return EnumActionResult.PASS; }
+        if (!p.isSneaking() || CustomNpcs.RwSlaves != 1) { return EnumActionResult.PASS; }
         if (!w.isRemote) {
             Crew c = Crews.of(p.getUniqueID());
             c.name = p.getName();

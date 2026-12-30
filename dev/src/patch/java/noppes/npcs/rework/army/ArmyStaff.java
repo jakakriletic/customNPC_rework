@@ -27,8 +27,7 @@ public final class ArmyStaff extends Item {
     }
     public static final class Registration {
         @SubscribeEvent public void items(RegistryEvent.Register<Item> event) {
-            if (noppes.npcs.CustomNpcs.RwArmies >= 1
-                    || net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient()) {
+            if (noppes.npcs.rework.core.Entries.here(noppes.npcs.CustomNpcs.RwArmies >= 1)) {
                 item = new ArmyStaff(); event.getRegistry().register(item);
             }
         }

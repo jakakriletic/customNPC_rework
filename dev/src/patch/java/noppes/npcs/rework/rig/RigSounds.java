@@ -14,7 +14,7 @@ import noppes.npcs.LogWriter;
 
 /**
  * M16: the sounds of the built-in models ({@code assets/rwrig/sounds.json}, e.g. {@code troll.roar}),
- * registered as {@code rwrig:<name>} only with RwAnimCore=1. A clip's {@code sound} event names them
+ * registered as {@code rwrig:<name>} on every client, and on a dedicated server with RwAnimCore=1. A clip's {@code sound} event names them
  * without a domain, or any other sound with its full id ({@code minecraft:entity.ravager.roar}).
  */
 public final class RigSounds {

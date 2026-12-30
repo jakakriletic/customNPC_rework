@@ -71,8 +71,9 @@ public final class BuilderWand extends Item {
 
     public static final class Registration {
         @SubscribeEvent public void register(RegistryEvent.Register<Item> event) {
-            if (CustomNpcs.RwBuilderWand!=1) { return; }
+            if (!noppes.npcs.rework.core.Entries.here(CustomNpcs.RwBuilderWand==1)) { return; }
             item = new BuilderWand();
+            if (CustomNpcs.RwBuilderWand!=1) { item.setCreativeTab(null); }
             event.getRegistry().register(item);
         }
 
