@@ -62,28 +62,34 @@ public final class Slaves {
 
     // ---- registries
 
+    private static boolean here() { return noppes.npcs.rework.core.Entries.here(CustomNpcs.RwSlaves == 1); }
+
     @SubscribeEvent public void blocks(RegistryEvent.Register<Block> e) {
-        if (CustomNpcs.RwSlaves != 1) { return; }
+        if (!here()) { return; }
         e.getRegistry().register(chest = new BlockSlaveChest());
         e.getRegistry().register(scaffold = new BlockScaffold());
         e.getRegistry().register(campfire = new BlockCampfire());
         GameRegistry.registerTileEntity(TileSlaveChest.class, new ResourceLocation("customnpcs", "slave_chest"));
     }
     @SubscribeEvent public void items(RegistryEvent.Register<Item> e) {
-        if (CustomNpcs.RwSlaves != 1) { return; }
+        if (!here()) { return; }
         e.getRegistry().register(new ItemBlock(chest) { @Override public String getItemStackDisplayName(ItemStack s) { return t("Skrinja sužnjev", "Slave Chest"); } }.setRegistryName(chest.getRegistryName()));
         e.getRegistry().register(new ItemBlock(scaffold) { @Override public String getItemStackDisplayName(ItemStack s) { return t("Gradbeni oder", "Scaffold"); } }.setRegistryName(scaffold.getRegistryName()));
         e.getRegistry().register(new ItemBlock(campfire) { @Override public String getItemStackDisplayName(ItemStack s) { return t("Ogenj sužnjev", "Slaves' Fire"); } }.setRegistryName(campfire.getRegistryName()));
         e.getRegistry().register(WhistleItem.item = new WhistleItem());
+        if (CustomNpcs.RwSlaves != 1) { chest.setCreativeTab(null); WhistleItem.item.setCreativeTab(null); }
     }
     @SubscribeEvent public void recipes(RegistryEvent.Register<IRecipe> e) {
-        if (CustomNpcs.RwSlaves != 1) { return; }
+        if (!here()) { return; }
         Ingredient o = Ingredient.EMPTY, i = Ingredient.fromItem(Items.IRON_INGOT), g = Ingredient.fromItem(Items.GOLD_INGOT), s = Ingredient.fromItem(Items.STRING), c = Ingredient.fromItem(Item.getItemFromBlock(Blocks.CHEST));
         recipe(e, "slave_whistle", 3, new ItemStack(WhistleItem.item), o, s, o, g, i, i, o, i, o);
         recipe(e, "slave_chest", 3, new ItemStack(chest), i, i, i, i, c, i, i, i, i);
     }
     private static void recipe(RegistryEvent.Register<IRecipe> e, String name, int w, ItemStack out, Ingredient... in) {
-        ShapedRecipes r = new ShapedRecipes("", w, in.length / w, NonNullList.from(Ingredient.EMPTY, in), out);
+        ShapedRecipes r = new ShapedRecipes("", w, in.length / w, NonNullList.from(Ingredient.EMPTY, in), out) {
+            /** On a client without slaves the recipe is only known, so that he can join; it makes nothing. */
+            @Override public boolean matches(net.minecraft.inventory.InventoryCrafting grid, net.minecraft.world.World w) { return CustomNpcs.RwSlaves == 1 && super.matches(grid, w); }
+        };
         r.setRegistryName("customnpcs", name);
         e.getRegistry().register(r);
     }

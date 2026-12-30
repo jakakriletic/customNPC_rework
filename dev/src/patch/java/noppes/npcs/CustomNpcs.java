@@ -490,10 +490,14 @@ public class CustomNpcs {
                 }
             }
         }
-        // M16: built-in animation core; nothing registered with 0.
+        // The sounds and creatures of the built-in models: on every client, whatever the setting (see Entries).
+        if (noppes.npcs.rework.core.Entries.here(RwAnimCore == 1)) {
+            MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.rig.RigSounds());
+            MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.rig.RigCreatures());
+        }
+        // M16: built-in animation core; nothing else registered with 0.
         if (RwAnimCore == 1) {
             noppes.npcs.rework.rig.RigNet.init();
-            MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.rig.RigSounds());
             if (ev.getSide().isClient()) {
                 try {
                     Class.forName("noppes.npcs.rework.rig.client.RigClient").getMethod("install").invoke(null);
@@ -578,7 +582,7 @@ public class CustomNpcs {
         MinecraftForge.EVENT_BUS.register(new noppes.npcs.rework.commandstaff.CommandStaff.Registration());
         if (RwCommandStaff == 1) { noppes.npcs.rework.commandstaff.StaffNetwork.install(); }
         if (ev.getSide().isClient()) {
-            if (RwBuilderWand == 1) try {
+            try {
                 Class.forName("noppes.npcs.rework.builder.BuilderClient").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("Builder wand client", e); }
             if (RwSoul > 0) try {
@@ -587,7 +591,7 @@ public class CustomNpcs {
             if (RwSoul > 0 && RwVoice > 0) try {
                 Class.forName("noppes.npcs.rework.soul.client.VoiceClient").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWSOUL voice client", e); }
-            if (RwSlaves == 1) try {
+            try {
                 Class.forName("noppes.npcs.rework.slave.client.SlaveClient").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) { LogWriter.error("RWSLAVE client", e); }
             try {

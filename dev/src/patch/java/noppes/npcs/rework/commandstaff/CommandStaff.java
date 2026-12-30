@@ -6,7 +6,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import noppes.npcs.CustomNpcs;
 
@@ -31,7 +30,7 @@ public final class CommandStaff extends Item {
 
     public static final class Registration {
         @SubscribeEvent public void register(RegistryEvent.Register<Item> event) {
-            if (CustomNpcs.RwCommandStaff == 1 || FMLCommonHandler.instance().getSide().isClient()) {
+            if (noppes.npcs.rework.core.Entries.here(CustomNpcs.RwCommandStaff == 1)) {
                 item = new CommandStaff();
                 event.getRegistry().register(item);
             }

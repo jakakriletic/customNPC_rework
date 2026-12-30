@@ -17,7 +17,6 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -37,14 +36,18 @@ public final class GeneralStaff extends Item {
         setCreativeTab(net.minecraft.creativetab.CreativeTabs.TOOLS);
     }
 
-    private static boolean here() { return CustomNpcs.RwArmies >= 1 || FMLCommonHandler.instance().getSide().isClient(); }
+    private static boolean here() { return noppes.npcs.rework.core.Entries.here(CustomNpcs.RwArmies >= 1); }
 
     public static final class Registration {
         @SubscribeEvent public void items(RegistryEvent.Register<Item> e) { if (here()) { item = new GeneralStaff(); e.getRegistry().register(item); } }
         @SubscribeEvent public void recipes(RegistryEvent.Register<IRecipe> e) {
-            if (CustomNpcs.RwArmies < 1 || item == null) { return; }
+            // Wherever the item is, so also on every client: Forge compares the recipes when a player joins,
+            // and a server with RwArmies=1 turns away a client that lacks this one. With 0 it makes nothing.
+            if (item == null) { return; }
             e.getRegistry().register(new net.minecraftforge.oredict.ShapedOreRecipe(ID, new ItemStack(item), CraftingHelper.parseShaped("FGF", "WSW", " S ",
-                    'F', Items.FEATHER, 'G', Blocks.GOLD_BLOCK, 'W', Ingredient.fromStacks(new ItemStack(Blocks.WOOL, 1, 14)), 'S', Items.STICK)).setRegistryName(ID));
+                    'F', Items.FEATHER, 'G', Blocks.GOLD_BLOCK, 'W', Ingredient.fromStacks(new ItemStack(Blocks.WOOL, 1, 14)), 'S', Items.STICK)) {
+                @Override public boolean matches(net.minecraft.inventory.InventoryCrafting grid, net.minecraft.world.World w) { return CustomNpcs.RwArmies >= 1 && super.matches(grid, w); }
+            }.setRegistryName(ID));
         }
         @SubscribeEvent public void missing(RegistryEvent.MissingMappings<Item> e) { for (RegistryEvent.MissingMappings.Mapping<Item> m : e.getAllMappings()) { if (ID.equals(m.key)) { m.ignore(); } } }
         @SubscribeEvent(receiveCanceled = true) public void one(PlayerInteractEvent.EntityInteract e) { if (with(e)) { fly(e); e.setCanceled(true); e.setCancellationResult(EnumActionResult.SUCCESS); } }
