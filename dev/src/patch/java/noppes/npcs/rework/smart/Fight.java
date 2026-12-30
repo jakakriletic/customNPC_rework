@@ -117,6 +117,24 @@ final class Fight {
             if (d < low) { low = d; best = e; }
         }
         if (prey != null && (best == null || committed || low > 9 && npc.getDistanceSq(prey) < 400)) { best = prey; }
+        if ("harry".equals(m.role().soul)) {
+            prey = null;
+            npc.setAttackTarget(null);
+            npc.setRevengeTarget(null);
+            if (best == null) {
+                if (fleeing) { m.body.halt(); }
+                target = null;
+                fleeing = false;
+                return false;
+            }
+            if (target != best || npc.ticksExisted % 40 == 0) { fleeTurn++; from = places(); }
+            target = best;
+            fleeing = true;
+            if (!npc.isRiding() && !m.deck.aboard() && m.body.away(26, "escape" + fleeTurn, from) != Body.Way.MOVING) {
+                back(best, true);
+            }
+            return true;
+        }
         EntityLivingBase was = target;
         target = best;
         if (was != best) { blowAt = npc.ticksExisted; m.hands.draw = 0; chase = null; seenAt = npc.ticksExisted; if (npc.getAttackTarget() != best) { npc.setAttackTarget(best); } }

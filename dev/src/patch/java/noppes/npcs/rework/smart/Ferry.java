@@ -50,7 +50,17 @@ public final class Ferry extends Fleet {
 
     Ferry(Team t) { super(t); }
 
-    @Override boolean wheels() { return false; }
+    Vessel sailing;
+    @Override boolean wheels() { return sailing != null; }
+    @Override void beached(Vessel v) { v.stage = Vessel.Stage.WAIT; }
+    void relinquish(Vessel v) {
+        if (sailing == v) { sailing = null; v.stage = Vessel.Stage.CREW; v.release(); }
+    }
+    void cancelBoarding(Vessel v) {
+        Job j = jobs.get(v);
+        if (j != null && !j.out) { stop(v, j); note(); }
+    }
+    boolean transferring(Vessel v) { return jobs.containsKey(v); }
     @Override boolean any() { return !ships.isEmpty(); }
 
     // ---- orders
@@ -85,7 +95,7 @@ public final class Ferry extends Fleet {
         return l;
     }
 
-    private Vessel vessel(Object s) { UUID k = Ships.id(s); for (Vessel v : ships) { if (v.id.equals(k)) { return v; } } return null; }
+    Vessel vessel(Object s) { UUID k = Ships.id(s); for (Vessel v : ships) { if (v.id.equals(k)) { return v; } } return null; }
 
     /** These men on that ship. What is to be said now; whatever cannot be done comes as an IllegalStateException. */
     String board(World w, Object s, List<EntityNPCInterface> men, Consumer<String> done) {
@@ -349,6 +359,7 @@ public final class Ferry extends Fleet {
     private int late(UUID u) { Integer k = over.get(u); over.put(u, k = k == null ? 1 : k + 1); return k; }
 
     private void drop(Vessel v) {
+        relinquish(v);
         v.dismiss();
         for (UUID u : new ArrayList<UUID>(v.places.keySet())) { Entity e = find(v, u); if (e instanceof EntityLivingBase) { if (v.ship != null && Ships.stationed(e) != null) { e.dismountRidingEntity(); } down(v, (EntityLivingBase) e); } }
         ships.remove(v); jobs.remove(v); gone.remove(v);

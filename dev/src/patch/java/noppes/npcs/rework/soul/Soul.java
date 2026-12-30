@@ -344,6 +344,9 @@ final class Soul implements Mcp.Kit, Session.Ear {
         heard = realm().news.size();
         if (session.isEmpty()) { knows(realm().text()); }
         String text = which(Souls.text("soul.md"), who.calls);
+        if (who.id.equals("harry")) {
+            text = text.replaceAll("(?m)^(Your company:|Ships:|War:|Your things:|- Your soldiers).*", "");
+        }
         // The example of a first word would be repeated in the wrong tongue.
         if (!tongue().equals("sl")) { text = text.replace("\"Razumem, takoj zberem ljudi.\"", "\"Understood, I'll round them up.\""); }
         return text.replace("{name}", p.name()).replace("{title}", who.title).replace("{persona}", who.persona).replace("{language}", tongue().equals("sl") ? "Slovenian (natural, spoken, with č š ž)" : "English, always and only English, also to those who speak Slovenian to you (you understand them perfectly, but no Slovenian word ever leaves your mouth)").replace("{feelings}", Voice.feels(who) ? FEELINGS : "").replace("{story}", realm().text()).replace("{memory}", m.length() == 0 ? "(nothing yet)" : m.toString());
@@ -444,7 +447,7 @@ final class Soul implements Mcp.Kit, Session.Ear {
 
     // ---- his hands
 
-    @Override public JsonArray tools() { JsonArray l = Tools.of(who.calls, who.labour); if (noppes.npcs.rework.village.Villages.crew(id) == null) { return l; } JsonArray v = new JsonArray(); v.addAll(l); v.add(Tools.VILLAGE); return v; }
+    @Override public JsonArray tools() { if (who.id.equals("harry")) { return Tools.freightTools(); } JsonArray l = Tools.of(who.calls, who.labour); if (noppes.npcs.rework.village.Villages.crew(id) == null) { return l; } JsonArray v = new JsonArray(); v.addAll(l); v.add(Tools.VILLAGE); return v; }
     @Override public JsonArray call(final String tool, final JsonObject a) throws Exception {
         return Souls.sync(new java.util.concurrent.Callable<JsonArray>() { @Override public JsonArray call() {
             note("  " + tool + " " + Board.clean(a.toString(), 200));

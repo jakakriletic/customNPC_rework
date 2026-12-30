@@ -49,7 +49,7 @@ final class Character {
     final Map<String, List<String>> cries = new TreeMap<String, List<String>>();
 
     private static final Map<String, Character> ALL = new TreeMap<String, Character>();
-    private static final String[] SHIPPED = {"gregor", "marija", "senca", "norman"};
+    private static final String[] SHIPPED = {"gregor", "marija", "senca", "norman", "harry"};
 
     static File dir() { File f = new File(CustomNpcs.Dir, "characters"); f.mkdirs(); return f; }
     /** Files written before a new word was known get it from the character they came from. */

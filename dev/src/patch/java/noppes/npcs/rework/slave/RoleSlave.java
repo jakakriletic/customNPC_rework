@@ -120,7 +120,7 @@ public final class RoleSlave extends RoleInterface {
         Slaves.tell(p, npc.getName() + ": " + s);
     }
 
-    @Override public void killed() { if (worker != null) { worker.drop(); } }
+    @Override public void killed() { noppes.npcs.rework.smart.Freight.spill(npc); if (worker != null) { worker.drop(); } }
     @Override public void delete() { if (owner != null && !npc.world.isRemote) { Crews.of(owner).left(npc.getUniqueID()); } quit(); }
     @Override public boolean aiShouldExecute() { return false; }
 }

@@ -66,7 +66,7 @@ public final class Company {
     // ---- who belongs to it
 
     boolean add(EntityNPCInterface n) {
-        if (men.size() >= MAX || m.team == null) { return false; }
+        if ("harry".equals(m.role().soul) || men.size() >= MAX || m.team == null) { return false; }
         Man x = new Man();
         x.name = n.getName();
         x.npc = n;

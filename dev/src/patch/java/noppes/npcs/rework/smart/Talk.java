@@ -146,6 +146,7 @@ final class Talk {
     }
     /** The words every smart NPC knows. */
     void plainly(EntityPlayerMP p, String text) {
+        if ("harry".equals(m.role().soul)) { return; }
         String c = company(text);
         if (c != null) { if (!may(p)) { say(pick("deny", "", m.npc.getRNG())); return; } if (company(m, c, p)) { say(pick("order", "", m.npc.getRNG())); return; } }
         String g = War.words(text);

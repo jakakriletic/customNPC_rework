@@ -751,6 +751,7 @@ final class War {
 
     /** "", a name, "off", "army x", "now", "retreat", "ships on|off|auto" or "home"; the answer is for the player. */
     String order(String text) {
+        if (t.general() != null && "harry".equals(t.general().role().soul)) { return "Harry ne poveljuje vojski."; }
         String[] w = text.trim().split("\\s+", 2);
         String rest = w.length > 1 ? w[1].trim() : "";
         Mind g = t.general();

@@ -125,6 +125,61 @@ final class Tools {
     static boolean toil(String jobs) { return java.util.regex.Pattern.compile("(?i)(?:^|;)\\s*(?:build|dig|field|harvest)\\b").matcher(jobs).find(); }
     private static final String NOBODY = "you cannot call new men out of nowhere; you lead only those who are here already (look, my_men gather, army, army_create)";
 
+    private static final List<String> CIVIL = java.util.Arrays.asList("quiet", "look", "map", "place", "move", "remember",
+            "forget", "remind_me", "slaves", "assign_slaves", "recruit_slaves", "place_chests", "scout", "work", "freight");
+
+    static JsonArray freightTools() {
+        JsonArray out = new JsonArray();
+        for (com.google.gson.JsonElement e : LIST) {
+            if (CIVIL.contains(e.getAsJsonObject().get("name").getAsString())) { out.add(e); }
+        }
+        out.add(Mcp.tool("freight", "Civilian ship and porters. report shows available workers and cargo. board takes you and existing porters aboard and remembers home. sail boards if needed and pilots to the coast at place or x z, staying aboard. fetch goes ashore if needed, visits the exact chests in order, loads real cargo (9 slots each), boards the same ship, sails HOME (override destination with place or x z), lands and delivers to your lord or a specified chest. deliver unloads retained cargo locally. ashore leaves the ship. stop cancels the route. Wait for the result event.",
+                "do:report|board|sail|ashore|fetch|deliver|stop", "porters?:int:total number, default keep current crew",
+                "together?:bool:for sail when your lord is travelling with you, wait for him aboard before sailing",
+                "ship_x?:int", "ship_z?:int", "place?:text:destination harbour", "x?:int", "z?:int",
+                "chests?:text:source x y z triples separated by semicolons", "item?:text:all, food or registry id",
+                "count?:int:total items across all chests", "deposit?:text:destination chest x y z, default hand to owner"));
+        return out;
+    }
+
+    static boolean civilian(String tool, String jobs) {
+        if (!CIVIL.contains(tool)) { return false; }
+        if ("work".equals(tool)) {
+            for (String job : jobs.split(";")) {
+                if (job.contains("\n") || job.contains("\r") || !job.trim().matches("(?i)(open|take|put|give)( +[^;]*)?")) { return false; }
+            }
+        }
+        return true;
+    }
+
+    static BlockPos triple(String text) {
+        String[] parts = text.trim().split(" +");
+        if (parts.length != 3) { throw no("give x y z for each chest"); }
+        try {
+            int x = Integer.parseInt(parts[0]), y = Integer.parseInt(parts[1]), z = Integer.parseInt(parts[2]);
+            if (Math.abs((long)x) > 29999984 || Math.abs((long)z) > 29999984 || y < 0 || y > 255) { throw no("outside world"); }
+            return new BlockPos(x, y, z);
+        } catch (NumberFormatException bad) { throw no("expected three whole coordinates"); }
+    }
+
+    private String freight(JsonObject a, Foreman f) {
+        List<BlockPos> boxes = new ArrayList<>();
+        String src = Mcp.str(a, "chests", "").trim();
+        if (!src.isEmpty()) { for (String b : src.split(";")) { boxes.add(triple(b)); } }
+        if (boxes.size() > 32) { throw no("at most 32 chests per crossing"); }
+        BlockPos at = place(a);
+        if (a.has("x") != a.has("z") || a.has("ship_x") != a.has("ship_z")) { throw no("give both x and z"); }
+        if (at == null && a.has("x")) { at = triple(Mcp.num(a,"x",0) + " 64 " + Mcp.num(a,"z",0)); }
+        BlockPos ship = a.has("ship_x") ? triple(Mcp.num(a,"ship_x",0) + " 64 " + Mcp.num(a,"ship_z",0)) : null;
+        BlockPos drop = a.has("deposit") ? triple(Mcp.str(a,"deposit","")) : null;
+        if (Mcp.num(a,"count",1) < 1) { throw no("positive item count required"); }
+        try {
+            return s.p.freight().order(Mcp.str(a,"do","report"), f, s.lord(), Mcp.num(a,"porters",-1), ship, at,
+                    boxes, drop, Mcp.str(a,"item","all").trim().toLowerCase(Locale.ROOT), Mcp.num(a,"count",Integer.MAX_VALUE), Mcp.yes(a,"together",false),
+                    text -> s.event(text, true));
+        } catch (IllegalStateException bad) { throw no(bad.getMessage()); }
+    }
+
     private static Mcp.Refused no(String s) { return new Mcp.Refused(s); }
     private WorldServer w() { return (WorldServer) s.p.npc().world; }
     private EntityPlayerMP speaker() { return s.speaker == null ? null : Souls.mc().getPlayerList().getPlayerByUUID(s.speaker); }
@@ -141,6 +196,8 @@ final class Tools {
 
     JsonArray call(String tool, JsonObject a, int power) {
         if (s.p.npc().isDead || s.p.npc().world == null) { throw no("you are not in the world just now"); }
+        if (s.who.id.equals("harry") && !civilian(tool, Mcp.str(a, "jobs", ""))) { throw no("You handle cargo, never soldiers or combat."); }
+        if (tool.equals("freight") && (!s.who.id.equals("harry") || power < Soul.LORD)) { throw no("Only your lord can order freight."); }
         if (!s.who.labour && (LABOUR.contains(tool) || tool.equals("work") && toil(Mcp.str(a, "jobs", "")))) { throw no(SOLDIER); }
         boolean harmless = java.util.Arrays.asList("look", "map", "scout", "plans", "slaves", "army", "soldiers", "team", "quiet", "remember", "man_says").contains(tool);
         if (power < Soul.TRUSTED && !harmless) { throw no(s.free() ? "Nobody but the jarl and the council of your village orders you to do that; this one is no friend of yours." : "This stranger may not order you to do that. Your lord or somebody he trusts must ask."); }
@@ -152,6 +209,7 @@ final class Tools {
         MinecraftServer mc = Souls.mc();
         Foreman f = s.foreman();
         switch (tool) {
+            case "freight": return freight(a, f);
             case "quiet": return s.pass(Mcp.str(a, "meant_for", "")) ? "ok, the words were passed on; your turn is over, no text" : "ok; your turn is over, no text";
             case "village": {
                 String q = Mcp.str(a, "order", "report"), r = noppes.npcs.rework.village.Villages.order(s.id, q);
@@ -352,6 +410,7 @@ final class Tools {
     private void things(StringBuilder b, int r) {
         TreeMap<String, int[]> had = new TreeMap<String, int[]>();
         BlockPos c = me();
+        int boxes = 0;
         for (BlockPos p : BlockPos.getAllInBoxMutable(c.add(-r, -5, -r), c.add(r, 7, r))) {
             if (!w().isBlockLoaded(p)) { continue; }
             net.minecraft.block.state.IBlockState o = w().getBlockState(p);
@@ -360,6 +419,9 @@ final class Tools {
                     : k instanceof net.minecraft.block.BlockBed ? o.getValue(net.minecraft.block.BlockBed.PART) == net.minecraft.block.BlockBed.EnumPartType.FOOT ? "bed" : null : k instanceof net.minecraft.block.BlockDoor ? o.getValue(net.minecraft.block.BlockDoor.HALF) == net.minecraft.block.BlockDoor.EnumDoorHalf.LOWER ? "door" : null
                     : k instanceof net.minecraft.block.BlockLog ? "tree trunk" : o.getMaterial() == net.minecraft.block.material.Material.WATER ? "water" : o.getMaterial() == net.minecraft.block.material.Material.LAVA ? "LAVA" : k instanceof net.minecraft.block.BlockCrops ? ((net.minecraft.block.BlockCrops) k).isMaxAge(o) ? "ripe " + k.getRegistryName().getResourcePath() : "young " + k.getRegistryName().getResourcePath() : null;
             if (t == null) { continue; }
+            if (k instanceof net.minecraft.block.BlockChest && s.who.id.equals("harry") && boxes++ < 32) {
+                b.append("Chest ").append(p.getX()).append(" ").append(p.getY()).append(" ").append(p.getZ()).append(" / ");
+            }
             int d = (int) p.distanceSq(c);
             int[] g = had.get(t);
             if (g == null) { had.put(t, g = new int[] {0, 0, 0, 0, 99999}); }

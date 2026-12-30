@@ -36,6 +36,27 @@ public final class Foreman {
 
     // ---- people
 
+    public List<noppes.npcs.entity.EntityNPCInterface> porters(net.minecraft.entity.Entity leader) {
+        List<noppes.npcs.entity.EntityNPCInterface> out = new ArrayList<>();
+        for (Worker w : c.workers) {
+            if (w.alive() && w.npc.world == leader.world && w.npc.getDistanceSq(leader) <= 144 * 144
+                    && (w.porterFor == null || w.porterFor.equals(leader.getUniqueID()))) { out.add(w.npc); }
+        }
+        out.sort(java.util.Comparator.comparingDouble(n -> n.getDistanceSq(leader)));
+        return out;
+    }
+
+    /** Short lease so an unloaded leader never strands a worker in a special order. */
+    public boolean carry(net.minecraft.entity.Entity leader, net.minecraft.entity.Entity n, BlockPos to, boolean release) {
+        Worker w = Worker.of(n);
+        if (w == null || w.crew != c || !w.alive() || w.porterFor != null && !w.porterFor.equals(leader.getUniqueID())) { return false; }
+        if (w.porterFor == null && !release) { w.drop(); w.walker.halt(); }
+        w.porterFor = release ? null : leader.getUniqueID();
+        w.freightUntil = n.world.getTotalWorldTime() + 60;
+        w.freightGoal = to;
+        return true;
+    }
+
     public int count() { return c.members.size(); }
     public int awake() { return c.workers.size(); }
     public int chests() { return c.chests.size(); }

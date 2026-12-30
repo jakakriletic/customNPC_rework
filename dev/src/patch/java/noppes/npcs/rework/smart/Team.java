@@ -91,6 +91,7 @@ public final class Team {
     int size() { int n = 0; for (Member m : members.values()) { if (!m.gone) { n++; } } return Math.max(1, n); }
 
     void order(Task t, UUID from) {
+        if (general() != null && "harry".equals(general().role().soul) && t.kind != Task.Kind.SERVE && t.kind != Task.Kind.STOP) { return; }
         task = t;
         order++;
         done = false;

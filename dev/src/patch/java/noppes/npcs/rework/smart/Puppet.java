@@ -146,6 +146,16 @@ public final class Puppet {
         m.npc.resetActiveHand();
         Hunger.swallow(m, i);
     }
+    private Freight freight;
+    public Freight freight() {
+        if (freight == null) { freight = new Freight(this); }
+        return freight;
+    }
+
+    void tickFreight() {
+        if (freight != null && m.npc.ticksExisted % 5 == 0) { freight.tick(); }
+    }
+
     void tick() {
         if (meal > 0) { dine(); }
         if (words.isEmpty() || m.npc.ticksExisted < nextWord && nextWord - m.npc.ticksExisted < 200) { return; }

@@ -197,7 +197,20 @@ final class Worker {
     /** Out of a place where a wall is to be. */
     void aside(Site s) { if (!walker.moving() && asideFor <= 0) { asideFor = 60; aside = null; asideOf = s; if (op != null && site != null) { site.give(op); op = null; } } }
 
+    long freightUntil;
+    BlockPos freightGoal;
+    java.util.UUID porterFor;
+
     void tick() {
+        if (porterFor != null && npc.world.getTotalWorldTime() <= freightUntil) {
+            npc.fallDistance = 0;
+            if (!npc.isRiding() && !npc.rwLed && freightGoal != null) {
+                if (npc.getDistanceSq(freightGoal) > 12) { walker.near(freightGoal, 2.5, false); }
+                else { walker.halt(); }
+            }
+            return;
+        }
+        porterFor = null;
         npc.rwLed = false;
         npc.fallDistance = 0;
         if (npc.getAir() < 300) { npc.setAir(300); }

@@ -89,7 +89,9 @@ public final class Tickets {
             LinkedHashSet<Long> s = g == null ? null : want.get(t.general().npc.dimension);
             if (t.general() != null && want.containsKey(t.general().npc.dimension)) {
                 // A ship needs the sea under her, and the helmsman wants to see the beach he makes for.
-                for (Map.Entry<net.minecraft.util.math.BlockPos, Integer> f : t.war.fleet.awake().entrySet()) { for (int x = -f.getValue(); x <= f.getValue(); x++) { for (int z = -f.getValue(); z <= f.getValue(); z++) { want.get(t.general().npc.dimension).add(ChunkPos.asLong((f.getKey().getX() >> 4) + x, (f.getKey().getZ() >> 4) + z)); } } }
+                Map<net.minecraft.util.math.BlockPos, Integer> sea = t.war.fleet.awake();
+                if (t.ferry.sailing != null) { sea.putAll(t.ferry.awake()); }
+                for (Map.Entry<net.minecraft.util.math.BlockPos, Integer> f : sea.entrySet()) { for (int x = -f.getValue(); x <= f.getValue(); x++) { for (int z = -f.getValue(); z <= f.getValue(); z++) { want.get(t.general().npc.dimension).add(ChunkPos.asLong((f.getKey().getX() >> 4) + x, (f.getKey().getZ() >> 4) + z)); } } }
             }
             if (s == null) { continue; }
             for (int k = 0; k <= 6; k++) { for (int x = -k; x <= k; x++) { for (int z = -k; z <= k; z++) { if (Math.max(Math.abs(x), Math.abs(z)) == k) { s.add(ChunkPos.asLong((g.getX() >> 4) + x, (g.getZ() >> 4) + z)); } } } }

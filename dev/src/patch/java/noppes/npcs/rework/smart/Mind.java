@@ -137,12 +137,19 @@ public final class Mind {
         senses();
         company.tick();
         team.war.tick(this);
+        // Keep the porters under orders even while the captain himself is climbing.
+        if (puppet != null) { puppet.tickFreight(); }
         // Up the side of a ship he is led.
         if (npc.rwLed) { hands.guard(false); settle(); return; }
         // Whoever has a soul is fed by his lord.
         if (role.soul.isEmpty()) { hunger.tick(this); } else { puppet().tick(); if (hunger.food < 20) { hunger.fresh(); } if (npc.ticksExisted % 40 == 0 && !fight.busy() && npc.getHealth() < npc.getMaxHealth()) { npc.heal(Math.max(1, npc.getMaxHealth() / 40)); } }
         if (sayWhat != null && npc.ticksExisted >= sayAt) { talk.words(sayWhat); sayWhat = null; }
         if (reflex()) { if (puppet != null) { puppet.leisure.up(this); } settle(); return; }
+        if (team.ferry.sailing != null && team.ferry.sailing.in.contains(npc.getUniqueID())) {
+            body.halt();
+            settle();
+            return;
+        }
         if (team.order != knownOrder) { knownOrder = team.order; if (act != null) { act.stop(this); } act = Goals.of(this, team.task); }
         if (act == null) { act = Goals.of(this, team.task); }
         if (aside == null) { aside = company.passing(); }
@@ -529,6 +536,10 @@ public final class Mind {
 
     /** Falls where he falls: what he carried lies there, unless the world keeps inventories. */
     void died() {
+        if (team != null && team.ferry.sailing != null && team.ferry.sailing.in.contains(npc.getUniqueID())) {
+            team.ferry.relinquish(team.ferry.sailing);
+        }
+        Freight.spill(npc);
         saddle.died();
         deaths++;
         if (puppet != null && Puppet.souls != null && !role.soul.isEmpty()) { Puppet.souls.died(puppet, lastBlow); }
