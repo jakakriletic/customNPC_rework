@@ -86,6 +86,23 @@ public final class Shields {
         n.playSound(SoundEvents.ITEM_SHIELD_BREAK, 0.9f, 0.9f + n.getRNG().nextFloat() * 0.2f);
     }
 
+    /** Use the body carrying the shield, not the head tracking the last attacker. */
+    public static double facing(EntityNPCInterface n, DamageSource source) {
+        Entity by = source.getImmediateSource();
+        double dx, dz;
+        if (by != null && !source.isExplosion() && (source.isProjectile() || by != source.getTrueSource())
+                && (by.motionX != 0 || by.motionZ != 0)) {
+            dx = -by.motionX; dz = -by.motionZ;
+        } else {
+            net.minecraft.util.math.Vec3d at = source.getDamageLocation();
+            if (at == null && by == null) { return -1; }
+            dx = (at == null ? by.posX : at.x) - n.posX;
+            dz = (at == null ? by.posZ : at.z) - n.posZ;
+        }
+        double yaw = Math.toRadians(n.renderYawOffset);
+        return Guard.facing(-Math.sin(yaw), Math.cos(yaw), dx, dz);
+    }
+
     /** What is left of this damage behind his shield; 0 = he feels nothing of it. */
     public static float behind(EntityNPCInterface n, DamageSource source, float damage) {
         if (damage <= 0 || !carries(n) || n.getHeldItemOffhand().isEmpty()) { return damage; }
@@ -99,11 +116,10 @@ public final class Shields {
         int raised = now < a.openUntil ? BROKEN : n.rwShield() == BROKEN || n.rwFighter != null && n.rwShield() == DOWN ? UP : n.rwShield();
         // From where: a shot from where it flies, a blow from where its man stands.
         double dx = by.posX - n.posX, dz = by.posZ - n.posZ, v = Math.sqrt(by.motionX * by.motionX + by.motionZ * by.motionZ);
-        if (shot && v > 0.05) { dx = -by.motionX; dz = -by.motionZ; }
-        double d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)), yaw = n.renderYawOffset * 0.017453292;
-        double facing = (dx * -Math.sin(yaw) + dz * Math.cos(yaw)) / d;
+        double d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+        double facing = facing(n, source);
         boolean falling = shot && by.motionY < 0 && -by.motionY > v * 0.45;
-        if (source.isExplosion()) { return raised != DOWN && raised != BROKEN && facing > 0.2 ? damage * 0.55f : damage; }
+        if (source.isExplosion()) { return raised != DOWN && raised != BROKEN && Guard.covers(facing) ? damage * 0.55f : damage; }
         List<EntityNPCInterface> friends = shot && now > a.toldAt + 15 || Guard.chance(a.guard.size(), raised, shot, facing, falling, 2) > 0 ? near(n, shot ? 4 : 1.8) : java.util.Collections.<EntityNPCInterface>emptyList();
         if (shot) { // arrows are coming: he and those about him take cover
             a.rainUntil = now + 100;

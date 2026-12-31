@@ -307,7 +307,7 @@ task testOriginal(type: Test) {
     exclude '**/rework/staffs/**'
     exclude '**/StaffPatchTest.class'
     exclude '**/EntityIdsTest.class', '**/EntriesTest.class'
-    exclude '**/DutyTest.class', '**/GuardTest.class'
+    exclude '**/DutyTest.class', '**/GuardTest.class', '**/SpearCarryTest.class'
     exclude '**/BattleTest.class'
     exclude '**/BattleSim*.class'
     exclude '**/SafeFileWriterTest.class'

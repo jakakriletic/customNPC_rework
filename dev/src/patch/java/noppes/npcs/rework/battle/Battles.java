@@ -416,6 +416,7 @@ public final class Battles {
             Fighter f = r.fighter;
             ItemStack main = npc.getHeldItemMainhand(), off = npc.getHeldItemOffhand();
             f.arms = npc.rwDuty.arms(name(main), name(off), npc.inventory.getProjectile() != null);
+            f.shield = noppes.npcs.rework.entity.RwHitbox.isShield(off, npc);
             f.edge = Edge.of(name(main));
             double range = npc.stats.melee.getRange();
             f.reach = Math.max(1.9, Math.min(4.5, Math.sqrt(range * range + 0.6)));
@@ -661,6 +662,13 @@ public final class Battles {
                     : f.block != null && f.block.level && !f.runs ? Math.min(BattleNet.REAR_RANK, BattleNet.FIRST_RANK + f.rank) : f.block != null ? BattleNet.RUN
                     : f.runs && Body.len(f.vx, f.vz) > 0.11 ? BattleNet.RUN : BattleNet.GUARD;
             if (kind == BattleNet.GUARD && r.stance >> 3 == BattleNet.RUN && battle.now - f.since < 6) { kind = BattleNet.RUN; }
+            // Only the visual stance changes. Target selection, reach and attacks stay spearman ones.
+            if (r.npc.rwJakavasGuard() && !f.mounted && f.arms == Arms.SPEAR
+                    && SpearCarry.weapon(r.npc.getHeldItemMainhand().getItem().getRegistryName())) {
+                boolean target = f.foe != null && f.foe.alive;
+                kind = SpearCarry.engaged(target, target ? f.distance(f.foe) : 0, f.reach,
+                        BattleNet.kind(r.stance) == BattleNet.GUARD) ? BattleNet.GUARD : BattleNet.NONE;
+            }
             int stance = kind * 8 + f.arms.ordinal();
             if (stance != r.stance || (battle.now + f.id) % 40 == 0) { r.stance = stance; happens(r.npc, stance); }
             if (f.state == Fighter.State.CHEER && !f.busy(battle.now)) {

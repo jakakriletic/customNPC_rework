@@ -416,7 +416,9 @@ IAnimals {
     /** M11.1: set through ArmyCommandService only (it checks the register and the switch). */
     public void setRwArmy(String army) {
         boolean before = rwBearer(), pike = world != null && !world.isRemote && noppes.npcs.rework.battle.Battles.pikeman(this);
+        boolean carried = rwJakavasGuard();
         rwArmy = army == null ? "" : army;
+        if (world != null && !world.isRemote && carried != rwJakavasGuard()) { updateClient = true; }
         if (world != null && !world.isRemote && (before != rwBearer() || pike || noppes.npcs.rework.battle.Battles.pikeman(this))) { updateClient = true; }
     }
 
@@ -447,6 +449,11 @@ IAnimals {
     public boolean rwBanner;
     /** M19, client: a man of an army with a pike (from the spawn data). */
     public boolean rwPike;
+    /** Spawn-only visual flag. The army name itself stays on the server. */
+    public boolean rwCarrySpear;
+    public boolean rwJakavasGuard() {
+        return CustomNpcs.RwBattle == 1 && rwDuty == noppes.npcs.rework.battle.Duty.SPEAR && "jakavas".equalsIgnoreCase(rwArmy);
+    }
     /** M20, server: he is on a ladder ({@link noppes.npcs.rework.climb.Climbs} moves him); else null. */
     public noppes.npcs.rework.climb.Climb rwClimb;
     /** M20, server: the siege ladder he is to raise ({@link noppes.npcs.rework.army.Siege}), else null; his own ladder stands at a wall. */
@@ -967,17 +974,17 @@ IAnimals {
         }
         if (noppes.npcs.rework.smart.RoleSmart.on(this)) {
             ((noppes.npcs.rework.smart.RoleSmart)this.roleInterface).hurt(damagesource);
-            return super.attackEntityFrom(damagesource, i);
+            return rwTakeHit(damagesource, i);
         }
         if (attackingEntity == null) {
-            return super.attackEntityFrom(damagesource, i);
+            return rwTakeHit(damagesource, i);
         }
         try {
             if (this.isAttacking()) {
                 if (this.getAttackTarget() != null && attackingEntity != null && this.getDistanceSq((Entity)this.getAttackTarget()) > this.getDistanceSq((Entity)attackingEntity)) {
                     this.setAttackTarget(attackingEntity);
                 }
-                boolean bl = super.attackEntityFrom(damagesource, i);
+                boolean bl = rwTakeHit(damagesource, i);
             if (bl && this.rwFighter != null && this.getHealth() > 0.0f) { noppes.npcs.rework.battle.Battles.wounded(this, damagesource); }
                 return bl;
             }
@@ -989,7 +996,7 @@ IAnimals {
                 }
                 this.setAttackTarget(attackingEntity);
             }
-            boolean bl = super.attackEntityFrom(damagesource, i);
+            boolean bl = rwTakeHit(damagesource, i);
             if (bl && this.rwFighter != null && this.getHealth() > 0.0f) { noppes.npcs.rework.battle.Battles.wounded(this, damagesource); }
             return bl;
         }
@@ -999,6 +1006,37 @@ IAnimals {
                 this.setRevengeTarget(null);
             }
         }
+    }
+
+    private boolean rwBypassGuard;
+
+    @Override public boolean isActiveItemStackBlocking() {
+        return !rwBypassGuard && super.isActiveItemStackBlocking();
+    }
+
+    /** Smart NPCs raise an actual item. Vanilla's private shield check uses the head and a 180 degree arc. */
+    private boolean rwTakeHit(DamageSource source, float damage) {
+        if (damage <= 0 || source.isUnblockable() || !isActiveItemStackBlocking()
+                || !noppes.npcs.rework.entity.RwHitbox.isShield(getActiveItemStack(), this)) {
+            return super.attackEntityFrom(source, damage);
+        }
+        if (!noppes.npcs.rework.shield.Guard.covers(noppes.npcs.rework.shield.Shields.facing(this, source))) {
+            rwBypassGuard = true;
+            try { return super.attackEntityFrom(source, damage); }
+            finally { rwBypassGuard = false; }
+        }
+        // Keep vanilla's hit handling for the part of the arc it already recognises.
+        Vec3d at = source.getDamageLocation(), look = getLook(1);
+        if (at != null && (at.x - posX) * look.x + (at.z - posZ) * look.z > 0) {
+            return super.attackEntityFrom(source, damage);
+        }
+        if (!ForgeHooks.onLivingAttack(this, source, damage) || isEntityInvulnerable(source) || !isEntityAlive()) { return false; }
+        damageShield(damage);
+        if (!source.isProjectile() && source.getImmediateSource() instanceof EntityLivingBase) {
+            blockUsingShield((EntityLivingBase) source.getImmediateSource());
+        }
+        world.setEntityState(this, (byte) 29);
+        return false;
     }
 
     public void onAttack(EntityLivingBase entity) {
@@ -2057,6 +2095,7 @@ IAnimals {
         }
         HitboxGui.writeSpawn(compound, this.rwHitboxMode);
         this.rwWriteDuty(compound);
+        if (rwJakavasGuard()) { compound.setBoolean("RwCarrySpear", true); }
         if (rwBearer()) { compound.setBoolean("RwBanner", true); }
         if (noppes.npcs.rework.battle.Battles.pikeman(this)) { compound.setBoolean("RwPike", true); compound.setByte("RwPikeStyle", (byte) noppes.npcs.rework.battle.Battles.pikeStyle(this).ordinal()); }
         int ladder = noppes.npcs.rework.army.Siege.carries(this);
@@ -2084,6 +2123,7 @@ IAnimals {
         this.rwHitboxStored = HitboxGui.readStored(compound);
         this.rwReadDuty(compound);
         this.rwBanner = compound.getBoolean("RwBanner");
+        this.rwCarrySpear = compound.getBoolean("RwCarrySpear");
         this.rwPike = compound.getBoolean("RwPike");
         this.rwPikeStyle = noppes.npcs.rework.battle.PikeStyle.values()[Math.floorMod(compound.getByte("RwPikeStyle"), noppes.npcs.rework.battle.PikeStyle.values().length)];
         this.rwLadder = compound.getByte("RwLadder");

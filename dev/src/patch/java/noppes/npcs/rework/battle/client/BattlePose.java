@@ -19,6 +19,23 @@ public final class BattlePose {
     private static Posture current;
     /** His shield is over his head: the arm comes from ShieldPose, and the wrist stays straight. */
     private static boolean overhead;
+    private static float carry;
+
+    private static float carry(Entity e, Posture p) {
+        if (!(e instanceof EntityNPCInterface)) { return 0; }
+        EntityNPCInterface n = (EntityNPCInterface) e;
+        if (!n.rwCarrySpear || n.rwPike || n.rwLadder != 0 || n.rwClimbs() || n.rwAir() != 0 || n.isRiding()
+                || n.rwCorpseLook != null || !n.isEntityAlive() || n.isSneaking()
+                || !noppes.npcs.rework.battle.SpearCarry.weapon(n.getHeldItemMainhand().getItem().getRegistryName())) { return 0; }
+        return p == null ? 1 : 1 - p.angles()[Baked.SAYS + Baked.ARM_R];
+    }
+
+    private static void shoulder(ModelRenderer arm) {
+        if (carry <= 0) { return; }
+        arm.rotateAngleX += (noppes.npcs.rework.battle.SpearCarry.ARM * 0.017453292f - arm.rotateAngleX) * carry;
+        arm.rotateAngleY *= 1 - carry;
+        arm.rotateAngleZ += (-0.055f - arm.rotateAngleZ) * carry;
+    }
 
     private BattlePose() { }
 
@@ -37,7 +54,9 @@ public final class BattlePose {
     public static void limbs(ModelBiped m, Entity e) {
         dead = null;
         Posture p = MOVED.isEmpty() && !(e instanceof EntityNPCInterface && ((EntityNPCInterface) e).rwFighter != null) ? null : of(e);
+        carry = carry(e, p);
         if (p == null) {
+            shoulder(m.bipedRightArm);
             current = null;
             if (!MOVED.isEmpty()) { back(m); }
             return;
@@ -46,6 +65,7 @@ public final class BattlePose {
         if (!MOVED.containsKey(m)) { MOVED.put(m, pivots(m)); }
         set(m.bipedBody, p.body);
         arm(m.bipedRightArm, p.armR, p.angles()[Baked.SAYS + Baked.ARM_R]);
+        shoulder(m.bipedRightArm);
         arm(m.bipedLeftArm, p.armL, p.angles()[Baked.SAYS + Baked.ARM_L]);
         ModelRenderer h = m.bipedHead;
         h.rotationPointX = p.neck[0]; h.rotationPointY = p.neck[1]; h.rotationPointZ = p.neck[2];
@@ -120,6 +140,13 @@ public final class BattlePose {
     /** The wrist, between arm and weapon: about the palm. */
     static void hand(EnumHandSide side) {
         if (dead != null) { flat(side); return; }
+        if (side == EnumHandSide.RIGHT && carry > 0) {
+            // Rotate about the palm, sliding the grip down the shaft to clear the ground.
+            GlStateManager.translate(-0.0625f, 0.5625f, 0);
+            GlStateManager.rotate(noppes.npcs.rework.battle.SpearCarry.WRIST * carry, 1, 0, 0);
+            GlStateManager.translate(0.0625f, -0.5625f, -0.25f * carry);
+            if (carry >= 1) { return; }
+        }
         Posture p = current;
         if (p == null || side == EnumHandSide.LEFT && overhead) { return; }
         int b = (side == EnumHandSide.RIGHT ? Baked.HAND_R : Baked.HAND_L) * 3;

@@ -14,6 +14,14 @@ public final class Guard {
 
     public int size() { return size; }
 
+    /** Horizontal half-angle 120 degrees. A steep shot retains its horizontal bearing. */
+    public static boolean covers(double facing) { return facing >= -0.5 - 1e-9; }
+
+    public static double facing(double lookX, double lookZ, double dx, double dz) {
+        double length = Math.sqrt((lookX * lookX + lookZ * lookZ) * (dx * dx + dz * dz));
+        return length > 0 ? (lookX * dx + lookZ * dz) / length : 0;
+    }
+
     public static int size(String item) {
         for (String w : new String[] {"scutum", "tower", "pavise", "pavese", "mantlet"}) { if (item.contains(w)) { return GREAT; } }
         for (String w : new String[] {"buckler", "rondache", "shield_basic", "targe"}) { if (item.contains(w)) { return SMALL; } }
@@ -27,9 +35,9 @@ public final class Guard {
      * @param wall friends with shields at his side, two count
      */
     public static float chance(int size, int raised, boolean shot, double facing, boolean falling, int wall) {
-        if (size == NONE || raised == Shields.BROKEN) { return 0; }
+        if (size == NONE || raised == Shields.BROKEN || !covers(facing)) { return 0; }
         if (raised == Shields.OVER) { return !shot ? 0 : falling ? 0.95f : facing > 0.2 ? 0.8f : 0.5f; }
-        if (facing < 0.2) { return 0; }
+        if (raised == Shields.DOWN && facing < 0.2) { return 0; }
         float c = shot ? SHOT[size] : BLOW[size];
         if (raised == Shields.DOWN) { return shot ? c * 0.3f : 0; }
         return Math.min(0.95f, c + 0.05f * Math.min(2, wall));

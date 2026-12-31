@@ -24,6 +24,7 @@ final class Fighter extends Body {
     }
 
     Arms arms = Arms.BLADE;
+    boolean shield; // A spearman may have one too.
     /** What his weapon does; null: any move his arms allow. */
     Edge edge;
     /** From his stats: reach of a blow and shot (blocks), ticks between blows and shots, running factor, share of health. */

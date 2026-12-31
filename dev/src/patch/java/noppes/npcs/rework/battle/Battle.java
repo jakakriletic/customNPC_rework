@@ -595,6 +595,8 @@ final class Battle {
         if (now < f.hitAt) { return; }
         f.hitAt = -1;
         if (!there) { return; }
+        // The wind-up gave the attacker four ticks to get behind the guard.
+        if (f.warded && foe instanceof Fighter && !canWard(f, (Fighter) foe)) { f.warded = false; }
         world.strike(f, foe, f.move, f.warded);
         double d = Math.max(0.1, f.distance(foe)), push = f.move.push * (f.warded ? 0.6 : 1);
         if (foe instanceof Fighter && !foe.mounted) {
@@ -630,12 +632,15 @@ final class Battle {
         show(o, m);
     }
 
+    static boolean canWard(Fighter by, Fighter o) {
+        double facing = noppes.npcs.rework.shield.Guard.facing(o.lookX, o.lookZ, by.x - o.x, by.z - o.z);
+        return o.shield || o.arms == Arms.SHIELD ? noppes.npcs.rework.shield.Guard.covers(facing) : facing >= 0.2;
+    }
+
     /** Shield or blade in the way in time. Not from behind, not in the middle of his own blow. */
     private boolean ward(Fighter by, Fighter o) {
         if (now < o.reelUntil || o.mounted || o.climbs) { return false; }
-        double l = Body.len(o.lookX, o.lookZ) * Math.max(0.1, by.distance(o));
-        double facing = l == 0 ? 0 : ((by.x - o.x) * o.lookX + (by.z - o.z) * o.lookZ) / l;
-        if (facing < 0.2) { return false; }
+        if (!canWard(by, o)) { return false; }
         boolean armed = o.arms != Arms.BOW && o.arms != Arms.FISTS;
         if (o.hitAt >= now) { // both strike at once: the blades meet, and neither blow gets through
             if (!armed || o.foe != by || rnd.nextInt(100) >= 40) { return false; }

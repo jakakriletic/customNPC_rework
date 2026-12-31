@@ -280,6 +280,9 @@ What a man does follows from what he holds:
   Men left on Automatic may still carry a banner or a ladder now and then; a man with a chosen class does only that.
 - For many at once: `/rwarmy class <army>` counts them, `/rwarmy class <army> pikeman 24` makes 24 of the automatic ones pikemen, `... all` everybody.
   In the General Staff choose men and press `K`: left click a class = all chosen, right click = ten more of the automatic ones.
+- Spearmen in the `jakavas` army carry `magistuarmory:steel_pike` upright at rest and on the march.
+  They keep their shields and lower the spear within two blocks of melee reach. They raise it again
+  when their target is gone or more than 3.5 blocks beyond reach.
 - **Pikes of every army:** plain, frost, iron, wooden, royal, black, bronze, bone, hooked. The army picks its own by a word in its name, else in the
   name, title or faction of the man (Elza, winter, frost: frost; William, Wallcity: iron; Sani, peasant: wooden; king: royal; Norman, black: black).
   Any other for one man in the same screen, for an army with `/rwarmy class <army> pikeman all rwpike:iron`; there also every long
@@ -630,9 +633,12 @@ Place him with `/soul new gorgon x y z`, `/soul lord Gorgon <player>`, `/rwrig a
 one heavy slam, three slams in a row, and a jump on the spot when enemies are all round him; besides those a sweep, a boot, a trample, a leap onto the enemy and a roar at half health. Heavy blows send a shock wave along the ground.
 Men placed before M42 keep their saved script (with the removed whirl), so place them anew from the clone.
 
-**Shields (M36, server switch `RwShields`, default 1).** Any NPC (not smart ones) with a shield in the left hand uses it:
-down at his side in peace, raised when an enemy comes within 18 blocks or arrows fly, down again a moment after the fight.
-A raised shield stops shots and blows from the front only: a scutum or tower shield about 85 % of shots, a usual one 68 %, a buckler 50 %,
+**Shields (M36, server switch `RwShields`, default 1).** A raised NPC shield covers 240° centered on the direction the body faces.
+The rear 120° stays open to melee attacks and projectiles, even under a shield roof. Army fighters check again at impact.
+Smart NPCs choose when to block and use the same arc. Players keep their usual shield controls.
+
+Other NPCs raise their left-hand shield when an enemy comes within 18 blocks or arrows fly and lower it after the fight.
+Within the arc, a scutum or tower shield stops about 85 % of shots, a usual one 68 %, a buckler 50 %,
 more with friends' shields beside him. Under a rain of arrows, men who stand behind another shield hold theirs over their heads. Axes, hammers and other heavy
 weapons beat a shield aside after two or three blows; then he is open for about 2.5 seconds. Sometimes he pushes the attacker away with the boss.
 Magic and unblockable damage go through; explosions are only weakened. A shield nailed in place by the puppet job is not moved.
