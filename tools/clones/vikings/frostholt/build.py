@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from terrain import area, ground
+import timber
 
 if len(sys.argv) != 2:
     raise SystemExit(
@@ -418,6 +419,7 @@ for x, z in trees:
     for (a, b), y in top.items():
         if (a, y + 1, b) not in B:
             world.put("snow_layer", a, y + 1, b)
+timber.plant(world, h, A, X, Z)
 print("trees", len(trees), "blocks", len(B))
 
 
@@ -800,7 +802,7 @@ assert all(beds[i][7] != "fh_bunk" for i in range(18))
     head + "var PLAN = " + json.dumps(q, separators=(",", ":")) + ";\n",
     encoding="ascii",
 )
-life = Path("backup/viking_life.js").read_bytes()
+life = timber.schedule(Path("backup/viking_life.js").read_bytes())
 (out / "viking_life.js").write_bytes(
     life.replace(
         b"/Skarnvik/g, 'Kaldbek'",
@@ -947,5 +949,6 @@ rec = dict(
 assert len(people) == 36 and len({tuple(p[1:4]) for p in people}) == 36
 assert all(pot.stand(*p[1:4]) for p in people)
 assert all(A[y, z - Z, x - X] in (0, 1, 2, 3, 17, 18, 78, 83) for _, _, x, y, z in bl)
+timber.protect(rec)
 save(out / "frostholt.json", rec)
 print(len(bl), len(people), off)

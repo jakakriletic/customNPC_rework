@@ -48,3 +48,20 @@ na izvorni kopiji, če poročilo pokaže enako težavo.
 Ob ustanovitvi je strežnik potrdil vseh 160 posevkov, 4 skrinje, 10 živali,
 tri vodje in sužnje na delih HERD, FARM, FARM, WOOD. Preverjanje entitet
 v polmeru 58 blokov je vrnilo 43 NPC-jev, med njimi osem sekirašev s 66 HP.
+
+## Nasad in počasni razvoj
+
+Nasad 12 smrek vzhodno od gozda je v pravokotniku X −953 do −932,
+Z −636 do −620. Woods preišče kvadrat s polmerom 72. Središče iskanja
+−1004 −608 je izbrano tako, da celoten kvadrat pokrije land. V njem je
+sečnja dovoljena samo na wood. Dejanski središči vasi in patrulj ostaneta
+isti. Pri že ustanovljeni vasi se ohrani stanje, zamenjajo se samo polja
+land, groves, wood in margin (0 po ustanovitvi, 1 pri prvi gradnji zaradi
+preverjanja naloženosti). Nasad se postavi posebej. Po /rwvillage load
+je potreben /rwvillage frostholt grove -1004 -608 za ponovni pregled.
+
+Urnik shift.js je vključen v viking_life.js samo za town fh. En delavec
+skrbi za živino, eden za polja, dva čakata pri skladišču brez gradbenih
+naročil. En rezervist dobi izmeno za les v dolžini 2400 tickov največ
+enkrat na 96000 tickov. Vodje predajo delo osebno podnevi, zato lahko
+dejanska menjava zamuja. Za preizkus uporabi node shift.test.js.
