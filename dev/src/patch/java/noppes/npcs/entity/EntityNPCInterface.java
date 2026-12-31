@@ -1616,6 +1616,7 @@ IAnimals {
     }
 
     public void onDeathUpdate() {
+        if (noppes.npcs.rework.smart.RoleSmart.is(this)) { noppes.npcs.rework.smart.RoleSmart.mortal(this.stats); }
         if (this.stats.spawnCycle == 3 || this.stats.spawnCycle == 4) {
             super.onDeathUpdate();
             return;
@@ -1797,6 +1798,8 @@ IAnimals {
             this.advanced.playSound(3, this.getSoundVolume(), this.getSoundPitch());
             Entity attackingEntity = NoppesUtilServer.GetDamageSourcee(damagesource);
             EventHooks.onNPCDied(this, attackingEntity, damagesource);
+            if (noppes.npcs.rework.smart.RoleSmart.is(this)) { noppes.npcs.rework.smart.RoleSmart.mortal(this.stats); }
+            noppes.npcs.rework.smart.VikingMorale.fallen(this);
             noppes.npcs.rework.army.ArmyCommandService.memberFell(this);
             noppes.npcs.rework.mount.CloneMounts.riderGone(this);
             this.bossInfo.setVisible(false);
@@ -1804,6 +1807,7 @@ IAnimals {
             boolean rwFell = noppes.npcs.rework.battle.Battles.fell(this);
             if ((this.stats.rwDeadBody || rwFell) && !this.rwCorpseLeft) {
                 this.rwCorpseLeft = true;
+                if (noppes.npcs.rework.smart.RoleSmart.is(this)) { this.roleInterface.killed(); }
                 noppes.npcs.rework.corpse.Corpses.leave(this, noppes.npcs.rework.battle.Battles.lost());
             }
             Line line = this.advanced.getKilledLine();

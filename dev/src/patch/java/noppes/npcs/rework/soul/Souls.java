@@ -36,6 +36,10 @@ import noppes.npcs.rework.smart.Puppet;
  * army and the slaves of his lord in his hands. The world never waits for him; without Claude he understands the plain words every smart NPC knows.
  */
 public final class Souls implements Puppet.Souls {
+    public static boolean viking(String id) {
+        Character c = Character.get(id);
+        return c != null && "vikings".equalsIgnoreCase(c.realm);
+    }
     private Souls() { }
     private static final Souls ONE = new Souls();
     private static final Map<UUID, Soul> ALL = new HashMap<UUID, Soul>();
@@ -132,7 +136,7 @@ public final class Souls implements Puppet.Souls {
     @Override public boolean chat(EntityPlayerMP from, String text) { if (!on()) { return false; } Address.For f = Address.say(from, text, false, null); return f == Address.For.SOUL || f == Address.For.PERHAPS; }
     @Override public void greeted(Puppet p, EntityPlayerMP from) { if (on()) { Address.greeted(p, from); } if (!from.isSneaking()) { Window.open(p, from); } }
     @Override public void hurt(Puppet p, Entity by, String how) { Soul s = ALL.get(p.npc().getUniqueID()); if (s != null) { s.hurt(p, by, how); } }
-    @Override public void died(Puppet p, String how) { Soul s = ALL.get(p.npc().getUniqueID()); if (s != null) { s.event("You were killed (" + how + ") and are back on your feet.", false); } }
+    @Override public void died(Puppet p, String how) { Soul s = ALL.get(p.npc().getUniqueID()); if (s != null) { s.event("You were killed (" + how + ").", false); } }
 
     /** The hourly purse. */
     static boolean spend() {

@@ -15,6 +15,43 @@ import org.junit.Test;
 
 /** What the smart NPC knows and understands, without a world. */
 public class SmartTest {
+    @Test public void namedCharactersNeedPermissionToDigEvenInOldSaves() {
+        RoleSmart r = new RoleSmart(null);
+        assertTrue(r.canDig());
+        net.minecraft.nbt.NBTTagCompound old = new net.minecraft.nbt.NBTTagCompound();
+        old.setString("RwSmartSoul", "norman");
+        r.readFromNBT(old);
+        assertFalse(r.canDig());
+        r.digging = true;
+        RoleSmart copy = new RoleSmart(null);
+        copy.readFromNBT(r.writeToNBT(new net.minecraft.nbt.NBTTagCompound()));
+        assertTrue(copy.canDig());
+        assertEquals("norman", copy.soul);
+    }
+
+    @Test public void mortalityPreservesTheExistingCharacter() {
+        noppes.npcs.entity.data.DataStats stats = new noppes.npcs.entity.data.DataStats(null);
+        stats.maxHealth = 600;
+        stats.spawnCycle = 0;
+        stats.healthRegen = stats.combatRegen = 7;
+        RoleSmart.mortal(stats);
+        assertEquals(600, stats.maxHealth, 0);
+        assertEquals(3, stats.spawnCycle);
+        assertTrue(stats.rwDeadBody);
+        assertEquals(0, stats.healthRegen, 0);
+        assertEquals(0, stats.combatRegen, 0);
+    }
+
+    @Test public void vikingsCountSoldiersAndBreakOnlyBeyondSeventyPercent() {
+        assertTrue(VikingMorale.soldier("Huscarl"));
+        assertTrue(VikingMorale.soldier("Shieldmaiden of Frostholt"));
+        assertFalse(VikingMorale.soldier("Thrall"));
+        assertFalse(VikingMorale.soldier("Smith"));
+        assertFalse(VikingMorale.broken(0, 0));
+        assertFalse(VikingMorale.broken(35, 50));
+        assertTrue(VikingMorale.broken(36, 50));
+    }
+
     @BeforeClass public static void game() { Bootstrap.register(); }
 
     @Test public void ordersAreReadAndWrittenBack() {

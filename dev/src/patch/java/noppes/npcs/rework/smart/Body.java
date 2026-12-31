@@ -62,7 +62,7 @@ final class Body {
     Body(Mind m) { this.m = m; this.npc = m.npc; }
 
     private final IWorkPermission rules = new IWorkPermission() {
-        @Override public boolean canBreak(BlockPos pos, IBlockState state) { return m.rules.mayBreak(pos, state); }
+        @Override public boolean canBreak(BlockPos pos, IBlockState state) { return m.role().canDig() && m.rules.mayBreak(pos, state); }
         @Override public boolean canPlace(BlockPos pos, IBlockState state) { return m.rules.mayPlace(pos); }
     };
 

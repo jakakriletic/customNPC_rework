@@ -53,6 +53,7 @@ public final class RoleSmart extends RoleInterface {
         c.setInteger("RwSmartCompany", company);
         c.setInteger("RwSmartSkill", skill);
         c.setBoolean("RwSmartClaude", claude);
+        c.setBoolean("RwSmartDigging", digging);
         if (!soul.isEmpty()) { c.setString("RwSmartSoul", soul); }
         if (bare) { c.setBoolean("RwSmartBare", true); }
         if (might != 0) { c.setDouble("RwSmartMight", might); }
@@ -82,6 +83,7 @@ public final class RoleSmart extends RoleInterface {
         company = Math.max(0, Math.min(Company.MAX, c.getInteger("RwSmartCompany")));
         skill = c.hasKey("RwSmartSkill") ? Math.max(1, Math.min(3, c.getInteger("RwSmartSkill"))) : 2;
         claude = c.getBoolean("RwSmartClaude");
+        digging = c.getBoolean("RwSmartDigging");
         soul = c.getString("RwSmartSoul");
         if (c.hasKey("RwSmartMight")) { might = c.getDouble("RwSmartMight"); }
         if (c.hasKey("RwSmartMind", 10) || c.hasKey("RwSmartBare")) { bare = c.getBoolean("RwSmartBare"); }
@@ -103,14 +105,21 @@ public final class RoleSmart extends RoleInterface {
     }
 
     /** The body of a player: 20 hearts' halves, no healing by itself, comes back after death. */
+    boolean digging;
+    boolean canDig() { return soul.isEmpty() || digging; }
+
+    public static void mortal(noppes.npcs.entity.data.DataStats stats) {
+        stats.healthRegen = 0;
+        stats.combatRegen = 0;
+        stats.spawnCycle = 3;
+        stats.rwDeadBody = true;
+        stats.hideKilledBody = true;
+    }
+
     void setUp() {
         npc.stats.maxHealth = 20;
         npc.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH).setBaseValue(20);
-        npc.stats.healthRegen = 0;
-        npc.stats.combatRegen = 0;
-        npc.stats.spawnCycle = 0;
-        npc.stats.respawnTime = 10;
-        npc.stats.hideKilledBody = true;
+        mortal(npc.stats);
         npc.ais.returnToStart = false;
         npc.ais.onAttack = 0;
         npc.ais.doorInteract = 1;
@@ -124,7 +133,8 @@ public final class RoleSmart extends RoleInterface {
     /** His head; with the first tick, or at once for one who is given things as he appears. */
     void wake() {
         if (mind != null) { return; }
-        if (npc.stats.healthRegen != 0 || npc.stats.spawnCycle != 0) { setUp(); }
+        if (soul.isEmpty() && npc.stats.healthRegen != 0) { setUp(); }
+        mortal(npc.stats);
         mind = new Mind(npc, this);
         // A copy of him (cloner, spawn egg) starts his own life: no doubled things.
         if (saved != null && npc.getUniqueID().toString().equals(saved.getString("Soul"))) { mind.load(saved); }

@@ -75,8 +75,40 @@ public final class Battles {
         @SubscribeEvent public void unload(WorldEvent.Unload e) { if (!e.getWorld().isRemote) { FIELDS.remove(e.getWorld()); } }
     }
 
+    private static final Set<EntityPlayerMP> smartViewers =
+        java.util.Collections.newSetFromMap(new java.util.WeakHashMap<EntityPlayerMP, Boolean>());
+
+    /** Only the pose travels over the wire. Hands owns timing, damage and arrows. */
+    public static void smartSwing(EntityNPCInterface npc, ItemStack weapon, String soul, boolean shot) {
+        if (npc.world.isRemote || fights(npc) || CustomNpcs.RwBattle != 1) { return; }
+        String id = Field.name(weapon);
+        Arms arms = shot ? Arms.BOW : Arms.of(id, Field.name(npc.getHeldItemOffhand()), false);
+        Edge edge = Edge.of(id);
+        Moves book = moves();
+        Move move = book.pick(shot ? Move.Kind.SHOOT : Move.Kind.ATTACK, arms, edge, null, 0.6, npc.getRNG());
+        if (!shot && !soul.isEmpty() && npc.getRNG().nextInt(4) == 0) {
+            String special = soul.equals("sigurd") ? "spin|bash|heavy_sweep|spear_sweep"
+                : soul.equals("bjarngrim") ? "leap_heavy|axe_hew|chop"
+                : soul.equals("norman") ? "heavy_upper|thrust|spear_sweep" : "";
+            for (Move x : book.all) {
+                if (!special.isEmpty() && x.fits(arms, edge) && x.name.matches(special)) { move = x; break; }
+            }
+        }
+        if (move == null) { return; }
+        for (EntityPlayer p : npc.world.playerEntities) {
+            if (!(p instanceof EntityPlayerMP) || p.getDistanceSq(npc) > 144 * 144) { continue; }
+            EntityPlayerMP to = (EntityPlayerMP) p;
+            if (smartViewers.add(to)) { BattleNet.send(BattleNet.names(book), to); }
+            PacketBuffer b = BattleNet.buffer(BattleNet.ACTS);
+            b.writeVarInt(npc.getEntityId());
+            b.writeByte(BattleNet.MOVE + move.id);
+            BattleNet.send(b, to);
+        }
+    }
+
     /** Reads the moves again. */
     public static int reload() {
+        smartViewers.clear();
         moves = MoveFile.moves(MoveFile.read(new java.io.File(".")));
         for (Field f : FIELDS.values()) { f.close(); }
         FIELDS.clear();

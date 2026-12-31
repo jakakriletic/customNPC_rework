@@ -1059,7 +1059,7 @@ final class Tools {
     /** One line for every message he gets, so he need not ask for the simplest things. */
     String brief() {
         Foreman f = s.foreman();
-        StringBuilder b = new StringBuilder();
+        StringBuilder b = new StringBuilder(s.p.morale());
         if (s.who.labour && f.count() > 0) { b.append("; ").append(f.count()).append(" slaves, ").append(f.chests()).append(" slave chests"); }
         if (s.who.labour) for (Plan p : f.plans()) { if (p.state == Plan.State.BUILD) { b.append("; building \"").append(p.name).append("\" (plan ").append(p.id).append(") ").append((int) (100 * f.part(p))).append(" %"); } else if (p.state == Plan.State.DRAFT) { b.append("; preview \"").append(p.name).append("\" (plan ").append(p.id).append(") not ordered"); } }
         if (architect != null) { b.append("; the architect draws ").append(architect.about()); }

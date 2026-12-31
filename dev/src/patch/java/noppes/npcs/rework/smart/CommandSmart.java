@@ -26,7 +26,7 @@ public final class CommandSmart extends CommandBase {
     @Override public String getName() { return "smart"; }
     @Override public int getRequiredPermissionLevel() { return 2; }
     @Override public String getUsage(ICommandSender s) {
-        return "/smart new <team> [count] | /smart <team> beat|kill <name>|raid <name or x y z> [men]|settle|gather <item> [n]|fight <name>|follow <player>|guard|go <x> <y> <z>|recruit <n>|free|stop | /smart <team> company <n>|follow|hold|attack <name>|dismiss | /smart <team> general [name|army <army>|now|retreat|ships on/off/auto|home|off] | /smart <team> cavalry [on|off] | /smart list | /smart info <team> | /smart make <team> (the NPC in sight) | /smart give <team> <item> [n] | /smart tp <team> | /smart say <words to the one in front of you> | /smart remove <team>";
+        return "/smart new <team> [count] | /smart <team> beat|kill <name>|raid <name or x y z> [men]|settle|gather <item> [n]|fight <name>|follow <player>|guard|go <x> <y> <z>|recruit <n>|free|stop | /smart <team> company <n>|follow|hold|attack <name>|dismiss | /smart <team> general [name|army <army>|now|retreat|ships on/off/auto|home|off] | /smart <team> cavalry [on|off] | /smart <team> digging on|off | /smart list | /smart info <team> | /smart make <team> (the NPC in sight) | /smart give <team> <item> [n] | /smart tp <team> | /smart say <words to the one in front of you> | /smart remove <team>";
     }
 
     private static void tell(ICommandSender s, String t) { s.sendMessage(new TextComponentString(t)); }
@@ -86,11 +86,17 @@ public final class CommandSmart extends CommandBase {
         boolean named = verb.equals("info") || verb.equals("give") || verb.equals("tp") || verb.equals("remove");
         Team t = Teams.get(named ? a[1] : a[0]);
         if (t == null) { throw new CommandException("no team '" + (named ? a[1] : a[0]) + "'; /smart list"); }
+        if (a.length >= 2 && a[1].equalsIgnoreCase("digging")) {
+            if (a.length != 3 || !a[2].matches("on|off")) { throw new WrongUsageException("/smart <team> digging on|off"); }
+            for (Mind m : t.live) { m.digging(a[2].equals("on")); }
+            tell(s, t.name + " digging " + a[2] + " (" + t.live.size() + ")");
+            return;
+        }
         if (verb.equals("info")) {
             tell(s, TextFormatting.GOLD + t.name + TextFormatting.GRAY + "  " + t.task + (t.done ? " (done)" : "") + "  facts " + t.facts.keySet() + " " + t.notes.getString("Phase") + (t.notes.hasKey("Chance") ? " chance " + (int) t.notes.getDouble("Chance") : ""));
             if (t.general != null) { tell(s, TextFormatting.AQUA + t.war.info()); }
             for (Team.Member v : t.members.values()) { tell(s, TextFormatting.YELLOW + v.name + TextFormatting.GRAY + " dim " + v.dim + " (" + (int) v.x + " " + (int) v.y + " " + (int) v.z + ") hp " + (int) v.health + "  " + v.doing); }
-            for (Mind m : t.live) { tell(s, TextFormatting.DARK_GRAY + m.npc.getName() + " [" + m.persona().name().toLowerCase(java.util.Locale.ROOT) + "] food " + m.hunger.food + " armour " + m.armour() + " deaths " + m.deaths + " kills " + m.kills + (m.company.text().isEmpty() ? "" : " company " + m.company.text()) + (m.trouble.isEmpty() ? "" : " | " + m.trouble) + " | " + m.pack.summary() + (m.body == null ? "" : " | " + m.body.state())); }
+            for (Mind m : t.live) { tell(s, TextFormatting.DARK_GRAY + m.npc.getName() + " [" + m.persona().name().toLowerCase(java.util.Locale.ROOT) + "] food " + m.hunger.food + " armour " + m.armour() + m.morale.report(m) + " deaths " + m.deaths + " kills " + m.kills + (m.company.text().isEmpty() ? "" : " company " + m.company.text()) + (m.trouble.isEmpty() ? "" : " | " + m.trouble) + " | " + m.pack.summary() + (m.body == null ? "" : " | " + m.body.state())); }
             return;
         }
         if (verb.equals("give")) {
@@ -165,7 +171,7 @@ public final class CommandSmart extends CommandBase {
         for (Team t : Teams.all()) { teams.add(t.name); }
         if (a.length == 1) { teams.addAll(Arrays.asList("new", "list", "info", "make", "give", "tp", "remove")); return getListOfStringsMatchingLastWord(a, teams); }
         if (a.length == 2 && Arrays.asList("new", "info", "make", "give", "tp", "remove").contains(a[0])) { return getListOfStringsMatchingLastWord(a, teams); }
-        if (a.length == 2) { return getListOfStringsMatchingLastWord(a, "beat", "kill", "raid", "settle", "gather", "fight", "follow", "guard", "go", "recruit", "company", "cavalry", "general", "free", "stop"); }
+        if (a.length == 2) { return getListOfStringsMatchingLastWord(a, "beat", "kill", "raid", "settle", "gather", "fight", "follow", "guard", "go", "recruit", "company", "cavalry", "digging", "general", "free", "stop"); }
         if (a[1].equals("general") && Teams.get(a[0]) != null) {
             List<String> l = new ArrayList<String>();
             if (a.length == 3) { l.addAll(Arrays.asList("army", "now", "retreat", "ships", "home", "off")); for (Mind m : Teams.get(a[0]).live) { l.add(m.npc.getName()); } }
@@ -173,7 +179,7 @@ public final class CommandSmart extends CommandBase {
             if (a.length == 4 && a[2].equals("army")) { l.add("off"); for (noppes.npcs.rework.army.Army x : noppes.npcs.rework.army.ArmyCommandService.list(server)) { l.add(x.name()); } }
             return getListOfStringsMatchingLastWord(a, l);
         }
-        if (a.length == 3 && a[1].equals("cavalry")) { return getListOfStringsMatchingLastWord(a, "on", "off"); }
+        if (a.length == 3 && a[1].matches("cavalry|digging")) { return getListOfStringsMatchingLastWord(a, "on", "off"); }
         if (a.length == 3 && a[1].equals("company")) { return getListOfStringsMatchingLastWord(a, "4", "8", "12", "follow", "hold", "attack", "dismiss"); }
         if (a.length == 3 && (a[1].equals("kill") || a[1].equals("raid") || a[1].equals("fight") || a[1].equals("follow"))) { return getListOfStringsMatchingLastWord(a, server.getOnlinePlayerNames()); }
         return Collections.emptyList();

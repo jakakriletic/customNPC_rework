@@ -86,6 +86,7 @@ public final class Puppet {
     public static List<Puppet> all() { List<Puppet> l = new ArrayList<Puppet>(); for (Team t : Teams.all()) { for (Mind m : t.live) { if (!m.role().soul.isEmpty()) { l.add(m.puppet()); } } } return l; }
     public EntityNPCInterface npc() { return m.npc; }
     public String name() { return m.npc.getName(); }
+    public String morale() { return m.morale.report(m); }
     public String soul() { return m.role().soul; }
     public void soul(String id) { m.role().soul = id; if (m.team != null && !id.isEmpty()) { m.newOrder(); } }
     public boolean ready() { return m.team != null && m.body != null; }

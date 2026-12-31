@@ -62,6 +62,13 @@ public final class Villages {
     public static void stopped() { ALL.clear(); loaded = false; }
 
     /** The crew of thralls of the village somebody leads, null when he leads none. */
+    public static net.minecraft.util.math.BlockPos post(UUID leader) {
+        for (Village v : ALL.values()) {
+            for (Village.Officer q : v.officers) { if (leader.equals(q.body)) { return q.at; } }
+        }
+        return null;
+    }
+
     public static UUID crew(UUID leader) { if (!on()) { return null; } for (Village v : ALL.values()) { if (v.leads(leader)) { return v.crew; } } return null; }
     /** Whether somebody leads a village that has sworn to nobody: then no player gives him orders, not even an operator. */
     public static boolean free(UUID leader) { if (!on()) { return false; } for (Village v : ALL.values()) { if (v.free() && v.leads(leader)) { return true; } } return false; }

@@ -66,6 +66,7 @@ public final class Mind {
     Deck deck;
     final Saddle saddle;
     /** M27: the strings by which a soul moves him. */
+    final VikingMorale morale = new VikingMorale();
     Puppet puppet;
     Puppet puppet() { if (puppet == null) { puppet = new Puppet(this); } return puppet; }
 
@@ -85,7 +86,7 @@ public final class Mind {
 
     RoleSmart role() { return role; }
     Persona persona() { return role.persona; }
-    boolean lost() { return npc.isDead && !npc.isKilled() || npc.world == null; }
+    boolean lost() { return npc.isDead && (npc.stats.spawnCycle == 3 || !npc.isKilled()) || npc.world == null; }
 
     // ---- belonging
 
@@ -135,6 +136,7 @@ public final class Mind {
         }
         saddle.tick();
         senses();
+        if (!role.soul.isEmpty() && morale.tick(this)) { settle(); return; }
         company.tick();
         team.war.tick(this);
         // Keep the porters under orders even while the captain himself is climbing.
@@ -142,7 +144,13 @@ public final class Mind {
         // Up the side of a ship he is led.
         if (npc.rwLed) { hands.guard(false); settle(); return; }
         // Whoever has a soul is fed by his lord.
-        if (role.soul.isEmpty()) { hunger.tick(this); } else { puppet().tick(); if (hunger.food < 20) { hunger.fresh(); } if (npc.ticksExisted % 40 == 0 && !fight.busy() && npc.getHealth() < npc.getMaxHealth()) { npc.heal(Math.max(1, npc.getMaxHealth() / 40)); } }
+        if (role.soul.isEmpty()) { hunger.tick(this); }
+        else {
+            puppet().tick();
+            if (hunger.food < 20) { hunger.fresh(); }
+            if (npc.ticksExisted % 80 == 0 && !fight.busy() && npc.getHealth() < npc.getMaxHealth()
+                    && npc.world.getGameRules().getBoolean("naturalRegeneration")) { npc.heal(1); }
+        }
         if (sayWhat != null && npc.ticksExisted >= sayAt) { talk.words(sayWhat); sayWhat = null; }
         if (reflex()) { if (puppet != null) { puppet.leisure.up(this); } settle(); return; }
         if (team.ferry.sailing != null && team.ferry.sailing.in.contains(npc.getUniqueID())) {
@@ -373,7 +381,13 @@ public final class Mind {
 
     private Burrow burrow;
     private int nextBurrow;
+    void digging(boolean allowed) {
+        role.digging = allowed;
+        if (!allowed) { burrow = null; hands.drop(); if (body != null) { body.halt(); } }
+    }
+
     boolean burrow(boolean night) {
+        if (!role.canDig()) { return false; }
         if (npc.isRiding() || npc.ticksExisted < nextBurrow || deck.aboard() || !Burrow.time(this, fight.around())) { return false; }
         burrow = Burrow.at(this, night);
         if (burrow != null) { body.halt(); }
@@ -590,7 +604,7 @@ public final class Mind {
     void removed() {
         if (moving) { return; }
         if (body != null) { body.release(); }
-        if (team != null) { team.live.remove(this); Team.Member v = team.members.get(npc.getUniqueID()); if (v != null) { v.gone = true; } }
+        if (team != null) { team.live.remove(this); Team.Member v = team.members.get(npc.getUniqueID()); if (v != null) { v.gone = true; if (npc.getHealth() <= 0) { team.members.remove(npc.getUniqueID()); Teams.dirty(); } } }
     }
 
     /** Something to say in a while. */

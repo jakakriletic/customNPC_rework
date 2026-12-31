@@ -44,15 +44,15 @@ final class Hunger {
 
     /**
      * The last bite or drop, of anything one can eat or drink, also from other mods: a player's body takes it, and what it does to him goes over to the NPC.
-     * A big man is healed in proportion.
+     * Named characters get only the actual potion effects, independent of maximum health.
      */
     static void swallow(Mind m, int slot) {
         ItemStack one = m.pack.extractItem(slot, 1, false);
         Ghost g = m.hands.ghost().as(m.npc, one);
         g.clearActivePotions();
         g.setHealth(10);
-        float share = Math.max(1, m.npc.getMaxHealth() / 40);
-        if (one.getItem() instanceof ItemFood) { m.npc.heal(((ItemFood) one.getItem()).getHealAmount(one) * 0.25F * share); }
+        float share = m.role().soul.isEmpty() ? Math.max(1, m.npc.getMaxHealth() / 40) : 1;
+        if (m.role().soul.isEmpty() && one.getItem() instanceof ItemFood) { m.npc.heal(((ItemFood) one.getItem()).getHealAmount(one) * 0.25F * share); }
         ItemStack left = ItemStack.EMPTY;
         try { left = one.onItemUseFinish(m.npc.world, g); }
         catch (RuntimeException odd) { noppes.npcs.LogWriter.info("RWSMART " + m.npc.getName() + " cannot swallow " + one + ": " + odd); }

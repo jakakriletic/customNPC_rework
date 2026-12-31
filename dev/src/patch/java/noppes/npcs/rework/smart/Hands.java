@@ -155,6 +155,7 @@ final class Hands {
 
     /** Digs at a block within reach. True when it is gone. */
     boolean dig(BlockPos p) {
+        if (!m.role().canDig() && p.getY() < m.feet().getY()) { drop(); return false; }
         World w = npc.world;
         IBlockState state = w.getBlockState(p);
         if (state.getMaterial() == net.minecraft.block.material.Material.AIR || state.getMaterial().isLiquid()) { drop(); return true; }
@@ -201,7 +202,7 @@ final class Hands {
         return true;
     }
 
-    private void drop() {
+    void drop() {
         if (digging != null) { npc.world.sendBlockBreakProgress(npc.getEntityId(), digging, -1); digging = null; }
         progress = 0;
     }
@@ -360,6 +361,7 @@ final class Hands {
         nextBlow = npc.ticksExisted + Pack.cooldown(weapon);
         npc.resetActiveHand();
         npc.swingArm(EnumHand.MAIN_HAND);
+        noppes.npcs.rework.battle.Battles.smartSwing(npc, weapon, m.role().soul, false);
         float dmg = (float) (Pack.damage(weapon) + m.role().might);
         if (alive != null) { dmg += EnchantmentHelper.getModifierForCreature(weapon, alive.getCreatureAttribute()); }
         boolean crit = m.saddle.gallops() || !npc.onGround && npc.motionY < 0 && !npc.isInWater() && !npc.isOnLadder() && !npc.isRiding() && !npc.isSprinting();
@@ -504,6 +506,7 @@ final class Hands {
         int power = EnchantmentHelper.getEnchantmentLevel(Enchantments.POWER, bow);
         if (power > 0) { a.setDamage(a.getDamage() + power * 0.5 + 0.5); }
         npc.world.spawnEntity(a);
+        noppes.npcs.rework.battle.Battles.smartSwing(npc, bow, m.role().soul, true);
         npc.world.playSound(null, npc.posX, npc.posY, npc.posZ, SoundEvents.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 1, 1.2F);
         if (EnchantmentHelper.getEnchantmentLevel(Enchantments.INFINITY, bow) == 0) { m.pack.takeOne(Know::arrow); }
         bow.damageItem(1, npc);
