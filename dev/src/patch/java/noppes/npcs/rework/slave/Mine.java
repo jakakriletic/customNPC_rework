@@ -179,8 +179,12 @@ final class Mine {
     /** The hut's middle at p. */
     private static BlockPos middle(BlockPos p, int turns, int x, int z) { return p.add(new BlockPos(x - 5, 0, z - 2).rotate(Rotation.values()[turns & 3])); }
 
+    // Anvil 1.12 has no negative sections. Leave space below the lowest gallery for its floor.
+    static int levelsToBedrock(int feet) { return Math.floorDiv(feet - 7 - FIRST, STEP) + 1; }
+
     private void place(World w, int x, int z, int feet, int turns) {
-        int n = Math.min(9, (feet - 11 - FIRST) / STEP + 1);
+        boolean north = crew.estate != null && crew.estate.phrases.equals("vikings");
+        int n = north ? levelsToBedrock(feet) : Math.min(9, (feet - 11 - FIRST) / STEP + 1);
         if (n < 1) { Slaves.tell(crew.owner, Slaves.t("Tu je do dna premalo zemlje za rudnik.", "There is too little ground here for a mine.")); again = crew.time(); return; }
         this.turns = turns;
         BlockPos m = middle(new BlockPos(x, feet, z), turns, 0, 0);
@@ -198,6 +202,36 @@ final class Mine {
         Crews.add(crew, p);
         plan = p.id;
         LogWriter.info("RWSLAVE mine of " + crew.name + " at " + corner + " turned " + turns + " levels " + n);
+        crew.dirty = true;
+    }
+
+    /** Reuse the old shaft and each gallery's progress. Only new sections below the last
+     * landing are opened, so a saved mine never has its surface or old tunnels rebuilt. */
+    void deepen(World w) {
+        if (corner == null || !built || levels.isEmpty() || !w.isAreaLoaded(corner, 14)) { return; }
+        int n = levelsToBedrock(corner.getY());
+        if (levels.size() >= n) { return; }
+        int former = levels.get(levels.size()-1).depth;
+        Canvas c = new Canvas();
+        Houses.mine(new Frame(c,w,corner,turns),n,true);
+        Plan extension = c.plan("Deep galleries",w);
+        int depth = 0;
+        for (Plan.Lot lot : extension.lots) {
+            if ("shaft".equals(lot.kind)) { depth += STEP; }
+            lot.done = depth <= former;
+        }
+        extension.service = true;
+        extension.state = Plan.State.BUILD;
+        extension.recount();
+        Crews.add(crew,extension);
+        for (int i=levels.size();i<n;i++) {
+            Level level = new Level();
+            level.depth = FIRST+STEP*i;
+            levels.add(level);
+        }
+        lay();
+        built = false;
+        plan = extension.id;
         crew.dirty = true;
     }
 

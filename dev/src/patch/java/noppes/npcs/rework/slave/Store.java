@@ -28,7 +28,105 @@ final class Store {
             TileEntity t = w.getTileEntity(p);
             if (t instanceof TileSlaveChest) { l.add((TileSlaveChest) t); } else { crew.chests.remove(p); crew.dirty = true; }
         }
+        if (!main.isEmpty()) { l.sort(java.util.Comparator.comparing(c -> !main.contains(c.getPos()))); }
         return l;
+    }
+
+    private final java.util.Set<BlockPos> main = new java.util.LinkedHashSet<>();
+
+    private BlockPos treasury;
+    private static boolean gold(ItemStack s) { return s.getItem()==net.minecraft.init.Items.GOLD_INGOT; }
+
+    void warehouse(List<BlockPos> ready, BlockPos vault) {
+        treasury = ready.contains(vault) ? vault : null;
+        main.clear();
+        main.addAll(ready);
+        if (main.isEmpty()) { return; }
+        List<TileSlaveChest> all = chests(), bins = new ArrayList<>();
+        for (TileSlaveChest c : all) { if (main.contains(c.getPos())) { bins.add(c); } }
+        if (treasury != null) {
+            List<TileSlaveChest> vaultChest = new ArrayList<>();
+            for (TileSlaveChest bin : bins) { if (bin.getPos().equals(treasury)) { vaultChest.add(bin); } }
+            for (TileSlaveChest c : all) {
+                if (c.getPos().equals(treasury)) { continue; }
+                for (int i=0; i<c.getSizeInventory(); i++) {
+                    ItemStack s = c.getStackInSlot(i);
+                    if (s.isEmpty() || !gold(s)) { continue; }
+                    ItemStack left = insert(s,vaultChest);
+                    if (left.getCount()!=s.getCount()) { c.setInventorySlotContents(i,left); changed(); }
+                }
+            }
+        }
+        int budget = 12;
+        for (TileSlaveChest c : all) {
+            if (main.contains(c.getPos())) { continue; }
+            for (int i=0; i<c.getSizeInventory(); i++) {
+                ItemStack s = c.getStackInSlot(i);
+                if (s.isEmpty()) { continue; }
+                ItemStack left = insert(s, bins);
+                if (left.getCount() != s.getCount()) { c.setInventorySlotContents(i,left); changed(); }
+                if (--budget == 0) { return; }
+            }
+        }
+    }
+
+    /** A reserved transfer. The world thread checks both inventories before either side pays. */
+    static final class Shipment {
+        final TileSlaveChest from, to;
+        final int out, in, count;
+        Shipment(TileSlaveChest from,int out,TileSlaveChest to,int in,int count) {
+            this.from=from; this.out=out; this.to=to; this.in=in; this.count=count;
+        }
+        void deliver() {
+            ItemStack cargo=from.decrStackSize(out,count);
+            ItemStack there=to.getStackInSlot(in);
+            if (there.isEmpty()) { to.setInventorySlotContents(in,cargo); }
+            else { there.grow(count); to.markDirty(); }
+        }
+        static Shipment reserve(List<TileSlaveChest> source,List<TileSlaveChest> dest,BlockPos vault,
+                                java.util.function.Predicate<ItemStack> match,int amount) {
+            TileSlaveChest from=null;
+            int slot=-1;
+            for (TileSlaveChest c : source) {
+                for (int i=0;i<c.getSizeInventory();i++) {
+                    ItemStack s=c.getStackInSlot(i);
+                    if (s.isEmpty() || s.getCount()<amount || !match.test(s)) { continue; }
+                    from=c; slot=i; break;
+                }
+                if (from!=null) { break; }
+            }
+            if (from==null) { return null; }
+            ItemStack cargo=from.getStackInSlot(slot);
+            for (int pass=0;pass<2;pass++) {
+                for (TileSlaveChest c : dest) {
+                    if (c.getPos().equals(vault) && !gold(cargo)) { continue; }
+                    for (int i=0;i<c.getSizeInventory();i++) {
+                        ItemStack s=c.getStackInSlot(i);
+                        if (pass==0 ? !s.isEmpty() && ItemStack.areItemsEqual(s,cargo)
+                                && ItemStack.areItemStackTagsEqual(s,cargo) && s.getCount()+amount<=s.getMaxStackSize()
+                                : s.isEmpty()) { return new Shipment(from,slot,c,i,amount); }
+                    }
+                }
+            }
+            return null;
+        }
+    }
+
+    boolean exchange(Store seller, java.util.function.Predicate<ItemStack> type, int count,
+                     java.util.function.Predicate<ItemStack> pay, int price) {
+        if (seller.crew==crew || count<=0 || price<0) { return false; }
+        List<TileSlaveChest> a=chests(), b=seller.chests();
+        Shipment cargo=Shipment.reserve(b,a,treasury,type,count);
+        if (cargo==null) { return false; }
+        if (price>0) {
+            Shipment coins=Shipment.reserve(a,b,seller.treasury,pay,price);
+            if (coins==null || coins.from==cargo.to && coins.out==cargo.in
+                    || coins.to==cargo.from && coins.in==cargo.out) { return false; }
+            coins.deliver();
+        }
+        cargo.deliver();
+        changed(); seller.changed();
+        return true;
     }
 
     BlockPos nearest(BlockPos to) {
@@ -36,7 +134,8 @@ final class Store {
         World w = crew.world();
         for (BlockPos p : crew.chests) {
             if (w == null || !w.isBlockLoaded(p) || !(w.getTileEntity(p) instanceof TileSlaveChest)) { continue; }
-            if (best == null || p.distanceSq(to) < best.distanceSq(to)) { best = p; }
+            if (best == null || main.contains(p) && !main.contains(best)
+                    || main.contains(p) == main.contains(best) && p.distanceSq(to) < best.distanceSq(to)) { best = p; }
         }
         return best;
     }
@@ -50,7 +149,7 @@ final class Store {
             free = 0;
             for (TileSlaveChest c : chests()) { for (int i = 0; i < c.getSizeInventory(); i++) {
                 ItemStack s = c.getStackInSlot(i);
-                if (s.isEmpty()) { free++; continue; }
+                if (s.isEmpty()) { if (!c.getPos().equals(treasury)) { free++; } continue; }
                 int[] v = Price.value(s);
                 if (v != null) { n[v[0]] += v[1] * s.getCount(); }
             } }
@@ -144,8 +243,25 @@ final class Store {
     ItemStack put(ItemStack s, BlockPos near) {
         List<TileSlaveChest> l = chests();
         l.sort((a, b) -> Double.compare(a.getPos().distanceSq(near), b.getPos().distanceSq(near)));
+        if (gold(s) && treasury!=null) {
+            for (TileSlaveChest c : l) {
+                if (c.getPos().equals(treasury)) { s=insert(s,java.util.Collections.singletonList(c)); break; }
+            }
+            if (s.isEmpty()) { return s; }
+        }
+        if (!main.isEmpty()) {
+            List<TileSlaveChest> bins = new ArrayList<>();
+            for (TileSlaveChest c : l) { if (main.contains(c.getPos())) { bins.add(c); } }
+            s = insert(s,bins);
+            if (s.isEmpty()) { return s; }
+        }
+        return insert(s,l);
+    }
+
+    private ItemStack insert(ItemStack s, List<TileSlaveChest> l) {
         s = s.copy();
         for (int pass = 0; pass < 2; pass++) { for (TileSlaveChest c : l) {
+            if (c.getPos().equals(treasury) && !gold(s)) { continue; }
             boolean did = false;
             for (int i = 0; i < c.getSizeInventory() && !s.isEmpty(); i++) {
                 ItemStack in = c.getStackInSlot(i);

@@ -68,6 +68,7 @@ final class Steward {
         if (errand && t - errandAt > 2600) { errand = false; }
         if (t >= nextAlarm) { alarm(w); }
         if (v.sole) { sole(w, light); }
+        if (v.north != null) { v.north.tick(w,t,light); }
         if (t >= nextCook) { nextCook = t + 400; if (!v.recipe.has("bakes")) { cook(); } }
         if (meeting == null && hour > 900 && hour < 2600 && last("council") != day) { mark("council", day); council(w, false); }
         if (meeting != null) { return; }
@@ -295,6 +296,7 @@ final class Steward {
         int over = left;
         for (int i = 0; i < 5; i++) { if (r.containsKey(WORK.get(i))) { rest[i] = -1; continue; } double x = sum <= 0 ? 0 : left * want[i] / sum; int m = (int) x; r.put(WORK.get(i), m); rest[i] = want[i] > 0 ? x - m : -1; over -= m; }
         while (over > 0) { int b = -1; for (int i = 0; i < 5; i++) { if (rest[i] >= 0 && (b < 0 || rest[i] > rest[b])) { b = i; } } if (b < 0) { break; } r.put(WORK.get(b), r.get(WORK.get(b)) + 1); rest[b] = 0; if (--over > 0 && rest[0] <= 0 && rest[1] <= 0 && rest[2] <= 0 && rest[3] <= 0 && rest[4] <= 0) { break; } }
+        if (v.north != null) { v.north.adjust(r,f,w); }
         return r;
     }
     /** At the founding everybody has his work at once. */
@@ -368,7 +370,7 @@ final class Steward {
             }
             if (best == null) { continue; }
             final Entity him = best;
-            Puppet p = v.puppet(v.officer(overseer(k)));
+            Puppet p = v.puppet(v.north == null ? v.officer(overseer(k)) : v.north.overseer(k));
             if (!free(p)) { p = v.puppet(v.officer("chief")); }
             if (!free(p)) { f.order(him, k); return true; }
             final Puppet who = p;
@@ -529,7 +531,8 @@ final class Steward {
             Puppet p = v.puppet(v.officers.get(i));
             if (!free(p)) { continue; }
             m.who.add(v.officers.get(i));
-            p.errand(Village.pos(seats.get(i)), "council", null, ok -> m.came++);
+            BlockPos seat = Village.pos(seats.get(i));
+            p.errand(v.north == null ? seat : v.north.seat(i,seat), "council", null, ok -> m.came++);
         }
         if (m.who.size() < 2) { return "too few of the leaders are free"; }
         m.since = t = w.getTotalWorldTime();
@@ -544,6 +547,9 @@ final class Steward {
             Village.Officer chief = m.who.get(0);
             add(m, chief, line("council_open", w));
             for (Village.Officer q : m.who) { if (q != chief) { add(m, chief, line("ask_" + q.office, w)); add(m, q, line("tell_" + q.office, w)); String more = decision(w, q.office); if (!more.isEmpty()) { add(m, chief, more); } } }
+            if (v.north != null && m.who.contains(v.officer("larder"))) {
+                add(m, v.officer("larder"), v.north.council(v.foreman()));
+            }
             add(m, chief, line("council_close", w));
             m.next = t + 20;
         }
@@ -594,7 +600,7 @@ final class Steward {
     private static String percent(String about) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+) %").matcher(about); return m.find() ? m.group(1) : "0"; }
 
     /** Over his head, for whoever stands near; the talk of the village does not fill the chat. */
-    private static void say(EntityNPCInterface n, String s) { if (n == null || s.isEmpty()) { return; } LogWriter.info("RWVILLAGE " + n.getName() + ": " + s); Line l = new Line(s); l.hideText = true; n.saySurrounding(l); }
+    static void say(EntityNPCInterface n, String s) { if (n == null || s.isEmpty()) { return; } LogWriter.info("RWVILLAGE " + n.getName() + ": " + s); Line l = new Line(s); l.hideText = true; n.saySurrounding(l); }
 
     String report(WorldServer w) {
         Foreman f = v.foreman();
@@ -605,6 +611,7 @@ final class Steward {
         b.append("\nbeasts (grown + young, kept):");
         for (JsonElement e : v.list("pens")) { String q = e.getAsJsonObject().get("beast").getAsString(); int[] h = f.herd(w, q); b.append(" ").append(beast(q)).append(" ").append(h[0]).append("+").append(h[1]).append(" (").append(h[2]).append(")"); }
         b.append("\nfields: ").append(c[0]).append(" ripe, ").append(c[1]).append(" growing, ").append(c[2]).append(" bare; mine: ").append(f.mine() == 0 ? "none" : (f.mine() == 1 ? "being dug" : "open") + (f.mineAt() == null ? "" : " at x " + f.mineAt().getX() + " z " + f.mineAt().getZ())).append("; trees known: ").append(f.trees());
+        if (v.north != null) { b.append(v.north.report(f)); }
         b.append("\nthralls:");
         Map<String, Integer> want = shares(w, f.hands().size());
         for (Map.Entry<Entity, String> e : f.hands().entrySet()) { b.append(" ").append(e.getKey().getName()).append(" ").append(e.getValue().toLowerCase(Locale.ROOT)).append(" [").append(f.asleep(e.getKey()) ? "sleeps" : f.doing(e.getKey())).append("];"); }

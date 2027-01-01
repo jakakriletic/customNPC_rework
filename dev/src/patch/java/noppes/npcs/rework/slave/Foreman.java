@@ -59,6 +59,35 @@ public final class Foreman {
 
     public int count() { return c.members.size(); }
     public int awake() { return c.workers.size(); }
+    Plan commission(World w, Canvas cells, String name) {
+        if (cells.empty()) { return null; }
+        Plan plan = cells.plan(name, w);
+        plan.drawn = true;
+        Orders.take(c, w, plan);
+        build(plan);
+        return plan;
+    }
+
+    /** Commission bins only on the finished floor. Outlying boxes remain as overflow. */
+    public void warehouse(World w, List<BlockPos> bins) {
+        List<BlockPos> ready = new ArrayList<>();
+        for (BlockPos p : bins) {
+            if (!w.isBlockLoaded(p)) { continue; }
+            if (w.isAirBlock(p) && w.getBlockState(p.down()).getBlock() == Blocks.PLANKS) {
+                chest(w, p, EnumFacing.NORTH);
+            }
+            if (w.getTileEntity(p) instanceof TileSlaveChest && c.owner.equals(((TileSlaveChest)w.getTileEntity(p)).owner)) {
+                ready.add(p);
+            }
+        }
+        c.store.warehouse(ready, bins.get(0));
+    }
+
+    public boolean exchange(Foreman seller, java.util.function.Predicate<net.minecraft.item.ItemStack> goods, int count,
+                            java.util.function.Predicate<net.minecraft.item.ItemStack> payment, int price) {
+        return c.store.exchange(seller.c.store, goods, count, payment, price);
+    }
+
     public int chests() { return c.chests.size(); }
     public int dim() { return c.dim; }
     public boolean free() { return c.free; }
@@ -388,6 +417,7 @@ public final class Foreman {
     public net.minecraft.item.ItemStack put(net.minecraft.item.ItemStack s) { BlockPos h = c.home(); return h == null ? s : c.store.put(s, h); }
     /** 0 = none, 1 = being dug, 2 = stone and ore come out of it. */
     public int mine() { return c.mine.wish != null ? 1 : c.mine.door() == null ? 0 : c.mine.open() ? 2 : 1; }
+    public void deepen(World w) { c.mine.deepen(w); }
     public boolean mineFits(World w, int x, int z) { return c.mine.fits(w, x, z); }
     public BlockPos mineAt() { return c.mine.door(); }
     public boolean woodless(World w) { return c.treeless(); }

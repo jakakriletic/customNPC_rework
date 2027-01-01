@@ -60,6 +60,7 @@ final class Village {
     JsonObject state = new JsonObject();
     private final File file;
     private final Steward steward;
+    final North north;
     private int stage, step;
     private long failedAt = -1000, ready = -1;
     boolean dirty;
@@ -86,6 +87,7 @@ final class Village {
         stage = state.has("stage") ? state.get("stage").getAsInt() : 0;
         step = state.has("step") ? state.get("step").getAsInt() : 0;
         if (state.has("officers")) { for (Officer q : officers) { JsonObject o = state.getAsJsonObject("officers"); if (o.has(q.id)) { q.body = UUID.fromString(o.get(q.id).getAsString()); } } }
+        north = North.of(this);
         steward = new Steward(this);
         estate();
     }
@@ -124,6 +126,7 @@ final class Village {
         JsonObject o = new JsonParser().parse(recipe.toString()).getAsJsonObject();
         if (state.has("keep")) { for (JsonElement e : o.getAsJsonArray("pens")) { JsonObject p = e.getAsJsonObject(); String k = p.get("beast").getAsString(); if (state.getAsJsonObject("keep").has(k)) { p.add("keep", state.getAsJsonObject("keep").get(k)); } } }
         if (state.has("crops")) { int i = 1; for (JsonElement e : o.getAsJsonArray("fields")) { String k = "" + i++; if (state.getAsJsonObject("crops").has(k)) { e.getAsJsonObject().add("crop", state.getAsJsonObject("crops").get(k)); } } }
+        if (north != null) { o.addProperty("hunger", true); north.estate(o); }
         if (state.has("hunger")) { o.add("hunger", state.get("hunger")); }
         if (off()) { foreman().leave(); return; }
         foreman().estate(o, faction());

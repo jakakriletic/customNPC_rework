@@ -57,6 +57,16 @@ public final class Villages {
         if (!loaded) { load(); }
         for (Village v : ALL.values()) { try { v.tick(); } catch (RuntimeException bad) { v.stumbled(bad); } }
     }
+    @SubscribeEvent public void provisions(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        Entity source = event.getSource().getTrueSource();
+        if (!(source instanceof EntityNPCInterface) || source.world.isRemote || !on()) { return; }
+        EntityNPCInterface npc = (EntityNPCInterface)source;
+        Village home = ALL.get(npc.getEntityData().getString(North.HOME));
+        if (home != null && home.north != null && npc.faction != null && npc.faction.id == home.faction()) {
+            event.setAmount(event.getAmount() * home.north.strength());
+        }
+    }
+
     @SubscribeEvent public void save(WorldEvent.Save e) { if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) { for (Village v : ALL.values()) { v.save(); } } }
     public static void stopping() { for (Village v : ALL.values()) { v.save(); } }
     public static void stopped() { ALL.clear(); loaded = false; }
