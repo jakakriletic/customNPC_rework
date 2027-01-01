@@ -75,7 +75,7 @@ final class North {
             if (!n.isEntityAlive() || n.rwCorpseLook!=null || n.roleInterface instanceof RoleSlave
                     || n.faction==null || n.faction.id!=faction) { continue; }
             if (!n.getEntityData().hasKey(HOME)) { n.getEntityData().setString(HOME,v.id); }
-            if (v.id.equals(n.getEntityData().getString(HOME))) { people++; }
+            if (v.id.equals(n.getEntityData().getString(HOME)) || n.getEntityData().hasKey(Refuge.GUEST)) { people++; }
         }
         if (!hungry() || people==0 || !due("nextMeal",t)) { return; }
         int want=(people+2)/3, got=0;
@@ -107,7 +107,7 @@ final class North {
             if (stock>=reserve(need)) { continue; }
             for (Village other : Villages.all()) {
                 North seller=other.north;
-                if (seller==null || other==v || other.off() || !other.founded() || seller.people==0
+                if (seller==null || other==v || other.off() || !other.founded() || seller.people==0 || other.refuge.unsafe(t)
                         || !seller.due("nextTrade",t) || !seller.manager()) { continue; }
                 Foreman f=other.foreman();
                 if (!surplus(f.holds(need.match),seller.reserve(need),need.load)) { continue; }
@@ -169,14 +169,18 @@ final class North {
         Foreman f=v.foreman();
         if (f.home()==null || !w.isBlockLoaded(f.home())) { return; }
         int phase=value("civic");
-        if (phase>0) { f.warehouse(w,sites.bins); }
+        if (phase>0 && !v.refuge.unsafe(t)) {
+            boolean first=value("storeFitted")==0;
+            f.warehouse(w,sites.bins,first);
+            if (first && w.isAreaLoaded(sites.hall,5)) { set("storeFitted",1); }
+        }
         if (phase>1) { smelt(w,f); }
         if (value("giftedGold")<48 && f.room()>0) {
             int n=48-value("giftedGold");
             set("giftedGold",48-f.put(new ItemStack(Items.GOLD_INGOT,n)).getCount());
         }
         census(w,f,t);
-        if (!light || !manager()) { return; }
+        if (v.refuge.unsafe(t) || !light || !manager()) { return; }
         if (due("nextTrade",t)) { trade(f,t); }
         int[] goods=f.goods(), lacks=f.lacks();
         String work=f.holds(MEAL)<reserve(Good.FOOD) ? "FARM" : goods[0]<96 || lacks[0]>0 ? "WOOD"

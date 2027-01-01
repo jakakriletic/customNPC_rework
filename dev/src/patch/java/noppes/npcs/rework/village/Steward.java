@@ -486,7 +486,7 @@ final class Steward {
         int id = v.faction();
         for (EntityLivingBase e : w.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(l[0], 50, l[1], l[2] + 1, 130, l[3] + 1))) {
             if (!e.isEntityAlive()) { continue; }
-            if (e instanceof EntityNPCInterface && ((EntityNPCInterface) e).faction.id == id) { EntityNPCInterface n = (EntityNPCInterface) e; if (!n.isKilled() && n.advanced.attackOtherFactions && !v.leads(n.getUniqueID())) { men.add(n); } continue; }
+            if (e instanceof EntityNPCInterface && ((EntityNPCInterface) e).faction.id == id) { EntityNPCInterface n = (EntityNPCInterface) e; if (!n.isKilled() && n.advanced.attackOtherFactions && !n.getEntityData().hasKey(Refuge.GUEST) && !v.leads(n.getUniqueID())) { men.add(n); } continue; }
             if (!(e instanceof IMob) && !v.foe(e) && !(e instanceof EntityNPCInterface && p != null && ((EntityNPCInterface) e).faction.isAggressiveToNpc(p.npc()))) { continue; }
             // What hides in a cave under the houses troubles nobody.
             if (!w.canSeeSky(new BlockPos(e.posX, e.posY + 1, e.posZ)) && (e instanceof IMob || !seen(w, e, id))) { continue; }
@@ -499,6 +499,7 @@ final class Steward {
         if (raid && !seen(w, foe, id)) { return; }
         nextAlarm = t + (raid ? 100 : 1200);
         if (raid) {
+            if (v.refuge != null) { v.refuge.harm(t); }
             final EntityLivingBase f = foe;
             men.sort((x, y) -> Double.compare(x.getDistanceSq(f), y.getDistanceSq(f)));
             int sent = 0;
@@ -611,7 +612,7 @@ final class Steward {
         b.append("\nbeasts (grown + young, kept):");
         for (JsonElement e : v.list("pens")) { String q = e.getAsJsonObject().get("beast").getAsString(); int[] h = f.herd(w, q); b.append(" ").append(beast(q)).append(" ").append(h[0]).append("+").append(h[1]).append(" (").append(h[2]).append(")"); }
         b.append("\nfields: ").append(c[0]).append(" ripe, ").append(c[1]).append(" growing, ").append(c[2]).append(" bare; mine: ").append(f.mine() == 0 ? "none" : (f.mine() == 1 ? "being dug" : "open") + (f.mineAt() == null ? "" : " at x " + f.mineAt().getX() + " z " + f.mineAt().getZ())).append("; trees known: ").append(f.trees());
-        if (v.north != null) { b.append(v.north.report(f)); }
+        if (v.north != null) { b.append(v.north.report(f)).append(v.refuge.report()); }
         b.append("\nthralls:");
         Map<String, Integer> want = shares(w, f.hands().size());
         for (Map.Entry<Entity, String> e : f.hands().entrySet()) { b.append(" ").append(e.getKey().getName()).append(" ").append(e.getValue().toLowerCase(Locale.ROOT)).append(" [").append(f.asleep(e.getKey()) ? "sleeps" : f.doing(e.getKey())).append("];"); }

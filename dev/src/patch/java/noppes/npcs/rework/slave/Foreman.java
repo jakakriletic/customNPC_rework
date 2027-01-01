@@ -68,12 +68,20 @@ public final class Foreman {
         return plan;
     }
 
+    /** Small lots use the normal builders, scaffolds and materials but never clear a site. */
+    public Plan repair(World w, Map<BlockPos,IBlockState> blocks) {
+        BlockPos at=blocks.keySet().iterator().next();
+        Canvas cells=new Canvas().lot("Rebuilding","repair",Math.min(at.getY(),ground(w,at.getX(),at.getZ())));
+        for (Map.Entry<BlockPos,IBlockState> e:blocks.entrySet()) { cells.put(e.getKey(),e.getValue()); }
+        return commission(w,cells,"Village repairs");
+    }
+
     /** Commission bins only on the finished floor. Outlying boxes remain as overflow. */
-    public void warehouse(World w, List<BlockPos> bins) {
+    public void warehouse(World w, List<BlockPos> bins, boolean fit) {
         List<BlockPos> ready = new ArrayList<>();
         for (BlockPos p : bins) {
             if (!w.isBlockLoaded(p)) { continue; }
-            if (w.isAirBlock(p) && w.getBlockState(p.down()).getBlock() == Blocks.PLANKS) {
+            if (fit && w.isAirBlock(p) && w.getBlockState(p.down()).getBlock() == Blocks.PLANKS) {
                 chest(w, p, EnumFacing.NORTH);
             }
             if (w.getTileEntity(p) instanceof TileSlaveChest && c.owner.equals(((TileSlaveChest)w.getTileEntity(p)).owner)) {

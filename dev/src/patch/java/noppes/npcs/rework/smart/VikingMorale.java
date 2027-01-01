@@ -20,7 +20,7 @@ public final class VikingMorale {
     private long lastDeath, nextScan;
     private BlockPos home;
 
-    static boolean soldier(String title) { return title != null && SOLDIER.matcher(title).matches(); }
+    public static boolean soldier(String title) { return title != null && SOLDIER.matcher(title).matches(); }
     static boolean broken(int losses, int total) { return total > 0 && losses * 10 > total * 7; }
 
     private boolean active(Mind m) {
@@ -63,6 +63,7 @@ public final class VikingMorale {
     }
 
     public static void fallen(EntityNPCInterface n) {
+        Villages.fallen(n);
         if (RoleSmart.is(n) || noppes.npcs.CustomNpcs.RwSmart < 1) { return; }
         for (Puppet p : Puppet.all()) {
             Mind m = p.m;

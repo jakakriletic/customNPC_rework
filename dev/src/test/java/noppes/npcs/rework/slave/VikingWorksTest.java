@@ -12,6 +12,13 @@ import static org.junit.Assert.*;
 
 public class VikingWorksTest {
     @BeforeClass public static void game() { Bootstrap.register(); }
+    @Test public void repairsNeverDigThroughANewWallOrStorage() {
+        assertTrue(Site.vacant(net.minecraft.init.Blocks.AIR.getDefaultState()));
+        assertTrue(Site.vacant(net.minecraft.init.Blocks.SNOW_LAYER.getDefaultState()));
+        assertFalse(Site.vacant(net.minecraft.init.Blocks.CHEST.getDefaultState()));
+        assertFalse(Site.vacant(net.minecraft.init.Blocks.STONEBRICK.getDefaultState()));
+        assertFalse(Site.vacant(net.minecraft.init.Blocks.WATER.getDefaultState()));
+    }
     @Test public void lowestLandingClearsBedrock() {
         for (int y=24;y<180;y++) {
             int floor=y-Mine.FIRST-Mine.STEP*(Mine.levelsToBedrock(y)-1);

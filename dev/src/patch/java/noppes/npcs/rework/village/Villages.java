@@ -10,6 +10,17 @@ import java.util.Map;
 import java.util.UUID;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.inventory.ContainerChest;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.event.entity.player.PlayerContainerEvent;
+import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.common.MinecraftForge;
@@ -57,8 +68,97 @@ public final class Villages {
         if (!loaded) { load(); }
         for (Village v : ALL.values()) { try { v.tick(); } catch (RuntimeException bad) { v.stumbled(bad); } }
     }
+    private static Village at(World w,BlockPos pos) {
+        if (!(w instanceof WorldServer) || !on()) { return null; }
+        for (Village v : ALL.values()) {
+            int[] a=v.land;
+            if (v.refuge!=null && v.founded() && !v.off() && v.dim==w.provider.getDimension()
+                    && pos.getX()>=a[0] && pos.getZ()>=a[1] && pos.getX()<=a[2] && pos.getZ()<=a[3]) { return v; }
+        }
+        return null;
+    }
+
+    private static Village hometown(EntityNPCInterface n) {
+        if (!on() || n.faction==null || n.rwCorpseLook!=null) { return null; }
+        Village v=ALL.get(n.getEntityData().getString(North.HOME));
+        if (v==null) { v=at(n.world,new BlockPos(n)); }
+        return v!=null && v.refuge!=null && !v.off() && v.founded() && v.faction()==n.faction.id ? v : null;
+    }
+
+    public static void fallen(EntityNPCInterface n) {
+        Village v=hometown(n);
+        if (v!=null) { v.refuge.fallen(n,n.world.getTotalWorldTime()); }
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public void breach(BlockEvent.BreakEvent e) {
+        if (e.getPlayer() instanceof net.minecraftforge.common.util.FakePlayer) { return; }
+        Village v=at(e.getWorld(),e.getPos());
+        if (v!=null) { v.refuge.damage((WorldServer)e.getWorld(),e.getPos(),e.getState()); }
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public void blast(ExplosionEvent.Detonate e) {
+        if (e.getWorld().isRemote || !on()) { return; }
+        for (BlockPos p:e.getAffectedBlocks()) {
+            Village v=at(e.getWorld(),p);
+            if (v!=null) { v.refuge.damage((WorldServer)e.getWorld(),p,e.getWorld().getBlockState(p)); }
+        }
+    }
+
+    /** Mere inspection is harmless. Check both inventories because workers also use the store. */
+    private static final class Loot {
+        final Village village;
+        final Map<Item,Integer> before, carried;
+        Loot(Village v,IInventory chest,IInventory player) {
+            village=v; before=counts(chest); carried=counts(player);
+        }
+        static Map<Item,Integer> counts(IInventory inv) {
+            Map<Item,Integer> result=new java.util.HashMap<>();
+            for (int i=0;i<inv.getSizeInventory();i++) {
+                ItemStack s=inv.getStackInSlot(i);
+                if (!s.isEmpty()) { result.merge(s.getItem(),s.getCount(),Integer::sum); }
+            }
+            return result;
+        }
+    }
+
+    static boolean taken(int before,int after,int carried,int now) {
+        return after<before && now>carried;
+    }
+
+    private static final Map<ContainerChest,Loot> OPEN=new java.util.WeakHashMap<>();
+    @SubscribeEvent public void opened(PlayerContainerEvent.Open e) {
+        if (!(e.getContainer() instanceof ContainerChest) || e.getEntityPlayer().world.isRemote || !on()) { return; }
+        ContainerChest c=(ContainerChest)e.getContainer();
+        IInventory chest=c.getLowerChestInventory();
+        if (!(chest instanceof net.minecraft.tileentity.TileEntityChest)
+                && !(chest instanceof noppes.npcs.rework.slave.TileSlaveChest)
+                && !(chest instanceof net.minecraft.inventory.InventoryLargeChest)) { return; }
+        Village v=at(e.getEntityPlayer().world,chest instanceof TileEntity ? ((TileEntity)chest).getPos() : new BlockPos(e.getEntityPlayer()));
+        if (v!=null) { OPEN.put(c,new Loot(v,chest,e.getEntityPlayer().inventory)); }
+    }
+    @SubscribeEvent public void closed(PlayerContainerEvent.Close e) {
+        if (e.getEntityPlayer().world.isRemote) { return; }
+        Loot l=OPEN.remove(e.getContainer());
+        if (l==null) { return; }
+        Map<Item,Integer> after=Loot.counts(((ContainerChest)e.getContainer()).getLowerChestInventory());
+        Map<Item,Integer> now=Loot.counts(e.getEntityPlayer().inventory);
+        for (Item item:l.before.keySet()) {
+            if (taken(l.before.get(item),after.getOrDefault(item,0),l.carried.getOrDefault(item,0),now.getOrDefault(item,0))) {
+                l.village.refuge.pillage(e.getEntityPlayer().world.getTotalWorldTime());
+                return;
+            }
+        }
+    }
+
     @SubscribeEvent public void provisions(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
         Entity source = event.getSource().getTrueSource();
+        if (source instanceof EntityLivingBase && event.getEntityLiving() instanceof EntityNPCInterface && !source.world.isRemote) {
+            EntityNPCInterface victim=(EntityNPCInterface)event.getEntityLiving();
+            Village attacked=hometown(victim);
+            if (attacked!=null && attacked.within(victim)) { attacked.refuge.harm(source.world.getTotalWorldTime()); }
+        }
         if (!(source instanceof EntityNPCInterface) || source.world.isRemote || !on()) { return; }
         EntityNPCInterface npc = (EntityNPCInterface)source;
         Village home = ALL.get(npc.getEntityData().getString(North.HOME));
@@ -69,7 +169,7 @@ public final class Villages {
 
     @SubscribeEvent public void save(WorldEvent.Save e) { if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) { for (Village v : ALL.values()) { v.save(); } } }
     public static void stopping() { for (Village v : ALL.values()) { v.save(); } }
-    public static void stopped() { ALL.clear(); loaded = false; }
+    public static void stopped() { OPEN.clear(); ALL.clear(); loaded = false; }
 
     /** The crew of thralls of the village somebody leads, null when he leads none. */
     public static net.minecraft.util.math.BlockPos post(UUID leader) {

@@ -127,12 +127,16 @@ final class Site {
         add(o);
     }
 
+    static boolean vacant(IBlockState state) {
+        return state.getBlock()==Blocks.AIR || state.getBlock()==Blocks.SNOW_LAYER || state.getBlock() instanceof BlockScaffold;
+    }
+
     private void begin(Phase next) {
         phase = next;
         raised = 0;
         todo.clear();
         size = 0;
-        if (next == Phase.CLEAR) {
+        if (next == Phase.CLEAR && !lot.kind.equals("repair")) {
             Set<Long> felled = new HashSet<Long>();
             for (int x = lot.x0 - 1; x <= lot.x1 + 1; x++) { for (int z = lot.z0 - 1; z <= lot.z1 + 1; z++) {
                 for (int y = lot.feet - 2; y <= lot.feet + 12; y++) {
@@ -162,6 +166,7 @@ final class Site {
             IBlockState want = plan.state(i);
             BlockPos p = plan.pos(i);
             IBlockState have = w.getBlockState(p);
+            if (lot.kind.equals("repair") && !vacant(have)) { continue; }
             boolean air = want.getBlock() == Blocks.AIR;
             if (!air) { all++; }
             if (same(have, want) || loose && want.getBlock() == Blocks.COBBLESTONE && have.isFullCube() && have.getMaterial() != Material.SAND && !(have.getBlock() instanceof BlockFalling)) { continue; }
@@ -252,12 +257,13 @@ final class Site {
     private static long[] beside(long c) { int x = (int) (c >> 32), z = (int) c; return new long[] {col(x + 1, z), col(x - 1, z), col(x, z + 1), col(x, z - 1)}; }
 
     private void raiseAt(BlockPos p) {
+        if (lot.kind.equals("repair") && !vacant(w.getBlockState(p))) { return; }
         put(p, true);
         if (!posts.contains(col(p.getX(), p.getZ()))) { return; }
         for (BlockPos q = p.down(); q.getY() > 1 && p.getY() - q.getY() < 40; q = q.down()) {
             IBlockState s = w.getBlockState(q);
             if (s.getBlock() instanceof BlockScaffold) { break; }
-            if (!Floor.gives(w, q, s) || s.getMaterial().isLiquid()) { break; }
+            if (!Floor.gives(w, q, s) || s.getMaterial().isLiquid() || lot.kind.equals("repair") && !vacant(s)) { break; }
             put(q, false);
         }
     }
@@ -427,7 +433,7 @@ final class Site {
             }
             default: {
                 IBlockState have = w.getBlockState(o.p);
-                if (same(have, o.want)) { done(o); return true; }
+                if (same(have, o.want) || lot.kind.equals("repair") && !vacant(have)) { done(o); return true; }
                 if (!(Floor.gives(w, o.p, have) || have.getBlock() instanceof BlockScaffold)) {
                     // Something fell or grew into the place.
                     if (!may(o.p, have)) { done(o); return true; }

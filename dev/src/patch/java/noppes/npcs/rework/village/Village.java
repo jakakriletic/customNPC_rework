@@ -61,6 +61,7 @@ final class Village {
     private final File file;
     private final Steward steward;
     final North north;
+    final Refuge refuge;
     private int stage, step;
     private long failedAt = -1000, ready = -1;
     boolean dirty;
@@ -88,6 +89,7 @@ final class Village {
         step = state.has("step") ? state.get("step").getAsInt() : 0;
         if (state.has("officers")) { for (Officer q : officers) { JsonObject o = state.getAsJsonObject("officers"); if (o.has(q.id)) { q.body = UUID.fromString(o.get(q.id).getAsString()); } } }
         north = North.of(this);
+        refuge = north == null ? null : new Refuge(this);
         steward = new Steward(this);
         estate();
     }
@@ -172,6 +174,7 @@ final class Village {
         if (off() || founded() && (officers.isEmpty() || officers.get(0).body == null)) { return; }
         LinkedHashSet<Long> s = want.get(dim);
         if (s == null) { want.put(dim, s = new LinkedHashSet<Long>()); }
+        if (refuge != null) { refuge.chunks(s); }
         int m = recipe.has("margin") ? recipe.get("margin").getAsInt() : 1;
         if (recipe.has("awake")) { JsonArray a = recipe.getAsJsonArray("awake"); for (int x = a.get(0).getAsInt() >> 4; x <= a.get(2).getAsInt() >> 4; x++) { for (int z = a.get(1).getAsInt() >> 4; z <= a.get(3).getAsInt() >> 4; z++) { s.add(ChunkPos.asLong(x, z)); } } }
         for (int x = (land[0] >> 4) - m; x <= (land[2] >> 4) + m; x++) { for (int z = (land[1] >> 4) - m; z <= (land[3] >> 4) + m; z++) { s.add(ChunkPos.asLong(x, z)); } }
@@ -184,7 +187,11 @@ final class Village {
     void tick() {
         WorldServer w = world();
         if (w == null || off()) { return; }
-        if (founded()) { steward.tick(w); return; }
+        if (founded()) {
+            if (refuge != null) { refuge.tick(w,w.getTotalWorldTime()); }
+            steward.tick(w);
+            return;
+        }
         if (w.getTotalWorldTime() % 5 != 0) { return; }
         if (!w.isAreaLoaded(new BlockPos(land[0] - 16, 64, land[1] - 16), new BlockPos(land[2] + 16, 64, land[3] + 16))) { ready = -1; return; }
         if (ready < 0) { ready = w.getTotalWorldTime(); LogWriter.info("RWVILLAGE " + name + ": the land is awake, founding from stage " + stage); }
