@@ -781,7 +781,12 @@ final class Battle {
             double lead = m == null ? 0 : Body.len(f.vx, f.vz) * ticks(f, m.hit);
             beside = null; besideAway = 1e9; reaching.f = f; reaching.x = f.lookX * lead; reaching.z = f.lookZ * lead;
             swarm.around(f, f.x + reaching.x, f.z + reaching.z, f.reach + 0.4, reaching);
-            if (beside != null) { f.foe = beside; begin(f, m); }
+            if (beside != null) {
+                f.foe = beside;
+                // In world coordinates a rider facing +Z has his right hand towards -X.
+                double right = f.lookX * (beside.z - f.z) - f.lookZ * (beside.x - f.x);
+                begin(f, moves.riding(m, f.arms, f.edge, right));
+            }
         }
         // A horse at a gallop does not go round a man on foot: it throws him down, and loses some of its way.
         if (Body.len(f.vx, f.vz) > 0.22 && now >= f.trampleAt) {

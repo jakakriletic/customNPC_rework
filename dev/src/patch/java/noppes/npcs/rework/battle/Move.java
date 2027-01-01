@@ -15,6 +15,9 @@ final class Move {
     final int arms;
     /** Weapons it is made for, one bit per {@link Edge}; 0 = all. */
     int with;
+    /** Mounted attack lane, from the rider's seat. Unspecified clips work on either side. */
+    int lane = ANY;
+    static final int ANY = 2;
     final double weight;
     /** Ticks: when it lands, when it is over. */
     final int hit, length;

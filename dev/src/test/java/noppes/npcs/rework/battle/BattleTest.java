@@ -55,6 +55,28 @@ public class BattleTest {
         assertEquals(Arms.HEAVY, Arms.of("steel_flamebladedsword", "", false));
     }
 
+    @Test public void cavalryChoosesThePassingSideWithoutMovingContact() {
+        Moves book = MoveFile.moves(MoveFile.read(null));
+        java.util.Random random = new java.util.Random(13);
+        for (String id : new String[] {"iron_sword", "iron_axe", "steel_spear", "steel_lance", "battleaxe_rohan"}) {
+            for (String off : new String[] {"", "shield"}) {
+                Arms arms = Arms.of(id, off, false);
+                Edge edge = Edge.of(id);
+                Move start = book.pick(Move.Kind.RIDE, arms, edge, null, 1, random);
+                assertNotNull(id, start);
+                for (int lane = -1; lane <= 1; lane++) {
+                    Move strike = book.riding(start, arms, edge, lane * 1.4);
+                    assertEquals(id, lane, strike.lane);
+                    assertEquals(start.hit, strike.hit);
+                    assertEquals(7, strike.hit);
+                    assertTrue(strike.fits(arms, edge));
+                    assertTrue(strike.name.startsWith(arms == Arms.SPEAR ? "ride_lance" :
+                        edge == Edge.AXE ? "ride_axe" : "ride_sword"));
+                }
+            }
+        }
+    }
+
     @Test public void everyMoveOfTheLibraryIsUsable() {
         Moves m = MoveFile.moves(MoveFile.read(new File("no-such-folder")));
         assertTrue("moves " + m.all.size(), m.all.size() >= 40);

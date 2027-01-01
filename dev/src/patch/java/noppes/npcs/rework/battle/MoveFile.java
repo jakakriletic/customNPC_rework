@@ -79,6 +79,7 @@ public final class MoveFile {
             int length = Math.max(1, Math.round(b.clip.length * 20)), hit = Math.min(length, Math.round(b.number("hit", 0) * 20));
             Move m = new Move(out.size(), e.getKey(), kind, arms, b.number("weight", 1), hit, length, b.number("step", 0), b.number("push", 0), b.number("ward", 1), b.flag("heavy"));
             m.with = with;
+            if (kind == Move.Kind.RIDE) { m.lane = (int) b.number("lane", Move.ANY); }
             out.add(m);
         }
         return new Moves(out);
