@@ -46,10 +46,23 @@ public final class GuiGeneral extends GuiScreen {
     /** Size of the screen in points and where the mouse is. */
     private double w, h, k = 1, mx, my;
     private Plan plan;
-    private boolean straight;
-    private void toggleMarch() {
-        straight = !straight; plan = null;
-        war.say(straight ? "Straight march: right-click the destination" : "Formation orders", Art.GOLD);
+    // Like a formation choice, but the ranks to preserve belong to this selection only.
+    private java.util.Set<Integer> marchRanks;
+    private void checkMarchSelection() {
+        if (marchRanks != null && !marchRanks.equals(war.chosen)) {
+            marchRanks = null;
+            if (plan != null && plan.translate) { plan = null; }
+        }
+    }
+
+    private void chooseMarch() {
+        if (war.chosen.isEmpty()) { war.say("Choose your men first", Art.GREY); return; }
+        checkMarchSelection();
+        marchRanks = war.copy();
+        if (plan != null) {
+            plan.translate = true;
+            plan.as(formation);
+        } else { war.say("Straight march: right-click the destination", Art.GOLD); }
     }
     private War.Troop hover;
     private War.Soldier under;
@@ -325,6 +338,7 @@ public final class GuiGeneral extends GuiScreen {
     private void aimAt(double[] a, double[] b, boolean done) {
         List<War.Pick> who = war.picks();
         if (who.isEmpty()) { if (done) { war.say(war.chosen.isEmpty() ? "choose your men first" : "they serve in no unit: recruit them first", Art.GREY); } return; }
+        checkMarchSelection();
         long now = System.currentTimeMillis();
         if (done && b == null && plan != null && now - plan.made < 450 && Math.hypot(plan.x - a[0], plan.z - a[2]) < 4) { give(); return; }
         Plan p = new Plan();
@@ -332,6 +346,7 @@ public final class GuiGeneral extends GuiScreen {
         double yaw = plan != null && b == null ? plan.yaw : FormationMath.yawOf(a[0] - m[0], a[2] - m[2]), front = 0, x = a[0], y = a[1], z = a[2];
         if (Double.isNaN(yaw) || Math.hypot(a[0] - m[0], a[2] - m[2]) < 3) { yaw = eye.yaw; }
         if (b != null) { front = Math.hypot(b[0] - a[0], b[2] - a[2]); if (front < 2) { return; } yaw = Deploy.yaw(a[0], a[2], b[0], b[2]); x = (a[0] + b[0]) / 2; y = Math.max(a[1], b[1]); z = (a[2] + b[2]) / 2; }
+        boolean straight = marchRanks != null;
         p.translate = straight;
         if (straight && b != null) { x = b[0]; y = b[1]; z = b[2]; }
         p.set(who, formation, x, y, z, yaw, front);
@@ -340,7 +355,7 @@ public final class GuiGeneral extends GuiScreen {
     }
 
     private void form(Formation f) {
-        straight = false;
+        marchRanks = null;
         if (plan != null) { plan.translate = false; }
         formation = f;
         if (plan != null) { plan.as(f); return; }
@@ -358,6 +373,7 @@ public final class GuiGeneral extends GuiScreen {
     private War.Troop nearest(double[] m) { War.Troop best = null; double d = 100; for (War.Troop t : war.foes) { double q = Math.hypot(t.x - m[0], t.z - m[2]); if (q < d) { d = q; best = t; } } return best; }
 
     private void give() {
+        checkMarchSelection();
         if (plan == null || System.currentTimeMillis() - ordered < 120) { return; }
         remember(plan.picks, plan.yaw);
         undoMarch = plan.translate;
@@ -444,7 +460,7 @@ public final class GuiGeneral extends GuiScreen {
             case Keyboard.KEY_U: recruit(); break;
             case Keyboard.KEY_P: planFirst = !planFirst; break;
             case Keyboard.KEY_K: classes = !classes; break;
-            case Keyboard.KEY_M: toggleMarch(); break;
+            case Keyboard.KEY_M: chooseMarch(); break;
             case Keyboard.KEY_V: quiet = !quiet; break;
             case Keyboard.KEY_T: follow = !follow; break;
             case Keyboard.KEY_F: focus(); break;
@@ -491,6 +507,7 @@ public final class GuiGeneral extends GuiScreen {
     private int shown() { return cardRows() * 5; }
 
     @Override public void drawScreen(int x, int y, float partial) {
+        checkMarchSelection(); // discard a stale march preview before drawing the marks
         int one = Math.max(1, mc.displayHeight / 360);
         Art.small = Math.max(1, (int) (one * .67)) / (double) one;
         w = mc.displayWidth / (double) one; h = mc.displayHeight / (double) one; k = width / w;
@@ -701,12 +718,11 @@ public final class GuiGeneral extends GuiScreen {
 
     /** Orders at the right edge. */
     private void tools() {
-        double x = w - 28, y = h - 34 - 10 * 23;
+        double x = w - 28, y = h - 34 - 9 * 23;
         boolean any = !war.chosen.isEmpty();
         button(Art.ALL, x, y, 22, false, true, "Everybody  [Ctrl+A]", () -> everybody());
         button(Art.EYE, x, y += 23, 22, follow, any, "Follow them with the eye  [T]", () -> follow = !follow);
         button(Art.PLAN, x, y += 23, 22, planFirst, true, planFirst ? "Plan first: confirm every place  [P]\nnow ON (a unit dragged by its standard goes at once)" : "Plan first: confirm every place  [P]\nnow OFF, a right-click sends them at once", () -> planFirst = !planFirst);
-        button(Art.FRONT, x, y += 23, 22, straight, true, "Straight march  [M]\nRight-click to move the chosen ranks together, without reforming", () -> toggleMarch());
         button(Art.QUIET, x, y += 23, 22, quiet, true, "March without fighting on the way  [V]\nand hold the ground there", () -> quiet = !quiet);
         button(Art.MERGE, x, y += 23, 22, false, any, "Make one unit of them  [G]", () -> plain(Order.Do.MERGE));
         button(Art.SPLIT, x, y += 23, 22, false, any, "The chosen men become a unit of their own  [N]", () -> plain(Order.Do.FORM));
@@ -719,10 +735,14 @@ public final class GuiGeneral extends GuiScreen {
     /** Formations and the three ways to fight. */
     private void bar() {
         Formation[] all = Formation.values();
-        double size = 24, ww = all.length * size + 10 + 3 * 26, x = Math.max(116, (w - ww) / 2 + 20), y = h - 30;
+        double size = Math.min(24, Math.max(19, (w - 150 - 88) / (all.length + 1)));
+        double ww = (all.length + 1) * size + 10 + 3 * 26, x = Math.max(116, (w - ww) / 2 + 20), y = h - 30;
         if (x + ww > w - 34) { x = w - 34 - ww; }
         Art.frame(Art.PANEL, x - 6, y - 5, ww + 12, 34);
         boolean any = !war.chosen.isEmpty();
+        boolean straight = marchRanks != null;
+        button(Art.FRONT, x, y, size - 1, straight, any, "Straight march  [M]\nMove the selected ranks together without reforming", () -> { chooseMarch(); tap(); });
+        x += size;
         for (final Formation f : all) {
             boolean on = !straight && (plan == null ? formation : plan.formation) == f;
             button(-1, x, y, size - 1, on, true, f.title + "\n" + f.about, () -> { form(f); tap(); });
