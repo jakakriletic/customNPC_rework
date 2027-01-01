@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.world.World;
+import noppes.npcs.rework.entity.SolidBodies;
 
 /**
  * M5.16 (D-031): {@code World.getCollisionBoxes(Entity, AABB)} preskoci poizvedbo entitet, kadar v
@@ -109,7 +110,7 @@ public final class CollisionGate {
         // Brez entitete original poizvedbe sploh ne pozene (klic je v veji entityIn != null), zato
         // tu ni poti do preskoka; ce bi vseeno prisla, tece original.
         if (m == ORIGINAL || entity == null) {
-            return world.getEntitiesWithinAABBExcludingEntity(entity, box);
+            return SolidBodies.obstacles(entity, world.getEntitiesWithinAABBExcludingEntity(entity, box));
         }
         ++calls;
         int d = decide(m, contributorsFor(world),
@@ -122,7 +123,7 @@ public final class CollisionGate {
         if (d == RUN_VERIFY) {
             verify(entity, list);
         }
-        return list;
+        return SolidBodies.obstacles(entity, list);
     }
 
     /**

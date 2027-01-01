@@ -94,6 +94,8 @@ public final class RwHitbox {
         if (a.isRidingSameEntity(b) || a.noClip || b.noClip) {
             return;
         }
+        // Friendly ranks must be able to cross without a heavy unit pushing them off their slots.
+        if (SolidBodies.passes(a, b) || SolidBodies.passes(b, a)) { return; }
         // Hard hulls stop one another already. Do not apply a second impulse at rest.
         if (a instanceof EntityNPCInterface && b instanceof EntityNPCInterface
                 && SolidBodies.active((EntityNPCInterface)a) && SolidBodies.active((EntityNPCInterface)b)) { return; }

@@ -14,6 +14,16 @@ public class HitboxWeightsTest {
     private static final int M = HitboxWeights.SMART;
 
     @Test
+    public void friendlyHullExceptionsArePairwise() {
+        assertTrue(SolidBodies.sameSide("Jug", "jug", 1, 2));
+        assertTrue(SolidBodies.sameSide("Jug", "West", 0, 0));
+        assertTrue(SolidBodies.sameSide("", "", 3, 3));
+        assertTrue(!SolidBodies.sameSide("", "", 1, 2));
+        assertTrue(!SolidBodies.sameSide("", "", -1, -1));
+        assertTrue(!SolidBodies.sameSide("Jug", "Jug-2", 1, 2));
+    }
+
+    @Test
     public void solidRoster() {
         for (String name : new String[]{"Vitez Gorgon", "Tepta\u010d", "Behemoth", "Thunder dragon",
                 "Jug legionar", "Jug legionar elite"}) {

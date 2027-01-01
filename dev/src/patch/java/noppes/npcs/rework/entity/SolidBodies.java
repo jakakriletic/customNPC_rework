@@ -1,6 +1,10 @@
 package noppes.npcs.rework.entity;
 
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.MoverType;
+import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.util.math.AxisAlignedBB;
 import noppes.npcs.entity.EntityNPCInterface;
 import noppes.npcs.rework.dragon.EntityIceDragon;
@@ -32,6 +36,44 @@ public final class SolidBodies {
             && (!n.noClip || n instanceof EntityIceDragon && ((EntityIceDragon)n).aloft());
     }
 
+    static boolean sameSide(String army, String otherArmy, int faction, int otherFaction) {
+        return (!army.isEmpty() && army.equalsIgnoreCase(otherArmy))
+                || (faction >= 0 && faction == otherFaction);
+    }
+
+    private static boolean allies(EntityNPCInterface a, EntityNPCInterface b) {
+        return sameSide(a.getRwArmy(), b.getRwArmy(),
+                a.faction == null ? -1 : a.faction.id, b.faction == null ? -1 : b.faction.id);
+    }
+
+    // Mounted troops move the horse. Never grant passage to a player riding one.
+    private static EntityNPCInterface soldier(Entity e) {
+        if (e instanceof AbstractHorse) { e = e.getControllingPassenger(); }
+        return e instanceof EntityNPCInterface ? (EntityNPCInterface)e : null;
+    }
+
+    static boolean passes(Entity mover, Entity hull) {
+        if (!(hull instanceof EntityNPCInterface)) { return false; }
+        EntityNPCInterface a = soldier(mover), b = (EntityNPCInterface)hull;
+        return a != null && a != b && allies(a, b) && active(b);
+    }
+
+    /** Filter only the movement query. Keep targeting boxes and the world's source list intact. */
+    public static List<Entity> obstacles(Entity mover, List<Entity> nearby) {
+        if (nearby.isEmpty() || soldier(mover) == null) { return nearby; }
+        List<Entity> kept = null;
+        for (int i = 0; i < nearby.size(); i++) {
+            Entity other = nearby.get(i);
+            if (passes(mover, other)) {
+                if (kept == null) {
+                    kept = new ArrayList<Entity>(nearby.size() - 1);
+                    for (int j = 0; j < i; j++) { kept.add(nearby.get(j)); }
+                }
+            } else if (kept != null) { kept.add(other); }
+        }
+        return kept == null ? nearby : kept;
+    }
+
     /** Vanilla clips a move at a hull, but cannot resolve a pair that starts inside one another.
      * Move along the shallowest axis, with opposite deterministic directions even for coincident centres. */
     static double correction(double gap, double span, int id, int other, double share) {
@@ -46,7 +88,7 @@ public final class SolidBodies {
         AxisAlignedBB box = n.getEntityBoundingBox();
         double x = 0, z = 0;
         for (EntityNPCInterface other : n.world.getEntitiesWithinAABB(EntityNPCInterface.class, box)) {
-            if (n == other || n.isRidingSameEntity(other) || !active(other)) { continue; }
+            if (n == other || n.isRidingSameEntity(other) || allies(n, other) || !active(other)) { continue; }
             AxisAlignedBB b = other.getEntityBoundingBox();
             double dx = n.posX - other.posX, dz = n.posZ - other.posZ;
             double sx = (box.maxX - box.minX + b.maxX - b.minX) * 0.5;
