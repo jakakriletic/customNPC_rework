@@ -165,7 +165,7 @@ public class ScriptContainer {
                 this.engine.getContext().setErrorWriter(pw);
                 try {
                     if (!this.init) {
-                        this.engine.eval(this.getFullCode());
+                        this.engine.eval(noppes.npcs.rework.rig.HeavyBlows.legacyTimers(this.getFullCode()));
                         this.init = true;
                     }
                     if (this.engine.getFactory().getLanguageName().equals("lua")) {

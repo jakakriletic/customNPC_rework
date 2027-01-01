@@ -2,7 +2,7 @@
 // and at half health he roars and rages. Damage and knockback come from the hit events of the clips.
 var Animators = Java.type('noppes.npcs.rework.anim.Animators');
 var NEAR = 4.5, LEAP_FROM = 5.5, LEAP_TO = 13, LEAP_EVERY = 130;    // blocks, ticks
-var LANDS = { smash: [15], pound: [10, 21, 33], quake: [18], trample: [13], leap: [23] };    // ticks of the clip in which the ground is struck
+var LANDS = { smash: [20], pound: [23], quake: [24], trample: [13], leap: [23] };    // ticks of the clip in which the ground is struck
 var nextLeap = 0, last = '', waves = [], reach = 0, slams = 0;
 
 function init(e) {

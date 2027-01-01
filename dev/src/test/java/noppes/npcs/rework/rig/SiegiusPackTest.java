@@ -13,6 +13,35 @@ import static org.junit.Assert.*;
 public class SiegiusPackTest {
     @Rule public TemporaryFolder temp = new TemporaryFolder();
 
+    @Test public void hammerLandsOnceAndRecovers() throws Exception {
+        Path dir = temp.newFolder().toPath();
+        RigCreatureAssets.installBundled(dir);
+        RigCreatureAssets.Snapshot snapshot = RigCreatureAssets.read(dir, false);
+        for (String id : new String[]{"teptac", "gorgon"}) {
+            boolean knight = id.equals("gorgon");
+            RigModels.Model model = snapshot.models.get(id);
+            for (String name : new String[]{"pound", "smash", "sweep", "leap", knight ? "upper" : "quake"}) {
+                AnimClip clip = model.clips.clipOrNull(name);
+                assertEquals(name, 1, clip.events.stream().filter(e -> e.type.equals("hit")).count());
+                AnimEvent blow = clip.events.stream().filter(e -> e.type.equals("hit")).findFirst().get();
+                assertTrue(name, blow.getFloat("damage", 0) > 1.3);
+                assertTrue(name, clip.length - blow.time > .7);
+                assertEquals(name, 1, clip.events.stream().filter(e -> e.type.equals("camera_shake")).count());
+                for (AnimEvent e : clip.events) {
+                    if ("camera_shake".equals(e.type)) { assertEquals(blow.time, e.time, .03); }
+                }
+                if ("pound".equals(name)) {
+                    assertEquals(knight ? 1.05 : 1.15, blow.time, .001);
+                    assertTrue(blow.getFloat("damage", 0) >= 2.2F);
+                    assertEquals(knight ? 1 : 0, clip.events.stream().filter(e -> e.type.equals("script")).count());
+                }
+            }
+        }
+        String old = "var LANDS = { smash: [15], pound: [10, 21, 33], quake: [18], trample: [13], leap: [23] };";
+        assertEquals(old, HeavyBlows.legacyTimers(old));
+        assertTrue(HeavyBlows.legacyTimers(old + " // teptac_rage").contains("smash: [20], pound: [23], quake: [24]"));
+    }
+
     @Test public void installationAndAttackTiming() throws Exception {
         Path dir = temp.newFolder().toPath();
         RigCreatureAssets.installBundled(dir);
@@ -44,7 +73,7 @@ public class SiegiusPackTest {
                     assertTrue(each, model.clips.clipOrNull(each).samplePosition("orb_tip", 0, tip));
                 }
                 assertFalse(clip.samplePosition("missing", 0, tip));
-                assertEquals("three balls in a row", 3, model.clips.clipOrNull("cast_volley").events.stream().filter(e -> e.type.equals("magic_bolt")).count());
+                assertEquals("old volley requests fire one bolt", 1, model.clips.clipOrNull("cast_volley").events.stream().filter(e -> e.type.equals("magic_bolt")).count());
             }
             int impacts = 0;
             for (AnimEvent e : clip.events) {
@@ -114,7 +143,7 @@ public class SiegiusPackTest {
         javax.script.ScriptEngine mage = script("mysterious_man");
         mage.eval(world + "var roll=.9; Math.random=function(){return roll;}; meleeAttack(e); meleeAttack(e); active=''; distance=9; meleeAttack(e);"
                 + "active=''; roll=.1; meleeAttack(e); active=''; distance=1; roll=.9; now+=239; meleeAttack(e); active=''; now+=1; meleeAttack(e);");
-        assertEquals("whirls only against somebody right beside him and seldom", "staff_whirl,cast_bolt,cast_volley,cast_bolt,staff_whirl", mage.eval("plays.join()"));
+        assertEquals("whirls only against somebody right beside him and seldom", "staff_whirl,cast_bolt,cast_bolt,cast_bolt,staff_whirl", mage.eval("plays.join()"));
         assertEquals("vanilla melee is always cancelled", 6, ((Number) mage.eval("canceled")).intValue());
         javax.script.ScriptEngine rider = script("mace_rider");
         rider.eval(world + "tick(e); distance=7; sees=false; tick(e); sees=true; tick(e); active=''; tick(e); now+=119; tick(e); now+=1; tick(e);"

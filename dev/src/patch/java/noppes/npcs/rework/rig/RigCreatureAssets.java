@@ -92,7 +92,7 @@ public final class RigCreatureAssets {
     static void clearServer() { publishServer(Snapshot.empty()); }
 
     /** Creature packs shipped inside the mod jar (assets/customnpcs/rig/creatures/&lt;id&gt;/). */
-    static final String[] BUNDLED = {"logbreaker", "behemoth", "teptac", "mysterious_man", "mace_rider", "ice_dragon", "ice_wyvern"};
+    static final String[] BUNDLED = {"logbreaker", "behemoth", "gorgon", "teptac", "mysterious_man", "mace_rider", "ice_dragon", "ice_wyvern"};
     static final String[] PACK_FILES = {"creature.json", "animations.json", "model.geo.json", "texture.png", "script.js"};
 
     /**
@@ -317,6 +317,7 @@ public final class RigCreatureAssets {
             throw new IllegalArgumentException("animations.json must contain an animations object");
         }
         JsonObject clips = root.getAsJsonObject("animations");
+        HeavyBlows.apply(id, clips);
         if (clips.size() > 128) { throw new IllegalArgumentException("at most 128 clips"); }
         for (Map.Entry<String, JsonElement> entry : clips.entrySet()) {
             if (entry.getKey().length() > RigNet.MAX_NAME) { throw new IllegalArgumentException("clip name too long"); }

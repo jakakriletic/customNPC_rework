@@ -40,6 +40,13 @@ dependencies {
 // Only explicitly restored classes compile; MDK examples are excluded.
 sourceSets.main.java.srcDirs = ['src/patch/java']
 sourceSets.main.resources.srcDirs = ['src/patch/resources']
+// The local Gorgon clone references this pack even in single-player.
+processResources {
+    from('../rig_src/examples/creatures/gorgon') {
+        include 'animations.json', 'creature.json', 'model.geo.json', 'texture.png', 'script.js'
+        into 'assets/customnpcs/rig/creatures/gorgon'
+    }
+}
 
 // M10.1d: an independent diagnostic mod, compiled ONLY against the mapped original.
 // It is never included in devRuntimeMod/buildPatchedMod or installed in dev/run/mods.

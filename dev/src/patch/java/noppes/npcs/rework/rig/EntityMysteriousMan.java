@@ -16,11 +16,11 @@ public final class EntityMysteriousMan extends EntitySiegius {
     }
 
     @Override protected String attackOn(Entity target) {
-        // As in the pack's script.js: balls, and only seldom a whirl against somebody right beside him.
+        // One bolt at range, with an occasional close defensive whirl.
         if (world.getTotalWorldTime() >= nextWhirl && getDistance(target) - target.width / 2 < 2) {
             nextWhirl = world.getTotalWorldTime() + 240;
             return "staff_whirl";
         }
-        return rand.nextFloat() < .4F && rwRig.library().has("cast_volley") ? "cast_volley" : "cast_bolt";
+        return "cast_bolt";
     }
 }
