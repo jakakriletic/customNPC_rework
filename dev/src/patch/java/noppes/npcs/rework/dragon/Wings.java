@@ -146,7 +146,7 @@ final class Wings {
     private void touch() {
         landing = false; vx = vy = vz = speed = 0; pitch = 0; to = null;
         // Not into the ground: up until nothing is in the way.
-        for (int i = 0; i < 6 && !me.world.getCollisionBoxes(me, me.getEntityBoundingBox()).isEmpty(); i++) { me.setPosition(me.posX, Math.floor(me.posY) + 1, me.posZ); }
+        for (int i = 0; i < 6 && !me.world.getCollisionBoxes(null, me.getEntityBoundingBox()).isEmpty(); i++) { me.setPosition(me.posX, Math.floor(me.posY) + 1, me.posZ); }
         me.noClip = false;
         me.mode(EntityIceDragon.STANDS);
         me.mind.landed();

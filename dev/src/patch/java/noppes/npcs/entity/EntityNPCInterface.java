@@ -157,6 +157,7 @@ import noppes.npcs.rework.entity.DataShadow;
 import noppes.npcs.rework.entity.MountGuard;
 import noppes.npcs.rework.entity.RiderState;
 import noppes.npcs.rework.entity.RwHitbox;
+import noppes.npcs.rework.entity.SolidBodies;
 import noppes.npcs.rework.far.FarServer;
 import noppes.npcs.rework.nav.RwNavBackend;
 import noppes.npcs.rework.movement.FlightMode;
@@ -801,6 +802,7 @@ IAnimals {
             noppes.npcs.rework.shield.Shields.tick(this);
             if (this.rwAirKind != 0 || this.rwFlyer != null) { noppes.npcs.rework.air.Flyer.tick(this); }
             RwHitbox.separateMountedHorses(this);
+            SolidBodies.separate(this);
         }
         if (this.world.isRemote) {
             if (this.roleInterface != null) {
@@ -2213,6 +2215,11 @@ IAnimals {
         return !this.isKilled() && this.display.getHasHitbox();
     }
 
+    @Override
+    public AxisAlignedBB getCollisionBoundingBox() {
+        return SolidBodies.active(this) ? getEntityBoundingBox() : super.getCollisionBoundingBox();
+    }
+
     public int getRwHitboxMode() {
         return this.rwHitboxMode;
     }
@@ -2235,6 +2242,7 @@ IAnimals {
      * stikalo RwHitbox izklopljeno. Klient dobi ze ucinkovit nacin (writeSpawnData).
      */
     public int getRwHitboxEffective() {
+        if (SolidBodies.active(this)) { return HitboxWeights.SOLID; }
         if (!this.display.getHasHitbox()) {
             return HitboxWeights.ORIGINAL;
         }

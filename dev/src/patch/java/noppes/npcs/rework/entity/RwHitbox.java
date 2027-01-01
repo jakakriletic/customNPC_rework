@@ -94,6 +94,9 @@ public final class RwHitbox {
         if (a.isRidingSameEntity(b) || a.noClip || b.noClip) {
             return;
         }
+        // Hard hulls stop one another already. Do not apply a second impulse at rest.
+        if (a instanceof EntityNPCInterface && b instanceof EntityNPCInterface
+                && SolidBodies.active((EntityNPCInterface)a) && SolidBodies.active((EntityNPCInterface)b)) { return; }
         double d0 = b.posX - a.posX;
         double d1 = b.posZ - a.posZ;
         double d2 = MathHelper.absMax(d0, d1);

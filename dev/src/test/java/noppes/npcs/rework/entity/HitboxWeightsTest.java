@@ -5,12 +5,42 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import net.minecraft.util.math.AxisAlignedBB;
 
 public class HitboxWeightsTest {
     private static final double EPS = 1e-9;
     private static final int O = HitboxWeights.ORIGINAL;
     private static final int S = HitboxWeights.SOLID;
     private static final int M = HitboxWeights.SMART;
+
+    @Test
+    public void solidRoster() {
+        for (String name : new String[]{"Vitez Gorgon", "Tepta\u010d", "Behemoth", "Thunder dragon",
+                "Jug legionar", "Jug legionar elite"}) {
+            assertTrue(name, SolidBodies.selected(name, null, null));
+        }
+        assertTrue(SolidBodies.selected("renamed", "teptac", null));
+        assertTrue(SolidBodies.selected("renamed", null, "gorgon"));
+        assertTrue(!SolidBodies.selected("Dragon rider", null, null));
+        assertTrue(!SolidBodies.selected("Viking", null, null));
+    }
+
+    @Test
+    public void separateSpawnThenClipApproach() {
+        double a = 0, b = 0;
+        for (int i = 0; i < 40; ++i) {
+            a += SolidBodies.correction(a - b, 2, 1, 2, .5);
+            b += SolidBodies.correction(b - a, 2, 2, 1, .5);
+        }
+        assertEquals(2, b - a, EPS);
+        AxisAlignedBB hull = new AxisAlignedBB(0, 0, 0, 2, 3, 2);
+        AxisAlignedBB mover = hull.offset(-3, 0, 0);
+        assertEquals(1, hull.calculateXOffset(mover, 4), EPS);
+        assertEquals(4, hull.calculateXOffset(mover.offset(0, 3, 0), 4), EPS);
+        assertEquals(-.018, SolidBodies.correction(0, 2, 1, 2, .1), EPS);
+        assertEquals(.162, SolidBodies.correction(0, 2, 2, 1, .9), EPS);
+        assertEquals(0, SolidBodies.correction(2, 2, 1, 2, .5), EPS);
+    }
 
     private static double m(double w, double h) {
         return HitboxWeights.mass(w, h, 1.0);

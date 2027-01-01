@@ -41,7 +41,11 @@ public class CollisionClassesTest {
         assertFalse("prasic", CollisionClasses.contributes(EntityPig.class));
         assertFalse("predmet", CollisionClasses.contributes(EntityItem.class));
         assertFalse("igralec", CollisionClasses.contributes(EntityPlayerMP.class));
-        assertFalse("NPC", CollisionClasses.contributes(EntityCustomNpc.class));
+    }
+
+    @Test
+    public void npcCanSupplyASolidHullSoItsCollisionQueryMustRun() {
+        assertTrue("NPC", CollisionClasses.contributes(EntityCustomNpc.class));
     }
 
     /** Skatlo premikajoce se entitete prepisujeta samo coln in minecart, shulker ne. */
