@@ -9,6 +9,23 @@ public class MarchFieldTest {
 
     private static FakeGround flat() { return new FakeGround() { @Override int top(int x, int z) { return Y - 1; } }; }
 
+    @Test public void emptyRefreshHasNoFieldAndCanResumeWithEitherGroup() {
+        MarchField[] next = new MarchField[2];
+        assertNull(ArmyFreeMarch.pending(next));
+        FakeGround g = flat();
+        MarchTerrain terrain = new MarchTerrain(g);
+        MarchField horse = g.field(terrain, 12.5, Y, 0.5, 0, Y, 0);
+        MarchField foot = g.field(terrain, 24.5, Y, 0.5, 0, Y, 0);
+        next[1] = horse;
+        assertSame(horse, ArmyFreeMarch.pending(next));
+        next[0] = foot;
+        assertSame(foot, ArmyFreeMarch.pending(next));
+        next[1] = null;
+        assertSame(foot, ArmyFreeMarch.pending(next));
+        next[0] = null;
+        assertNull(ArmyFreeMarch.pending(next));
+    }
+
     @Test public void onOpenGroundTheFieldIsTheDistance() {
         FakeGround g = flat();
         MarchField f = g.field(new MarchTerrain(g), 60.5, Y, 0.5, 0, Y, 0);

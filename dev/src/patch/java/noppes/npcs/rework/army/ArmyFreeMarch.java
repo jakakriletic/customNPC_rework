@@ -483,9 +483,14 @@ public final class ArmyFreeMarch {
 
     /** Time for this army's field this tick; the caller splits the world's budget. */
     void field(long nanos) {
-        boolean building = next[0] != null || next[1] != null;
-        if (!building && wantsField()) { begin(); building = true; }
-        if (!building) {
+        // A refresh can find only held or inactive members. Keep the current field
+        // and retry when someone can march, without resetting their progress.
+        MarchField man = pending(next);
+        if (man == null && wantsField()) {
+            begin();
+            man = pending(next);
+        }
+        if (man == null) {
             if (beyond != null && !beyond.ready()) { long at = System.nanoTime(); beyond.step(at + nanos); fieldNanos += System.nanoTime() - at; return; }
             streams(nanos);
             return;
@@ -495,7 +500,6 @@ public final class ArmyFreeMarch {
         for (MarchField f : next) { if (f != null && !f.step(until)) { ready = false; break; } }
         fieldNanos += System.nanoTime() - from;
         if (!ready) { return; }
-        MarchField man = next[0] != null ? next[0] : next[1];
         field[0] = next[0]; field[1] = next[1];
         next[0] = next[1] = null;
         for (Member m : members) {
@@ -567,7 +571,12 @@ public final class ArmyFreeMarch {
         }
     }
 
+    static MarchField pending(MarchField[] pair) {
+        return pair[0] != null ? pair[0] : pair[1];
+    }
+
     private boolean wantsField() {
+        if (members.isEmpty()) { return false; }
         if (rebuild) { return ticks - builtAt >= 20; }
         if (version != ground.terrain.version || ground.terrain.climbable() && ticks - builtAt > 160 && ticks % 20 == 0 && Climbs.queues(members.get(0).npc, 60)) { return ticks - builtAt >= 20; }
         MarchField f = field[0] != null ? field[0] : field[1];
@@ -580,6 +589,11 @@ public final class ArmyFreeMarch {
     }
 
     private void begin() {
+        boolean needed = false;
+        for (Member m : members) {
+            if (m.ticking && m.phase != Phase.HOLD) { needed = true; break; }
+        }
+        if (!needed) { return; }
         version = ground.terrain.version;
         ArmyGround.crowds(world, ground.terrain);
         rebuild = false; builtAt = ticks; builtX = midX; builtZ = midZ; fields++;
@@ -605,7 +619,6 @@ public final class ArmyFreeMarch {
             next[w] = new MarchField(ground.terrain, w == 1, goalX, (int) Math.floor(goalY + 0.05), goalZ, chunks,
                     Arrays.copyOf(feet[w], n[w]), learned[w]);
         }
-        if (n[0] == 0 && n[1] == 0) { next[0] = null; next[1] = null; }
     }
 
     // ---- ticks
