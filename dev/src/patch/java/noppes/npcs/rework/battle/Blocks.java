@@ -193,7 +193,12 @@ final class Blocks {
     private void look(Block b) {
         double[] to = enemy(b.side, b.x, b.z, SEES + b.half());
         b.sees = to != null;
-        if (to == null) { return; }
+        if (to == null) {
+            if (b.legion == null || nearest == null) { return; }
+            // Opposite threats can cancel out. Keep the line alive between them.
+            b.sees = true;
+            to = new double[] {b.fx, b.fz, Body.len(nearest.x - b.x, nearest.z - b.z)};
+        }
         b.toX = to[0]; b.toZ = to[1];
         b.front = 1e9; b.near = to[2]; b.pressed = 0;
         ground(b);
@@ -201,6 +206,13 @@ final class Blocks {
             if (!o.alive || !battle.world.hostile(b.side, o.side)) { continue; }
             double a = b.ahead(o.x, o.z), s = Math.abs(b.beside(o.x, o.z));
             if (b.legion != null) {
+                // Distance to the footprint, including rounded corners. Do not lock onto
+                // someone diagonally beyond the flank guard's reach.
+                double sideGap = Math.max(0, s - b.half());
+                double endGap = Math.max(0, Math.max(a, -a - (b.ranks - 1) * Block.RANK));
+                if (Math.abs(o.y - b.y) <= 2.2 && sideGap * sideGap + endGap * endGap <= 2.75 * 2.75) {
+                    b.pressed++;
+                }
                 if (a > -0.5 && s < b.half() + 0.9 && Math.abs(o.y - b.y) <= 2.2) { b.front = Math.min(b.front, a); }
                 continue;
             }
@@ -218,6 +230,8 @@ final class Blocks {
         double a = Math.atan2(b.fx * b.toZ - b.fz * b.toX, b.fx * b.toX + b.fz * b.toZ), most = b.front < 7 ? TURN_CLOSE : TURN;
         // It wheels about its middle; a wide one slower than a narrow one.
         most *= 6 / (6 + b.half());
+        // Once swords meet, individuals turn to cover their flanks. Do not pivot the ranks.
+        if (b.legion != null && (b.pressed > 0 || holds || Math.abs(a) < 0.09)) { most = 0; }
         a = Math.max(-most, Math.min(most, a));
         double c = Math.cos(a), s = Math.sin(a), nx = b.fx * c - b.fz * s;
         b.fz = b.fx * s + b.fz * c; b.fx = nx;
@@ -226,9 +240,10 @@ final class Blocks {
         if (b.front < Block.POINTS + 1) { v = b.front < 2.2 ? -0.012 : 0.042 * (1 - Math.min(0.8, b.pressed / (b.files + 1.0))) * (0.3 + battle.heat(b.x, b.z)); }
         else if (b.front > 1e8) { v *= 0.6; }
         if (b.legion != null) {
-            // Stop at sword reach. A lone straggler on the flank must not pin the entire line.
+            // Stop at sword reach. With only a flank in contact let its defenders finish the fight.
             double contact = b.front;
             v = Math.min(0.095, Math.max(0, (contact - 1.45) * 0.08));
+            if ((b.pressed > 0 && contact > 3.2) || (a != 0 && b.fx * b.toX + b.fz * b.toZ < .65)) { v = b.speed = 0; }
             if (contact < 2.5) { b.speed = Math.min(b.speed, v); }
         }
         if (holds) { v = Math.min(v, 0); if (b.legion != null) { b.speed = 0; } }

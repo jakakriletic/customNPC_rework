@@ -18,6 +18,8 @@ public final class ArmyOrder {
     public final double yaw;
     /** Files of the formation at the goal, 0 = automatic. */
     public final int files;
+    /** Translate the existing ranks instead of assigning formation slots. */
+    public final boolean translate;
     /** Further destinations (x, y, z) after this one, walked through without stopping. Never modified. */
     public final java.util.List<double[]> via;
     public static final int MAX_VIA = 16, MAX_FILES = 100;
@@ -36,6 +38,13 @@ public final class ArmyOrder {
     public ArmyOrder(int dimension, double x, double y, double z, SquadOrder.Shape shape,
             double speed, int companySize, State state, Mode mode, Stance stance, double yaw, int files,
             java.util.List<double[]> via) {
+        this(dimension, x, y, z, shape, speed, companySize, state, mode, stance, yaw, files, via, false);
+    }
+
+    private ArmyOrder(int dimension, double x, double y, double z, SquadOrder.Shape shape,
+            double speed, int companySize, State state, Mode mode, Stance stance, double yaw, int files,
+            java.util.List<double[]> via, boolean translate) {
+        this.translate = translate;
         if (!valid(x, y, z, shape, speed) || companySize < 1 || companySize > 24 || state == null
                 || mode == null || stance == null) {
             throw new IllegalArgumentException("invalid army order");
@@ -64,16 +73,20 @@ public final class ArmyOrder {
         return state == State.WAITING || state == State.JOINING || state == State.MOVING;
     }
 
+    ArmyOrder translating(boolean value) {
+        return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, state, mode, stance, yaw, files, via, value);
+    }
+
     public ArmyOrder withState(State next) {
-        return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, next, mode, stance, yaw, files, via);
+        return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, next, mode, stance, yaw, files, via, translate);
     }
 
     public ArmyOrder withMode(Mode next) {
-        return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, state, next, stance, yaw, files, via);
+        return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, state, next, stance, yaw, files, via, translate);
     }
 
     public ArmyOrder withStance(Stance next) {
-        return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, state, mode, next, yaw, files, via);
+        return new ArmyOrder(dimension, x, y, z, shape, speed, companySize, state, mode, next, yaw, files, via, translate);
     }
 
     /** The order for the next waypoint; this one when there is none. */
@@ -81,7 +94,7 @@ public final class ArmyOrder {
         if (via.isEmpty()) { return this; }
         double[] p = via.get(0);
         return new ArmyOrder(dimension, p[0], p[1], p[2], shape, speed, companySize, state, mode, stance, yaw, files,
-                via.subList(1, via.size()));
+                via.subList(1, via.size()), translate);
     }
 
     /** The same march with one more destination at its end, where the army takes this shape. */
@@ -102,6 +115,7 @@ public final class ArmyOrder {
         c.setInteger("Company", companySize); c.setString("State", state.name());
         c.setString("Mode", mode.name()); c.setString("Stance", stance.name());
         if (!Double.isNaN(yaw)) { c.setDouble("Yaw", yaw); }
+        if (translate) { c.setBoolean("Translate", true); }
         if (files > 0) { c.setInteger("Files", files); }
         if (!via.isEmpty()) {
             net.minecraft.nbt.NBTTagList route = new net.minecraft.nbt.NBTTagList();
@@ -127,7 +141,7 @@ public final class ArmyOrder {
                     State.valueOf(c.getString("State")),
                     c.hasKey("Mode") ? Mode.valueOf(c.getString("Mode")) : Mode.FORMATION,
                     c.hasKey("Stance") ? Stance.valueOf(c.getString("Stance")) : Stance.ENGAGE,
-                    c.hasKey("Yaw", 6) ? c.getDouble("Yaw") : Double.NaN, c.getInteger("Files"), via);
+                    c.hasKey("Yaw", 6) ? c.getDouble("Yaw") : Double.NaN, c.getInteger("Files"), via, c.getBoolean("Translate"));
         } catch (IllegalArgumentException e) {
             return null; // corrupt intent never becomes a move to the origin
         }

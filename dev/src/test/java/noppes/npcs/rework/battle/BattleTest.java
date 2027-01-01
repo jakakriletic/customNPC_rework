@@ -96,6 +96,33 @@ public class BattleTest {
         assertNotNull(m.pick(Move.Kind.SHOOT, Arms.BOW, null, 0.5, r));
     }
 
+    @Test public void flankGuardTurnsWithoutWheelingHisUnitAndReturns() {
+        BattleSim sim = new BattleSim(BattleSim.moves(), 119);
+        sim.damage = 0;
+        for (int i = 0; i < 12; i++) {
+            sim.man(0, Arms.SHIELD, -i / 6 * 1.5, (i % 6 - 2.5) * 1.35, false).legion = "South";
+        }
+        Fighter distant = sim.man(1, Arms.SHIELD, 36, 0, false);
+        distant.holds = true;
+        for (int i = 0; i < 25; i++) { sim.tick(); }
+        Block b = sim.battle.blocks.all.get(0);
+        Fighter guard = b.places[b.files * 2 - 1];
+        Fighter attacker = sim.man(1, Arms.BLADE, guard.x, guard.z + 2.65, false);
+        attacker.holds = true;
+        boolean turned = false;
+        for (int i = 0; i < 38; i++) {
+            sim.tick();
+            turned |= guard.foe == attacker && guard.lookZ > .7;
+        }
+        assertTrue(turned);
+        assertTrue(b.fx > .99);
+        assertTrue(b == guard.block);
+        attacker.alive = false;
+        for (int i = 0; i < 38; i++) { sim.tick(); }
+        assertTrue(guard.lookX > .95);
+        assertTrue(Math.hypot(guard.x - b.slotX(guard.rank, guard.file), guard.z - b.slotZ(guard.rank, guard.file)) < 1);
+    }
+
     @Test public void jugLegionariesStrikeInRanksAndCloseAGap() {
         assertTrue(Block.legionary("jug legionar"));
         assertTrue(Block.legionary("Jug legionar elite"));

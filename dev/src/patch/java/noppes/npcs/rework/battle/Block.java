@@ -7,14 +7,14 @@ import java.util.List;
  * Pikemen or Jug legionaries shoulder to shoulder. Only pike blocks level their points. All ranks go
  * forward at one pace. A dead man's place is taken by the man behind him. {@link Blocks} leads it.
  */
-final class Block {
+public final class Block {
     /** Room of a man in the rank, distance from rank to rank, how far before the first rank the points are. */
     static final double FILE = 1.35, RANK = 1.5, POINTS = 4.6;
 
     final int side;
     String legion;
 
-    static boolean legionary(String name) {
+    public static boolean legionary(String name) {
         return "Jug legionar".equalsIgnoreCase(name) || "Jug legionar elite".equalsIgnoreCase(name);
     }
     final List<Fighter> men = new ArrayList<Fighter>();

@@ -25,6 +25,12 @@ public final class ArmyFreePlan {
 
     private ArmyFreePlan() { }
 
+    /** Project the actual displacement from the centroid into the march frame, without sorting. */
+    public static Slot offset(double x, double z, double yaw) {
+        return new Slot(x * FormationMath.rightX(yaw) + z * FormationMath.rightZ(yaw),
+                -x * FormationMath.forwardX(yaw) - z * FormationMath.forwardZ(yaw));
+    }
+
     /** Destination slots of the whole army; wide enough that 200 members are not 50 rows deep. */
     public static Slot[] slots(SquadOrder.Shape shape, int n) { return slots(shape, n, 0); }
 

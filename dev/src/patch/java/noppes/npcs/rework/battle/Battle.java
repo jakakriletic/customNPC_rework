@@ -456,14 +456,17 @@ final class Battle {
     }
     private final Aim aiming = new Aim();
 
-    /** Strike only from the ranks. Prefer the man opposite and defend an exposed flank. */
+    /** Prefer a nearby attacker, keeping a current duel unless a closer threat intervenes. */
     private final class Sword implements Swarm.Visit {
         Fighter f;
         @Override public void see(Body o, double dx, double dz, double distance) {
             if (!o.alive || o.side == f.side || Math.abs(o.y - f.y) > 2.2 || !world.hostile(f.side, o.side)) { return; }
             Block b = f.block;
             double front = dx * b.fx + dz * b.fz;
-            double score = distance + Math.abs(dx * b.fz - dz * b.fx) - 0.4 * front;
+            double score = distance + .16 * Math.abs(dx * b.fz - dz * b.fx) - .08 * front;
+            if (o == f.foe) { score -= .32; }
+            if (o instanceof Fighter && ((Fighter) o).foe == f) { score -= .42; }
+            if (distance > f.reach) { score += 1.2; }
             if (score < aimed && world.open(f, o)) { aim = o; aimed = score; }
         }
     }
@@ -485,15 +488,31 @@ final class Battle {
             if (b.legion != null || c > 0.9) { f.lookX = ox / o; f.lookZ = oz / o; }
         }
         if (b.legion != null) {
-            if (f.hitAt < 0 && !f.busy(now) && now >= f.reelUntil && now >= f.readyAt) {
+            // Look at the opponent between swings, including during recovery. Never retarget a wind-up.
+            if (f.hitAt < 0 && now >= f.thinkAt) {
                 aim = null; aimed = Double.MAX_VALUE; sword.f = f;
-                swarm.around(f, f.x, f.z, f.reach, sword);
+                swarm.around(f, f.x, f.z, f.reach + 1.1, sword);
                 f.foe = aim;
-                if (aim == null) { f.readyAt = now + 3; }
-                else {
-                    double distance = Math.max(0.01, f.distance(aim));
-                    f.lookX = (aim.x - f.x) / distance; f.lookZ = (aim.z - f.z) / distance;
+                f.thinkAt = now + 3 + rnd.nextInt(3);
+            }
+            Body threat = f.foe;
+            if (threat != null && threat.alive && world.hostile(f.side, threat.side)
+                    && Math.abs(threat.y - f.y) <= 2.2 && f.distance(threat) <= f.reach + 1.2) {
+                double distance = Math.max(.01, f.distance(threat));
+                double ux = (threat.x - f.x) / distance, uz = (threat.z - f.z) / distance;
+                f.lookX = ux; f.lookZ = uz;
+                if (f.hitAt < 0 && !f.busy(now) && now >= f.reelUntil && now >= f.readyAt
+                        && distance <= f.reach && world.open(f, threat)) {
                     begin(f, moves.pick(Move.Kind.ATTACK, f.arms, f.edge, f.last, heat(f.x, f.z), rnd));
+                }
+                // A short step out of line is enough to meet a flanker. Ease back when he moves on.
+                if (ux * b.fx + uz * b.fz < .65 && now >= f.reelUntil && !f.holds && world.open(f, threat)) {
+                    double step = Math.min(1.25, Math.max(0, distance - strikes(f)));
+                    double tx = ux * step - dx, tz = uz * step - dz;
+                    double leash = Math.min(1, 1.25 / Math.max(.01, Body.len(tx, tz)));
+                    dx += leash * tx; dz += leash * tz;
+                    d = Body.len(dx, dz);
+                    v = Math.min(.09, d * .18);
                 }
             }
         } else if (b.level && f.rank < 3 && d < 1.8 && f.hitAt < 0 && !f.busy(now) && now >= f.reelUntil && now >= f.readyAt) {

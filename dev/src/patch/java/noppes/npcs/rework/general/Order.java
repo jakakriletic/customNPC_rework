@@ -12,7 +12,7 @@ import java.util.List;
 public final class Order {
     public enum Do { MOVE, CHARGE, HOLD, RETREAT, ATTACK, MERGE, FORM, RECRUIT, DUTY }
     /** Flags of a move: after what they already do; without fighting on the way. */
-    public static final int THEN = 1, QUIET = 2;
+    public static final int THEN = 1, QUIET = 2, TRANSLATE = 4;
     static final int MOST = 2048, MAX_BYTES = 32000;
 
     public Do what = Do.MOVE;

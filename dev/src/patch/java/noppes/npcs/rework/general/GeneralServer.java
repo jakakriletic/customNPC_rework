@@ -111,7 +111,7 @@ public final class GeneralServer {
             u.total = total.getOrDefault(Army.key(u.name), 0);
             ArmyOrder o = ArmyCommandService.order(server, u.name);
             if (o == null) { continue; }
-            u.state = o.state.ordinal(); u.stance = o.stance == ArmyOrder.Stance.ENGAGE ? 1 : 0; u.formation = Formation.of(o.shape, o.files, u.total).ordinal(); u.files = o.files; u.yaw = (float) o.yaw;
+            u.state = o.state.ordinal(); u.stance = o.stance == ArmyOrder.Stance.ENGAGE ? 1 : 0; u.formation = o.translate ? -1 : Formation.of(o.shape, o.files, u.total).ordinal(); u.files = o.files; u.yaw = (float) o.yaw;
             if (o.dimension != p.dimension) { continue; }
             u.way = new float[3 + 3 * o.via.size()];
             u.way[0] = (float) o.x; u.way[1] = (float) o.y; u.way[2] = (float) o.z;
@@ -165,17 +165,18 @@ public final class GeneralServer {
         String who = parts.size() == 1 ? parts.get(0).unit : parts.size() + " units";
         switch (o.what) {
             case MOVE: {
+                boolean translate = (o.flags & Order.TRANSLATE) != 0;
                 Formation f = Formation.of(o.formation);
                 int went = 0;
                 for (Part part : parts) {
                     Order.Group g = part.g;
                     if (!near(p, g.x, g.z)) { trouble = "too far away"; continue; }
                     boolean then = (o.flags & Order.THEN) != 0;
-                    String r = move(server, actor, part, p.dimension, g.x, g.y, g.z, f.word(), g.yaw, g.files, (o.flags & Order.QUIET) != 0 ? "PASSIVE" : "ENGAGE", then, p);
+                    String r = move(server, actor, part, p.dimension, g.x, g.y, g.z, translate ? "translate" : f.word(), g.yaw, g.files, (o.flags & Order.QUIET) != 0 ? "PASSIVE" : "ENGAGE", then, p);
                     if (r == null) { went++; } else { trouble = r; }
                 }
                 sweep(server, actor);
-                return went == 0 ? String.valueOf(trouble) : who + ": " + f.title.toLowerCase(java.util.Locale.ROOT) + ", " + men + " men";
+                return went == 0 ? String.valueOf(trouble) : who + ": " + (translate ? "straight march" : f.title.toLowerCase(java.util.Locale.ROOT)) + ", " + men + " men";
             }
             case CHARGE: case ATTACK: {
                 Entity prey = o.what == Order.Do.ATTACK ? p.world.getEntityByID(o.target) : null;

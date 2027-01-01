@@ -200,7 +200,7 @@ public final class ArmyFreeMarch {
 
     /** A new destination (or stance, speed, waypoint) for an army already on the move: nobody stops, all turn. */
     void redirect(ArmyOrder to) {
-        boolean same = to.x == order.x && to.y == order.y && to.z == order.z && to.shape == order.shape
+        boolean same = to.translate == order.translate && to.x == order.x && to.y == order.y && to.z == order.z && to.shape == order.shape
                 && to.files == order.files && Double.compare(to.yaw, order.yaw) == 0;
         order = to;
         passed = false;
@@ -259,6 +259,20 @@ public final class ArmyFreeMarch {
         double[] xs = new double[n], zs = new double[n];
         for (int i = 0; i < n; i++) { xs[i] = members.get(i).npc.posX; zs[i] = members.get(i).npc.posZ; }
         noppes.npcs.rework.formation.Slot[] chosen = new noppes.npcs.rework.formation.Slot[n];
+        if (order.translate) {
+            // Snapshot each offset once. A field rebuild or casualty must not re-dress the ranks.
+            double cx = 0, cz = 0;
+            for (int i = 0; i < n; i++) { cx += xs[i]; cz += zs[i]; }
+            Set<Long> occupied = new HashSet<Long>();
+            layoutN = n; radius = 0;
+            for (int i = 0; i < n; i++) {
+                Member m = members.get(i);
+                if (m.local == null) { m.local = ArmyFreePlan.offset(xs[i] - cx / n, zs[i] - cz / n, yaw); }
+                place(m, m.local, new double[] {FormationMath.worldX(goalX, yaw, m.local),
+                        FormationMath.worldZ(goalZ, yaw, m.local), yaw}, occupied);
+            }
+            return;
+        }
         int[] kinds = new int[n];
         for (int i = 0; i < n; i++) { kinds[i] = noppes.npcs.rework.battle.Battles.place(members.get(i).npc); }
         double[][] dest = ArmyFreePlan.destinations(xs, zs, kinds, goalX, goalZ, yaw,
@@ -390,7 +404,7 @@ public final class ArmyFreeMarch {
         List<Member> fresh = new ArrayList<Member>();
         for (EntityNPCInterface npc : want) { fresh.add(enlist(npc)); }
         if (fresh.isEmpty()) { return; }
-        if (standing && grounded) { appendSlots(fresh); } else { assignSlots(); }
+        if (!order.translate && standing && grounded) { appendSlots(fresh); } else { assignSlots(); }
         dealLanes();
     }
 
@@ -444,7 +458,7 @@ public final class ArmyFreeMarch {
         for (int i = 0; i < n; i++) {
             Member m = order.get(i);
             // Half a step of personal jitter: a line of men, not a comb.
-            m.lane = n == 1 ? 0 : (i / (n - 1.0) - 0.5) * width + (m.pace - 1) * 12;
+            m.lane = this.order.translate ? m.lat : n == 1 ? 0 : (i / (n - 1.0) - 0.5) * width + (m.pace - 1) * 12;
             // Round a big obstacle the same order, in a narrower stream.
             if (m.way == null) { m.body.berth = n == 1 ? 0 : (i / (n - 1.0) - 0.5) * Math.min(width, 2 * BERTH); }
         }
@@ -821,7 +835,7 @@ public final class ArmyFreeMarch {
         double far = Math.hypot(m.sx - b.x, m.sz - b.z), off = m.lane - m.lat;
         // Out into his lane at once, back in towards his slot over the last stretch.
         double ease = Math.max(0, Math.min(1, (far - 16) / 24));
-        b.shift = Math.abs(off) > STRAY + frontWidth() / 2 ? 0 : Math.max(-0.75, Math.min(0.75, off / 8)) * ease;
+        b.shift = order.translate || Math.abs(off) > STRAY + frontWidth() / 2 ? 0 : Math.max(-0.75, Math.min(0.75, off / 8)) * ease;
     }
 
     /** Among the slots, on the ground around the goal. */
@@ -939,7 +953,7 @@ public final class ArmyFreeMarch {
     // ---- walking (inside the NPC's own tick)
 
     private double paceOf(Member m) {
-        double v = Math.min(MAX_PACE, PACE * Math.pow(order.speed, 0.75)) * m.pace * m.hurry;
+        double v = Math.min(MAX_PACE, PACE * Math.pow(order.speed, 0.75)) * (order.translate ? 1 : m.pace * m.hurry);
         IAttributeInstance a = m.npc.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
         double base = a.getBaseValue();
         // The NPC's own walking speed counts, within reason, so an army stays together; slowness still slows.

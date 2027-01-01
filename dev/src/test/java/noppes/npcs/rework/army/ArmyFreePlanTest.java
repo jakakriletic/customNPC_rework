@@ -9,6 +9,15 @@ import static org.junit.Assert.*;
 
 /** M11.11: free-for-all destinations, the front and the blocked rule; no world. */
 public class ArmyFreePlanTest {
+    @Test public void straightMarchSurvivesOrderStateChangesAndSave() {
+        ArmyOrder a = new ArmyOrder(0, 10, 64, 20, SquadOrder.Shape.LEGIJA, 1, 8, ArmyOrder.State.WAITING);
+        assertFalse(ArmyOrder.read(a.write()).translate);
+        ArmyOrder b = a.translating(true).withMode(ArmyOrder.Mode.FREEFORALL)
+                .withStance(ArmyOrder.Stance.PASSIVE).withState(ArmyOrder.State.MOVING);
+        assertTrue(ArmyOrder.read(b.write()).translate);
+        assertFalse(b.translating(false).translate);
+    }
+
     @Test public void twoHundredMembersGetDistinctCompactDestinations() {
         for (SquadOrder.Shape shape : new SquadOrder.Shape[] {SquadOrder.Shape.LEGIJA, SquadOrder.Shape.KOLONA,
                 SquadOrder.Shape.OBRAMBA}) {

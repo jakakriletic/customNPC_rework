@@ -73,6 +73,9 @@ extends RenderLiving<T> {
         if (CustomNpcs.RwBattle == 1 && layer.getClass() == net.minecraft.client.renderer.entity.layers.LayerHeldItem.class) {
             return super.addLayer((LayerRenderer) new noppes.npcs.rework.battle.client.BattleHeldLayer(this));
         }
+        if (layer.getClass() == net.minecraft.client.renderer.entity.layers.LayerBipedArmor.class) {
+            super.addLayer((LayerRenderer) new noppes.npcs.rework.render.LegionKit(this));
+        }
         if (CustomNpcs.RwArmorModels == 1 && layer.getClass() == net.minecraft.client.renderer.entity.layers.LayerBipedArmor.class) {
             return super.addLayer((LayerRenderer) new noppes.npcs.rework.render.ArmorModels.Layer(this, (net.minecraft.client.renderer.entity.layers.LayerBipedArmor) (Object) layer));
         }
@@ -453,6 +456,7 @@ extends RenderLiving<T> {
                     noppes.npcs.rework.render.GearLod.skippedLayers++;
                     continue;
                 }
+                if (noppes.npcs.rework.render.LegionKit.skip(npc, layer)) { continue; }
                 if (NpcScene.nothing(layer, npc)) { continue; }
                 boolean combine = layer.shouldCombineTextures();
                 done = false;
@@ -548,13 +552,14 @@ extends RenderLiving<T> {
     // M14.5 (RwGearLodStart > 0): a far world NPC skips its held-item (and armour) layers; every
     // other layer runs exactly as in RenderLivingBase.renderLayers. Otherwise the original method.
     protected void renderLayers(T npc, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch, float scale) {
-        if (!this.rwGearFar) {
+        if (!this.rwGearFar && !noppes.npcs.rework.render.LegionKit.wears(npc)) {
             super.renderLayers(npc, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
             return;
         }
-        noppes.npcs.rework.render.GearLod.farDraws++;
+        if (this.rwGearFar) { noppes.npcs.rework.render.GearLod.farDraws++; }
         for (net.minecraft.client.renderer.entity.layers.LayerRenderer<T> layer : this.layerRenderers) {
-            if (noppes.npcs.rework.render.GearLod.skips(layer)) {
+            if (noppes.npcs.rework.render.LegionKit.skip(npc, layer)) { continue; }
+            if (this.rwGearFar && noppes.npcs.rework.render.GearLod.skips(layer)) {
                 noppes.npcs.rework.render.GearLod.skippedLayers++;
                 continue;
             }

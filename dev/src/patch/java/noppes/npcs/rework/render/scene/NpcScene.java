@@ -381,6 +381,7 @@ public final class NpcScene {
 
     public static boolean capturable(LayerRenderer<?> layer, EntityNPCInterface npc, ModelBiped model) {
         Class<?> c = layer.getClass();
+        if (c == noppes.npcs.rework.render.LegionKit.class) { return true; }
         if (c == LayerHeldItem.class || c == noppes.npcs.rework.battle.client.BattleHeldLayer.class) {
             return SceneItems.item(npc.getHeldItemMainhand(), npc) && SceneItems.item(npc.getHeldItemOffhand(), npc);
         }

@@ -11,6 +11,24 @@ import noppes.npcs.rework.formation.Slot;
 import org.junit.Test;
 
 public class GeneralTest {
+    @Test public void straightMarchPreservesIrregularRanksInEveryDirection() {
+        Order o = new Order();
+        o.flags = Order.TRANSLATE | Order.QUIET;
+        Order.Group g = new Order.Group();
+        g.unit = "South"; g.men = new int[] {7, 23, 12};
+        o.groups.add(g);
+        Order copy = Order.decode(o.encode());
+        assertEquals(o.flags, copy.flags);
+        assertArrayEquals(g.men, copy.groups.get(0).men);
+        for (double yaw = -180; yaw <= 180; yaw += 7.5) {
+            for (double[] p : new double[][] {{3, 5}, {-1.25, 4}, {8.75, -16}}) {
+                Slot slot = ArmyFreePlan.offset(p[0], p[1], yaw);
+                assertEquals(40 + p[0], FormationMath.worldX(40, yaw, slot), 1e-8);
+                assertEquals(-10 + p[1], FormationMath.worldZ(-10, yaw, slot), 1e-8);
+            }
+        }
+    }
+
     /** Every formation gives every man a place of his own, none on top of another. */
     @Test public void everyManHasRoom() {
         for (Formation f : Formation.values()) {

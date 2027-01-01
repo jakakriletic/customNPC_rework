@@ -46,6 +46,11 @@ public final class GuiGeneral extends GuiScreen {
     /** Size of the screen in points and where the mouse is. */
     private double w, h, k = 1, mx, my;
     private Plan plan;
+    private boolean straight;
+    private void toggleMarch() {
+        straight = !straight; plan = null;
+        war.say(straight ? "Straight march: right-click the destination" : "Formation orders", Art.GOLD);
+    }
     private War.Troop hover;
     private War.Soldier under;
     private String tip;
@@ -67,6 +72,7 @@ public final class GuiGeneral extends GuiScreen {
     private long clicked, ordered;
     private double cx, cy;
     private List<double[]> undo;
+    private boolean undoMarch;
     private double px0, py0, pz0;
 
     GuiGeneral() {
@@ -326,12 +332,16 @@ public final class GuiGeneral extends GuiScreen {
         double yaw = plan != null && b == null ? plan.yaw : FormationMath.yawOf(a[0] - m[0], a[2] - m[2]), front = 0, x = a[0], y = a[1], z = a[2];
         if (Double.isNaN(yaw) || Math.hypot(a[0] - m[0], a[2] - m[2]) < 3) { yaw = eye.yaw; }
         if (b != null) { front = Math.hypot(b[0] - a[0], b[2] - a[2]); if (front < 2) { return; } yaw = Deploy.yaw(a[0], a[2], b[0], b[2]); x = (a[0] + b[0]) / 2; y = Math.max(a[1], b[1]); z = (a[2] + b[2]) / 2; }
+        p.translate = straight;
+        if (straight && b != null) { x = b[0]; y = b[1]; z = b[2]; }
         p.set(who, formation, x, y, z, yaw, front);
         plan = p;
         if (done && !planFirst) { give(); }
     }
 
     private void form(Formation f) {
+        straight = false;
+        if (plan != null) { plan.translate = false; }
         formation = f;
         if (plan != null) { plan.as(f); return; }
         // Where they stand, in the new order, the way they look.
@@ -350,6 +360,7 @@ public final class GuiGeneral extends GuiScreen {
     private void give() {
         if (plan == null || System.currentTimeMillis() - ordered < 120) { return; }
         remember(plan.picks, plan.yaw);
+        undoMarch = plan.translate;
         send(plan.order((isShiftKeyDown() ? Order.THEN : 0) | (quiet || isCtrlKeyDown() ? Order.QUIET : 0)));
         plan = null;
     }
@@ -357,6 +368,7 @@ public final class GuiGeneral extends GuiScreen {
 
     /** Where they stand now, for the way back. */
     private void remember(List<War.Pick> who, double yaw) {
+        undoMarch = false;
         undo = new ArrayList<double[]>();
         for (War.Pick p : who) { for (War.Soldier s : p.men) { undo.add(new double[] {s.m.id, p.x, p.y, p.z, yaw}); } }
     }
@@ -395,7 +407,7 @@ public final class GuiGeneral extends GuiScreen {
             war.chosen.clear();
             for (double[] u : l) { if (war.men.containsKey((int) u[0])) { war.chosen.add((int) u[0]); } }
             List<War.Pick> who = war.picks();
-            if (!who.isEmpty()) { Plan p = new Plan(); double[] u = l.get(0); p.set(who, formation, u[1], u[2], u[3], u[4], 0); GeneralClient.send(GeneralNet.ORDER, p.order(Order.QUIET).encode()); }
+            if (!who.isEmpty()) { Plan p = new Plan(); p.translate = undoMarch; double[] u = l.get(0); p.set(who, formation, u[1], u[2], u[3], u[4], 0); GeneralClient.send(GeneralNet.ORDER, p.order(Order.QUIET).encode()); }
         }
         war.chosen.clear(); war.chosen.addAll(was); undo = null; plan = null; tap();
     }
@@ -432,6 +444,7 @@ public final class GuiGeneral extends GuiScreen {
             case Keyboard.KEY_U: recruit(); break;
             case Keyboard.KEY_P: planFirst = !planFirst; break;
             case Keyboard.KEY_K: classes = !classes; break;
+            case Keyboard.KEY_M: toggleMarch(); break;
             case Keyboard.KEY_V: quiet = !quiet; break;
             case Keyboard.KEY_T: follow = !follow; break;
             case Keyboard.KEY_F: focus(); break;
@@ -513,7 +526,7 @@ public final class GuiGeneral extends GuiScreen {
     }
     private static String state(War.Troop t) {
         ArmyOrder.State s = ArmyOrder.State.values()[t.u.state];
-        String f = Formation.of(t.u.formation) == null ? "" : Formation.of(t.u.formation).title.toLowerCase(java.util.Locale.ROOT);
+        String f = t.u.formation == -1 ? "straight march" : Formation.of(t.u.formation) == null ? "" : Formation.of(t.u.formation).title.toLowerCase(java.util.Locale.ROOT);
         return t.u.hunts ? "after the enemy" : s == ArmyOrder.State.ARRIVED ? "stand, " + f : s == ArmyOrder.State.BLOCKED ? "find no way" : s == ArmyOrder.State.CANCELLED ? "wait for orders" : "on the march, " + f;
     }
 
@@ -688,11 +701,12 @@ public final class GuiGeneral extends GuiScreen {
 
     /** Orders at the right edge. */
     private void tools() {
-        double x = w - 28, y = h - 34 - 9 * 23;
+        double x = w - 28, y = h - 34 - 10 * 23;
         boolean any = !war.chosen.isEmpty();
         button(Art.ALL, x, y, 22, false, true, "Everybody  [Ctrl+A]", () -> everybody());
         button(Art.EYE, x, y += 23, 22, follow, any, "Follow them with the eye  [T]", () -> follow = !follow);
         button(Art.PLAN, x, y += 23, 22, planFirst, true, planFirst ? "Plan first: confirm every place  [P]\nnow ON (a unit dragged by its standard goes at once)" : "Plan first: confirm every place  [P]\nnow OFF, a right-click sends them at once", () -> planFirst = !planFirst);
+        button(Art.FRONT, x, y += 23, 22, straight, true, "Straight march  [M]\nRight-click to move the chosen ranks together, without reforming", () -> toggleMarch());
         button(Art.QUIET, x, y += 23, 22, quiet, true, "March without fighting on the way  [V]\nand hold the ground there", () -> quiet = !quiet);
         button(Art.MERGE, x, y += 23, 22, false, any, "Make one unit of them  [G]", () -> plain(Order.Do.MERGE));
         button(Art.SPLIT, x, y += 23, 22, false, any, "The chosen men become a unit of their own  [N]", () -> plain(Order.Do.FORM));
@@ -710,7 +724,7 @@ public final class GuiGeneral extends GuiScreen {
         Art.frame(Art.PANEL, x - 6, y - 5, ww + 12, 34);
         boolean any = !war.chosen.isEmpty();
         for (final Formation f : all) {
-            boolean on = (plan == null ? formation : plan.formation) == f;
+            boolean on = !straight && (plan == null ? formation : plan.formation) == f;
             button(-1, x, y, size - 1, on, true, f.title + "\n" + f.about, () -> { form(f); tap(); });
             icon(f, x + (size - 1) / 2, y + (size - 1) / 2);
             x += size;
@@ -741,7 +755,7 @@ public final class GuiGeneral extends GuiScreen {
         int n = plan.dots.length / 3;
         button(Art.YES, x - 25, y, 24, true, true, "Go!  [Enter]\nShift: afterwards, Ctrl: without fighting", () -> give());
         button(Art.NO, x + 1, y, 24, false, true, "No  [Esc]", () -> plan = null);
-        String s = n + " men, " + plan.formation.title.toLowerCase(java.util.Locale.ROOT) + "   [R] turns";
+        String s = n + " men, " + (plan.translate ? "straight march" : plan.formation.title.toLowerCase(java.util.Locale.ROOT) + "   [R] turns");
         double ww = Art.width(s, Art.small) + 8;
         Art.fill(x - ww / 2, y + 26, ww, 5 + 8 * Art.small, 0xa0180b06); Art.text(s, x, y + 28.5, Art.small, .5, Art.CREAM);
     }

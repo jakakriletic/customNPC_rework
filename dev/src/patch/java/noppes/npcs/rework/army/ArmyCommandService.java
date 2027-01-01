@@ -565,7 +565,8 @@ public final class ArmyCommandService {
         Army a = reg == null ? null : reg.get(name);
         if (a == null || !reg.access(a, actor).canView()) { return unknown(name); }
         if (!reg.access(a, actor).canCommand()) { return new Reply(false, "no command permission for " + a.name()); }
-        boolean swarm = "swarm".equalsIgnoreCase(shape) || "roj".equalsIgnoreCase(shape);
+        boolean translate = "translate".equalsIgnoreCase(shape);
+        boolean swarm = translate || "swarm".equalsIgnoreCase(shape) || "roj".equalsIgnoreCase(shape);
         // M11.11: "freeforall" or "freeforall:<shape>" = no waiting while walking, the shape at the goal.
         String free = shape == null ? null : freeShape(shape);
         noppes.npcs.rework.formation.SquadOrder.Shape form = swarm
@@ -606,7 +607,7 @@ public final class ArmyCommandService {
             next = new ArmyOrder(dimension, x, y, z, form, speed, companySize, ArmyOrder.State.WAITING, mode, intent,
                     yaw, files, Collections.<double[]>emptyList());
         }
-        reg.order(a.name(), next);
+        reg.order(a.name(), translate ? next.translating(true) : next);
         dirty(server);
         return new Reply(true, "move " + a.name() + " dim=" + dimension + " target=" + x + "," + y + "," + z
                 + " shape=" + form + " company=" + companySize + " mode=" + mode
