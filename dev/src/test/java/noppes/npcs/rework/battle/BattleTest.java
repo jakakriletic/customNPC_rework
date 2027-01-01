@@ -96,6 +96,54 @@ public class BattleTest {
         assertNotNull(m.pick(Move.Kind.SHOOT, Arms.BOW, null, 0.5, r));
     }
 
+    @Test public void jugLegionariesStrikeInRanksAndCloseAGap() {
+        assertTrue(Block.legionary("jug legionar"));
+        assertTrue(Block.legionary("Jug legionar elite"));
+        assertFalse(Block.legionary("Jug konjenica"));
+        assertFalse(Block.legionary("legionar"));
+        BattleSim sim = new BattleSim(BattleSim.moves(), 119);
+        sim.damage = 0;
+        for (int side = 0; side < 2; side++) {
+            for (int i = 0; i < 12; i++) {
+                Fighter f = sim.man(side, Arms.SHIELD, (side == 0 ? -1 : 1) * (9 + i / 6 * 1.5), (i % 6 - 2.5) * 1.35, false);
+                f.reach = 1.9;
+                f.legion = side == 0 ? "South" : "";
+            }
+        }
+        for (int i = 0; i < 210; i++) { sim.tick(); }
+        assertEquals(2, sim.battle.blocks.all.size());
+        for (int side = 0; side < 2; side++) { assertTrue(sim.done[side][Move.Kind.ATTACK.ordinal()] > 0); }
+        Block b = sim.battle.fighters.get(0).block;
+        assertFalse(b.level);
+        for (Fighter f : b.men) {
+            assertEquals(Arms.SHIELD, f.arms);
+            assertTrue(Math.hypot(f.x - b.slotX(f.rank, f.file), f.z - b.slotZ(f.rank, f.file)) < 1.0);
+        }
+        Fighter next = b.places[b.files + 2];
+        b.places[2].alive = false;
+        for (int i = 0; i < 45; i++) { sim.tick(); }
+        assertEquals(next, b.places[2]);
+        assertEquals(0, next.rank);
+        assertTrue(Math.hypot(next.x - b.slotX(0, 2), next.z - b.slotZ(0, 2)) < 1.0);
+    }
+
+    @Test public void jugUnitsRemainSeparateFromOneAnotherAndFromPikes() {
+        BattleSim sim = new BattleSim(BattleSim.moves(), 82);
+        for (int i = 0; i < 8; i++) {
+            sim.man(0, Arms.SHIELD, 0, i, false).legion = i < 4 ? "A" : "B";
+            sim.man(0, Arms.PIKE, 0, i + 12, false);
+            sim.man(1, Arms.BLADE, 18, i, false);
+        }
+        for (int i = 0; i < 12; i++) { sim.tick(); }
+        assertEquals(3, sim.battle.blocks.all.size());
+        for (Block b : sim.battle.blocks.all) {
+            for (Fighter f : b.men) {
+                assertEquals(b.legion, f.legion);
+                assertEquals(b.legion == null, f.arms == Arms.PIKE);
+            }
+        }
+    }
+
     @Test public void frontFightsAndRearWaits() {
         BattleSim s = fight(400, 3, 9); // deep enough that not everybody finds an enemy at once
         int duel = s.count(Fighter.State.DUEL), rear = s.count(Fighter.State.WAIT) + s.count(Fighter.State.BACK);

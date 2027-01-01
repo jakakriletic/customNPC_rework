@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pikemen shoulder to shoulder, in ranks: the first three hold their pikes level, those behind them slanting, and all go
+ * Pikemen or Jug legionaries shoulder to shoulder. Only pike blocks level their points. All ranks go
  * forward at one pace. A dead man's place is taken by the man behind him. {@link Blocks} leads it.
  */
 final class Block {
@@ -12,6 +12,11 @@ final class Block {
     static final double FILE = 1.35, RANK = 1.5, POINTS = 4.6;
 
     final int side;
+    String legion;
+
+    static boolean legionary(String name) {
+        return "Jug legionar".equalsIgnoreCase(name) || "Jug legionar elite".equalsIgnoreCase(name);
+    }
     final List<Fighter> men = new ArrayList<Fighter>();
     /** Man at rank * files + file, or null. */
     Fighter[] places = new Fighter[0];

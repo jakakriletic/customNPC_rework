@@ -169,7 +169,7 @@ public final class Battles {
         return s.length() == 0 ? "no battle" : s.toString();
     }
 
-    private static boolean on(EntityNPCInterface npc) { return installed && !npc.world.isRemote && !npc.getRwArmy().isEmpty() && CustomNpcs.RwArmies >= 1; }
+    private static boolean on(EntityNPCInterface npc) { return installed && !npc.world.isRemote && CustomNpcs.RwArmies >= 1 && (!npc.getRwArmy().isEmpty() || Block.legionary(npc.display.getName())); }
 
     private static boolean eligible(EntityNPCInterface npc) {
         return npc.isEntityAlive() && !npc.isKilled() && !npc.rwAloft && npc.ais.onAttack == 0 && npc.ais.movementType == 0 && ArmyMarches.eligible(npc, true)
@@ -450,6 +450,8 @@ public final class Battles {
             f.arms = npc.rwDuty.arms(name(main), name(off), npc.inventory.getProjectile() != null);
             f.shield = noppes.npcs.rework.entity.RwHitbox.isShield(off, npc);
             f.edge = Edge.of(name(main));
+            f.legion = Block.legionary(npc.display.getName()) && f.arms != Arms.BOW && f.arms != Arms.PIKE
+                    ? npc.getRwArmy() : null;
             double range = npc.stats.melee.getRange();
             f.reach = Math.max(1.9, Math.min(4.5, Math.sqrt(range * range + 0.6)));
             if (f.arms == Arms.PIKE) { if (f.mounted) { f.arms = Arms.SPEAR; } else { f.reach = 5; } }
@@ -691,6 +693,7 @@ public final class Battles {
         private void after(Ref r) {
             Fighter f = r.fighter;
             int kind = f.state == Fighter.State.CHEER || f.state == Fighter.State.IDLE ? BattleNet.NONE : f.mounted ? BattleNet.RIDE
+                    : f.block != null && f.block.legion != null ? (f.runs ? BattleNet.RUN : BattleNet.GUARD)
                     : f.block != null && f.block.level && !f.runs ? Math.min(BattleNet.REAR_RANK, BattleNet.FIRST_RANK + f.rank) : f.block != null ? BattleNet.RUN
                     : f.runs && Body.len(f.vx, f.vz) > 0.11 ? BattleNet.RUN : BattleNet.GUARD;
             if (kind == BattleNet.GUARD && r.stance >> 3 == BattleNet.RUN && battle.now - f.since < 6) { kind = BattleNet.RUN; }

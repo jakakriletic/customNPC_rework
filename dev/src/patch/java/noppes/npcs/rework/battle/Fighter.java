@@ -48,6 +48,8 @@ final class Fighter extends Body {
     Move move, last;
     /** His block and his place in it; until when he keeps out of one; for sorting. */
     Block block;
+    /** Army key for Jug legionaries. Empty for independent clones, null for other troops. */
+    String legion;
     int rank, file, loose;
     double key;
     /** Rides for the archers. */

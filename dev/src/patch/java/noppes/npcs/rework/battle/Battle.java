@@ -96,7 +96,7 @@ final class Battle {
             if (now < f.fearUntil && !f.climbs && f.block == null) { flees(f); continue; }
             if (f.climbs) { hang(f); continue; }
             if (f.bears) { bear(f); continue; }
-            if (f.block != null) { pike(f); continue; }
+            if (f.block != null) { ranked(f); continue; }
             if (now >= f.thinkAt || f.foe != null && !f.foe.alive) { think(f); }
             if (f.arms == Arms.BOW && !f.mounted) { archer(f); } else if (f.mounted) { rider(f); } else { foot(f); }
         }
@@ -209,7 +209,7 @@ final class Battle {
             double s = d + 2 * up + 2.2 * taken - (b == f.foe ? 1.5 : 0);
             // While they run, everybody keeps to what is straight before him: the lines meet along their whole length.
             if (d > 6) { double l = Body.len(f.lookX, f.lookZ); if (l > 0) { s += 0.7 * Math.abs(dx * f.lookZ - dz * f.lookX) / l; } }
-            if (b instanceof Fighter && ((Fighter) b).block != null && !dives(f) && Blocks.before(((Fighter) b).block, f.x, f.z, 14)) { s += 5; } // rather somebody without a pike in his hands
+            if (b instanceof Fighter && ((Fighter) b).block != null && ((Fighter) b).block.legion == null && !dives(f) && Blocks.before(((Fighter) b).block, f.x, f.z, 14)) { s += 5; } // rather somebody without a pike in his hands
             // A hothead wants the man behind the first one.
             if (f.wild > 0.82 && d > 3 && d < 12) { s -= 3; }
             if (s < score) { score = s; best = b; bestAway = up > 2.2 ? Math.max(d, FACE + 2) : d; }
@@ -456,8 +456,21 @@ final class Battle {
     }
     private final Aim aiming = new Aim();
 
+    /** Strike only from the ranks. Prefer the man opposite and defend an exposed flank. */
+    private final class Sword implements Swarm.Visit {
+        Fighter f;
+        @Override public void see(Body o, double dx, double dz, double distance) {
+            if (!o.alive || o.side == f.side || Math.abs(o.y - f.y) > 2.2 || !world.hostile(f.side, o.side)) { return; }
+            Block b = f.block;
+            double front = dx * b.fx + dz * b.fz;
+            double score = distance + Math.abs(dx * b.fz - dz * b.fx) - 0.4 * front;
+            if (score < aimed && world.open(f, o)) { aim = o; aimed = score; }
+        }
+    }
+    private final Sword sword = new Sword();
+
     /** At his place in the block. */
-    private void pike(Fighter f) {
+    private void ranked(Fighter f) {
         Block b = f.block;
         state(f, Fighter.State.BLOCK);
         f.lostAt = -1; f.stuck = false;
@@ -469,9 +482,21 @@ final class Battle {
         if (d > 4 && !b.level) { f.lookX = dx / d; f.lookZ = dz / d; }
         else if (f.hitAt >= 0 && f.foe != null) { // the point follows the man, a little
             double ox = f.foe.x - f.x, oz = f.foe.z - f.z, o = Math.max(0.1, Body.len(ox, oz)), c = (ox * b.fx + oz * b.fz) / o;
-            if (c > 0.9) { f.lookX = ox / o; f.lookZ = oz / o; }
+            if (b.legion != null || c > 0.9) { f.lookX = ox / o; f.lookZ = oz / o; }
         }
-        if (b.level && f.rank < 3 && d < 1.8 && f.hitAt < 0 && !f.busy(now) && now >= f.reelUntil && now >= f.readyAt) {
+        if (b.legion != null) {
+            if (f.hitAt < 0 && !f.busy(now) && now >= f.reelUntil && now >= f.readyAt) {
+                aim = null; aimed = Double.MAX_VALUE; sword.f = f;
+                swarm.around(f, f.x, f.z, f.reach, sword);
+                f.foe = aim;
+                if (aim == null) { f.readyAt = now + 3; }
+                else {
+                    double distance = Math.max(0.01, f.distance(aim));
+                    f.lookX = (aim.x - f.x) / distance; f.lookZ = (aim.z - f.z) / distance;
+                    begin(f, moves.pick(Move.Kind.ATTACK, f.arms, f.edge, f.last, heat(f.x, f.z), rnd));
+                }
+            }
+        } else if (b.level && f.rank < 3 && d < 1.8 && f.hitAt < 0 && !f.busy(now) && now >= f.reelUntil && now >= f.readyAt) {
             aim = null; aimed = 9; aiming.f = f; aiming.fx = b.fx; aiming.fz = b.fz;
             swarm.around(f, f.x + b.fx * 3, f.z + b.fz * 3, 2.9, aiming);
             if (aim != null) {
@@ -605,7 +630,7 @@ final class Battle {
                 if (!f.warded && rnd.nextInt(100) < (f.move.heavy ? 80 : 45)) { world.drop(o); }
                 return;
             }
-            if (!f.warded && o.block == null && rnd.nextInt(100) < (f.move.heavy ? 55 : 14) && world.brink(o, (o.x - f.x) / d, (o.z - f.z) / d)) {
+            if (!f.warded && (o.block == null || o.block.legion != null) && rnd.nextInt(100) < (f.move.heavy ? 55 : 14) && world.brink(o, (o.x - f.x) / d, (o.z - f.z) / d)) {
                 o.overUntil = now + 14; o.shoveX = (o.x - f.x) / d * 0.27; o.shoveZ = (o.z - f.z) / d * 0.27; o.hitAt = -1; o.reelUntil = now + 20;
                 return;
             }
@@ -797,7 +822,7 @@ final class Battle {
                 f.trampleAt = now + 7;
                 double side = o.id % 2 == 0 ? 1 : -1;
                 o.shoveX += f.vx * 0.9 - f.lookZ * side * 0.12; o.shoveZ += f.vz * 0.9 + f.lookX * side * 0.12;
-                if (now >= o.reelUntil && o.block == null) { fell(o); }
+                if (now >= o.reelUntil && (o.block == null || o.block.legion != null)) { fell(o); }
             }
         }
         double wx = f.lookX, wz = f.lookZ, v = GALLOP;
