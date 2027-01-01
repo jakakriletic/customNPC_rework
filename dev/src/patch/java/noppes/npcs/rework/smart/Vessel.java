@@ -533,7 +533,10 @@ final class Vessel {
         from = at();
         lx = from.x; lz = from.z;
         // From a beach she goes out the way she came in, and turns where there is room.
-        if (off() > 60) { backing = 700; }
+        if (fleet instanceof Ferry) {
+            Vec3d h = heading();
+            freightHelm.start(h.x, h.z);
+        } else if (off() > 60) { backing = 700; }
     }
 
     private void lay(double tx, double tz) {
@@ -553,6 +556,7 @@ final class Vessel {
         LogWriter.info("RWFLEET " + name() + " course from " + Math.round(c.x) + " " + Math.round(c.z) + " to " + Math.round(tx) + " " + Math.round(tz) + ": " + way.size() + " cells, " + marks.size() + " legs, ends at " + (int) SeaWay.mid(end[0]) + " " + (int) SeaWay.mid(end[1]) + ", draught " + draught + ", beam " + Math.round(halfWide * 2));
     }
 
+    private final FreightHelm freightHelm = new FreightHelm();
     private int backing, push = -1;
     private Vec3d from = Vec3d.ZERO;
     private Vec3d heading() { Vec3d c = at(); return Ships.world(ship, middle.addVector(bow.getFrontOffsetX() * 8, 0, bow.getFrontOffsetZ() * 8)).subtract(c); }
@@ -683,11 +687,12 @@ final class Vessel {
         if (++sinceMove >= 100) {
             // Scraping along a bank is no way to get on either.
             boolean stuck = Math.hypot(c.x - lx, c.z - lz) < (Math.abs(speed) < 0.03 ? 5 : 2.5) && wait == 0;
+            if (fleet instanceof Ferry && freightHelm.turned(hx, hz)) { stuck = false; }
             sinceMove = 0; lx = c.x; lz = c.z;
             // Two that have run into each other: the first goes on, the other makes room.
             int row = stuck ? fleet.tangled(this, hx, hz) : 0;
             if (row != 0) { hits++; push = row = hits % 4 > 1 ? -row : row; astern = 100; LogWriter.info("RWFLEET " + name() + " is tangled with another, goes " + (row > 0 ? "ahead" : "astern")); }
-            else if (stuck && stage == Stage.SAIL && astern <= 0) { push = -1; backing = 0; astern = 90 + 30 * (++hits % 3); LogWriter.info("RWFLEET " + name() + " has run aground at " + Math.round(c.x) + " " + Math.round(c.z)); }
+            else if (stuck && stage == Stage.SAIL && astern <= 0) { push = -1; backing = 0; hits++; astern = fleet instanceof Ferry ? 60 : 90 + 30 * (hits % 3); LogWriter.info("RWFLEET " + name() + " has run aground at " + Math.round(c.x) + " " + Math.round(c.z)); }
         }
         if (astern > 0) {
             if (--astern == 0) { if (landing) { landing = false; if (hits > 3) { stage = Stage.BEACH; quay = quay == null ? aim : quay; } } if (stage == Stage.SAIL) { lay(aim.getX(), aim.getZ()); } }
@@ -712,12 +717,23 @@ final class Vessel {
         if (stage == Stage.BEACH) {
             AxisAlignedBB b = Ships.bounds(ship);
             double gap = Math.hypot(Math.max(0, Math.max(b.minX - quay.getX(), quay.getX() - b.maxX)), Math.max(0, Math.max(b.minZ - quay.getZ(), quay.getZ() - b.maxZ)));
+            double approach = error(hx, hz, quay.getX() - c.x, quay.getZ() - c.z);
+            if (fleet instanceof Ferry && gap >= 2.5 && Math.abs(approach) > 15 && wait < 700) {
+                // A slow pivot is not a landing. Count only ticks without rotation towards the timeout.
+                still = 0;
+                double rate = Ships.turning(id);
+                if (Math.abs(rate) < 0.01) { wait++; }
+                return freightHelm.drive(approach, speed, rate, Ships.turns(id), 0.35);
+            }
             still = Math.abs(speed) < 0.02 ? still + 1 : 0;
             if (++wait > 60 && still > 30 || gap < 2.5 || wait > 700) {
                 if (Math.abs(speed) > 0.01 && wait < 900) { return new double[] {0, 0, 1}; }
                 wait = still = 0;
                 fleet.beached(this);
                 return new double[] {0, 0, 1};
+            }
+            if (fleet instanceof Ferry) {
+                return freightHelm.drive(approach, speed, Ships.turning(id), Ships.turns(id), gap > 14 ? 0.6 : 0.35);
             }
             return new double[] {gap > 14 ? 0.6 : 0.35, wheel(hx, hz, quay.getX() - c.x, quay.getZ() - c.z), 0};
         }
@@ -737,7 +753,11 @@ final class Vessel {
         wait = 0;
         if (patience >= 400 && ++patience > 700) { patience = 0; }
         double slow = off > 80 ? 0.45 : off > 35 ? 0.7 : fleet.leads(this) ? 0.5 : 1;
-        return new double[] {leg == marks.size() - 1 ? Math.min(slow, Math.max(0.35, d / 60)) : slow, w, 0};
+        double ahead = leg == marks.size() - 1 ? Math.min(slow, Math.max(0.35, d / 60)) : slow;
+        if (fleet instanceof Ferry) {
+            return freightHelm.drive(error(hx, hz, m[0] - c.x, m[1] - c.z), speed, Ships.turning(id), Ships.turns(id), ahead);
+        }
+        return new double[] {ahead, w, 0};
     }
 
     private boolean loaded(int[] c) { for (int x = -7; x <= 7; x += 7) { for (int z = -7; z <= 7; z += 7) { if (!world.isBlockLoaded(new BlockPos(SeaWay.mid(c[0] + x), 64, SeaWay.mid(c[1] + z)))) { return false; } } } return true; }

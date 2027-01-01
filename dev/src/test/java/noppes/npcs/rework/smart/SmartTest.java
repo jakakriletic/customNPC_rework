@@ -212,6 +212,31 @@ public class SmartTest {
         assertEquals(0, SeaWay.longest((x, z) -> -1, way), 1e-9);
     }
 
+    @Test public void freightTurnsBeforeDrivingAndTracksActualRotation() {
+        FreightHelm helm = new FreightHelm();
+        helm.start(8, 0);
+        assertFalse(helm.turned(8, 0));
+        assertTrue(helm.turned(7, 1));
+        assertEquals(1, helm.drive(90, 0.5, 0, 2, 1)[2], 0);
+        double[] pivot = helm.drive(90, 0, 0, 2, 1);
+        assertTrue(pivot[0] == 0 && pivot[1] > 0 && pivot[2] == 0);
+        assertTrue(helm.drive(90, -0.02, 0, 2, 1)[1] < 0);
+        assertEquals(0, helm.drive(25, 0, 0, 2, 1)[0], 0);
+        assertEquals(1, helm.drive(8, 0, 0, 2, 1)[0], 0);
+        assertTrue(helm.drive(-179, 0, 0, 2, 1)[1] < 0);
+        assertTrue(helm.drive(179, 0, 0, 2, 1)[1] < 0);
+    }
+
+    @Test public void boardingAssistanceOnlyAfterStallingBesideAStoppedShip() {
+        Ferry.Approach a = new Ferry.Approach();
+        for (int i = 20; i >= 4; i--) { assertFalse(a.assist(i, 2, 0)); }
+        for (int i = 0; i < 7; i++) { assertFalse(a.assist(4, 2, 0)); }
+        assertFalse(a.assist(4, 2, -0.2));
+        assertFalse(a.assist(4, 20, 0));
+        assertTrue(a.assist(4, 2, 0));
+        assertFalse(a.assist(2, 2, 0));
+    }
+
     @Test public void theWheelTurnsTheBowToTheMark() {
         assertTrue(SeaWay.wheel(40, 0, 2) * SeaWay.wheel(-40, 0, 2) < 0);
         assertEquals(0, SeaWay.wheel(0, 0, 2), 1e-9);

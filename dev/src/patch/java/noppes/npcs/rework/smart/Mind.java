@@ -153,6 +153,7 @@ public final class Mind {
         }
         if (sayWhat != null && npc.ticksExisted >= sayAt) { talk.words(sayWhat); sayWhat = null; }
         if (reflex()) { if (puppet != null) { puppet.leisure.up(this); } settle(); return; }
+        if ("harry".equals(role.soul) && team.ferry.approach(this)) { settle(); return; }
         if (team.ferry.sailing != null && team.ferry.sailing.in.contains(npc.getUniqueID())) {
             body.halt();
             settle();

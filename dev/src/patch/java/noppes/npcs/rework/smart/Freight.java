@@ -217,7 +217,10 @@ public final class Freight {
     private void board() {
         checkShip();
         Vessel v = vessel();
-        if (v == null || !allIn(v)) { ferry().board(me.world, hull(), party, null); }
+        if (v == null || !allIn(v)) {
+            ferry().board(me.world, hull(), party, null);
+            ferry().freight(vessel(), party);
+        }
         next(Step.BOARD);
     }
     private boolean allIn(Vessel v) {
@@ -228,10 +231,20 @@ public final class Freight {
         ferry().ashore(hull(), party, to, null);
         next(Step.LAND);
     }
+    private boolean atPost;
+    private void releasePost() {
+        if (atPost && ship.equals(Ships.stationed(me))) {
+            me.dismountRidingEntity();
+            Vessel v = vessel();
+            if (v != null && v.ship != null) { v.back(me); }
+        }
+        atPost = false;
+    }
     private void finish(String reason, boolean notify) {
+        releasePost();
         if (step == Step.BOARD && vessel() != null) { ferry().cancelBoarding(vessel()); }
         if (step == Step.SAIL && ferry().sailing != null && ferry().sailing.id.equals(ship)) { ferry().relinquish(ferry().sailing); }
-        if (step == Step.LOAD || step == Step.UNLOAD || step == Step.BOARD) { p.stay(new BlockPos(me)); }
+        if (step == Step.LOAD || step == Step.UNLOAD || step == Step.BOARD || step == Step.SAIL) { p.stay(new BlockPos(me)); }
         next(Step.IDLE);
         for (EntityNPCInterface n : party) { if (n != me) { crew.carry(me, n, null, true); } }
         if (notify) { tell.accept(reason + ". Loaded " + loaded + ", delivered " + delivered + ", still carried " + total()); }
@@ -285,12 +298,19 @@ public final class Freight {
                 }
                 next(Step.SAIL);
                 ferry().sailing = v;
+                // Keep the pilot on his reserved deck block through turns, like a Davinci captain.
+                p.m.body.halt();
+                if (!me.isRiding()) {
+                    v.post(me);
+                    atPost = ship.equals(Ships.stationed(me));
+                }
                 v.course(goal);
             } else if (step == Step.SAIL) {
                 checkShip();
                 need(v != null && ferry().sailing == v && allIn(v), "lost helm or passenger");
                 need(!together || player != null && v.aboard(player), "owner left the ship");
                 if (v.stage != Vessel.Stage.WAIT) { return; }
+                releasePost();
                 ferry().relinquish(v);
                 need(Fleet.gap(hull(), new net.minecraft.util.math.Vec3d(goal)) < 128, "could not reach requested coast");
                 if (deliver) { land(drop == null ? goal : drop); }

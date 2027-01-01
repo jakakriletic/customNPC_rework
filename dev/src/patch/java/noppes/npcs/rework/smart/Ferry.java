@@ -35,6 +35,7 @@ public final class Ferry extends Fleet {
     /** What is going on with one ship just now. */
     private static final class Job {
         final boolean out;
+        final Map<UUID, Approach> freight = new HashMap<>();
         final Map<UUID, Integer> tries = new HashMap<UUID, Integer>();
         final List<Consumer<String>> done = new ArrayList<Consumer<String>>();
         BlockPos to;
@@ -60,6 +61,40 @@ public final class Ferry extends Fleet {
         Job j = jobs.get(v);
         if (j != null && !j.out) { stop(v, j); note(); }
     }
+    // A real boarding order must override the ordinary STAY behaviour (which wanders up to seven blocks).
+    void freight(Vessel v, List<EntityNPCInterface> party) {
+        Job j = jobs.get(v);
+        if (j != null && !j.out) {
+            for (EntityNPCInterface n : party) {
+                if (v.places.containsKey(n.getUniqueID())) { j.freight.put(n.getUniqueID(), new Approach()); }
+            }
+        }
+    }
+
+    boolean approach(Mind m) {
+        UUID id = m.npc.getUniqueID();
+        for (Map.Entry<Vessel, Job> entry : jobs.entrySet()) {
+            if (!entry.getValue().freight.containsKey(id)) { continue; }
+            Vessel v = entry.getKey();
+            if (v.in.contains(id) || v.quay == null || v.ship == null) { m.body.halt(); }
+            else { m.body.near(v.quay, 1); }
+            return true;
+        }
+        return false;
+    }
+
+    static final class Approach {
+        private double best = Double.POSITIVE_INFINITY;
+        private int stalled;
+
+        // Once per second, after the normal shore/climb route has failed.
+        boolean assist(double distance, double gap, double speed) {
+            if (distance + 0.75 < best) { best = distance; stalled = 0; }
+            else { stalled++; }
+            return stalled >= 8 && Math.abs(speed) < 0.03 && gap <= 8 && distance <= 10;
+        }
+    }
+
     boolean transferring(Vessel v) { return jobs.containsKey(v); }
     @Override boolean any() { return !ships.isEmpty(); }
 
@@ -249,6 +284,16 @@ public final class Ferry extends Fleet {
             if (v.aboard(n)) { v.in.add(u); arrived(v, n, false); continue; }
             if (v.board(n)) { Mind m = Teams.mind(n); if (m != null) { m.body.halt(); if (m.saddle.mounted()) { m.saddle.down("on board"); } } continue; }
             if (v.quay == null) { continue; }
+            Approach approach = j.freight.get(u);
+            if (approach != null && approach.assist(Math.sqrt(n.getDistanceSq(v.quay)),
+                    Fleet.gap(v.ship, n.getPositionVector()), Ships.speed(v.id)) && v.drop() <= Vessel.HIGH) {
+                Mind mind = Teams.mind(n);
+                if (mind != null) { mind.body.halt(); }
+                n.getNavigator().clearPath();
+                v.back(n);
+                arrived(v, n, false);
+                continue;
+            }
             if (j.age > j.late + 400) { LogWriter.info("RWFERRY " + n.getName() + " is lifted aboard from " + new BlockPos(n)); v.back(n); v.in.add(u); arrived(v, n, false); continue; }
             if (j.age > j.late && n.getDistanceSq(v.quay) > 36) { LogWriter.info("RWFERRY " + n.getName() + " has lost his way at " + new BlockPos(n) + " and is fetched"); n.getNavigator().clearPath(); n.setPositionAndUpdate(v.quay.getX() + 0.5, v.quay.getY(), v.quay.getZ() + 0.5); n.fallDistance = 0; continue; }
             Mind m = Teams.mind(n);
