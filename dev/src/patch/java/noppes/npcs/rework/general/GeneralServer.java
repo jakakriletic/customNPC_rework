@@ -35,6 +35,8 @@ import noppes.npcs.rework.formation.FormationMath;
 /** M29: the picture for the general and the carrying out of his orders. Server thread only. Every right is asked at the moment of the order. */
 public final class GeneralServer {
     static final double SEES = 176;
+    // A tactical order changes the destination and stance, not the unit's normal march pace.
+    private static final double MARCH_SPEED = 1.0;
     /** Units sent against the enemy until there is none left, by army key. */
     private static final Map<String, Hunt> HUNTS = new HashMap<String, Hunt>();
     /** Armies a person led, and when: nobody else (a dragon) gives them other orders meanwhile. */
@@ -169,7 +171,7 @@ public final class GeneralServer {
                     Order.Group g = part.g;
                     if (!near(p, g.x, g.z)) { trouble = "too far away"; continue; }
                     boolean then = (o.flags & Order.THEN) != 0;
-                    String r = move(server, actor, part, p.dimension, g.x, g.y, g.z, f.word(), g.yaw, g.files, (o.flags & Order.QUIET) != 0 ? "PASSIVE" : "ENGAGE", 1.1, then, p);
+                    String r = move(server, actor, part, p.dimension, g.x, g.y, g.z, f.word(), g.yaw, g.files, (o.flags & Order.QUIET) != 0 ? "PASSIVE" : "ENGAGE", then, p);
                     if (r == null) { went++; } else { trouble = r; }
                 }
                 sweep(server, actor);
@@ -195,7 +197,7 @@ public final class GeneralServer {
                     double yaw = !foes.isEmpty() ? towards(c, foes) : old != null && !Double.isNaN(old.yaw) ? old.yaw : part.men.get(0).rotationYaw;
                     Formation f = old == null ? Formation.LINE : Formation.of(old.shape, old.files, part.men.size());
                     int files = old != null && old.files > 0 ? old.files : f.files(part.men.size());
-                    String r = move(server, actor, part, p.dimension, c.x, c.y, c.z, f.word(), yaw, files, foes(part.men, 14).isEmpty() ? "PASSIVE" : "ENGAGE", 1.1, false, p);
+                    String r = move(server, actor, part, p.dimension, c.x, c.y, c.z, f.word(), yaw, files, foes(part.men, 14).isEmpty() ? "PASSIVE" : "ENGAGE", false, p);
                     if (r != null) { trouble = r; }
                 }
                 return who + " hold this ground";
@@ -208,7 +210,7 @@ public final class GeneralServer {
                     double x = c.x - FormationMath.forwardX(yaw) * far, z = c.z - FormationMath.forwardZ(yaw) * far;
                     ArmyOrder old = ArmyCommandService.order(server, part.unit);
                     Formation f = old == null ? Formation.LINE : Formation.of(old.shape, old.files, part.men.size());
-                    String r = move(server, actor, part, p.dimension, x, ground(p.getServerWorld(), x, z, c.y), z, f.word(), yaw, f.files(part.men.size()), "PASSIVE", 1.35, false, p);
+                    String r = move(server, actor, part, p.dimension, x, ground(p.getServerWorld(), x, z, c.y), z, f.word(), yaw, f.files(part.men.size()), "PASSIVE", false, p);
                     if (r != null) { trouble = r; }
                 }
                 { Vec3d c = centre(parts.get(0).men); BattleNet.sound(p.world, BattleNet.RETREAT, c.x, c.y, c.z); }
@@ -270,9 +272,9 @@ public final class GeneralServer {
     }
 
     /** Null when they go, otherwise why not. A dragon of the unit flies there by himself. */
-    private static String move(MinecraftServer server, ArmyActor actor, Part part, int dimension, double x, double y, double z, String shape, double yaw, int files, String stance, double speed, boolean then, EntityPlayerMP by) {
+    private static String move(MinecraftServer server, ArmyActor actor, Part part, int dimension, double x, double y, double z, String shape, double yaw, int files, String stance, boolean then, EntityPlayerMP by) {
         boolean dragon = dragons(part.men, false, new Vec3d(x, y, z), by);
-        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, actor, part.unit, dimension, x, Math.max(16 * noppes.npcs.rework.core.Floor.section(), Math.min(255, y)), z, shape, speed, stance, yaw, files > 0 ? -files : 0, then);
+        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, actor, part.unit, dimension, x, Math.max(16 * noppes.npcs.rework.core.Floor.section(), Math.min(255, y)), z, shape, MARCH_SPEED, stance, yaw, files > 0 ? -files : 0, then);
         return r.ok || dragon ? null : r.words();
     }
 
@@ -348,7 +350,7 @@ public final class GeneralServer {
         boolean dragon = dragons(men, true, new Vec3d(h.x, y, h.z), null);
         ArmyOrder old = ArmyCommandService.order(server, h.unit);
         Formation f = old == null ? Formation.LINE : Formation.of(old.shape, old.files, men.size());
-        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, actor, h.unit, h.dimension, h.x, Math.max(16 * noppes.npcs.rework.core.Floor.section(), Math.min(255, y)), h.z, f.word(), 1.25, "ENGAGE", Double.isNaN(yaw) ? 0 : yaw, -Math.max(1, f.files(men.size())), false);
+        ArmyCommandService.Reply r = ArmyCommandService.submitMove(server, actor, h.unit, h.dimension, h.x, Math.max(16 * noppes.npcs.rework.core.Floor.section(), Math.min(255, y)), h.z, f.word(), MARCH_SPEED, "ENGAGE", Double.isNaN(yaw) ? 0 : yaw, -Math.max(1, f.files(men.size())), false);
         return r.ok || dragon ? null : r.words();
     }
 
